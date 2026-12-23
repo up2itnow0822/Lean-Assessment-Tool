@@ -31,6 +31,8 @@ class WorkingCopyTests(unittest.TestCase):
             "x\\F.lean",
             "C:Data.lean",
             "NUL.lean",
+            "CONIN$.lean",
+            "conOUT$.tmp.lean",
             "com1.lean",
             "LPT².tmp.lean",
             ".hidden.lean",

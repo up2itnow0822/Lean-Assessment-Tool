@@ -115,7 +115,9 @@ def _validate_file(name: str, text: str) -> None:
 def _archive_name(name: str, used: set[str]) -> None:
     """Flat portable members only. Guard aliases on case-insensitive filesystems."""
     normalized = unicodedata.normalize("NFKC", name).casefold()
-    reserved = re.match(r"^(?:con|prn|aux|nul|com[0-9]|lpt[0-9]) *[.]", normalized)
+    reserved = re.match(
+        r"^(?:con|conin[$]|conout[$]|prn|aux|nul|com[0-9]|lpt[0-9]) *[.]", normalized
+    )
     if (
         reserved
         or normalized in used
