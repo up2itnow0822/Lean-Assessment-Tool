@@ -1,0 +1,169 @@
+{
+  "version": "1.12.0",
+  "candidate": "7d0aeec4a9eae2a59d2bf13f68e24f8000d1b62c",
+  "wheel_sha256": "9eb841e1ed835cd17fa5a2ddb66f035555350d5ed63b3da1a4cd7d75df2664e9",
+  "lean": "4.38.0-rc2",
+  "date": "2026-12-23",
+  "reference_version": "1.10.0",
+  "all_compared_studies_equal_ignoring_version_and_elapsed_time": true,
+  "source_report_sha256": "5aaac1939025e31b111d49b74f66f313ed0e03a0900e23b7b454723e6c66b7ab",
+  "source_report_differences_except_version": 0,
+  "installed_trusted_module_sample": {
+    "programs": 1312,
+    "proofs": 1336,
+    "params": 1539,
+    "unclassified": 0,
+    "errors": 0,
+    "modules": 44,
+    "native": 0,
+    "clr006": 0
+  },
+  "trusted_comparisons": {
+    "project": {
+      "modules": 68,
+      "programs": 2149,
+      "proofs": 13509,
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "mismatches": 0
+    },
+    "semantic": {
+      "modules": 36,
+      "programs": 1001,
+      "proofs": 1333,
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "mismatches": 0
+    }
+  },
+  "official_positions": {
+    "source_files": 2701,
+    "records": 122136,
+    "sampled_files": 2333,
+    "counts": {
+      "other_spellings_or_generated": 35859,
+      "programs": 38005,
+      "proofs": 48272
+    },
+    "keywords": {
+      "abbrev": 1539,
+      "axiom": 16,
+      "class": 412,
+      "def": 28879,
+      "inductive": 709,
+      "instance": 5369,
+      "opaque": 710,
+      "structure": 2268,
+      "theorem": 46375
+    },
+    "compared": 86277,
+    "mismatches": []
+  },
+  "imports": {
+    "files": 2701,
+    "program_files": 2090,
+    "expected_imports": 11973,
+    "observed_imports": 11973,
+    "expected_edges": 7077,
+    "observed_edges": 7077,
+    "header_differences": [],
+    "graph_differences": [],
+    "fast_parser_differences": []
+  },
+  "individual_sources": [
+    {
+      "source": "cslib-4.38.0-rc2",
+      "source_bytes": 2630567,
+      "files": 401,
+      "scored_files": 337,
+      "findings": 450,
+      "unknown_commands": 0,
+      "units": 2379,
+      "program_lines": 7490,
+      "proofs_excluded": 4653,
+      "embedded_excluded": 295,
+      "uncertain_regions": 259,
+      "invalid_utf8": 0,
+      "skipped_links": 0
+    },
+    {
+      "source": "reference-manual-release-2025-03-28",
+      "source_bytes": 1995199,
+      "files": 158,
+      "scored_files": 37,
+      "findings": 999,
+      "unknown_commands": 123,
+      "units": 602,
+      "program_lines": 6021,
+      "proofs_excluded": 1,
+      "embedded_excluded": 5,
+      "uncertain_regions": 0,
+      "invalid_utf8": 0,
+      "skipped_links": 0
+    },
+    {
+      "source": "lean4-4.38.0-rc2",
+      "source_bytes": 51803804,
+      "files": 8687,
+      "scored_files": 6739,
+      "findings": 112653,
+      "unknown_commands": 82,
+      "units": 98876,
+      "program_lines": 421115,
+      "proofs_excluded": 94948,
+      "embedded_excluded": 4492,
+      "uncertain_regions": 2137,
+      "invalid_utf8": 3,
+      "skipped_links": 3
+    },
+    {
+      "source": "extra-fp-lean",
+      "source_bytes": 1501749,
+      "files": 145,
+      "scored_files": 65,
+      "findings": 1514,
+      "unknown_commands": 71,
+      "units": 1964,
+      "program_lines": 6560,
+      "proofs_excluded": 363,
+      "embedded_excluded": 63,
+      "uncertain_regions": 29,
+      "invalid_utf8": 0,
+      "skipped_links": 0
+    }
+  ],
+  "proof_ranges": [
+    {
+      "fixture": "foldingRangeProofs.lean",
+      "mode": "source",
+      "expected_multiline": 16,
+      "covered": 16,
+      "excluded_declarations": 17,
+      "program_units": 5
+    },
+    {
+      "fixture": "foldingRangeProofs.lean",
+      "mode": "trusted",
+      "expected_multiline": 16,
+      "covered": 16,
+      "excluded_declarations": 17,
+      "program_units": 5
+    },
+    {
+      "fixture": "foldingRangeProofsModule.lean",
+      "mode": "source",
+      "expected_multiline": 3,
+      "covered": 3,
+      "excluded_declarations": 3,
+      "program_units": 1
+    },
+    {
+      "fixture": "foldingRangeProofsModule.lean",
+      "mode": "trusted",
+      "expected_multiline": 3,
+      "covered": 3,
+      "excluded_declarations": 3,
+      "program_units": 1
+    }
+  ]
+}

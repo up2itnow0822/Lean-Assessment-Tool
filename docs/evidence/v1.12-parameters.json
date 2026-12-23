@@ -1,0 +1,290 @@
+{
+  "version": "1.12.0",
+  "candidate": "7d0aeec4a9eae2a59d2bf13f68e24f8000d1b62c",
+  "wheel_sha256": "9eb841e1ed835cd17fa5a2ddb66f035555350d5ed63b3da1a4cd7d75df2664e9",
+  "lean": "4.38.0-rc2",
+  "date": "2026-12-23",
+  "exercise": {
+    "version": "1.12.0",
+    "mode": "trusted",
+    "inputs_sha256": "0798ac3978abc4f29e03caeb3f35cf5844e825958535ed852c9a01077bc4ac36",
+    "executions": [
+      [
+        1,
+        7,
+        1,
+        7
+      ],
+      [
+        5,
+        7,
+        5,
+        7
+      ],
+      [
+        5,
+        5,
+        3,
+        9
+      ],
+      [
+        3,
+        3,
+        3,
+        3
+      ]
+    ],
+    "unused_binder_positions": [
+      [
+        4,
+        14,
+        19
+      ],
+      [
+        8,
+        13,
+        17
+      ],
+      [
+        16,
+        12,
+        16
+      ],
+      [
+        18,
+        15,
+        19
+      ],
+      [
+        22,
+        19,
+        23
+      ]
+    ],
+    "program_holes": [
+      [
+        12,
+        39
+      ],
+      [
+        14,
+        38
+      ],
+      [
+        30,
+        55
+      ]
+    ],
+    "units": 12,
+    "formats": 5
+  },
+  "independent": {
+    "executions_per_completed_variant": 41,
+    "same_outputs": true,
+    "checks": 45,
+    "passed": 45,
+    "prior_passed": 42,
+    "source_parameter_findings": 0,
+    "cases": {
+      "base": {
+        "sha256": "0bdfc02be76acb967023c8990e26cd5908d18c8d78d007bb08ec452c4a99e3bc",
+        "parameter_observations": 30,
+        "expected": 12,
+        "expected_data_holes": 0,
+        "expected_program_errors": 0,
+        "v111_missed": 5,
+        "v111_extra": 6,
+        "matched_positions": 12,
+        "missing": 0,
+        "extra": 0,
+        "data_holes": [],
+        "program_errors": [],
+        "score": 98,
+        "fail_on": "info",
+        "gate_exit": 1
+      },
+      "proofs": {
+        "sha256": "07a6f765e5ff2598ca8c1a629c97d7dd149c062cb3ed475dab6b32976eb8dbba",
+        "parameter_observations": 30,
+        "expected": 12,
+        "expected_data_holes": 0,
+        "expected_program_errors": 0,
+        "v111_missed": 5,
+        "v111_extra": 6,
+        "matched_positions": 12,
+        "missing": 0,
+        "extra": 0,
+        "data_holes": [],
+        "program_errors": [],
+        "score": 98,
+        "fail_on": "info",
+        "gate_exit": 0
+      },
+      "recovery": {
+        "sha256": "4d6ef91f8fc8e5113f8f143c68fdeb0ecd948056f548d1351efa1becdc0297a8",
+        "parameter_observations": 8,
+        "expected": 2,
+        "expected_data_holes": 3,
+        "expected_program_errors": 2,
+        "v111_missed": 0,
+        "v111_extra": 5,
+        "matched_positions": 2,
+        "missing": 0,
+        "extra": 0,
+        "data_holes": [
+          [
+            4,
+            47
+          ],
+          [
+            5,
+            61
+          ],
+          [
+            10,
+            16
+          ]
+        ],
+        "program_errors": [
+          [
+            6,
+            44
+          ],
+          [
+            7,
+            46
+          ]
+        ],
+        "score": 69,
+        "fail_on": "error",
+        "gate_exit": 1
+      }
+    }
+  },
+  "utf8_bom_and_crlf": {
+    "modules": 1,
+    "units": 1025,
+    "parameters": 1409,
+    "expected": 704,
+    "template_count": 16,
+    "source_sha256": "3dd403ec4a7129ebd6f78b95c0c9d0b05853a814f8543111ffb4ec5d6f11a775",
+    "tests": [
+      {
+        "version": "1.12.0",
+        "mode": "source",
+        "findings": 0,
+        "expected_positions_matched": true,
+        "errors": 0,
+        "elapsed": 0.59,
+        "cumulative_child_peak_kib": 26184
+      },
+      {
+        "version": "1.12.0",
+        "mode": "trusted",
+        "findings": 704,
+        "expected_positions_matched": true,
+        "errors": 0,
+        "elapsed": 7.23,
+        "cumulative_child_peak_kib": 1962956
+      }
+    ]
+  },
+  "specialist_replays": {
+    "proof_changes": {
+      "Induction": {
+        "same_score": 99,
+        "all_fingerprints_equal": true,
+        "retained": 1,
+        "new": 0,
+        "resolved": 0,
+        "unused": [
+          2
+        ],
+        "data_placeholder": []
+      },
+      "Equality": {
+        "same_score": 69,
+        "all_fingerprints_equal": true,
+        "retained": 12,
+        "new": 0,
+        "resolved": 0,
+        "unused": [
+          2,
+          6,
+          8,
+          16
+        ],
+        "data_placeholder": [
+          15
+        ]
+      }
+    },
+    "strict_and_default_warnings": {
+      "replay": {
+        "identical_reports": 5,
+        "findings": 18,
+        "generated_data_placeholders": 6,
+        "separate_type_errors": 0,
+        "unused_parameters": 1,
+        "unclassified": 0
+      },
+      "control": {
+        "identical_reports": 5,
+        "findings": 15,
+        "generated_data_placeholders": 3,
+        "separate_type_errors": 1,
+        "unused_parameters": 1,
+        "unclassified": 0
+      }
+    }
+  },
+  "omitted_field": {
+    "runs": 10,
+    "explicit_holes": [
+      [
+        2,
+        27,
+        "source"
+      ]
+    ],
+    "default_holes": [
+      [
+        2,
+        27,
+        "source"
+      ],
+      [
+        4,
+        1,
+        "compiler"
+      ]
+    ],
+    "comparison_order": [
+      "new",
+      "retained",
+      "resolved"
+    ],
+    "trusted": {
+      "trusted-use": [
+        1,
+        3,
+        0
+      ],
+      "trusted-proof": [
+        0,
+        4,
+        0
+      ],
+      "trusted-fixed": [
+        0,
+        2,
+        2
+      ],
+      "trusted-fixedProof": [
+        0,
+        2,
+        0
+      ]
+    }
+  }
+}

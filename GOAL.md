@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.12
 **Empty review rounds:** 0
 **Next review:** none
@@ -178,12 +178,12 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] The [print study](docs/verification-continued.md#v111-printed-selections) verified 60 documents covering 146 pages, 54 complete paths and 20 accessibility checks. Nine original saved exports, four JSON results and two working copies matched. No network requests occurred during the offline exercises.
 - [x] [Release audit](docs/evidence/v1.11-release.json) at `b1209f6` passed both independent reviews of the identical code at `0cb05a0`, all 232 automated cases, 37 Chromium journeys, 25 Anvil acceptance checks spanning 34 requirements and six local release gates. Verified clean installation, rollback, upgrade and 15 cross-version report comparisons.
 
-### v1.12 — Check parameter use in the program Lean elaborated
+### v1.12 — Check parameter use in the program Lean elaborated (live: 2026-12-23, local)
 
-- [ ] Use real Lean execution to confirm parameter-dependent results. Recognize implicit data use and distinguish shadowed binders. Keep the signature and source positions inspectable. Verify against the 12-declaration exercise and additional binding forms.
-- [ ] Keep parameter observations independent of proof edits. Defer unused-parameter advice on unfinished or rejected implementations. Preserve adjacent completed functions and all real program errors. Exercise named proof arguments, records, inline proofs and tactic code.
-- [ ] Replay the three-library application, full and targeted comparisons, source trees and compiler studies. Verify trusted and source roles, report interchange and diagnostic locations, including Unicode. Check resource bounds and conservative recovery.
-- [ ] Independently review, install, test all client surfaces and verify release gates, rollback and upgrade. Check all five formats and the unchanged offline behavior.
+- [x] [Parameter evidence](docs/evidence/v1.12-parameters.json) at `7d0aeec` covers 16 execution results in the 12-declaration exercise, 41 values per proof variant and all 45 independent checks. All 704 labelled positions matched in a generated 1,409-parameter file.
+- [x] [Independent reviews](docs/verification-parameters.md) confirmed induction, equality, closures, field defaults, strict diagnostics, shadowing and adjacent completed functions. The two unused neighbors, three data holes and two compiler errors in the recovery example were preserved. Editing proofs left the findings unchanged.
+- [x] [Application checks](docs/evidence/v1.12-application.json) verified seven source and trusted pairs, 70 reports and 104 browser details. [Compiler studies](docs/evidence/v1.12-compiler.json) matched all 86,277 selected library positions, 11,973 imports, 7,077 links and the earlier results on 9,391 individual source files.
+- [x] The [local release audit](docs/evidence/v1.12-release.json) passed 249 automated tests, 37 Chromium journeys, 26 acceptance checks across all 36 requirements and all six preflight checks. Reproduced all five formats on Python 3.11, 3.12 and 3.13, rolled back to v1.11 and upgraded.
 
 ## Review log
 
@@ -372,3 +372,9 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   finding. Editing just the proof had no effect. Kept this evidence for
   regressions introduced at a call site, clarified the advice and added
   a test that checks Lean's own expansion. Recheck the complete suite.
+
+- 2026-12-23 — Verified and installed `7d0aeec` as v1.12. Both
+  specialists cleared the final change. The 109-commit bundle cloned
+  cleanly and reproduced the same wheel offline. The release evidence is
+  pinned to that commit. The GitHub integration still lacks repository
+  administration access. Review the installed version on new workloads.

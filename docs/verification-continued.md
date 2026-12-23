@@ -5,6 +5,9 @@ See the [earlier verification record](verification.md) for versions 1.0 through
 are measurements on the named revisions and examples. The scope excludes
 judging a proof's correctness or quality.
 
+See [v1.12 parameter and program checks](verification-parameters.md) for the
+compiler evidence, the Lake application and independent replays.
+
 ## v1.8 programming exercises
 
 ### A proof edit must preserve a programming assessment
