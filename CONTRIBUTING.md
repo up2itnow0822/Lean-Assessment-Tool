@@ -35,10 +35,16 @@ Remove the flag to test just source mode. The compiler check builds a small
 two-module Lake package created by the test.
 
 After installing a candidate, run `python3 -m tools.acceptance reports`.
-Other journeys include `compare`, `graph`, `safety`, `trusted`, `scope`, `arguments`
-and `conditional`. The last two use the installed tool with trusted fixtures. Each
+Other journeys include `compare`, `graph`, `safety`, `trusted`, `scope`, `arguments`,
+`conditional` and `literals`. The last three use trusted fixtures. Each
 exercises the installed executable. Record real results in an Anvil UAT ledger
 for the current commit with coverage for every ID in [SPEC.md](SPEC.md).
+
+Run `python3 -m tools.literal_study` to compare COR010 against 19 independent
+batches with the pinned Lean executable. The corpus and declaration studies
+are documented in [the verification record](docs/verification.md). Anvil can
+also run Biome, Pyright and ESLint from PATH. The ESLint rules guard against
+dynamic code evaluation, HTML sinks and browser storage in the workbench.
 
 ## Change a rule
 

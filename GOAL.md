@@ -141,5 +141,10 @@ Verified on 2026-12-23 at `36a6965`, including the [independent cases](docs/veri
   release and test evidence. The repeat source scan covered 9,246 files.
 
 - 2026-12-23 — Exercised the installed v1.2 on 145 textbook files, a booking
-  example, its repair and 209 typed declarations. Lean rejected 145 of the
+  example, its repair and 209 typed declarations. Lean rejected 141 of the
   declarations. Opened v1.3 to expose this source-mode gap.
+- 2026-12-23 — Corrected the first literal tally after deduplicating multiple
+  diagnostics on the same line. Scoped overrides now respect section ends.
+  Review of four new upstream observations found two valid grouped data
+  tactics, leading to a projection fix and a guard against erased arguments
+  that happen to leave empty parentheses.

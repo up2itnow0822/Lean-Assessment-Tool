@@ -6,6 +6,7 @@ from bisect import bisect_right
 
 from .evidence import Emitter, context
 from .lexer import CLOSE, OPEN
+from .literals import check_literals
 from .model import Token, Unit, contains, merge_spans
 from .syntax import META
 
@@ -177,3 +178,4 @@ def check_safety(out: Emitter) -> None:
         _body(out, unit)
     _duplicate_names(out)
     _diagnostics(out)
+    check_literals(out)

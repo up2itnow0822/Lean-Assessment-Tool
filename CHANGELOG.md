@@ -1,5 +1,14 @@
 # Change log
 
+## 1.3.0 — 2026-12-23
+
+- Warn about likely mismatches between direct values and 19 explicitly
+  annotated primitive types. Provide a type-specific example and preserve
+  compiler authority in trusted mode.
+- Select a complete negative numeral or unit value when repairing it in the
+  browser. Keep the new-assessment button readable as its role changes.
+- Add an independent comparison with Lean across 209 annotated programs.
+
 ## 1.2.0 — 2026-12-23
 
 - Reveal the selected source horizontally and vertically, including on small

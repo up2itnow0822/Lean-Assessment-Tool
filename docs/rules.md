@@ -79,6 +79,14 @@ An axiom or constant supplies data without executable code.
 
 Implement the value or replace the assumption with an explicit parameter.
 
+### COR010 · Likely literal type mismatch
+
+Warning · medium confidence
+
+A direct value conflicts with an explicit primitive result type under standard Lean instances in source mode.
+
+Check the annotation and the intended value. A project-specific conversion or instance can make this valid. Confirm with Lean on trusted code.
+
 ## Conciseness
 
 ### CON001 · Redundant Boolean branch

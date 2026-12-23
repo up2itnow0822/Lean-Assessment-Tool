@@ -6,7 +6,9 @@ confidence level and a suggested change. Recognized proofs are removed before
 scoring. A proof-only file gets no score.
 
 Run locally with Python 3.11 or newer. Source review has no runtime dependencies.
-The optional compiler mode targets Lean 4.38.0-rc2.
+The optional compiler mode targets Lean 4.38.0-rc2. Source mode flags likely
+literal mistakes such as `def count : Nat := false`. A clean report cannot
+establish that the code compiles.
 
 ## Start here
 

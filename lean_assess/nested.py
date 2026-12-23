@@ -174,6 +174,23 @@ class Nested:
             end = _end(t, i, local=True)
             self.hide(end, len(t))
 
+    def _grouped_value(self, tail: list[str]) -> None:
+        """Parentheses around a data result do not turn its tactic into a proof."""
+        if not tail or tail[0] not in DATA:
+            return
+        i, end = self.body, len(self.tokens) - 1
+        while i < end and self.tokens[i].value == "(" and self.pairs.get(i) == end:
+            i, end = i + 1, end - 1
+        if i <= end and self.tokens[i].value == "by":
+            self.data.add(i)
+
+    def _ascribed_value(self, i: int) -> bool:
+        """Retain a nested (by … : Nat) even without a recognized enclosing function."""
+        end = self.pairs.get(i - 1)
+        if end is None or end <= i + 2 or self.tokens[i - 1].value != "(":
+            return False
+        return self.tokens[end - 2].value == ":" and self.tokens[end - 1].value in DATA
+
     def _step(self, i: int) -> int:
         t = self.tokens[i]
         if t.value in HINTS:
@@ -184,6 +201,8 @@ class Nested:
             self._suffices(i)
         elif t.value == "by" and i != self.body and i not in self.data:
             if t.start in self.program.semantic.data_tactics or contains(self.native, t.start):
+                return i + 1
+            if not self.program.semantic.version and self._ascribed_value(i):
                 return i + 1
             self.program.uncertain += 1
             return _end(self.tokens, i)
@@ -197,6 +216,7 @@ class Nested:
         # Native ranges already include elaborated argument positions, even when
         # implicit parameters are supplied explicitly or reordered by name.
         if not self.program.semantic.version:
+            self._grouped_value(tail)
             Arguments(self, _end).classify(typ, tail)
         initial = merge_spans(self.spans)
         i = 0

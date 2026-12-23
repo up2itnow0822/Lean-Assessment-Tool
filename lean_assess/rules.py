@@ -94,6 +94,14 @@ CATALOG = (
         "medium",
     ),
     Rule(
+        "COR010",
+        "warning",
+        "Likely literal type mismatch",
+        "A direct value conflicts with an explicit primitive result type under standard Lean instances in source mode.",
+        "Check the annotation and the intended value. A project-specific conversion or instance can make this valid. Confirm with Lean on trusted code.",
+        "medium",
+    ),
+    Rule(
         "CON001",
         "info",
         "Redundant Boolean branch",

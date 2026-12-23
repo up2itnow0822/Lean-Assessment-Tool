@@ -20,6 +20,7 @@ class RuleTests(unittest.TestCase):
             "COR005": "def broken : Nat :=",
             "COR008": "def f := 0\ndef f := 1",
             "COR009": "axiom magic : Nat",
+            "COR010": "def active : Bool := 1",
             "CON001": "def convert (b : Bool) := if b then true else false",
             "CON002": "def add1 (x : Nat) := let y := x + 1; y",
             "CON003": "def a (x : Nat) := (x+1)*(x+2)*(x+3)\ndef b (x : Nat) := (x+1)*(x+2)*(x+3)",

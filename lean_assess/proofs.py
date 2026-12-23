@@ -7,6 +7,7 @@ from collections.abc import Iterable, Iterator
 
 from .catalog import predicate_index
 from .lexer import lex
+from .literals import LiteralScope
 from .model import Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
 from .nested import Nested
 from .prop_types import PropNames, is_predicate_type, proof_value, prop_binders
@@ -69,7 +70,7 @@ def _lines(src: Source, tokens: list[Token], spans: list[Span]) -> int:
     return count
 
 
-def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> None:
+def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> Unit | None:
     typ, body = cmd.signature()
     if cmd.kind in ACTIONS | META:
         body = cmd.head + 1
@@ -81,30 +82,28 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
             props.known.add(scope.name(cmd))
     if cmd.kind in PROOF_KINDS or proof:
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
-        return
+        return None
     nested = Nested(program, cmd.tokens, body, props)
     if cmd.kind in {"structure", "class"}:
         register(nested, scope.name(cmd))
     spans = nested.regions(typ)
     projected = [t for t in cmd.tokens if not contains(spans, t.start)]
     if not projected:
-        return
+        return None
     projected_body = sum(not contains(spans, t.start) for t in cmd.tokens[:body])
     program.embedded.extend(spans)
-    program.units.append(
-        Unit(
-            cmd.kind,
-            cmd.keyword,
-            scope.name(cmd),
-            projected,
-            projected_body,
-            scope.exposed(cmd),
-            cmd.documented,
-            bool(typ),
-            spans,
-            semantic is not None,
-            _lines(program.source, projected, spans),
-        )
+    return Unit(
+        cmd.kind,
+        cmd.keyword,
+        scope.name(cmd),
+        projected,
+        projected_body,
+        scope.exposed(cmd),
+        cmd.documented,
+        bool(typ),
+        spans,
+        semantic is not None,
+        _lines(program.source, projected, spans),
     )
 
 
@@ -137,12 +136,18 @@ def project(
     lexed = lex(source)
     program = Program(source, semantic=semantic or Semantic())
     scope, props = Scope(), PropNames(index=index or {})
+    literals = LiteralScope()
     documentation = []
     for cmd in commands(lexed):
         scope.update(cmd)
         props.update(cmd, scope)
         if cmd.kind in PROGRAM_KINDS or cmd.kind in PROOF_KINDS:
-            _project(program, cmd, scope, props)
+            if unit := _project(program, cmd, scope, props):
+                if not program.semantic.version:
+                    literals.record(unit, cmd, scope)
+                program.units.append(unit)
+        elif cmd.kind in {"variable", "variable?", "namespace", "end"}:
+            literals.directive(cmd, scope)
         elif cmd.kind == "import":
             _imports(cmd, program, props)
         elif cmd.kind == "#doc":

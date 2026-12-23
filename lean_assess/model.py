@@ -84,6 +84,7 @@ class Unit:
     excluded: list[Span] = field(default_factory=list)
     semantic: bool = False
     lines: int = 0
+    literal_overrides: frozenset[str] = frozenset()
 
     @property
     def body(self) -> list[Token]:

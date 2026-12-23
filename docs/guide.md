@@ -101,6 +101,24 @@ For simple conditional and match result types, every branch must be recognized
 as propositional for the definition to be excluded. Compatible constructor
 shapes across the arms retain separate value and evidence positions.
 
+A declaration such as `def count : Nat := false` produces **COR010** at
+`false`. The example correction illustrates the type. Choose the actual
+count from the program's requirements. The rule checks a single literal,
+optionally parenthesized or returned by `by exact`, against an explicit
+primitive result in `def`, `abbrev`, `opaque` and data-valued `example`.
+It recognizes Boolean, character, ordinary or raw string, unit, integer and
+decimal forms. The supported types are `Bool`, `Char`, `String`, `Unit`, `Nat`,
+`Int`, `Float`, `Float32`, `Rat`, the 8-, 16-, 32- and 64-bit signed and
+unsigned integer types, `ISize` and `USize`.
+
+Assumptions follow the default instances in Lean 4.38.0-rc2. Negative values
+can be valid for unsigned machine integers. Generic targets such as
+`Option String` and compound expressions are left to Lean. Visible local
+instances and name rebindings conservatively suppress some warnings.
+Other modules can define extra conversions, and the source engine does not
+resolve every name or scope. The rule is advisory and never runs in trusted
+mode. A real compiler error there is reported as COR006.
+
 The grammar is extensible. Heuristics can miss aliases, inferred propositions,
 complex tactic sequences, generated declarations, qualified projections,
 transitive re-exports and syntax defined in other packages. An ambiguous nested

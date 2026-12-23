@@ -159,6 +159,27 @@ def broken : Nat := True.intro
     print(r["files"][0]["compiler"], errors)
 
 
+def literals(wd: Path) -> None:
+    code = """def available : Nat := false
+def departure : String := true
+def active : Bool := "private string"
+def separator : Char := "-"
+def label : Option String := "pending"
+def statusCode : Bool := 1
+theorem excluded : True := by exact 7
+"""
+    for flags, rule in (([], "COR010"), (["--trusted-lean"], "COR006")):
+        raw = run(wd, "-", "-f", "json", "--fail-on", "warning", *flags, stdin=code, expected=1)
+        r = json.loads(raw)
+        items = [(i["rule"], i["line"]) for i in r["findings"] if i["dimension"] == "correctness"]
+        expect(items == [(rule, i) for i in (1, 2, 3, 4, 6)], f"Unexpected diagnostic set {items}")
+        expect(r["summary"]["proofs_excluded"] == 1, "Excluded theorem entered the assessment")
+        if not flags:
+            expect("private string" not in raw, "Literal content leaked")
+        print(r["mode"], items)
+    print("Five mismatches. The Option conversion and broken theorem stayed out of the results.")
+
+
 def graph(wd: Path) -> None:
     (wd / "A.lean").write_text("import B\ndef seed : Nat := 1\ndef f : Nat := seed+1")
     (wd / "B.lean").write_text("import A\ndef count : Nat := 2\ntheorem t : True := sorry")
@@ -173,6 +194,7 @@ def graph(wd: Path) -> None:
 
 JOURNEYS = {
     "reports": reports,
+    "literals": literals,
     "compare": compare,
     "scope": scope,
     "arguments": arguments,

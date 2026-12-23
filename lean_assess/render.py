@@ -12,7 +12,7 @@ from .rules import CATALOG, DIMENSIONS
 
 NAME = "Lean Code Assesser"
 LIMITS = {
-    "source": "Source review only. No Lean code ran. Proof detection is heuristic and types are unchecked.",
+    "source": "Source review only. No Lean code ran. Proof detection and literal warnings are heuristic. Lean has not checked types.",
     "trusted": "Trusted Lean elaboration. Imported code may run. Program diagnostics exclude recognized proofs.",
 }
 

@@ -113,6 +113,27 @@ class BrowserTests(unittest.TestCase):
         self.assertIn("connect-src 'none'", doc)
         self.assertIn("COR001", doc)
 
+    def test_correct_literal_from_source_warning(self):
+        p = self.p
+        p.goto(self.url)
+        self.press("New assessment")
+        source = p.get_by_label("Lean source")
+        source.fill(
+            "/-- Count of seats. -/\ndef seats : Nat := -12\ntheorem hidden : True := by sorry"
+        )
+        self.press("Assess code")
+        expect(p.locator("#detail")).to_contain_text("Likely literal type mismatch")
+        expect(p.locator("#detail")).to_contain_text("a nonnegative whole number")
+        self.capture("literal")
+        self.press("Edit at line 2")
+        self.assertEqual(
+            source.evaluate("t => t.value.slice(t.selectionStart,t.selectionEnd)"), "-12"
+        )
+        p.keyboard.insert_text("12")
+        self.press("Compare revision")
+        expect(p.locator("#total")).to_have_text("100")
+        expect(p.locator(".changes")).to_contain_text("0 new · 0 retained · 1 resolved")
+
     def test_multi_file_input(self):
         p = self.p
         p.goto(self.url)

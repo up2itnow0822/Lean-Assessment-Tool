@@ -100,7 +100,8 @@ The source scan missed a Boolean used as a count, a Boolean used as a message,
 a string used as a flag, a string used as a character and a number used as a
 Boolean. A string used as an `Option String` worked. In a second exercise,
 19 explicit types paired with 11 representative values yielded 145 compiler
-rejections and no source correctness finding. The initial run hit Lean's
+errors across 141 rejected declarations and no source correctness finding. Four
+negative numerals each lacked two instances. The other 68 declarations compiled. The initial run hit Lean's
 100-error limit. A repeat with a higher limit covered the final declaration.
 
 **External check.** Revisited the [textbook](https://github.com/leanprover/fp-lean)
