@@ -5,7 +5,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from collections.abc import Iterable, Iterator
 
-from .catalog import predicate_index
+from .catalog import module_key, predicate_index
 from .lexer import lex
 from .literals import LiteralScope
 from .model import Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
@@ -114,7 +114,7 @@ def _imports(cmd: Command, program: Program, props: PropNames) -> None:
     for t in cmd.rest:
         if t.kind == "ident" and t.value != "all":
             program.imports.append(t)
-            props.imports.add(t.value)
+            props.imports.add(module_key(t.value))
             program.import_forms[t.start] = form
 
 

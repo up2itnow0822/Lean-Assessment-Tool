@@ -1,6 +1,7 @@
 """Input, output, rendering and trust boundaries, using the actual CLI and filesystem."""
 
 import copy
+import html
 import os
 import shutil
 import subprocess
@@ -111,7 +112,9 @@ def floatValue : Float := 1.0e-10
         old = assess({"old" + payload + ".lean": "def y : Nat := sorry"})
         data = assess({"new" + payload + ".lean": "def x : Nat := sorry"}, baseline=old)
         data["findings"][0]["message"] = payload
-        data["findings"][0]["path"] = "x" + chr(96) + payload + ".lean"
+        name = "Shipping & Returns/β | # " + chr(96) * 3 + payload + ".lean"
+        finding = data["findings"][0]
+        finding["path"] = name
         path = self.root / "review.md"
         path.write_text(render(data, "markdown"), encoding="utf-8")
         executable = shutil.which("markdown-it")
@@ -124,6 +127,8 @@ def floatValue : Float := 1.0e-10
             text=True,
             capture_output=True,
         )
+        location = f"{name}:{finding['line']}:{finding['column']}"
+        self.assertIn(location, html.unescape(result.stdout))
         self.assertIn("Missing files: old![image]", result.stdout)
         self.assertIn("Added files: new![image]", result.stdout)
         self.assertIn("![image]", result.stdout)

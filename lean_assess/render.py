@@ -116,13 +116,14 @@ def _markdown(r: dict) -> str:
         lines.extend(["    " + visible(note), ""])
     lines.extend([f"## Findings ({len(r['findings'])})", ""])
     for d in r["findings"]:
-        where = _safe(f"{d['path']}:{d['line']}:{d['column']}")
+        where = visible(f"{d['path']}:{d['line']}:{d['column']}")
         lines.extend(
             [
                 f"### {d['rule']} · {d['title']}",
                 "",
-                f"`{where}` · {d['severity']} · {d['dimension']} · {d['state']}",
+                f"{d['severity']} · {d['dimension']} · {d['state']}",
                 "",
+                "    " + where,
                 "    " + visible(d["message"]),
                 "",
                 _safe(d["advice"]),

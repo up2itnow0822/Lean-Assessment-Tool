@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+from .catalog import module_key
 from .evidence import Emitter, digest
 from .model import Token, Unit
 from .syntax import META, TYPES, outer_indices
@@ -129,7 +130,7 @@ def _duplicates(out: Emitter, u: Unit, bodies: dict[str, Unit]) -> None:
 def _imports(out: Emitter) -> None:
     seen = {}
     for t in out.program.imports:
-        key = t.value, out.program.import_forms[t.start]
+        key = module_key(t.value) or t.value, out.program.import_forms[t.start]
         if key in seen:
             out.add("CON004", t, f"{t.value} already imported at line {seen[key]}.", anchor=t.value)
         seen[key] = t.line

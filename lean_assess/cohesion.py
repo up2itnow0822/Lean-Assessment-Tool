@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from .catalog import module_names
+from .catalog import module_key, module_names
 from .evidence import Emitter, digest, observation, visible
 from .model import Unit
 from .syntax import outer_indices
@@ -175,7 +175,7 @@ def module_graph(files: list[dict], findings: list[dict], ignore: tuple[str, ...
         if not f["units"]:
             continue
         for imp in f["imports"]:
-            if target := lookup.get(imp["name"]):
+            if target := lookup.get(module_key(imp["name"])):
                 edges[path].add(target)
                 locations[path, target] = imp
         f["local_imports"] = sorted(edges[path])

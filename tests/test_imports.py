@@ -66,3 +66,47 @@ def data : P := sorry
 """
         r = assess({"Props.lean": code})
         self.assertEqual([d["line"] for d in r["findings"] if d["rule"] == "COR001"], [9])
+
+    def test_quoted_module_retains_spelling_and_exports_predicates(self):
+        for name in ("Tax-Rules", "Shift Rules", "Βάση"):
+            with self.subTest(name=name):
+                path = f"src/Orders/{name}.lean"
+                module = f"Orders.«{name}»"
+                files = {
+                    path: "def Allowed (n : Nat) : Prop := n > 0",
+                    "Use.lean": f"import {module}\ndef ok : Allowed 1 := sorry\ndef broken : Nat := sorry",
+                }
+                result, findings = inspect(files, "Use.lean")
+                self.assertEqual(result["imports"], [{"name": module, "line": 1, "column": 8}])
+                self.assertEqual(result["local_imports"], [path])
+                self.assertEqual(result["proofs_excluded"], 1)
+                self.assertEqual([d["line"] for d in findings if d["rule"] == "COR001"], [3])
+
+    def test_quoted_period_preserves_component_and_ambiguous_aliases_stay_unresolved(self):
+        for module, resolved in (
+            ("«A.B»", ["lib/A.B.lean"]),
+            ("A.B", ["src/A/B.lean"]),
+            ("«A/B»", []),
+            ("A.«Base»", []),
+        ):
+            files = {
+                "lib/A.B.lean": "def joined := 1",
+                "src/A/B.lean": "def separate := 2",
+                "src/A/Base.lean": "def viaSrc := 3",
+                "lib/A/Base.lean": "def viaLib := 4",
+                "Use.lean": f"import {module}\ndef number := 5",
+            }
+            with self.subTest(module=module):
+                result, _ = inspect(files, "Use.lean")
+                self.assertEqual(result["local_imports"], resolved)
+
+    def test_duplicate_quoted_imports_share_key_and_keep_source_location(self):
+        files = {
+            "Orders/Base.lean": "def base := 3",
+            "Use.lean": "import Orders.Base\nimport «Orders».«Base»\ndef amount := base",
+        }
+        result, findings = inspect(files, "Use.lean")
+        self.assertEqual(result["local_imports"], ["Orders/Base.lean"])
+        duplicates = [d for d in findings if d["rule"] == "CON004"]
+        self.assertEqual([(d["line"], d["column"]) for d in duplicates], [(2, 8)])
+        self.assertIn("«Orders».«Base»", duplicates[0]["message"])
