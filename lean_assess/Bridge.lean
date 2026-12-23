@@ -61,6 +61,7 @@ def classify (ctx : ContextInfo) (env : Environment) (info : Info) :
 structure DataRefs where
   ids : Std.HashSet FVarId := {}
   incomplete : Bool := false
+  placeholder : Bool := false
 
 private abbrev Helpers := Std.HashMap Name DataRefs
 
@@ -76,21 +77,35 @@ private partial def observe (e : Expr) (checkHoles : Bool) (helpers : Helpers :=
   modify fun s => { s with seen := s.seen.insert e }
   if ← Meta.isProof e then return
   if e.isSorry || e.isMVar then
-    modify fun s => { s with incomplete := true }
+    modify fun s => { s with incomplete := true, placeholder := e.isNonSyntheticSorry }
     return
   -- let rec is lifted into a closure. Its compiler-generated arguments include
   -- proof-only captures. Use the helper's original body before closure conversion.
   unless helpers.isEmpty do
     if let .const name _ := e.getAppFn then
       if let some refs := helpers[name]? then
-        modify fun s => { s with ids := s.ids.union refs.ids, incomplete := refs.incomplete }
+        modify fun s => { s with toDataRefs := { refs with ids := s.ids.union refs.ids } }
         return
   let walk := fun x => observe x checkHoles helpers
+  if let some m ← Meta.matchMatcherApp? e (alsoCasesOn := true) then
+    if ← (m.discrs.anyM Meta.isProof : MetaM Bool) then
+      -- Proof discrimination captures its type parameters. Retain the result,
+      -- computational scrutinees and branches, without the generated captures.
+      walk (← Meta.inferType e)
+      if !(isCasesOnRecursor (← getEnv) m.matcherName) then
+        for d in m.discrs do walk d
+      for alt in m.alts do walk alt
+      for arg in m.remaining do walk arg
+      return
   match e with
   | .fvar id => modify fun s => { s with ids := s.ids.insert id }
   | .app f a => walk f; walk a
   | .mdata _ v | .proj _ _ v => walk v
-  | .lam n type body bi | .forallE n type body bi =>
+  | .forallE n type body bi =>
+    -- A function type depends on its domain, even if it expects a proof.
+    walk type
+    Meta.withLocalDecl n bi type fun x => walk (body.instantiate1 x)
+  | .lam n type body bi =>
     unless ← Meta.isProp type do walk type
     Meta.withLocalDecl n bi type fun x => walk (body.instantiate1 x)
   | .letE n type val body _ =>
@@ -145,49 +160,56 @@ private def restoreLevels (env : Environment) (v : Expr) : Expr :=
     guard (!info.levelParams.isEmpty)
     return mkConst name (info.levelParams.map mkLevelParam)
 
-/-- A dependent type or an optParam default can select a binder with no use
-of its spelling. Preserve such dependencies in the published declaration type. -/
-private def signatureUses (type : Expr) : MetaM (Std.HashMap Name (List Bool)) :=
-  Meta.forallTelescope type fun xs result => do
-    let mut refs : Uses := {}
-    for x in xs do
-      let (_, more) ← (observe (← Meta.inferType x) false).run refs
-      refs := more
-    let (_, finalRefs) ← (observe result false).run refs
-    let mut deps : Std.HashMap Name (List Bool) := {}
-    for x in xs.reverse do
-      let decl ← x.fvarId!.getDecl
-      if decl.binderInfo.isExplicit && !(← Meta.isProp decl.type) then
-        let uses := finalRefs.ids.contains x.fvarId!
-        deps := deps.insert decl.userName (uses :: deps.getD decl.userName [])
-    return deps
+/-- Replay the elaborated header on the very locals that Lean introduced for the
+body. Stop when the header ends, even when the function returns a function.
+The type of the auxiliary declaration still contains optParam defaults. -/
+private def signatureUses (work : BodyWork) : MetaM (Option DataRefs) := do
+  let lctx := work.entry.lctx
+  let mut type? := none
+  let mut xs : Array Expr := #[]
+  let mut refs : Uses := {}
+  let mut matched := 0
+  for d in lctx do
+    if d.isAuxDecl then
+      if lctx.auxDeclToFullName.get? d.fvarId == some work.name then
+        type? := some (← instantiateMVars d.type)
+      continue
+    let some type := type? | continue
+    let .forallE _ domain body _ := type.consumeMData | return none
+    let (_, more) ← (observe (domain.instantiateRev xs) domain.hasSorry).run refs
+    refs := more
+    xs := xs.push (mkFVar d.fvarId)
+    type? := some body
+    if d.binderInfo.isExplicit && !(← Meta.isProp d.type) then
+      let some (id, _) := work.entry.params[matched]? | return none
+      if id != d.fvarId then return none
+      matched := matched + 1
+  let some result := type? | return none
+  if matched != work.entry.params.size then return none
+  let (_, finalRefs) ← (observe (result.instantiateRev xs) false).run refs
+  return some finalRefs.toDataRefs
 
 private def dataRefs (env : Environment) (work : BodyWork) (helpers : Helpers) : IO DataRefs := do
   let some v := work.body.value? | return { incomplete := true }
   work.ctx.runMetaM work.entry.lctx do
-    let expr := restoreLevels env (← instantiateMVars v)
-    let holes := expr.hasSorry || expr.hasExprMVar || !helpers.isEmpty
+    let value ← instantiateMVars v
+    let holes := value.hasSorry || value.hasExprMVar || !helpers.isEmpty
+    if !holes && work.entry.header.isSome && work.entry.params.isEmpty then return {}
+    let expr := restoreLevels env value
     let (_, uses) ← (observe expr holes helpers).run {}
     return uses.toDataRefs
 
-private def unused (env : Environment) (work : BodyWork) (refs : DataRefs) :
+private def programSpans (work : BodyWork) (header : Span) (refs : DataRefs) :
     IO (Array Span) := do
-  if refs.incomplete || work.entry.params.all (refs.ids.contains ·.1) then return #[]
-  let some decl := env.find? work.name | return #[]
-  let ctx := work.ctx
-  let deps ← { ctx with env }.runMetaM {} (signatureUses decl.type)
-  -- Match explicit data binders in declaration order, even when names repeat.
-  -- Defer on a mismatch (for example, extra parameters from a section).
-  let mut params : Std.HashMap Name (List (FVarId × Span)) := {}
-  for (id, loc) in work.entry.params.reverse do
-    let some d := work.entry.lctx.find? id | continue
-    params := params.insert d.userName ((id, loc) :: params.getD d.userName [])
+  let hole := { header with kind := "programHole" }
+  if refs.placeholder then return #[hole]
+  if refs.incomplete || work.entry.params.isEmpty then return #[]
+  let some deps ← work.ctx.runMetaM work.entry.lctx (signatureUses work) | return #[]
+  if deps.placeholder then return #[hole]
+  if deps.incomplete then return #[]
   let mut spans := #[]
-  for (name, occurrences) in params do
-    let uses := deps.getD name []
-    if uses.length != occurrences.length then continue
-    for (id, loc) in occurrences, used in uses do
-      if !used && !refs.ids.contains id then spans := spans.push loc
+  for (id, loc) in work.entry.params do
+    if !refs.ids.contains id && !deps.ids.contains id then spans := spans.push loc
   return spans
 
 /-- The fold collects bodies in reverse visitation order. Inspect lifted helpers
@@ -198,15 +220,14 @@ def finishBodies (s : Evidence) (env : Environment) : IO Evidence := do
   let mut missing := s.missing
   for work in s.bodies do
     let helper := work.entry.header.isNone
-    if !helper && work.entry.params.isEmpty then continue
     -- Logical bodies cannot tell us how external implementations use parameters.
     if isExtern env work.name || (Compiler.getImplementedBy? env work.name).isSome then continue
     try
       let refs ← dataRefs env work helpers
       if helper then
         helpers := helpers.insert work.name refs
-      else
-        spans := spans ++ (← unused env work refs)
+      else if let some header := work.entry.header then
+        spans := spans ++ (← programSpans work header refs)
     catch _ =>
       if helper then helpers := helpers.insert work.name { incomplete := true }
       missing := missing + 1

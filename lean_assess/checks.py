@@ -128,13 +128,32 @@ def _duplicate_names(out: Emitter) -> None:
             seen[name] = u.keyword.line
 
 
+def _generated_hole(out: Emitter, u: Unit) -> None:
+    # Prefer a precise token or a more specific compiler error. A custom term
+    # can elaborate to a placeholder with no corresponding token in this file.
+    holes = out.program.semantic.program_holes
+    if not holes or u.keyword.start in out.incomplete or not u.semantic:
+        return
+    if any(t.start in holes for t in u.header):
+        out.add(
+            "COR001",
+            u.keyword,
+            "Lean found a placeholder in the elaborated program. Check this declaration and its macros.",
+            u,
+            compiler=True,
+        )
+
+
 def _diagnostic_code(msg: dict) -> str | None:
+    # These whole-declaration diagnostics include proofs, even if the project
+    # elevates warnings to errors. CLR006 and COR001 use program evidence.
+    if msg["kind"] in {"linter.unusedVariables", "hasSorry"}:
+        return None
     if msg["severity"] == "error":
         return "COR006"
-    if msg["kind"] == "linter.unusedVariables" or msg["data"].startswith("unused variable"):
-        # Unused parameter checks use Lean binder metadata after proof projection.
+    if msg["data"].startswith("unused variable"):
         return None
-    if msg["kind"] in {"hasSorry", "linter.defProp"} or msg.get("isSilent"):
+    if msg["kind"] == "linter.defProp" or msg.get("isSilent"):
         return None
     return "COR007"
 
@@ -193,5 +212,6 @@ def check_safety(out: Emitter) -> None:
         if unit.kind not in META and (not unit.semantic or unit.keyword.start in errors):
             _delimiters(out, unit, notation)
         _body(out, unit)
+        _generated_hole(out, unit)
     _duplicate_names(out)
     check_literals(out)

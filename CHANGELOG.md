@@ -6,6 +6,9 @@
   recognizes implicit tactic choices and distinguishes shadowed names,
   named arguments and field labels. Unfinished and rejected programs
   keep their errors without introducing unused-parameter advice.
+- Separate declaration-wide lint messages from program errors, including
+  when Lean promotes warnings to errors. Report a generated program
+  placeholder at its declaration if it has no more precise location.
 
 ## 1.11.0 — 2026-12-23
 

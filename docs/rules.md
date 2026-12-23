@@ -11,7 +11,7 @@ The [guide](guide.md) explains the thresholds and score calculation.
 
 Error · high confidence
 
-A surviving program value or default argument contains sorry, admit or sorryAx.
+A program value or default argument contains sorry, admit or sorryAx. Trusted mode can also detect generated placeholders.
 
 Replace the placeholder with a value of the declared type. Exercise the affected branch.
 

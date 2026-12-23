@@ -41,6 +41,8 @@ def decode(source: Source, obj: dict) -> Semantic:
                 result.terms.append((start, end))
             case "unusedDataBinder":
                 result.unused_data_binders.add(start)
+            case "programHole":
+                result.program_holes.add(start)
             case "dataTactic":
                 result.data_tactics.add(start)
             case "program" | "proof":

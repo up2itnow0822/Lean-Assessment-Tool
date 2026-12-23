@@ -77,6 +77,7 @@ class Emitter:
         unit: Unit | None = None,
         *,
         anchor: str = "",
+        compiler: bool = False,
     ) -> None:
         # Missing or rejected program code cannot establish parameter non-use.
         # This evidence boundary is independent of the display policy.
@@ -102,10 +103,13 @@ class Emitter:
             "declaration": visible(label),
             "excerpt": self.snippets[line],
         }
-        self.findings.append(observation(code, place, detail, digest([key, self.counts[key]])))
+        fingerprint = digest([key, self.counts[key]])
+        self.findings.append(observation(code, place, detail, fingerprint, compiler=compiler))
 
 
-def observation(code: str, place: dict, detail: str, fingerprint: str) -> dict:
+def observation(
+    code: str, place: dict, detail: str, fingerprint: str, *, compiler: bool = False
+) -> dict:
     rule = RULES[code]
     return {
         **place,
@@ -116,7 +120,7 @@ def observation(code: str, place: dict, detail: str, fingerprint: str) -> dict:
         "confidence": rule.confidence,
         "message": visible(detail[:500]),
         "advice": rule.advice,
-        "evidence": "compiler" if code in {"COR006", "COR007", "CLR006"} else "source",
+        "evidence": "compiler" if compiler or code in {"COR006", "COR007", "CLR006"} else "source",
         "fingerprint": fingerprint,
         "state": "observed",
     }

@@ -345,3 +345,13 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   found all 704 expected locations in 1,025 declarations. Added precise
   [review guidance](docs/parameter-review.md). Verify the installed
   candidate against the independent exercises and library studies.
+
+- 2026-12-23 — Installed candidate `81990d4`. Verification against 2,701
+  modules, 36 individual files and the 68-module selection matched all
+  checked positions. Security review cleared the boundaries. Code review
+  found a score change on proof matches, strict lint settings, a callback
+  domain dependency and a missed shadowed parameter. Reproduced all four.
+  Fixed the uses of generated arguments and the local identities in the
+  signature. Added coverage for each case and a custom Lean term generating
+  placeholders in data, defaults and proofs. Keep the release on hold for
+  another independent review and fresh checks.

@@ -54,3 +54,20 @@ specific runtime result. An expression such as `x - x` uses `x`.
 
 [Regression tests](../tests/test_parameter_usage.py) exercise real Lean
 execution, compiler recovery, proof edits, Unicode and repeated names.
+
+## Why a strict build can differ
+
+Lean can promote warnings to errors with `set_option warningAsError true`.
+Its unused-variable and declaration-wide placeholder messages can change
+when only a proof changes. The assessor replaces both messages with CLR006
+and COR001 on the program, including under that option. It keeps separate
+type errors and unsolved program goals. Run the project's own build to
+check whether its warning policy is satisfied.
+
+A visible program placeholder gets a location on its token. If a custom
+term introduces a placeholder during elaboration and there is no more
+specific observation, a compiler finding points to the declaration. A
+placeholder in a proof obligation stays excluded. A callback parameter
+such as `(send : limit = limit → Nat)` still depends on `limit` because
+the proposition is part of its type. Inspecting that type does not assess
+the proof passed to the callback.

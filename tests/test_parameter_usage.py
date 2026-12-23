@@ -254,3 +254,95 @@ def named (n : Nat) (f : Nat := later (n := 3) 2) : Nat := f
                 (9, 12, 13),
             ],
         )
+
+    def test_proposition_domains_are_signature_dependencies(self):
+        report = trusted("""def dispatch (limit : Nat) (send : limit = limit → Nat) : Nat := send rfl
+def payloadType (limit : Nat) : Type := 0 < limit → Nat
+def bind (limit : Nat) (handler : 0 < limit → Nat) : Option (0 < limit → Nat) := some handler
+def always (limit : Nat) : Nat := 12
+def sameName (i : Nat) : (i : Nat) → Nat := fun i => i
+def direct (i : Nat) : (i : Nat) → Nat := fun _ => i
+def withType (i : Nat) : (i : Nat) → Fin (i+1) := fun j => ⟨j, Nat.lt_succ_self j⟩
+def viaIntro (i : Nat) : (i : Nat) → Nat := by
+  intro i
+  assumption
+""")
+        self.assertEqual(rows(report, "COR006"), [])
+        self.assertEqual(unused(report), [(4, 13, 18), (5, 15, 16), (7, 15, 16), (8, 15, 16)])
+
+    def test_eliminating_proofs_does_not_count_generated_arguments(self):
+        text = """set_option linter.unusedVariables false
+def obtainProof (key : Nat) : Nat := by
+  obtain ⟨a, b⟩ : key = key ∧ True := ⟨rfl, trivial⟩
+  exact 4
+def viaCases (key : Nat) : Nat := by
+  have h : key = key ∧ True := ⟨rfl, trivial⟩
+  cases h
+  exact 4
+def viaHave (key : Nat) : Nat :=
+  have ⟨a, b⟩ : key = key ∧ True := ⟨rfl, trivial⟩
+  4
+def viaLet (key : Nat) : Nat :=
+  let ⟨a, b⟩ : key = key ∧ True := ⟨rfl, trivial⟩
+  4
+def viaMatch (key : Nat) : Nat :=
+  match (show key = key ∧ True from ⟨rfl, trivial⟩) with
+  | ⟨_, _⟩ => 4
+def inBranch (key : Nat) : Nat :=
+  match (show key = key ∧ True from ⟨rfl, trivial⟩) with
+  | ⟨_, _⟩ => key
+def viaAssumption (key : Nat) : Nat := by
+  obtain ⟨a, b⟩ : key = key ∧ True := ⟨rfl, trivial⟩
+  assumption
+"""
+        first = trusted(text)
+        second = trusted(text.replace("key = key", "0 = 0"), first)
+        self.assertEqual([v[0] for v in unused(first)], [2, 5, 9, 12, 15])
+        self.assertEqual(unused(second), unused(first))
+        self.assertEqual(rows(first, "COR006") + rows(second, "COR006"), [])
+        self.assertEqual(first["score"], second["score"])
+        self.assertEqual(second["comparison"]["new"], 0)
+        self.assertEqual(second["comparison"]["resolved"], 0)
+
+    def test_strict_linter_messages_are_projected_before_scoring(self):
+        text = """set_option warningAsError true
+def encode (key : Nat) : Fin 10 := ⟨3, by decide⟩
+def useKey (key : Nat) : Nat := by assumption
+def partialData (key : Nat) : Fin 10 := ⟨sorry, by sorry⟩
+def inconsistent (key : Nat) : Nat := "hold"
+def neighbor (key : Nat) : Nat := 9
+"""
+        first = trusted(text)
+        second = trusted(text.replace("by decide", "by have : key = key := rfl; sorry"), first)
+        for result in (first, second):
+            self.assertEqual([v[0] for v in unused(result)], [2, 6])
+            self.assertEqual([v[0] for v in rows(result, "COR006")], [5])
+            self.assertEqual([v[0] for v in rows(result, "COR001")], [4])
+        self.assertEqual(first["score"], second["score"])
+        self.assertEqual(second["comparison"]["new"], 0)
+        self.assertEqual(second["comparison"]["resolved"], 0)
+
+    def test_generated_placeholder_only_in_data(self):
+        report = trusted("""import Lean
+open Lean Elab Term
+elab "unfinishedValue" : term <= expected => Lean.Meta.mkSorry expected false
+set_option linter.unusedVariables false
+def hole (spare : Nat) : Nat := unfinishedValue
+def noParams : Nat := unfinishedValue
+def bounded (spare : Nat) : Fin 7 := ⟨3, unfinishedValue⟩
+set_option warningAsError true
+def strictHole (spare : Nat) : Nat := unfinishedValue
+def strictNoParams : Nat := unfinishedValue
+def strictBounded (spare : Nat) : Fin 7 := ⟨3, unfinishedValue⟩
+def defaultData (spare : Nat) (a : Nat := unfinishedValue) : Nat := a
+def proofDefault (spare : Nat) (ok : True := unfinishedValue) : Nat := 7
+def onlyDefault (a : Nat := unfinishedValue) : Nat := a
+def explicitHole (spare : Nat) : Nat := sorry
+""")
+        self.assertEqual(rows(report, "COR006"), [])
+        self.assertEqual([v[0] for v in unused(report)], [7, 11, 13])
+        holes = [item for item in report["findings"] if item["rule"] == "COR001"]
+        self.assertEqual([v["line"] for v in holes], [5, 6, 9, 10, 12, 14, 15])
+        for hole in holes[:-1]:
+            self.assertEqual((hole["column"], hole["evidence"]), (1, "compiler"))
+        self.assertEqual((holes[-1]["column"], holes[-1]["evidence"]), (41, "source"))
