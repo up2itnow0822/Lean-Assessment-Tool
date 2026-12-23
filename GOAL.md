@@ -115,10 +115,16 @@ was repeated with the installed wheel. Results matched the previous candidate.
 
 ### v1.6 — Separate markup and custom syntax from program errors
 
-- [ ] HTML literals — reproduce five spurious observations on a compiler-accepted card. Remove them and retain the genuine unfinished value. Verify content, attributes, comments, nesting, spread and interpolated strings.
-- [ ] Data and proof boundaries — preserve program evidence and precise locations in interpolations, exclude their proofs, and avoid emitting raw markup in excerpts. Test malformed input and depth limits.
-- [ ] Quoted grammar — recover definitions and theorems following the custom macro quotation. Respect successful compilation of the unusual delimiters in trusted review and retain real syntax errors.
-- [ ] Library checks — repeat the revision study and original source corpus. Investigate any change in program coverage, exclusions or errors. Verify report determinism and the 1,406-position compiler comparison.
+The [markup study](docs/verification.md#v16-markup-and-local-grammar) records
+the first four checks at `ecb63cb`. Both engines found only the real hole
+on the card. All 28 punctuation and atom combinations preserved program
+results after the proofs changed. All 11,613 library findings matched source
+coordinates. The compiler sample matched 1,406 of 1,406 positions.
+
+- [x] HTML literals — reproduce five spurious observations on a compiler-accepted card. Remove them and retain the genuine unfinished value. Verify content, attributes, comments, nesting, spread and interpolated strings.
+- [x] Data and proof boundaries — preserve program evidence and precise locations in interpolations, exclude their proofs, and avoid emitting raw markup in excerpts. Test malformed input and depth limits.
+- [x] Quoted grammar — recover definitions and theorems following the custom macro quotation. Respect successful compilation of the unusual delimiters in trusted review and retain real syntax errors.
+- [x] Library checks — repeat the revision study and original source corpus. Investigate any change in program coverage, exclusions or errors. Verify report determinism and the 1,406-position compiler comparison.
 - [ ] Release audit — exercise the installed CLI, browser, all six dimensions, clean-room build, Anvil independent reviews, checks on the same revision and isolated rollback.
 
 ## Review log
@@ -261,3 +267,10 @@ was repeated with the installed wheel. Results matched the previous candidate.
   still inferred delimiter errors in nine valid local grammar examples.
   ProofWidgets displayed JSX text in an evaluation excerpt. Added regression
   cases for both issues and separate adjacent quotations.
+
+- 2026-12-23 — At `ecb63cb` the independent replay cleared the nine remaining
+  source-mode false errors. All eight new malformed controls were reported.
+  Replayed the 1,752-file study, upstream fixtures, 108 proof edits and the
+  four-tree corpus. The change gained 66 program commands in Lean's tests
+  and preserved every proof count. The 28-form grammar test passed in
+  installed and source-tree checks.

@@ -1,0 +1,86 @@
+[
+  {
+    "mode": "source",
+    "variant": "Complete",
+    "input_sha256": "44b4931c787ccd6aab006737c0271d5ded9da212aa31d5271491bebff743a12f",
+    "summary": {
+      "files": 1,
+      "scored_files": 1,
+      "findings": 1,
+      "unknown_commands": 0,
+      "units": 85,
+      "program_lines": 113,
+      "proofs_excluded": 28,
+      "embedded_excluded": 0,
+      "uncertain_regions": 0
+    },
+    "score": 100,
+    "rules": [
+      "COH002"
+    ],
+    "gate": 0
+  },
+  {
+    "mode": "source",
+    "variant": "Proof",
+    "input_sha256": "a04d2990e6b606408683cba32b6e9e4fad1cdaf21b482d5cbd3e7ba9b3b1c49f",
+    "summary": {
+      "files": 1,
+      "scored_files": 1,
+      "findings": 1,
+      "unknown_commands": 0,
+      "units": 85,
+      "program_lines": 113,
+      "proofs_excluded": 28,
+      "embedded_excluded": 0,
+      "uncertain_regions": 0
+    },
+    "score": 100,
+    "rules": [
+      "COH002"
+    ],
+    "gate": 0
+  },
+  {
+    "mode": "trusted",
+    "variant": "Complete",
+    "input_sha256": "44b4931c787ccd6aab006737c0271d5ded9da212aa31d5271491bebff743a12f",
+    "summary": {
+      "files": 1,
+      "scored_files": 1,
+      "findings": 1,
+      "unknown_commands": 0,
+      "units": 85,
+      "program_lines": 113,
+      "proofs_excluded": 28,
+      "embedded_excluded": 0,
+      "uncertain_regions": 0
+    },
+    "score": 100,
+    "rules": [
+      "COH002"
+    ],
+    "gate": 0
+  },
+  {
+    "mode": "trusted",
+    "variant": "Proof",
+    "input_sha256": "a04d2990e6b606408683cba32b6e9e4fad1cdaf21b482d5cbd3e7ba9b3b1c49f",
+    "summary": {
+      "files": 1,
+      "scored_files": 1,
+      "findings": 1,
+      "unknown_commands": 0,
+      "units": 85,
+      "program_lines": 113,
+      "proofs_excluded": 28,
+      "embedded_excluded": 0,
+      "uncertain_regions": 0
+    },
+    "score": 100,
+    "rules": [
+      "COH002"
+    ],
+    "gate": 0
+  }
+]

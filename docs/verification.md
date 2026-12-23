@@ -299,3 +299,97 @@ are a limited check of this browser, not a conformance certification.
 python3 -m tools.acceptance decisions
 python3 -m unittest tests.test_decisions tools.browser_test -v
 ```
+
+## v1.6 markup and local grammar
+
+[Round 7](rounds.md) led to REQ-023 and REQ-024. The installed candidate
+at `ecb63cb` used 39 files that matched the working source. The first card
+compiled with five program definitions, one theorem and one unfinished
+program value. The two v1.5 reports each had six findings. Both engines
+now find only the actual data hole on line 15. A second example retained
+all eight data locations and two genuine notes about line length and
+disconnected code. Tests cover comments, raw attributes, tag names, nested
+content, spread, Unicode and data-producing tactics.
+
+### Evidence from the source collections
+
+The [corpus](evidence/v1.6-corpus.json) retained 103,099 units and excluded
+98,351 proof declarations in the 9,246 readable files in the three principal
+trees. Both modes covered all 19 reference proof ranges. The separate
+[typed comparison](evidence/v1.6-compiler.json) matched 869 programs and
+537 proofs with zero disagreement and no missing metadata.
+
+A paired v1.5 versus v1.6 source pass over 6,059 files with potential
+quotations, syntax or markup in the four collections retained all 69,552
+excluded declarations in that subset. Only six files changed in unit counts,
+line counts or rule locations.
+
+- `tests/elab/html_syntax.lean` gained 58 evaluation commands and one macro.
+  The resulting 93 `#eval` lines match the file, including a guarded command.
+  It lost two delimiter errors, 20 spacing notes and one long declaration.
+- `tests/elab/html_cmd.lean` gained all seven `#html` commands. Each is an
+  execution notice. Source review ran none of these commands.
+- In the negative parsing fixture, the incomplete attribute at line 17 is
+  reported as one unclosed literal in place of two separate delimiter errors.
+  An unterminated literal can still absorb following lines.
+- Three files in *Functional Programming in Lean* lost 13 counted lines
+  of literal markup. Their units and findings were unchanged.
+
+See the original [v1.5 study](evidence/v1.5-library-revisions.json) and
+the [v1.6 replay](evidence/v1.6-library-revisions.json). These are external
+sources read as text only. Reversing the file arguments and changing the hash
+seed reproduced each of 30 exports byte for byte. All 11,613 SARIF results
+matched the corresponding JSON findings and actual source coordinates.
+
+| Source | Units | Findings | Difference from v1.5 |
+| --- | ---: | ---: | --- |
+| Lean CLI | 305 | 193 | Unchanged |
+| Quote4, earlier | 271 | 257 | Unchanged |
+| Quote4, later | 272 | 259 | Unchanged |
+| ProofWidgets | 384 | 406 | 27 additional `#html` commands, 15 real spacing observations and one removed colon observation in prose |
+| Verso, earlier | 8,260 | 5,123 | Removed 38 findings |
+| Verso, later | 9,449 | 5,375 | Removed 38 findings |
+
+Each Verso revision lost the false parenthesis error, 25 line-width notes,
+six spacing notes and six length observations. No definitions were lost.
+Both intentional unfinished program values remained. Across the revision,
+5,099 findings were retained, 276 new and 24 resolved. The 42 added files
+suppressed the score delta. All 773 unchanged files kept stable identities.
+The repository-level scan reported zero local module edges across Verso's
+multiple library roots. This needs a separate project-layout check.
+
+[ProofWidgets](https://github.com/leanprover-community/ProofWidgets4/blob/1e899575261fdacba2dfae571817964af264aee9/ProofWidgets/Data/Html/Elab.lean#L127-L151)
+uses Lean's HTML parser for `jsx%`. Its component fields can carry arbitrary
+types. Source review keeps ambiguous tactics there uncertain. The JSX
+excerpts masked text and retained interpolated expressions.
+
+### Independent controls
+
+A first code review exposed missing data tactics, raw strings, an attribute
+starting with a right brace, a modulo expression and punctuation that
+absorbed the next theorem. The privacy recheck at `9f90eae` covered 60
+exports, with no sample marker exposed. The later code review at `ecb63cb`
+replayed 29 controls in both modes, 25 accepted by Lean. Source review
+cleared exactly the nine remaining false delimiter errors. Lean rejected
+eight additional malformed uses and all eight received COR005. All twelve
+proof-only comparisons preserved findings and scores.
+
+The [generated grammar batch](evidence/v1.6-grammar.json) combines seven
+punctuation tokens with four atomic argument categories. Both modes kept
+85 units and excluded 28 theorems. Replacing every proof with `by sorry`
+kept the same 100 and the same single cohesion note. The larger 108-proof
+study also preserved all 194 findings. Both modes detected the twelve
+data changes and their repairs.
+
+Two independent browser runs at 320 and 1,280 pixels selected the exact
+Lean expressions inside markup. Six working copies matched their expected
+text. Six offline HTML reports made no requests and reproduced the CLI
+JSON. Extending an inline proof moved one selected lookup from column 56
+to 61 without changing its identity. The automated browser suite also
+checks that replacing a value after an emoji preserves the literal and proof.
+
+```sh
+python3 -m unittest tests.test_markup -v
+python3 -m tools.acceptance markup
+python3 -m unittest tools.browser_test -v
+```

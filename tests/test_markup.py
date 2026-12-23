@@ -124,6 +124,33 @@ def punctuation(mark):
     )
 
 
+def grammar_batch():
+    atoms = (
+        ("num", "Nat", "4"),
+        ("ident", "Nat", "demoValue"),
+        ("str", "String", '"hello"'),
+        ("char", "Char", "'a'"),
+    )
+    rows = ["/-- A public sample value. -/", "def demoValue : Nat := 5", ""]
+    count = 0
+    for mark in ("(", ")", "[", "⟨", "{", "⦃", "⟪"):
+        for atom, typ, value in atoms:
+            name, datum = f"read{count}", f"atom{count}"
+            count += 1
+            rows.extend(
+                [
+                    f'syntax "{name}%" "{{" "{mark}" {atom} "}}" : term',
+                    "macro_rules",
+                    f"  | `({name}%{{{mark}$n:{atom}}}) => `($n)",
+                    "/-- Single datum from its notation. -/",
+                    f"def {datum} : {typ} := {name}%{{{mark}{value}}}",
+                    f"theorem reflected{count} : {datum} = {value} := by rfl",
+                    "",
+                ]
+            )
+    return "\n".join(rows)
+
+
 def locations(r: dict):
     return [(a["rule"], a["line"], a["column"]) for a in r["findings"]]
 
@@ -257,6 +284,18 @@ def pending : Nat := sorry
         r = report(literals)
         self.assertEqual([d["rule"] for d in r["findings"] if d["severity"] == "error"], ["COR001"])
         self.assertNotIn("PRIVATE_MARKER", render(r, "json"))
+
+    def test_twenty_eight_complete_grammars(self):
+        batch = grammar_batch()
+        for engine in [report, trusted] if shutil.which("lean") else [report]:
+            original = engine(batch)
+            revised = engine(batch.replace("by rfl", "by sorry"))
+            self.assertEqual(original["summary"]["units"], 85)
+            self.assertEqual(original["summary"]["proofs_excluded"], 28)
+            self.assertEqual(original["summary"], revised["summary"])
+            self.assertEqual(original["score"], revised["score"])
+            self.assertEqual(original["findings"], revised["findings"])
+            self.assertEqual([d["rule"] for d in original["findings"]], ["COH002"])
 
     def test_distinct_quotations_with_unpaired_delimiters(self):
         for left, right in (("{{", "}}"), ("[", "]")):
