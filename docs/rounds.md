@@ -81,3 +81,39 @@ could also hide a data hole. Lean identified both unfinished values at lines
 copies, and better recognition of data types containing predicates. Keep the
 source and report actions visibly separate. Repeat the additional study and the
 earlier suite. This is regression evidence, without a population accuracy claim.
+
+## 3 · Beginner programs with explicit types · 2026-12-23
+
+**Installed version** 1.2.0 at `36a6965`. The source scan of [Functional
+Programming in Lean](https://github.com/leanprover/fp-lean/tree/b777f3371d8b4323e892403314a0bf34d8059fad)
+covered 145 files, 65 with programs, 1,971 program units and 356 excluded
+declarations. Only one of 1,514 findings concerned correctness. This distribution
+alone says little about defects. To assess a specific failure, we also tested a
+small booking program with annotations, documentation and an excluded theorem.
+
+| Case | Source score | Trusted score | Lean errors |
+| --- | ---: | ---: | ---: |
+| Original booking program | 100 | 69 | 5 |
+| Repaired values | 100 | 100 | 0 |
+
+The source scan missed a Boolean used as a count, a Boolean used as a message,
+a string used as a flag, a string used as a character and a number used as a
+Boolean. A string used as an `Option String` worked. In a second exercise,
+19 explicit types paired with 11 representative values yielded 145 compiler
+rejections and no source correctness finding. The initial run hit Lean's
+100-error limit. A repeat with a higher limit covered the final declaration.
+
+**External check.** Revisited the [textbook](https://github.com/leanprover/fp-lean)
+and [lean-fmt](https://github.com/jcreinhold/lean-fmt) (README blobs
+`b9f98681` and `27092c76`). Reviewing incomplete programs without a successful
+build serves both editing and learning. Lean's [expected type handling](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/App.lean)
+and the [manual on coercions](https://lean-lang.org/doc/reference/latest/Coercions/)
+explain why string matching alone overstates the evidence. Numerals use
+type classes. A real Lean check accepted local `OfNat` and `Coe` instances,
+a local type alias and a binder named `true`. Anvil returned no feedback.
+
+**Decision.** Add one medium-confidence warning for clear conflicts under
+standard instances. Check explicit declarations, preserve evidence boundaries,
+suppress known overrides and avoid duplicating trusted diagnostics. General
+inference, evaluating user syntax and a course authoring system lack supporting
+evidence or would compromise the default execution boundary.

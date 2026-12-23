@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.2
+**Phase:** build
+**Current version:** v1.3
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -84,6 +84,13 @@ Verified on 2026-12-23 at `36a6965`, including the [independent cases](docs/veri
 - [x] Result types — matched 869 programs and 537 proofs against Lean. Both modes retained 15 data holes and excluded 22 proof placeholders across thirteen additional examples.
 - [x] Release audit — 80 automated cases, nine browser journeys, 14/14 UAT checks covering 18 requirements, 6/6 preflight checks and clean-room compilation passed. Reinstalling the previous wheel in isolation reproduced its original output.
 
+### v1.3 — Explain direct literal mismatches before a build
+
+- [ ] Source review — locate each of the five rejected booking values without a compiler. Leave the repaired program and the implicit Option conversion unflagged.
+- [ ] Compiler comparison — compare the warning positions against all 209 annotated values across 19 built-in types in Lean 4.38.0-rc2. Check explicit local conversions and shadowing separately.
+- [ ] Proof boundary and evidence — preserve proof-only invariance, mask literal excerpts and defer to actual Lean diagnostics in trusted mode. Review any new findings in the source collections.
+- [ ] Release audit — verify the installed release, automated and browser journeys, Anvil checks and clean installation, and a separate rollback to v1.2.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -95,6 +102,10 @@ Verified on 2026-12-23 at `36a6965`, including the [independent cases](docs/veri
   a missing save path for edits and four missed GetElem implementations among
   808 additional typed positions. Lean Web, CodeMirror and the standard library
   informed v1.2. Anvil had no open feedback. Reset the empty count to zero.
+
+- 2026-12-23 — [Round 3](docs/rounds.md) exposed a perfect source score for
+  five compiler-rejected literal values. Accepted a conservative warning scoped
+  to explicit primitive types. The Anvil feedback list was empty. Reset the count.
 
 ## Blockers
 
@@ -128,3 +139,7 @@ Verified on 2026-12-23 at `36a6965`, including the [independent cases](docs/veri
   Both modes retained the unfinished data argument in a Fin branch.
 - 2026-12-23 — Installed and audited v1.2.0 at `36a6965`. Preserved the full local
   release and test evidence. The repeat source scan covered 9,246 files.
+
+- 2026-12-23 — Exercised the installed v1.2 on 145 textbook files, a booking
+  example, its repair and 209 typed declarations. Lean rejected 145 of the
+  declarations. Opened v1.3 to expose this source-mode gap.
