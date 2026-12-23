@@ -68,9 +68,14 @@ def _directory_labels(r: dict) -> list[str]:
     return labels
 
 
-def _notes(r: dict) -> list[str]:
+def _scope_notes(r: dict) -> list[str]:
     s = r["summary"]
     notes = [LIMITS[r["mode"]]]
+    if checks := s.get("checks"):
+        scope = (
+            "Checks were not run." if r["mode"] == "source" else "Only reported failures are shown."
+        )
+        notes.append(f"{_count(checks, '#guard check')}. {scope}")
     if not s["units"]:
         notes.append("No program units were detected. Scores are unavailable.")
     if s["uncertain_regions"]:
@@ -82,6 +87,12 @@ def _notes(r: dict) -> list[str]:
             _count(s["unknown_commands"], "unrecognized or documentation section")
             + " outside scope."
         )
+    return notes
+
+
+def _notes(r: dict) -> list[str]:
+    notes = _scope_notes(r)
+    s = r["summary"]
     m = r["modules"]
     if s["files"] > 1 or r["policy"].get("source_roots"):
         notes.append(f"Direct local imports between program files · {m['local_edges']}")
@@ -91,7 +102,7 @@ def _notes(r: dict) -> list[str]:
         )
     if m.get("ambiguous_imports"):
         notes.append(f"Ambiguous module names left unresolved · {m['ambiguous_imports']}")
-    if r["score"]["error_cap"]:
+    if r["score"]["error_cap"] and s["units"]:
         notes.append("An error caps the affected dimension at 55 and the overall score at 69.")
     if r["policy"]["ignore"]:
         notes.append("Ignored rules: " + ", ".join(r["policy"]["ignore"]))

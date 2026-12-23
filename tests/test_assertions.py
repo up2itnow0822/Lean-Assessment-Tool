@@ -1,0 +1,183 @@
+"""Exercise executable assertions independently of the scored declarations."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from lean_assess.compiler import elaborate
+from lean_assess.engine import assess, assess_programs
+from lean_assess.model import Source
+from lean_assess.policy import Policy
+from lean_assess.proofs import project
+from lean_assess.render import render
+from lean_assess.scoring import gate
+from tests.test_cli import cli
+from tools.guard_study import study
+
+
+def evaluate(text: str, baseline: dict | None = None, policy: Policy | None = None) -> dict:
+    source = Source("Readings.lean", text)
+    program = project(source, elaborate(source))
+    return assess_programs([program], policy or Policy(), baseline)
+
+
+def failures(report: dict) -> list[tuple[int, int]]:
+    return [(d["line"], d["column"]) for d in report["findings"] if d["rule"] == "COR011"]
+
+
+SLOT = """/-- Return a bounded index. -/
+def slot (n : Nat) (_valid : n < 10) : Nat := n
+"""
+
+
+class AssertionScopeTests(unittest.TestCase):
+    def test_explicitly_unrun_when_lean_is_absent(self):
+        text = '/-- A label. -/\ndef label : String := "#guard false"\n'
+        text += "-- #guard false\n/- #guard 5 = 2 -/\n  #guard\n    3 == 4\n"
+        result = cli("-", "--fail-on", "error", text=text, env={"PATH": ""})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("1 #guard check. Checks were not run.", result.stdout)
+        self.assertIn("1 program unit", result.stdout)
+        self.assertNotIn("COR011", result.stdout)
+
+    def test_assertion_count_does_not_dilute_scores(self):
+        source = "/-- Unfinished. -/\ndef count : Nat := sorry\n"
+        plain = assess({"A.lean": source})
+        many = assess({"A.lean": source + "#guard true\n" * 257, "B.lean": "#guard false"})
+        self.assertEqual(many["score"], plain["score"])
+        self.assertEqual(many["files"][0]["score"], plain["files"][0]["score"])
+        self.assertIsNone(many["files"][1]["score"]["overall"])
+        self.assertEqual(many["summary"]["checks"], 258)
+        self.assertEqual(many["summary"]["program_lines"], 1)
+        self.assertEqual(many["summary"]["units"], 1)
+        self.assertEqual(many["findings"], plain["findings"])
+
+    def test_quoted_command_and_similarly_named_directives_are_inert(self):
+        text = """import Lean
+macro "checkEmpty" : command => `(command| #guard false)
+#guard_expr Nat = Nat
+#guard_msgs (drop error) in
+#guard true
+#guard false #guard true
+"""
+        report = assess({"Check.lean": text})
+        self.assertEqual(report["summary"]["checks"], 3)
+        self.assertEqual(report["summary"]["units"], 1)
+
+
+@unittest.skipUnless(shutil.which("lean"), "Lean 4.38.0-rc2 is optional")
+class ExecutableAssertions(unittest.TestCase):
+    def test_command_locations_and_one_error_per_check(self):
+        source = """namespace Mètre
+  /-- Capacity. -/
+  def capacité : Nat := 3
+  #guard
+    capacité == 4
+  #guard true #guard 1 + 2 = 2
+  theorem unused : False := by decide
+  #guard "ROOM-ONLY-85722"
+  #guard_msgs (drop error) in #guard false
+  #guard true
+end Mètre
+"""
+        text = "\ufeff" + source.replace("\n", "\r\n")
+        report = evaluate(text)
+        self.assertEqual(failures(report), [(4, 3), (6, 15), (8, 3)])
+        self.assertEqual(report["summary"]["checks"], 6)
+        self.assertEqual(report["summary"]["units"], 1)
+        self.assertEqual(report["summary"]["program_lines"], 1)
+        self.assertEqual(report["summary"]["proofs_excluded"], 1)
+        self.assertEqual(report["score"]["severity"]["error"], 3)
+        for finding in report["findings"]:
+            self.assertEqual(finding["declaration"], "#guard")
+            self.assertEqual(finding["evidence"], "compiler")
+            self.assertEqual(finding["end_column"], finding["column"] + 6)
+        for form in ("text", "json", "markdown", "sarif", "html"):
+            output = render(report, form)
+            self.assertIn("COR011", output)
+            self.assertNotIn("ROOM-ONLY-85722", output)
+        self.assertEqual(
+            json.loads(render(report, "sarif"))["runs"][0]["properties"]["scope"]["checks"], 6
+        )
+        self.assertFalse(gate(report, fail_on="error")["passed"])
+
+    def test_proof_changes_reordering_insertion_and_partial_repair(self):
+        a = "#guard slot 2 (by decide) == 7"
+        b = "#guard slot 3 (by decide) == 9"
+        before = evaluate(SLOT + a + "\n" + b)
+        self.assertEqual(failures(before), [(3, 1), (4, 1)])
+        proof = "by\n    have proofNote419 : True := trivial\n    sorry"
+        after = evaluate(SLOT + "-- reordered\n" + b.replace("by decide", proof), before)
+        self.assertEqual(after["comparison"]["resolved"], 1)
+        self.assertEqual(after["comparison"]["retained"], 1)
+        self.assertEqual(after["comparison"]["new"], 0)
+        self.assertEqual(after["findings"][0]["fingerprint"], before["findings"][1]["fingerprint"])
+        self.assertEqual(after["comparison"]["resolved_findings"][0]["line"], 3)
+        self.assertTrue(gate(after, fail_on="error")["passed"])
+        for form in ("text", "json", "markdown", "sarif", "html"):
+            self.assertNotIn("proofNote419", render(after, form))
+
+    def test_proof_errors_and_runtime_errors_have_different_owners(self):
+        text = (
+            SLOT
+            + """#guard slot 1 (by exact false) == 9
+#guard slot 2 false == 2
+#guard slot 3 (by skip) == 3
+#guard slot (by sorry) (by sorry) == 2
+#guard (by exact false : Bool)
+set_option warningAsError true in
+#guard slot 1 (by sorry) == 1
+set_option warningAsError true in
+#guard slot 1 (by sorry) == 2
+/-- Read an unfinished input. -/
+def pending : Nat := sorry
+"""
+        )
+        report = evaluate(text)
+        self.assertEqual(failures(report), [(6, 1), (7, 1), (11, 1)])
+        self.assertEqual(
+            [(d["rule"], d["line"]) for d in report["findings"][-1:]], [("COR001", 13)]
+        )
+        self.assertEqual(report["summary"]["findings"], 4)
+
+    def test_failed_message_comparison_cannot_blame_an_adjacent_program(self):
+        text = """/-- One spare. -/
+def spare (load : Nat) : Nat := 1
+#guard_msgs in
+example : False := by
+  have privateExample284 : True := trivial
+  exact true
+#guard spare 2 == 1
+"""
+        report = evaluate(text)
+        self.assertEqual([(d["rule"], d["line"]) for d in report["findings"]], [("CLR006", 2)])
+        self.assertEqual(report["summary"]["checks"], 1)
+        self.assertEqual(report["summary"]["proofs_excluded"], 1)
+        self.assertNotIn("privateExample284", render(report, "json"))
+
+    def test_standalone_failure_gates_even_without_a_numeric_grade(self):
+        text = "#guard 4 = 3\n"
+        report = evaluate(text)
+        self.assertIsNone(report["score"]["overall"])
+        self.assertFalse(gate(report, fail_on="error")["passed"])
+        self.assertEqual(failures(report), [(1, 1)])
+        ignored = evaluate(text, policy=Policy(ignore=("COR011",)))
+        self.assertEqual(ignored["summary"]["checks"], 1)
+        self.assertTrue(gate(ignored, fail_on="error")["passed"])
+        self.assertFalse(ignored["findings"])
+
+    def test_independent_standard_parser_does_not_load_user_imports(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "Test.lean"
+            path.write_text(
+                "import Unavailable.Module\n#guard true\n#guard_msgs in #guard\n  false\n",
+                encoding="utf-8",
+            )
+            result = study([path])
+            self.assertFalse(result["differences"])
+            self.assertFalse(result["parse_errors"])
+            self.assertEqual(result["matched_checks"], 2)

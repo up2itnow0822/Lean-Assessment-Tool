@@ -10,7 +10,7 @@ from .catalog import Catalog, module_key
 from .identifiers import canonical, parent_name
 from .lexer import lex
 from .literals import LiteralScope
-from .model import Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
+from .model import Lexed, Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
 from .nested import Nested
 from .prop_types import PropNames, proof_value
 from .records import describe_record
@@ -145,6 +145,31 @@ def _imports(cmd: Command, program: Program, props: PropNames) -> None:
     program.import_forms[t.start] = form
 
 
+def _guard(program: Program, cmd: Command, props: PropNames) -> None:
+    """An executable assertion has a location and data expression, but no program size."""
+    sem = program.semantic
+    tokens = cmd.tokens[cmd.head :]
+    if sem.version:
+        end = sem.guards.get(cmd.keyword.start)
+        if end is None:
+            return
+        tokens = tokens[: bisect_left(tokens, end, key=lambda token: token.start)]
+    spans = Nested(program, tokens, 1, props, props).regions([])
+    projected, body = _without_proofs(tokens, 1, spans)
+    program.embedded.extend(spans)
+    program.guards.append(
+        Unit(
+            "#guard",
+            cmd.keyword,
+            "#guard",
+            projected,
+            body,
+            excluded=spans,
+            semantic=bool(sem.version),
+        )
+    )
+
+
 def _record(
     program: Program, cmd: Command, scope: Scope, props: PropNames, literals: LiteralScope
 ) -> None:
@@ -197,6 +222,15 @@ def _cycle_names(texts: dict[str, str], catalog: Catalog, group: set[str]) -> No
         catalog.publish(path, names, group)
 
 
+def _visible_errors(
+    program: Program, lexed: Lexed, documentation: list[Span]
+) -> list[tuple[int, str]]:
+    if not lexed.errors:
+        return []
+    ignored = merge_spans(program.proofs + program.embedded + documentation)
+    return [(i, m) for i, m in lexed.errors if not contains(ignored, i)]
+
+
 def project(
     source: Source,
     semantic: Semantic | None = None,
@@ -213,6 +247,8 @@ def project(
         props.update(cmd, scope)
         if cmd.kind in PROGRAM_KINDS | PROOF_KINDS:
             _record(program, cmd, scope, props, literals)
+        elif cmd.kind == "#guard":
+            _guard(program, cmd, props)
         elif cmd.kind in {"variable", "variable?", "namespace", "end", "open", "attribute"}:
             literals.directive(cmd, scope)
         elif cmd.kind == "import":
@@ -222,6 +258,5 @@ def project(
             documentation.append((cmd.keyword.start, len(source.text)))
         elif cmd.kind not in COMMANDS and not cmd.kind.startswith("#"):
             program.unknown.append(cmd.keyword.line)
-    ignored = merge_spans(program.proofs + program.embedded + documentation)
-    program.errors = [(i, m) for i, m in lexed.errors if not contains(ignored, i)]
+    program.errors = _visible_errors(program, lexed, documentation)
     return program

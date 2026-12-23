@@ -1,5 +1,14 @@
 # Change log
 
+## 1.13.0 — 2026-12-23
+
+- Trusted assessments report failed `#guard` checks at the assertion
+  with **COR011**. Each failure counts once. Reports omit the expression
+  printed by Lean. Proof-only diagnostics stay outside scoring.
+- Source and trusted reports show the number of recognized checks
+  separately from the program size. A check-only file keeps an
+  unavailable score, and a failed check can still stop the error gate.
+
 ## 1.12.0 — 2026-12-23
 
 - In trusted reviews, track which program inputs Lean actually uses. This

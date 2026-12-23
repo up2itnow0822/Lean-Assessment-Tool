@@ -87,6 +87,14 @@ A direct value conflicts with an explicit primitive result type under standard L
 
 Check the annotation and the intended value. A project-specific conversion or instance can make this valid. Confirm with Lean on trusted code.
 
+### COR011 · Lean assertion failed
+
+Error · high confidence
+
+In trusted mode, Lean reported a false #guard or a program error in the check.
+
+Compare the expected result with the implementation. Check the input and result types, then rerun Lean on the trusted file.
+
 ## Conciseness
 
 ### CON001 · Redundant Boolean branch

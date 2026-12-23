@@ -36,6 +36,7 @@ def _file(program: Program, policy: Policy, findings: list[dict]) -> dict:
     return {
         "path": src.path,
         "units": len(rows),
+        **({"checks": len(program.guards)} if program.guards else {}),
         "program_lines": sum(u.lines for u in program.units) - shared,
         "proofs_excluded": len(program.proofs),
         "embedded_excluded": len(program.embedded),
@@ -72,8 +73,10 @@ def _summary(files: list[dict], findings: list[dict], policy: Policy) -> dict:
         "embedded_excluded",
         "uncertain_regions",
     )
+    checks = sum(f.get("checks", 0) for f in files)
     return {
         "files": len(files),
+        **({"checks": checks} if checks else {}),
         "scored_files": sum(f["units"] > 0 for f in files),
         "findings": len(findings),
         "unknown_commands": sum(len(f["unknown_commands"]) for f in files),

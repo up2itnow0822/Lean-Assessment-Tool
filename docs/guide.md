@@ -56,9 +56,8 @@ saved JSON up to 64 MiB. Standalone HTML also works offline.
 
 ## What counts
 
-The source engine tokenizes Lean text. Nested comments, quoted names, raw strings,
-character literals and interpolated expressions have distinct handling. It recovers
-commands, tracks namespaces and visibility, then removes recognized proof regions.
+The scanner recognizes comments, quoted names, strings and interpolation. It tracks
+commands, namespaces and visibility, then removes recognized proof regions.
 The same projected tokens feed rule checks, line counts, fingerprints and excerpts.
 
 | Construct | Treatment |
@@ -72,6 +71,7 @@ The same projected tokens feed rule checks, line counts, fingerprints and excerp
 | Predicate parameters with an explicit `Prop` result | Recognize evidence of their applications, including shared and higher-order binders |
 | Termination and decreasing hints | Exclude from programming metrics |
 | Built-in `html%{…}` and ProofWidgets `jsx%{…}` text, comments, tag names and literal attributes | Treat as data. Inspect Lean expressions inside content and attribute interpolations |
+| [Executable `#guard` checks](assertions.md) | Count separately. In trusted mode, report program failures at the check |
 | Verso `#doc` sections | Report as outside the assessment scope |
 | No program declarations | Report null scores, displayed as N/A |
 

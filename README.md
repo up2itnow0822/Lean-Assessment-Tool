@@ -10,6 +10,11 @@ The optional compiler mode targets Lean 4.38.0-rc2. Source mode flags likely
 literal mistakes such as `def count : Nat := false`. A clean report cannot
 establish that the code compiles.
 
+A trusted assessment reports [failed `#guard` checks](docs/assertions.md)
+at the assertion, including regressions that still type-check. The default
+scan counts recognized checks without running them. Neither mode counts
+checks as functions or awards points for adding more of them.
+
 For coursework, `def active : Bool := sorry` is unfinished code.
 An `example : active := by sorry` supplies evidence that `active` is true.
 The source scanner reports the first hole and excludes the second. Inspect

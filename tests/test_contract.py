@@ -42,13 +42,16 @@ class ContractTests(unittest.TestCase):
     def test_no_code_and_modules(self):
         for result in [
             assess({"P.lean": "theorem h : True := by sorry"}),
+            assess({"Example.lean": "#guard 4 == 4"}),
             assess({"A.lean": "import B\ndef f := 1", "B.lean": "import A\ndef g := 4"}),
         ]:
             self.validator.validate(result)
 
     @unittest.skipUnless(shutil.which("lean"), "Lean is optional")
     def test_actual_compiler_report(self):
-        self.validator.validate(trusted("def x : Nat := true\ntheorem h : True := sorry"))
+        self.validator.validate(
+            trusted("def x : Nat := true\ntheorem h : True := sorry\n#guard false")
+        )
 
     @unittest.skipUnless(
         os.environ.get("SARIF_SCHEMA"), "set SARIF_SCHEMA to the pinned local schema"

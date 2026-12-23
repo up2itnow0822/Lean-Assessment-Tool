@@ -39,6 +39,9 @@
         "units": {
           "$ref": "#/$defs/count"
         },
+        "checks": {
+          "$ref": "#/$defs/count"
+        },
         "program_lines": {
           "$ref": "#/$defs/count"
         },
@@ -522,6 +525,9 @@
       "properties": {
         "path": {
           "type": "string"
+        },
+        "checks": {
+          "$ref": "#/$defs/count"
         },
         "units": {
           "$ref": "#/$defs/count"

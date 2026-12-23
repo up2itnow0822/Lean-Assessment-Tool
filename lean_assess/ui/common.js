@@ -232,9 +232,9 @@ function fileHeading(r, s, trusted) {
 
 function scoreStatus(r) {
   if (!r.gate.passed) return ["critical", "Gate failed"];
-  if (r.score.overall === null) return ["neutral", "No program code"];
   const { error, warning, info } = r.score.severity;
   if (error) return ["critical", count(error, "error")];
+  if (r.score.overall === null) return ["neutral", r.summary.checks ? "Checks only" : "No program code"];
   if (warning) return ["warning", count(warning, "warning")];
   if (info) return ["neutral", count(info, "info item")];
   return ["clear", "No findings"];
@@ -258,6 +258,10 @@ function boundary(r, s, trusted) {
     (trusted
       ? ` · Lean ${r.files[0].compiler.version} compiler evidence`
       : " · Source heuristics only. No code executed.");
+  if (s.checks) {
+    const scope = trusted ? "Only reported failures are shown." : "Checks were not run.";
+    $("boundary").textContent += ` · ${count(s.checks, "#guard check")}. ${scope}`;
+  }
   $("countFindings").textContent = s.findings.toLocaleString();
   $("countFiles").textContent = s.files.toLocaleString();
   $("version").textContent = `Lean Code Assesser ${r.version}`;

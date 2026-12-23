@@ -148,6 +148,7 @@ function checkFiles(report) {
   let scored = 0;
   let links = 0;
   let unknown = 0;
+  let checks = 0;
   for (const f of report.files) {
     matching(f.path.length > 0 && !files.has(f.path));
     checkFile(f, report.mode);
@@ -157,8 +158,10 @@ function checkFiles(report) {
     scored += Number(f.units > 0);
     links += f.local_imports.length;
     unknown += f.unknown_commands.length;
+    checks += f.checks ?? 0;
   }
   const s = report.summary;
+  matching(checks === (s.checks ?? 0));
   matching(files.size === s.files && scored === s.scored_files);
   matching(links === report.modules.local_edges && unknown === s.unknown_commands);
   view.integrity.checkRoots(report);
@@ -219,6 +222,8 @@ function checkFindings(report, files) {
   for (const f of report.files) {
     const observations = files.get(f.path);
     matching(f.finding_count === observations.length);
+    const failures = observations.filter((d) => d.rule === "COR011");
+    matching(failures.length <= (f.checks ?? 0) && failures.every((d) => d.evidence === "compiler"));
     view.integrity.checkScores(f.score, f.units, observations, report.policy.weights);
   }
   matching(report.summary.findings === identities.size);

@@ -53,7 +53,9 @@ class RuleTests(unittest.TestCase):
             + " + ".join(f"n{i}" for i in range(11)),
             "COH004": "\n".join(f"def item{i} := {i}" for i in range(41)),
         }
-        self.assertEqual(set(RULES) - set(programs), {"COR006", "COR007", "CLR006", "COH001"})
+        self.assertEqual(
+            set(RULES) - set(programs), {"COR006", "COR007", "COR011", "CLR006", "COH001"}
+        )
         for k, text in programs.items():
             with self.subTest(rule=k):
                 self.assertIn(k, rules(text))

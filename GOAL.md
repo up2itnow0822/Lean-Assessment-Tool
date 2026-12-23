@@ -395,3 +395,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   actual command and proof ranges for ordinary, nested and failed checks.
   Record compiler failures without treating the presence or silence of an
   assertion as evidence of success. Keep the source path non-executing.
+
+- 2026-12-23 — The first build located all 21 failures, retained them on
+  the proof edit and resolved them after repair. A separate check around
+  an invalid example revealed that a `#guard_msgs` mismatch could affect
+  the preceding program. Isolated the diagnostic owner and confirmed that
+  the unused parameter reappeared without a proof error. The standard
+  parser independently matched 1,881 check positions in 135 files and
+  1,561 files without assertions. Set 340 parser recovery files aside.

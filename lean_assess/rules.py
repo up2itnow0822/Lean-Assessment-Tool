@@ -102,6 +102,13 @@ CATALOG = (
         "medium",
     ),
     Rule(
+        "COR011",
+        "error",
+        "Lean assertion failed",
+        "In trusted mode, Lean reported a false #guard or a program error in the check.",
+        "Compare the expected result with the implementation. Check the input and result types, then rerun Lean on the trusted file.",
+    ),
+    Rule(
         "CON001",
         "info",
         "Redundant Boolean branch",

@@ -101,7 +101,7 @@ class Emitter:
             "column": column,
             "end_column": max(column + 1, min(column + length, len(source.line(line)) + 1)),
             "declaration": visible(label),
-            "excerpt": self.snippets[line],
+            "excerpt": "#guard …" if code == "COR011" else self.snippets[line],
         }
         fingerprint = digest([key, self.counts[key]])
         self.findings.append(observation(code, place, detail, fingerprint, compiler=compiler))

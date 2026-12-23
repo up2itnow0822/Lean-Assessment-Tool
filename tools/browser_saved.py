@@ -80,6 +80,27 @@ class SavedReportTests(BrowserSession):
         self.assertEqual(transfer.value.path().read_bytes(), raw)
         self.assertEqual(self.requests, [])
 
+    def test_check_scope_and_errors_without_program_declarations(self):
+        p = self.p
+        p.set_viewport_size({"width": 320, "height": 780})
+        program = '#guard "ROOM-ONLY-4378" == "ready"\n#guard true\n'
+        self.open_report(encoded(assess({"Input.lean": program})))
+        expect(p.locator("#boundary")).to_contain_text("2 #guard checks. Checks were not run.")
+        expect(p.locator("#level")).to_have_text("Checks only")
+        result = cli("-", "-f", "json", "--trusted-lean", text=program)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("ROOM-ONLY-4378", result.stdout)
+        self.open_report(result.stdout.encode())
+        expect(p.locator("#total")).to_have_text("N/A")
+        expect(p.locator("#level")).to_have_text("1 error")
+        expect(p.locator("#boundary")).to_contain_text("2 #guard checks. Only reported failures")
+        expect(p.locator("#items")).to_contain_text("Lean assertion failed")
+        self.assertEqual(self.download("JSON report"), result.stdout)
+        self.press("Scope")
+        expect(p.locator("#coverage details")).to_contain_text("2 #guard checks")
+        self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), 320)
+        self.assertEqual(self.requests, [])
+
     def test_saved_gates_and_legacy_fields_on_mobile(self):
         p = self.p
         p.set_viewport_size({"width": 320, "height": 780})
@@ -304,6 +325,9 @@ def invalid_files(record):
         ("score.overall", 101, "unmodified"),
         ("score.dimensions.clarity", None, "disagree"),
         ("summary.files", 2, "disagree"),
+        ("summary.checks", 1, "disagree"),
+        ("files.0.checks", 1, "disagree"),
+        ("findings.0.rule", "COR011", "disagree"),
         ("policy.weights.security", False, "unmodified"),
         ("gate.fail_on", "error", "disagree"),
     ):

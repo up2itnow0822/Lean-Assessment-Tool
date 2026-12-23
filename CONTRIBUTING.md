@@ -48,6 +48,12 @@ under a common root, including a negative test for an outside input. Each
 exercises the installed executable. Record real results in an Anvil UAT ledger
 for the current commit with coverage for every ID in [SPEC.md](SPEC.md).
 
+Run `python3 -m tools.guard_study /path/to/lean4 /path/to/cslib` with
+the trusted compiler. This compares `#guard` start positions with the
+standard parser, using only the toolchain's Init grammar. It never loads
+the projects' imports. Inspect files with parse errors separately. Run
+`python3 -m unittest -v tests.test_assertions` for the executable cases.
+
 Run `python3 -m tools.literal_study` to compare COR010 against 19 independent
 batches with the pinned Lean executable. The [verification record](docs/verification.md)
 describes the corpus and declaration checks. Run `python3 -m tools.course_study

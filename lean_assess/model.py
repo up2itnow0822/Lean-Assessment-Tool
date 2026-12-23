@@ -71,6 +71,7 @@ class Semantic:
     data_tactics: set[int] = field(default_factory=set)
     unused_data_binders: set[int] = field(default_factory=set)
     program_holes: set[int] = field(default_factory=set)
+    guards: dict[int, int] = field(default_factory=dict)
     messages: list[dict] = field(default_factory=list)
     missing: int = 0
 
@@ -105,6 +106,7 @@ class Unit:
 class Program:
     source: Source
     units: list[Unit] = field(default_factory=list)
+    guards: list[Unit] = field(default_factory=list)
     imports: list[Token] = field(default_factory=list)
     import_forms: dict[int, str] = field(default_factory=dict)
     proofs: list[Span] = field(default_factory=list)

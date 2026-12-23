@@ -101,6 +101,7 @@ function fileScope(f) {
       `${count(f.units, "program unit")} · ${count(f.embedded_excluded, "embedded region")} excluded`,
     ),
   );
+  if (f.checks) item.append(el("p", "", count(f.checks, "#guard check")));
   if (lines.length) item.append(el("p", "", `Excluded proof lines: ${lines.join(", ")}`));
   if (f.embedded_ranges.length) {
     const ranges = f.embedded_ranges.map(([a, b, c, d]) => `${a}:${b}–${c}:${d}`);

@@ -32,6 +32,9 @@ ACTIONS = {"initialize", "builtin_initialize", "run_cmd", "run_meta", "#eval", "
 NAMED = VALUES | TYPES | PROOF_KINDS
 PROGRAM_KINDS = VALUES | TYPES | META | ACTIONS
 DIRECTIVES = {
+    "#guard",
+    "#guard_msgs",
+    "#guard_expr",
     "end",
     "namespace",
     "section",
@@ -210,7 +213,17 @@ def _candidate(tokens: list[Token], i: int, start: int) -> bool:
         return False
     if prev.line < tokens[start].line or prev.value == "in":
         return True
-    return tokens[i].value in {"def", "theorem", "lemma", "abbrev", "example", "opaque"}
+    return tokens[i].value in {
+        "def",
+        "theorem",
+        "lemma",
+        "abbrev",
+        "example",
+        "opaque",
+        "#guard",
+        "#guard_msgs",
+        "#guard_expr",
+    }
 
 
 def _recover(t: Token, first: Token) -> bool:

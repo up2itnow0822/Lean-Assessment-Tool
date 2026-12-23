@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from bisect import bisect_right
 
-from .evidence import Emitter, context
+from .evidence import Emitter, context, digest
 from .identifiers import canonical
 from .lexer import CLOSE, OPEN
 from .literals import check_literals
-from .model import Token, Unit, contains, merge_spans
+from .model import Program, Token, Unit, contains, merge_spans
 from .notation import Notation
 from .syntax import ACTIONS, META
 
@@ -171,9 +171,58 @@ def _diagnostic_detail(msg: dict, unit: Unit) -> str:
     return " ".join(text.split())
 
 
+def _guard_at(program: Program, point: int) -> Unit | None:
+    index = bisect_right(program.guards, point, key=lambda g: g.keyword.start) - 1
+    if index < 0:
+        return None
+    guard = program.guards[index]
+    end = program.semantic.guards[guard.keyword.start]
+    if point < end:
+        return guard
+    # Missing terms at EOF have a zero-width diagnostic past the last token.
+    text = program.source.text
+    if point == len(text) and not text[end:].strip():
+        return guard
+    return None
+
+
+def _assertion(out: Emitter, unit: Unit, msg: dict, reported: set[int]) -> None:
+    # Elaboration can report both an expression error and a failure to evaluate
+    # the recovered expression. A single check contributes at most one error.
+    if unit.keyword.start in reported or _diagnostic_code(msg) != "COR006":
+        return
+    if msg["kind"].startswith("linter.") or msg.get("isSilent"):
+        return
+    reported.add(unit.keyword.start)
+    detail = "Lean reported a program error in this #guard. Check the Boolean expression."
+    if msg["data"].endswith("did not evaluate to `true`"):
+        detail = "The #guard expression evaluated to false."
+    # Lean's diagnostic can print inputs and even proof context. Only emit
+    # fixed text. Match revisions by the projected expression, never the line.
+    anchor = digest([t.value for t in unit.tokens])
+    out.add("COR011", unit.keyword, detail, unit, anchor=anchor, compiler=True)
+
+
+def _owner(program: Program, starts: list[int], point: int) -> Unit | None:
+    index = bisect_right(starts, point) - 1
+    if index < 0:
+        return None
+    unit = program.units[index]
+    end = unit.tokens[-1].end
+    if point < end:
+        return unit
+    # A missing term may be diagnosed just after its declaration. A message
+    # attached to the next # command, e.g. #guard_msgs around a proof, cannot.
+    text = program.source.text
+    if text.startswith("#", point) or text[end:point].strip():
+        return None
+    return unit
+
+
 def _diagnostics(out: Emitter) -> set[int]:
     """Emit compiler diagnostics and identify only the affected program declarations."""
-    errors = set()
+    errors: set[int] = set()
+    reported: set[int] = set()
     p = out.program
     excluded = merge_spans(p.proofs + p.embedded)
     starts = [u.tokens[0].start for u in p.units]
@@ -182,12 +231,11 @@ def _diagnostics(out: Emitter) -> set[int]:
         point = p.source.offset(pos["line"], pos["column"])
         if contains(excluded, point):
             continue
-        index = bisect_right(starts, point) - 1
-        if index < 0:
+        if guard := _guard_at(p, point):
+            _assertion(out, guard, msg, reported)
             continue
-        unit = p.units[index]
-        last = unit.tokens[-1]
-        if point > last.end and p.source.text[last.end : point].strip():
+        unit = _owner(p, starts, point)
+        if unit is None:
             continue
         if code := _diagnostic_code(msg):
             if code == "COR006":
