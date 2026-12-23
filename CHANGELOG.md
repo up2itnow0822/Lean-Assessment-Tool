@@ -7,6 +7,11 @@
   The default stays relative to the common input directory.
 - Reject outside inputs, symlink anchors and ambiguous use with stdin. Apply
   exclusion patterns to root-relative paths and keep SARIF locations portable.
+- Check inputs before reducing parent segments. Preserve literal paths in
+  rendered Markdown, including filenames with ampersands and punctuation.
+- Match quoted module components for direct predicate imports, duplicate
+  imports and the local dependency graph. Keep literal dots distinct from
+  directory separators.
 
 ## 1.3.0 — 2026-12-23
 

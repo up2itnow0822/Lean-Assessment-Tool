@@ -194,3 +194,57 @@ earlier ordered fingerprints. In a larger exercise, seven of the earlier 71
 fingerprints changed when octal and scientific forms became single tokens.
 Use the same engine version for regression gates. Identifiers, file paths and compiler messages
 can still disclose sensitive information.
+
+## v1.4 project paths and comparisons
+
+[Round 4](rounds.md) led to REQ-020. The [project study](evidence/v1.4-project.json)
+used a real three-file Lake application in four states. Installed revision
+`f6a9910` ran from a checkout root with a common policy and the relevant
+source or trusted baseline. It selected a directory or one file in that
+directory, keeping the same project root.
+
+| Observation | Source and trusted Lake results |
+| --- | --- |
+| Unchanged queue under a full-project baseline | Ten retained, zero new or resolved, no score delta. A warning gate passed |
+| Proof reflow | All ten identities retained after the locations moved |
+| Repaired queue | All ten observations resolved in the selected scope |
+| New regression against the clean queue | Ten added, including three warnings. Both warning gates exited 1 |
+| Exports | 18 bundles, 90 report files, 100 matching SARIF locations and identities. JSON and SARIF each passed their schema. None included the checkout's absolute path |
+| Offline interpreters | Python 3.11.18, 3.12.14 and 3.13.5 without Lean on PATH. All ten files from the two example bundles matched byte for byte |
+
+Seven independently written modules compiled with Lean 4.38.0-rc2. Before
+the fix, quoted identifiers hid three direct imports. Afterward, six of six
+project edges and five of five subset edges resolved in both modes. A separate
+compiled example imported `«A.B»` and `A.B` together. They resolved to the two
+different files. See the [compiler comparison](evidence/v1.4-compiler.json)
+for a separate check of 1,406 library declaration positions.
+
+```sh
+python3 -m tools.acceptance repository
+python3 -m unittest tests.test_project_root tests.test_imports tests.test_safety
+```
+
+An independent 390-pixel touch session at `8df1a23` selected exactly
+`stops.head!` in `Étape #2.lean`. Replacing it raised the score from 97 to
+100 and resolved one observation. A disconnected Chromium page loaded the
+unmodified HTML contents, made no requests and exported the same JSON as the
+CLI. Browser policy blocked a direct file URL in that test environment.
+
+Independent replay at `f6a9910` ran 41 CLI commands on 20 fixture files.
+Both engines retained all ten observations on each unchanged subset and
+reported the two genuine additions on the changed queue. All 196 SARIF
+locations across 25 bundles resolved. Pandoc CommonMark and markdown-it
+preserved the ampersand in `Shipping & Returns/Queue.lean`. A second check
+with ten rendered finding locations and two scope lines found no active
+links or images. Seventeen invalid selections failed with no output.
+
+One additional case passed an empty string to `--project-root`, as could
+happen with an unset shell variable. The CLI accepted it as the current
+directory. At `a10f4cc` it rejects that input before writing any files.
+A literal `.` still selects the current directory.
+
+The [new source corpus run](evidence/v1.4-corpus.json) matched the v1.3
+per-rule counts, scope totals, skips and proof-range results on 9,246
+readable files in the three original trees and 145 extra textbook files.
+The single-file corpus cannot exercise cross-module imports. The separate
+compiled module fixtures above test that boundary.

@@ -1,0 +1,310 @@
+{
+  "version": "1.4.0",
+  "summary": [
+    {
+      "stage": "clean",
+      "mode": "source",
+      "scope": "dir",
+      "assessed": [
+        "Parcel/Core.lean",
+        "Parcel/Queue.lean"
+      ],
+      "score": 100,
+      "gate": true,
+      "validated_locations": 0,
+      "resolved": 0
+    },
+    {
+      "stage": "clean",
+      "mode": "source",
+      "scope": "file",
+      "assessed": [
+        "Parcel/Queue.lean"
+      ],
+      "score": 100,
+      "gate": true,
+      "validated_locations": 0,
+      "resolved": 0
+    },
+    {
+      "stage": "change",
+      "mode": "source",
+      "scope": "dir",
+      "assessed": [
+        "Parcel/Core.lean",
+        "Parcel/Queue.lean"
+      ],
+      "score": 87,
+      "gate": true,
+      "validated_locations": 10,
+      "resolved": 0
+    },
+    {
+      "stage": "change",
+      "mode": "source",
+      "scope": "file",
+      "assessed": [
+        "Parcel/Queue.lean"
+      ],
+      "score": 87,
+      "gate": true,
+      "validated_locations": 10,
+      "resolved": 0
+    },
+    {
+      "stage": "reflow",
+      "mode": "source",
+      "scope": "dir",
+      "assessed": [
+        "Parcel/Core.lean",
+        "Parcel/Queue.lean"
+      ],
+      "score": 87,
+      "gate": true,
+      "validated_locations": 10,
+      "resolved": 0
+    },
+    {
+      "stage": "reflow",
+      "mode": "source",
+      "scope": "file",
+      "assessed": [
+        "Parcel/Queue.lean"
+      ],
+      "score": 87,
+      "gate": true,
+      "validated_locations": 10,
+      "resolved": 0
+    },
+    {
+      "stage": "repair",
+      "mode": "source",
+      "scope": "dir",
+      "assessed": [
+        "Parcel/Core.lean",
+        "Parcel/Queue.lean"
+      ],
+      "score": 100,
+      "gate": true,
+      "validated_locations": 0,
+      "resolved": 10
+    },
+    {
+      "stage": "repair",
+      "mode": "source",
+      "scope": "file",
+      "assessed": [
+        "Parcel/Queue.lean"
+      ],
+      "score": 100,
+      "gate": true,
+      "validated_locations": 0,
+      "resolved": 10
+    },
+    {
+      "stage": "clean",
+      "mode": "trusted",
+      "scope": "dir",
+      "assessed": [
+        "Parcel/Core.lean",
+        "Parcel/Queue.lean"
+      ],
+      "score": 100,
+      "gate": true,
+      "validated_locations": 0,
+      "resolved": 0
+    },
+    {
+      "stage": "clean",
+      "mode": "trusted",
+      "scope": "file",
+      "assessed": [
+        "Parcel/Queue.lean"
+      ],
+      "score": 100,
+      "gate": true,
+      "validated_locations": 0,
+      "resolved": 0
+    },
+    {
+      "stage": "change",
+      "mode": "trusted",
+      "scope": "dir",
+      "assessed": [
+        "Parcel/Core.lean",
+        "Parcel/Queue.lean"
+      ],
+      "score": 87,
+      "gate": true,
+      "validated_locations": 10,
+      "resolved": 0
+    },
+    {
+      "stage": "change",
+      "mode": "trusted",
+      "scope": "file",
+      "assessed": [
+        "Parcel/Queue.lean"
+      ],
+      "score": 87,
+      "gate": true,
+      "validated_locations": 10,
+      "resolved": 0
+    },
+    {
+      "stage": "reflow",
+      "mode": "trusted",
+      "scope": "dir",
+      "assessed": [
+        "Parcel/Core.lean",
+        "Parcel/Queue.lean"
+      ],
+      "score": 87,
+      "gate": true,
+      "validated_locations": 10,
+      "resolved": 0
+    },
+    {
+      "stage": "reflow",
+      "mode": "trusted",
+      "scope": "file",
+      "assessed": [
+        "Parcel/Queue.lean"
+      ],
+      "score": 87,
+      "gate": true,
+      "validated_locations": 10,
+      "resolved": 0
+    },
+    {
+      "stage": "repair",
+      "mode": "trusted",
+      "scope": "dir",
+      "assessed": [
+        "Parcel/Core.lean",
+        "Parcel/Queue.lean"
+      ],
+      "score": 100,
+      "gate": true,
+      "validated_locations": 0,
+      "resolved": 10
+    },
+    {
+      "stage": "repair",
+      "mode": "trusted",
+      "scope": "file",
+      "assessed": [
+        "Parcel/Queue.lean"
+      ],
+      "score": 100,
+      "gate": true,
+      "validated_locations": 0,
+      "resolved": 10
+    }
+  ],
+  "new_findings_per_mode": 10,
+  "expected_regression_exit": 1,
+  "revision": "f6a9910b68c332137957db2c1b0f87f926352293",
+  "validation": {
+    "bundles": 18,
+    "report_files": 90,
+    "results": 100,
+    "unchanged": 80,
+    "new": 20
+  },
+  "offline_equivalence": {
+    "interpreters": [
+      "3.11.18",
+      "3.12.14",
+      "3.13.5"
+    ],
+    "reports": {
+      "dispatch/report.html": "2cd87a18be9fa7eca70e39249b5566b27dd42fb4900256b0b279458fa3954533",
+      "dispatch/report.json": "dffa05cfd7e935ecf75961a495be82c44074f885f67ec372f4340ded2d3c68ab",
+      "dispatch/report.md": "d58622f8532b1ed56685bc83e072810fa5cff53185085f50c2b88197a4867c7d",
+      "dispatch/report.sarif": "a601a7a864e5d0c059cc5713845e7375d9f70cff71561fa9893da2614337f546",
+      "dispatch/report.txt": "00de01cb3ae8fc5c971ada79efc7cca2beee05d2b0ebc7d5b46345fa569f20c3",
+      "targeted/report.html": "ccf648143904d47e1c7980fdbb935dda5d77df8ff8ef518514f8b63cb0816459",
+      "targeted/report.json": "98dc2c31b7763e2cbadc05bb9b53e80407d5f689a3535f881a4c49a037ebce92",
+      "targeted/report.md": "9e3a56f87a532ee1f79fccb84a472de39c3d109a1f7c1652093950029d246f5b",
+      "targeted/report.sarif": "dd1470127a35b79f8153a0df4c3f918f88934491f394d35b776b0aec514dcfef",
+      "targeted/report.txt": "47bdd3e9fa9756b63bbbb844e04dfc53ddea1ab5cfb8833364e91e2093f56a66"
+    }
+  },
+  "local_module_graphs": [
+    {
+      "mode": "source",
+      "files": 6,
+      "expected": 5,
+      "actual": 5,
+      "edges": {
+        "src/Orders/Combined.lean": [
+          "src/Orders/Ledger.lean"
+        ],
+        "src/Orders/Ledger.lean": [
+          "src/Orders/Base.lean",
+          "src/Orders/Shift Rules.lean",
+          "src/Orders/Tax-Rules.lean",
+          "src/Orders/Βάση.lean"
+        ]
+      }
+    },
+    {
+      "mode": "trusted",
+      "files": 6,
+      "expected": 5,
+      "actual": 5,
+      "edges": {
+        "src/Orders/Combined.lean": [
+          "src/Orders/Ledger.lean"
+        ],
+        "src/Orders/Ledger.lean": [
+          "src/Orders/Base.lean",
+          "src/Orders/Shift Rules.lean",
+          "src/Orders/Tax-Rules.lean",
+          "src/Orders/Βάση.lean"
+        ]
+      }
+    },
+    {
+      "mode": "source",
+      "files": 7,
+      "expected": 6,
+      "actual": 6,
+      "edges": {
+        "src/Orders/Combined.lean": [
+          "lib/Archive/Extra.lean",
+          "src/Orders/Ledger.lean"
+        ],
+        "src/Orders/Ledger.lean": [
+          "src/Orders/Base.lean",
+          "src/Orders/Shift Rules.lean",
+          "src/Orders/Tax-Rules.lean",
+          "src/Orders/Βάση.lean"
+        ]
+      }
+    },
+    {
+      "mode": "trusted",
+      "files": 7,
+      "expected": 6,
+      "actual": 6,
+      "edges": {
+        "src/Orders/Combined.lean": [
+          "lib/Archive/Extra.lean",
+          "src/Orders/Ledger.lean"
+        ],
+        "src/Orders/Ledger.lean": [
+          "src/Orders/Base.lean",
+          "src/Orders/Shift Rules.lean",
+          "src/Orders/Tax-Rules.lean",
+          "src/Orders/Βάση.lean"
+        ]
+      }
+    }
+  ],
+  "quoted_dot_modules": [
+    "A.B.lean",
+    "A/B.lean"
+  ]
+}

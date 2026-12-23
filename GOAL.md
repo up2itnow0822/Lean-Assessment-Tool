@@ -177,3 +177,9 @@ Verified at `96780b5` on 2026-12-23. See [study details](docs/verification.md).
   3.12 and 3.13 without Lean on PATH. Four builds of a new three-file Lake
   package demonstrated clean, regressed, proof-reflow and repaired states.
   Targeted scans exposed a path issue. Opened v1.4.
+
+- 2026-12-23 — At `f6a9910` both modes retained unchanged findings and
+  located every one of 100 SARIF results across 18 anchored bundles.
+  Independent review verified 196 more locations and the three fixes for
+  invalid paths, quoted modules and Markdown rendering. Added a failing
+  regression for an empty project root and fixed it at `a10f4cc`.

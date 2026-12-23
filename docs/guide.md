@@ -90,7 +90,10 @@ scanner never invokes Lean, Lake or user macros in this mode. It recognizes the
 pinned standard library's public predicate names, explicit local proposition
 signatures, and public predicates in directly imported files within the supplied
 scope. Local module paths and unambiguous paths under `src/` and `lib/` are
-matched. The engine does not fetch or load external dependencies.
+matched. Quoting a module component preserves its punctuation. For example,
+`import «A.B»` looks up `A.B.lean` and `import A.B` looks up `A/B.lean`.
+Reports retain each import's original spelling and position. The engine
+does not fetch or load external dependencies.
 
 Source mode recognizes simple records with explicit field types in the same
 file. Constructor order and field visibility can differ for inherited structures,
