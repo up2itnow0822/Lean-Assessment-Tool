@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.6
 **Empty review rounds:** 0
 **Next review:** none
@@ -113,7 +113,7 @@ was repeated with the installed wheel. Results matched the previous candidate.
 - [x] Accessible labels — all six score buttons exposed the visible label and score in order and retained keyboard focus. Zero automated violations across 14 tested views. Follow-up checks covered contrast and pagination. Filter combinations survived desktop keyboard and mobile touch activation.
 - [x] Release audit — 106 automated tests, 16 Chromium journeys, 17 acceptance checks covering 22 requirements, all six preflight checks, clean-room smoke, prior wheel rollback and the 100-file round trips passed. Ten offline report files matched across three Python versions.
 
-### v1.6 — Separate markup and custom syntax from program errors
+### v1.6 — Separate markup and custom syntax from program errors (live: 2026-12-23, local)
 
 The [markup study](docs/verification.md#v16-markup-and-local-grammar) records
 the first four checks at `ecb63cb`. Both engines found only the real hole
@@ -125,7 +125,7 @@ coordinates. The compiler sample matched 1,406 of 1,406 positions.
 - [x] Data and proof boundaries — preserve program evidence and precise locations in interpolations, exclude their proofs, and avoid emitting raw markup in excerpts. Test malformed input and depth limits.
 - [x] Quoted grammar — recover definitions and theorems following the custom macro quotation. Respect successful compilation of the unusual delimiters in trusted review and retain real syntax errors.
 - [x] Library checks — repeat the revision study and original source corpus. Investigate any change in program coverage, exclusions or errors. Verify report determinism and the 1,406-position compiler comparison.
-- [ ] Release audit — exercise the installed CLI, browser, all six dimensions, clean-room build, Anvil independent reviews, checks on the same revision and isolated rollback.
+- [x] Release audit — verified `b66a17d` with 120 tests, 17 browser journeys, 18 acceptance checks covering 24 requirements, six preflight checks, quality and security scans, a clean-room build and an isolated rollback. All ten example exports matched across Python 3.11, 3.12 and 3.13.
 
 ## Review log
 
@@ -274,3 +274,9 @@ coordinates. The compiler sample matched 1,406 of 1,406 positions.
   four-tree corpus. The change gained 66 program commands in Lean's tests
   and preserved every proof count. The 28-form grammar test passed in
   installed and source-tree checks.
+
+- 2026-12-23 — Verified all 39 installed files at `b66a17d`. Wheel SHA-256
+  `af206fb3dcc9f33b27f16dbdf3701d102eb863170f8bfb56617109354101fe7d`.
+  All 18 Anvil checks passed at this revision. The rollback retained the nine
+  example finding identities with a zero score change. Preserved the wheel,
+  source, Git history, five reports and verification records.
