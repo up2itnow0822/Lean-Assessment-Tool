@@ -7,7 +7,9 @@ from bisect import bisect_left, bisect_right
 from .lexer import CLOSE, OPEN, lex
 from .model import Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
 from .syntax import (
+    ACTIONS,
     COMMANDS,
+    META,
     PROGRAM_KINDS,
     PROOF_KINDS,
     TYPES,
@@ -66,7 +68,7 @@ DATA = {
     "Sort",
     "UInt64",
 }
-HINTS = {"decreasing_by", "termination_by", "termination_by?", "monotonicity"}
+HINTS = {"decreasing_by", "termination_by", "termination_by?", "monotonicity_by"}
 
 
 def proposition(tokens: list[Token], props: set[str]) -> bool:
@@ -161,6 +163,15 @@ def _semantic_terms(sem: Semantic, tokens: list[Token]) -> list[Span]:
     return [(s, e) for s, e in sem.terms[a:b] if first <= s and e <= end]
 
 
+def _hint_end(tokens: list[Token], i: int) -> int:
+    for j in range(i + 1, len(tokens)):
+        if tokens[j].line > tokens[i].line and tokens[j].column <= tokens[i].column:
+            return j
+        if tokens[j].value in CLOSE and tokens[j].line == tokens[i].line:
+            return _end(tokens, i)
+    return len(tokens)
+
+
 def _nested(program: Program, cmd: Command, body: int, props: set[str]) -> list[Span]:
     tokens, sem = cmd.tokens, program.semantic
     native = _semantic_terms(sem, tokens)
@@ -170,14 +181,7 @@ def _nested(program: Program, cmd: Command, body: int, props: set[str]) -> list[
         t = tokens[i]
         j = i + 1
         if t.value in HINTS:
-            j = next(
-                (
-                    n
-                    for n in range(i + 1, len(tokens))
-                    if tokens[n].value == "where" and tokens[n].column <= t.column
-                ),
-                len(tokens),
-            )
+            j = _hint_end(tokens, i)
         elif t.value in {"have", "suffices", "let"}:
             end = _end(tokens, i, local=True)
             if not _local_proof(tokens, i, end, props):
@@ -200,6 +204,8 @@ def _nested(program: Program, cmd: Command, body: int, props: set[str]) -> list[
 
 def _project(program: Program, cmd: Command, scope: Scope, props: set[str]) -> None:
     typ, body = cmd.signature()
+    if cmd.kind in ACTIONS | META:
+        body = cmd.head + 1
     semantic = _semantic_declaration(program.semantic, cmd, body)
     proof = _is_proof(cmd, typ, body, props) if semantic is None else semantic
     if cmd.kind in PROOF_KINDS or proof:
@@ -229,20 +235,34 @@ def _project(program: Program, cmd: Command, scope: Scope, props: set[str]) -> N
     )
 
 
+def _imports(cmd: Command, program: Program) -> None:
+    form = " ".join(sorted(cmd.modifiers))
+    if cmd.rest and cmd.rest[0].value == "all":
+        form += " all"
+    for t in cmd.rest:
+        if t.kind == "ident" and t.value != "all":
+            program.imports.append(t)
+            program.import_forms[t.start] = form
+
+
 def project(source: Source, semantic: Semantic | None = None) -> Program:
     lexed = lex(source)
     program = Program(source, semantic=semantic or Semantic())
     scope, props = Scope(), set(PROPS)
+    documentation = []
     for cmd in commands(lexed):
         scope.update(cmd)
         if cmd.kind in PROGRAM_KINDS or cmd.kind in PROOF_KINDS:
             _project(program, cmd, scope, props)
         elif cmd.kind == "import":
-            program.imports.extend(t for t in cmd.rest if t.kind == "ident" and t.value != "all")
+            _imports(cmd, program)
         elif cmd.kind == "variable":
             props.update(_prop_binders(cmd.rest))
+        elif cmd.kind == "#doc":
+            program.unknown.append(cmd.keyword.line)
+            documentation.append((cmd.keyword.start, len(source.text)))
         elif cmd.kind not in COMMANDS and not cmd.kind.startswith("#"):
             program.unknown.append(cmd.keyword.line)
-    ignored = merge_spans(program.proofs + program.embedded)
+    ignored = merge_spans(program.proofs + program.embedded + documentation)
     program.errors = [(i, m) for i, m in lexed.errors if not contains(ignored, i)]
     return program

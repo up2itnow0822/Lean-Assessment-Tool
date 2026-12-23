@@ -143,11 +143,21 @@ def _candidate(tokens: list[Token], i: int, start: int) -> bool:
     if not start:
         return True
     prev = tokens[start - 1]
-    if prev.value in {"`", ".", "class", "deriving", "syntax"}:
+    if tokens[i].column > 1 and tokens[i].value in {"open", "set_option", "module", "infix"}:
+        return False
+    if prev.value in {"`", ".", "class", "deriving", "syntax", "|"}:
         return False
     if prev.line < tokens[start].line or prev.value == "in":
         return True
     return tokens[i].value in {"def", "theorem", "lemma", "abbrev", "example", "opaque"}
+
+
+def _recover(t: Token, first: Token) -> bool:
+    return t.column == 1 and t.value in NAMED and first.value != "("
+
+
+def _command_token(t: Token) -> bool:
+    return t.value in COMMANDS or (t.column == 1 and len(t.value) > 1 and t.value.startswith("#"))
 
 
 def _boundaries(tokens: list[Token]) -> Iterator[tuple[int, int]]:
@@ -159,9 +169,9 @@ def _boundaries(tokens: list[Token]) -> Iterator[tuple[int, int]]:
             stack.append(i)
         elif v in CLOSE and stack:
             pairs[i] = stack.pop()
-        elif v in COMMANDS or (v.startswith("#") and len(v) > 1):
+        elif _command_token(t):
             # Recover after a broken declaration without treating quoted commands as code.
-            if stack and not (t.column == 1 and v in NAMED and tokens[stack[0]].value != "("):
+            if stack and not _recover(t, tokens[stack[0]]):
                 continue
             start = _prefix(tokens, i, pairs)
             if _candidate(tokens, i, start):
@@ -169,11 +179,20 @@ def _boundaries(tokens: list[Token]) -> Iterator[tuple[int, int]]:
                 yield start, i
 
 
-def commands(lexed: Lexed) -> Iterator[Command]:
-    tokens = lexed.tokens
+def _command_ranges(tokens: list[Token]) -> list[tuple[int, int]]:
     bounds = list(_boundaries(tokens))
+    # Verso treats the remainder as documentation, including inline prose and illustrative code.
+    doc = next((j for j, (_, i) in enumerate(bounds) if tokens[i].value == "#doc"), None)
+    if doc is not None:
+        bounds = bounds[: doc + 1]
     if tokens and (not bounds or bounds[0][0]):
         bounds.insert(0, (0, 0))
+    return bounds
+
+
+def commands(lexed: Lexed) -> Iterator[Command]:
+    tokens = lexed.tokens
+    bounds = _command_ranges(tokens)
     for j, (start, head) in enumerate(bounds):
         end = bounds[j + 1][0] if j + 1 < len(bounds) else len(tokens)
         if head >= end:
@@ -181,7 +200,11 @@ def commands(lexed: Lexed) -> Iterator[Command]:
         offset = tokens[start].start
         doc = bisect_right(lexed.docs, offset, key=lambda span: span[1]) - 1
         documented = doc >= 0 and (start == 0 or lexed.docs[doc][0] >= tokens[start - 1].end)
-        yield Command(tokens[start:end], head - start, documented)
+        yield Command(
+            tokens[start:end],
+            head - start,
+            documented or any(t.value == "inherit_doc" for t in tokens[start:head]),
+        )
 
 
 @dataclass
@@ -200,6 +223,20 @@ class Scope:
             if "public" in cmd.modifiers:
                 self.public = True
         elif cmd.kind == "end" and self.stack:
+            self._close(cmd)
+
+    def _close(self, cmd: Command) -> None:
+        target = cmd.rest[0].value if cmd.rest else ""
+        before = self.namespace
+        self.namespace, self.public = self.stack.pop()
+        while (
+            target
+            and self.stack
+            and before != self.namespace
+            and before.endswith("." + target + ".")
+        ):
+            if before == self.namespace + target + ".":
+                break
             self.namespace, self.public = self.stack.pop()
 
     def name(self, cmd: Command) -> str:

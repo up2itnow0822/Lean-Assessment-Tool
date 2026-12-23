@@ -1,0 +1,92 @@
+"""Structured diagnostics. Preserve source coordinates while keeping excerpts inert."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+
+from .model import Program, Token, Unit
+from .policy import Policy
+from .rules import RULES
+
+CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
+DIRECTION = re.compile("[\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
+
+
+def visible(value: str) -> str:
+    return CONTROLS.sub(lambda m: f"\\u{ord(m[0]):04x}", value)
+
+
+def digest(parts: list) -> str:
+    return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()[:32]
+
+
+def excerpt(tokens: list[Token]) -> str:
+    return visible(" ".join("…" if t.kind == "literal" else t.value for t in tokens)[:180])
+
+
+@dataclass
+class Emitter:
+    program: Program
+    policy: Policy
+    findings: list[dict] = field(default_factory=list)
+    counts: Counter = field(default_factory=Counter)
+    by_line: dict[int, list[Token]] = field(default_factory=lambda: defaultdict(list))
+    snippets: dict[int, str] = field(default_factory=dict)
+
+    def __post_init__(self):
+        for unit in self.program.units:
+            for t in unit.tokens:
+                self.by_line[t.line].append(t)
+
+    def add(
+        self,
+        code: str,
+        where: Token | int,
+        detail: str,
+        unit: Unit | None = None,
+        *,
+        anchor: str = "",
+    ) -> None:
+        if code in self.policy.ignore:
+            return
+        if len(self.findings) >= 20000:
+            raise ValueError(f"Too many findings in {self.program.source.path} (limit 20,000)")
+        source = self.program.source
+        offset = where.start if isinstance(where, Token) else where
+        line, column = source.at(offset)
+        length = where.end - offset if isinstance(where, Token) else 1
+        label = unit.name if unit else "<module>"
+        if line not in self.snippets:
+            self.snippets[line] = excerpt(self.by_line.get(line, []))
+        key = digest([source.path, code, label, anchor or self.snippets[line]])
+        self.counts[key] += 1
+        place = {
+            "path": source.path,
+            "line": line,
+            "column": column,
+            "end_column": max(column + 1, min(column + length, len(source.line(line)) + 1)),
+            "declaration": visible(label),
+            "excerpt": self.snippets[line],
+        }
+        self.findings.append(observation(code, place, detail, digest([key, self.counts[key]])))
+
+
+def observation(code: str, place: dict, detail: str, fingerprint: str) -> dict:
+    rule = RULES[code]
+    return {
+        **place,
+        "rule": code,
+        "dimension": rule.dimension,
+        "title": rule.title,
+        "severity": rule.severity,
+        "confidence": rule.confidence,
+        "message": visible(detail[:500]),
+        "advice": rule.advice,
+        "evidence": "compiler" if code in {"COR006", "COR007", "CLR006"} else "source",
+        "fingerprint": fingerprint,
+        "state": "observed",
+    }

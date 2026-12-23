@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from .model import Lexed, Source
+from .model import Lexed, Source, Token
 
 OPEN = {"(": ")", "[": "]", "{": "}", "⟨": "⟩", "⦃": "⦄", "⟪": "⟫"}
 CLOSE = {v: k for k, v in OPEN.items()}
@@ -33,7 +33,11 @@ class Lexer:
 
     def emit(self, i: int, end: int, kind: str = "symbol") -> int:
         if end > i:
-            self.out.tokens.append(self.source.token(i, end, kind))
+            token = self.source.token(i, end, kind)
+            # A segment of an interpolated literal can itself equal a keyword or bracket.
+            if kind == "literal":
+                token = Token("literal:" + token.value, i, end, token.line, token.column, kind)
+            self.out.tokens.append(token)
         return end
 
     def block(self, i: int) -> int:
@@ -137,7 +141,29 @@ class Lexer:
         return i
 
 
+def _templates(tokens: list[Token]) -> list[Token]:
+    """Keep quoted syntax as data. It is not an executed placeholder or an actual proof."""
+    result = []
+    start = depth = 0
+    for i, t in enumerate(tokens):
+        if not depth and t.value == "(" and i and tokens[i - 1].value == "`":
+            start = i
+            result.pop()
+        elif not depth:
+            result.append(t)
+            continue
+        depth += int(t.value == "(") - int(t.value == ")")
+        if depth == 0:
+            first = tokens[start - 1]
+            value = "template:" + " ".join(k.value for k in tokens[start : i + 1])
+            result.append(Token(value, first.start, t.end, first.line, first.column, "literal"))
+    if depth:
+        result.extend(tokens[start - 1 :])
+    return result
+
+
 def lex(source: Source) -> Lexed:
     lexer = Lexer(source)
     lexer.scan()
+    lexer.out.tokens = _templates(lexer.out.tokens)
     return lexer.out

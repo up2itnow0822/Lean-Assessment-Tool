@@ -1,0 +1,153 @@
+"""Program correctness and review boundaries, informed by optional Lean diagnostics."""
+
+from __future__ import annotations
+
+from bisect import bisect_right
+
+from .evidence import Emitter
+from .lexer import CLOSE, OPEN
+from .model import Token, Unit, contains, merge_spans
+from .syntax import META
+
+DANGEROUS = {
+    "unsafeCast": "SEC002",
+    "unsafeIO": "SEC002",
+    "unsafeBaseIO": "SEC002",
+    "unsafeEIO": "SEC002",
+    "IO.ofExceptUnsafe": "SEC002",
+    "IO.Process.spawn": "SEC004",
+    "IO.Process.output": "SEC004",
+    "IO.Process.run": "SEC004",
+    "IO.Process.Child.spawn": "SEC004",
+    "IO.Process.exec": "SEC004",
+    "IO.Process.exit": "COR002",
+    "IO.FS.removeFile": "SEC007",
+    "IO.FS.removeDir": "SEC007",
+    "IO.FS.removeDirAll": "SEC007",
+    "Lean.loadPlugin": "SEC008",
+    "Lean.loadDynlib": "SEC008",
+    "loadDynlib": "SEC008",
+    "sorry": "COR001",
+    "admit": "COR001",
+    "sorryAx": "COR001",
+    "panic!": "COR002",
+    "panic": "COR002",
+    "unreachable!": "COR002",
+    "dbg_trace": "CLR007",
+    "dbgTrace": "CLR007",
+    "dbgTraceIfShared": "CLR007",
+}
+PARTIAL = {"get!", "head!", "tail!", "back!", "pop!", "min!", "max!", "find!", "getElem!"}
+MODIFIERS = {
+    "partial": "COR004",
+    "unsafe": "SEC001",
+    "extern": "SEC003",
+    "implemented_by": "SEC003",
+    "export": "SEC003",
+}
+EFFECTS = {"run_cmd", "run_meta", "#eval", "#eval!", "initialize", "builtin_initialize"}
+
+
+def _delimiters(out: Emitter, u: Unit) -> None:
+    stack: list[Token] = []
+    for t in u.tokens:
+        if t.value in OPEN:
+            stack.append(t)
+        elif t.value in CLOSE and (not stack or stack.pop().value != CLOSE[t.value]):
+            out.add("COR005", t, f"Unexpected closing delimiter {t.value}.", u)
+            return
+    if stack:
+        t = stack[-1]
+        out.add("COR005", t, f"Opening {t.value} has no matching {OPEN[t.value]}.", u)
+
+
+def _declaration(out: Emitter, u: Unit) -> None:
+    for t in u.tokens:
+        if t.start >= u.keyword.start:
+            break
+        if code := MODIFIERS.get(t.value):
+            out.add(code, t, f"The declaration uses {t.value}.", u)
+    if u.kind in EFFECTS:
+        out.add("SEC005", u.keyword, f"{u.kind} runs outside normal function calls.", u)
+    if u.kind in {"axiom", "constant"}:
+        out.add("COR009", u.keyword, "No implementation is supplied for this value.", u)
+    _incomplete(out, u)
+
+
+def _incomplete(out: Emitter, u: Unit) -> None:
+    if u.excluded or u.tokens[-1].value == "where":
+        return
+    if u.kind in {"def", "abbrev", "instance", "example"} and not u.body:
+        out.add("COR005", u.keyword, "No implementation body was found.", u)
+    elif u.tokens[-1].value in {":=", "=>", "then", "else", "by"}:
+        out.add("COR005", u.tokens[-1], "An expression is missing after this token.", u)
+
+
+def _occurrence(t: Token, prev: str) -> str | None:
+    if t.kind == "literal" or prev in {"`", "«"}:
+        return None
+    if t.value.rsplit(".", 1)[-1] in PARTIAL or (t.value == "!" and prev == "]"):
+        return "COR003"
+    return DANGEROUS.get(t.value.removeprefix("_root_."))
+
+
+def _body(out: Emitter, u: Unit) -> None:
+    prev = ""
+    for t in u.body:
+        if code := _occurrence(t, prev):
+            out.add(code, t, f"Program code contains {t.value}.", u)
+        prev = t.value
+
+
+def _duplicate_names(out: Emitter) -> None:
+    seen = {}
+    for u in out.program.units:
+        if u.name.startswith("<"):
+            continue
+        if u.name in seen:
+            out.add("COR008", u.keyword, f"Also declared at line {seen[u.name]}.", u)
+        else:
+            seen[u.name] = u.keyword.line
+
+
+def _diagnostic_code(msg: dict) -> str | None:
+    if msg["severity"] == "error":
+        return "COR006"
+    if msg["kind"] == "linter.unusedVariables" or msg["data"].startswith("unused variable"):
+        return "CLR006"
+    if msg["kind"] in {"hasSorry", "linter.defProp"} or msg.get("isSilent"):
+        return None
+    return "COR007"
+
+
+def _diagnostics(out: Emitter) -> None:
+    p = out.program
+    excluded = merge_spans(p.proofs + p.embedded)
+    starts = [u.tokens[0].start for u in p.units]
+    for msg in p.semantic.messages:
+        pos = msg["pos"]
+        point = p.source.offset(pos["line"], pos["column"])
+        if contains(excluded, point):
+            continue
+        index = bisect_right(starts, point) - 1
+        if index < 0:
+            continue
+        unit = p.units[index]
+        last = unit.tokens[-1]
+        if point > last.end and p.source.text[last.end : point].strip():
+            continue
+        if code := _diagnostic_code(msg):
+            detail = " ".join(msg["data"].split())
+            out.add(code, point, detail, unit, anchor=detail[:160])
+
+
+def check_safety(out: Emitter) -> None:
+    for offset, error in out.program.errors:
+        out.add("COR005", offset, error)
+    for unit in out.program.units:
+        _declaration(out, unit)
+        if unit.kind not in META:
+            _delimiters(out, unit)
+        _body(out, unit)
+    _duplicate_names(out)
+    _diagnostics(out)

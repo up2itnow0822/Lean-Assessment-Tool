@@ -98,6 +98,7 @@ class Program:
     source: Source
     units: list[Unit] = field(default_factory=list)
     imports: list[Token] = field(default_factory=list)
+    import_forms: dict[int, str] = field(default_factory=dict)
     proofs: list[Span] = field(default_factory=list)
     embedded: list[Span] = field(default_factory=list)
     errors: list[tuple[int, str]] = field(default_factory=list)
