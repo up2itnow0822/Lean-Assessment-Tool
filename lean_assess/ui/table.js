@@ -51,6 +51,10 @@ function fileScope(f) {
   const lines = f.proof_ranges.map(([a,b]) => a===b ? String(a) : a + "–" + b);
   item.append(header, el("p","",count(f.units,"program unit") + " · " + count(f.embedded_excluded,"embedded region") + " excluded"));
   if (lines.length) item.append(el("p","","Excluded proof lines: " + lines.join(", ")));
+  if (f.embedded_ranges.length) {
+    const ranges = f.embedded_ranges.map(([a,b,c,d]) => a + ":" + b + "–" + c + ":" + d);
+    item.append(el("p","","Embedded exclusions from start to exclusive end at " + ranges.join(", ")));
+  }
   if (f.unknown_commands.length) item.append(el("p","","Unclassified or document starts: " + f.unknown_commands.join(", ")));
   if (f.compiler.version) item.append(el("p","", "Compiler classifications: " + f.compiler.classified_units +
     ". Unresolved information nodes: " + f.compiler.unclassified + "."));

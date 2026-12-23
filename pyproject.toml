@@ -17,7 +17,7 @@ lean-assess = "lean_assess.cli:main"
 packages = ["lean_assess"]
 
 [tool.setuptools.package-data]
-lean_assess = ["Bridge.lean", "ui/*.html", "ui/*.css", "ui/*.js", "ui/*.lean"]
+lean_assess = ["Bridge.lean", "report-v1.schema.json", "ui/*.html", "ui/*.css", "ui/*.js", "ui/*.lean"]
 
 [tool.ruff]
 line-length = 100

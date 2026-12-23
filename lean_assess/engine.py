@@ -39,6 +39,7 @@ def _file(program: Program, policy: Policy, findings: list[dict]) -> dict:
         "proofs_excluded": len(program.proofs),
         "embedded_excluded": len(program.embedded),
         "proof_ranges": [[src.at(a)[0], src.at(b - 1)[0]] for a, b in program.proofs],
+        "embedded_ranges": [[*src.at(a), *src.at(b)] for a, b in program.embedded],
         "uncertain_regions": program.uncertain,
         "unknown_commands": program.unknown,
         "imports": [{"name": t.value, "line": t.line, "column": t.column} for t in program.imports],

@@ -83,6 +83,7 @@ def _parser() -> argparse.ArgumentParser:
     catalog = subs.add_parser("rules", help="show the rule catalog or explain one rule")
     catalog.add_argument("id", nargs="?", help="rule identifier, e.g. COR001")
     catalog.add_argument("--json", action="store_true", help="emit machine-readable rules")
+    subs.add_parser("schema", help="print the JSON Schema for v1 assessment reports")
     subs.add_parser("doctor", help="check the installation and run a source-mode self-test")
     web = subs.add_parser("serve", help="start the local, source-only review app")
     web.add_argument("--port", type=int, default=8317, help="loopback port (default 8317)")
@@ -94,7 +95,16 @@ def _doctor() -> int:
     if sample["summary"]["units"] != 1 or sample["summary"]["proofs_excluded"] != 1:
         raise ValueError("Source projection self-test failed")
     root = Path(__file__).parent
-    for path in ("Bridge.lean", "ui/index.html", "ui/style.css", "ui/app.js", "ui/demo.lean"):
+    for path in (
+        "Bridge.lean",
+        "report-v1.schema.json",
+        "ui/common.js",
+        "ui/table.js",
+        "ui/index.html",
+        "ui/style.css",
+        "ui/app.js",
+        "ui/demo.lean",
+    ):
         if not (root / path).is_file():
             raise ValueError(f"Missing installation resource: {path}")
     print(f"{NAME} {__version__}\nSource review ready · {len(RULES)} rules · 6 dimensions")
@@ -168,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:
         "serve",
         "rules",
         "doctor",
+        "schema",
         "scan",
         "-h",
         "--help",
@@ -176,6 +187,11 @@ def main(argv: list[str] | None = None) -> int:
         values.insert(0, "scan")
     args = _parser().parse_args(values)
     try:
+        if args.action == "schema":
+            sys.stdout.write(
+                Path(__file__).with_name("report-v1.schema.json").read_text(encoding="utf-8")
+            )
+            return 0
         if args.action == "doctor":
             return _doctor()
         if args.action == "rules":

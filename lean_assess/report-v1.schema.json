@@ -1,0 +1,783 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lean Code Assesser report v1",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "lean-code-assesser/v1"
+    },
+    "version": {
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "source",
+        "trusted"
+      ]
+    },
+    "policy": {
+      "$ref": "#/$defs/policy"
+    },
+    "score": {
+      "$ref": "#/$defs/score"
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "files": {
+          "$ref": "#/$defs/count"
+        },
+        "scored_files": {
+          "$ref": "#/$defs/count"
+        },
+        "findings": {
+          "$ref": "#/$defs/count"
+        },
+        "unknown_commands": {
+          "$ref": "#/$defs/count"
+        },
+        "units": {
+          "$ref": "#/$defs/count"
+        },
+        "program_lines": {
+          "$ref": "#/$defs/count"
+        },
+        "proofs_excluded": {
+          "$ref": "#/$defs/count"
+        },
+        "embedded_excluded": {
+          "$ref": "#/$defs/count"
+        },
+        "uncertain_regions": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "files",
+        "scored_files",
+        "findings",
+        "unknown_commands",
+        "units",
+        "program_lines",
+        "proofs_excluded",
+        "embedded_excluded",
+        "uncertain_regions"
+      ]
+    },
+    "modules": {
+      "type": "object",
+      "properties": {
+        "local_edges": {
+          "$ref": "#/$defs/count"
+        },
+        "cycle_groups": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "required": [
+        "local_edges",
+        "cycle_groups"
+      ]
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/file"
+      },
+      "minItems": 1
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "comparison": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/comparison"
+        }
+      ]
+    },
+    "gate": {
+      "type": "object",
+      "properties": {
+        "passed": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fail_on": {
+          "enum": [
+            "never",
+            "error",
+            "warning",
+            "info"
+          ]
+        },
+        "minimum": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "thresholds": {
+          "type": "object",
+          "properties": {
+            "correctness": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "conciseness": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "formatting": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "security": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "clarity": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "cohesion": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "passed",
+        "reasons",
+        "fail_on",
+        "minimum",
+        "thresholds"
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "version",
+    "mode",
+    "policy",
+    "score",
+    "summary",
+    "modules",
+    "files",
+    "findings",
+    "comparison",
+    "gate"
+  ],
+  "$defs": {
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "position": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rating": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "fingerprint": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "score": {
+      "type": "object",
+      "properties": {
+        "overall": {
+          "$ref": "#/$defs/rating"
+        },
+        "dimensions": {
+          "type": "object",
+          "properties": {
+            "correctness": {
+              "$ref": "#/$defs/rating"
+            },
+            "conciseness": {
+              "$ref": "#/$defs/rating"
+            },
+            "formatting": {
+              "$ref": "#/$defs/rating"
+            },
+            "security": {
+              "$ref": "#/$defs/rating"
+            },
+            "clarity": {
+              "$ref": "#/$defs/rating"
+            },
+            "cohesion": {
+              "$ref": "#/$defs/rating"
+            }
+          },
+          "required": [
+            "correctness",
+            "conciseness",
+            "formatting",
+            "security",
+            "clarity",
+            "cohesion"
+          ]
+        },
+        "severity": {
+          "type": "object",
+          "properties": {
+            "error": {
+              "$ref": "#/$defs/count"
+            },
+            "warning": {
+              "$ref": "#/$defs/count"
+            },
+            "info": {
+              "$ref": "#/$defs/count"
+            }
+          },
+          "required": [
+            "error",
+            "warning",
+            "info"
+          ]
+        },
+        "penalties": {
+          "type": "object",
+          "properties": {
+            "correctness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "conciseness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "formatting": {
+              "type": "number",
+              "minimum": 0
+            },
+            "security": {
+              "type": "number",
+              "minimum": 0
+            },
+            "clarity": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cohesion": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "correctness",
+            "conciseness",
+            "formatting",
+            "security",
+            "clarity",
+            "cohesion"
+          ]
+        },
+        "divisor": {
+          "type": "number",
+          "minimum": 1
+        },
+        "error_cap": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "overall",
+        "dimensions",
+        "severity",
+        "penalties",
+        "divisor",
+        "error_cap"
+      ]
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "weights": {
+          "type": "object",
+          "properties": {
+            "correctness": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "conciseness": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "formatting": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "security": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "clarity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "cohesion": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          "required": [
+            "correctness",
+            "conciseness",
+            "formatting",
+            "security",
+            "clarity",
+            "cohesion"
+          ]
+        },
+        "line_length": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 1000
+        },
+        "declaration_lines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "decisions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "parameters": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "duplicate_tokens": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 1000
+        },
+        "cohesion_minimum": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 1000
+        },
+        "dependencies": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "public_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "ignore": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "weights",
+        "line_length",
+        "declaration_lines",
+        "decisions",
+        "parameters",
+        "duplicate_tokens",
+        "cohesion_minimum",
+        "dependencies",
+        "public_limit",
+        "ignore",
+        "exclude"
+      ]
+    },
+    "declaration": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "line": {
+          "$ref": "#/$defs/position"
+        },
+        "end_line": {
+          "$ref": "#/$defs/position"
+        },
+        "program_lines": {
+          "$ref": "#/$defs/position"
+        },
+        "decisions": {
+          "$ref": "#/$defs/count"
+        },
+        "parameters": {
+          "$ref": "#/$defs/count"
+        },
+        "public": {
+          "type": "boolean"
+        },
+        "documented": {
+          "type": "boolean"
+        },
+        "semantic": {
+          "type": "boolean"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "line",
+        "end_line",
+        "program_lines",
+        "decisions",
+        "parameters",
+        "public",
+        "documented",
+        "semantic",
+        "references"
+      ]
+    },
+    "file": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "units": {
+          "$ref": "#/$defs/count"
+        },
+        "program_lines": {
+          "$ref": "#/$defs/count"
+        },
+        "proofs_excluded": {
+          "$ref": "#/$defs/count"
+        },
+        "embedded_excluded": {
+          "$ref": "#/$defs/count"
+        },
+        "uncertain_regions": {
+          "$ref": "#/$defs/count"
+        },
+        "finding_count": {
+          "$ref": "#/$defs/count"
+        },
+        "proof_ranges": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/position"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "description": "Inclusive first and last physical lines of excluded declarations."
+        },
+        "embedded_ranges": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/position"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "description": "One-based start line, start column, end line, end column of excluded terms. End is exclusive."
+        },
+        "unknown_commands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        },
+        "imports": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "line": {
+                "$ref": "#/$defs/position"
+              },
+              "column": {
+                "$ref": "#/$defs/position"
+              }
+            },
+            "required": [
+              "name",
+              "line",
+              "column"
+            ]
+          }
+        },
+        "local_imports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cohesion": {
+          "type": "object",
+          "properties": {
+            "named": {
+              "$ref": "#/$defs/count"
+            },
+            "links": {
+              "$ref": "#/$defs/count"
+            },
+            "groups": {
+              "$ref": "#/$defs/count"
+            },
+            "largest_group": {
+              "$ref": "#/$defs/count"
+            },
+            "public": {
+              "$ref": "#/$defs/count"
+            }
+          },
+          "required": [
+            "named",
+            "links",
+            "groups",
+            "largest_group",
+            "public"
+          ]
+        },
+        "declarations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/declaration"
+          }
+        },
+        "compiler": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "unclassified": {
+              "$ref": "#/$defs/count"
+            },
+            "classified_units": {
+              "$ref": "#/$defs/count"
+            }
+          },
+          "required": [
+            "version",
+            "unclassified",
+            "classified_units"
+          ]
+        },
+        "score": {
+          "$ref": "#/$defs/score"
+        }
+      },
+      "required": [
+        "path",
+        "units",
+        "program_lines",
+        "proofs_excluded",
+        "embedded_excluded",
+        "uncertain_regions",
+        "finding_count",
+        "proof_ranges",
+        "embedded_ranges",
+        "unknown_commands",
+        "imports",
+        "local_imports",
+        "cohesion",
+        "declarations",
+        "compiler",
+        "score"
+      ]
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "$ref": "#/$defs/position"
+        },
+        "column": {
+          "$ref": "#/$defs/position"
+        },
+        "end_column": {
+          "$ref": "#/$defs/position"
+        },
+        "declaration": {
+          "type": "string"
+        },
+        "excerpt": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}[0-9]{3}$"
+        },
+        "dimension": {
+          "enum": [
+            "correctness",
+            "conciseness",
+            "formatting",
+            "security",
+            "clarity",
+            "cohesion"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "info"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "advice": {
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "source",
+            "compiler"
+          ]
+        },
+        "fingerprint": {
+          "$ref": "#/$defs/fingerprint"
+        },
+        "state": {
+          "enum": [
+            "observed",
+            "new",
+            "retained"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "line",
+        "column",
+        "end_column",
+        "declaration",
+        "excerpt",
+        "rule",
+        "dimension",
+        "title",
+        "severity",
+        "confidence",
+        "message",
+        "advice",
+        "evidence",
+        "fingerprint",
+        "state"
+      ]
+    },
+    "comparison": {
+      "type": "object",
+      "properties": {
+        "new": {
+          "$ref": "#/$defs/count"
+        },
+        "retained": {
+          "$ref": "#/$defs/count"
+        },
+        "resolved": {
+          "$ref": "#/$defs/count"
+        },
+        "resolved_fingerprints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fingerprint"
+          }
+        },
+        "score_delta": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": -100,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "new",
+        "retained",
+        "resolved",
+        "resolved_fingerprints",
+        "score_delta"
+      ]
+    }
+  }
+}
