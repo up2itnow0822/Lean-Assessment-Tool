@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.7
 **Empty review rounds:** 0
 **Next review:** none
@@ -127,7 +127,7 @@ coordinates. The compiler sample matched 1,406 of 1,406 positions.
 - [x] Library checks — repeat the revision study and original source corpus. Investigate any change in program coverage, exclusions or errors. Verify report determinism and the 1,406-position compiler comparison.
 - [x] Release audit — verified `b66a17d` with 120 tests, 17 browser journeys, 18 acceptance checks covering 24 requirements, six preflight checks, quality and security scans, a clean-room build and an isolated rollback. All ten example exports matched across Python 3.11, 3.12 and 3.13.
 
-### v1.7 — Resolve imports across library source directories
+### v1.7 — Resolve imports across library source directories (live: 2026-12-23, local)
 
 The [v1.7 study](docs/verification.md#v17-library-directories-and-proof-names)
 at `764f72e` covered four matched Lake projects, 2,361 local links, 11,617
@@ -139,7 +139,7 @@ boundary, name resolution and navigation findings.
 - [x] Configuration and scope — support CLI and TOML roots, stable labels, collision detection, quoted module names, subset scans and policy-safe baselines. Preserve the old default and keep project scripts inert.
 - [x] Explain incomplete information — surface candidate directories, unmatched settings and ambiguous names in review reports. No guessed match may change scores. Test the offline HTML with the command-line results.
 - [x] Real projects — compare both Verso revisions with an independent path lookup. Account for every edge and any change in exclusions. Repeat compiler and proof invariance checks.
-- [ ] Release audit — rerun the local suite, independent Anvil reviews, browser, installed commands, rollback, isolated builds and exact-revision preflight.
+- [x] Release audit — verified `e790cc8` with 138 automated tests, 22 browser journeys, 19 Anvil checks covering 26 requirements, all six preflight checks, quality and security review, a fresh installation, the prior-release rollback and ten matching exports across Python 3.11, 3.12 and 3.13.
 
 ## Review log
 
@@ -337,3 +337,10 @@ boundary, name resolution and navigation findings.
   lookup and inspected every changed finding across 9,391 individually
   scanned files. Verified operations under all five formats, 108 proof
   edits and twelve data changes with repairs. All 23 focused checks passed.
+
+- 2026-12-23 — All 42 package files matched the installed release at
+  `e790cc8`. Wheel SHA-256
+  `2e1003fc3e9f5720af3c310ccd53a748481132828c3182fd424f4a2ad31f826f`.
+  Verified five formats and three exit codes in a fresh environment,
+  checked a real Lake build and retained the complete development history,
+  source, prior versions, reports and acceptance records.
