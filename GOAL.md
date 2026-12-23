@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.1
 **Empty review rounds:** 0
 **Next review:** none
@@ -64,13 +64,16 @@ All results below were checked on 2026-12-23 at `5643784`.
 - [x] Used (default) — assessed 9,246 readable files from the three trees. Anvil recorded 10/10 acceptance checks covering all 12 requirements. The separate browser review led to fixes for invalid replacement and narrow displays.
 - [x] Integration — local JSON and SARIF validation, comparison, exit-code and exact-revision merge policy tests passed. Live GitHub enforcement is separately blocked below.
 
-### v1.1 — Repair and reassess with stable program scope (live: not yet)
+### v1.1 — Repair and reassess with stable program scope (live: 2026-12-23, local)
 
-- [ ] Exclude predicate applications and command help arguments correctly. Repeat the typed probe and the Batteries check.
-- [ ] Separate value and evidence arguments in explicit and named constructors, records, optional indices and checked getters. Verify paired proof edits and retained data holes.
-- [ ] Reopen code at a finding, edit across files and compare each revision in memory. Check accessible browser interactions, cancellation and offline exports.
-- [ ] Report scope differences separately from resolutions in baseline comparisons. Check missing files, retained findings and score differences using v1.0 input.
-- [ ] Pass the full release checks, independent review, clean installation, and installed acceptance journeys.
+Checked at `c839489` on 2026-12-23, with independent case reviews on the
+revisions listed in [the verification record](docs/verification.md).
+
+- [x] Predicate and help arguments — both modes kept the same five programs and excluded the same seven proofs in the twelve-declaration probe. Batteries lost exactly six false findings with zero additions. All 210 sample observations stayed stable.
+- [x] Value and evidence arguments — the installed arguments journey retained data holes on lines 3, 5 and 7 only. Adjacent typed-getter and optional-return probes passed, including holes in data.
+- [x] Local revisions — eight browser tests passed including exact selection, editing multiple files, cancelling and matching offline HTML and JSON exports. Additional narrow-screen testing found that the selected text can be horizontally offscreen, carried into review.
+- [x] Changed file sets — a v1.0 baseline showed +3, one retained and one resolved for the same pair. Omitting Queue.lean changed the comparison to one out of scope, one resolved and no score delta.
+- [x] Release audit — matched 37 package files, 78 automated tests, eight browser tests, 12/12 UAT checks across 15 requirements, 6/6 preflight checks and a clean-room compiler smoke run. Separate v1.0 rollback reproduced the original example JSON.
 
 ## Review log
 
@@ -101,3 +104,6 @@ All results below were checked on 2026-12-23 at `5643784`.
   comparisons against a saved v1.0 report. An independent review repeated 72
   CLI reports. A second review found Markdown path interpretation in scope
   summaries, fixed and covered by a rendered-output regression test.
+- 2026-12-23 — Installed v1.1.0 at `c839489`. Preserved checks, the ledger, an
+  isolated rollback test, wheel, source archive, bundle and example outputs.
+  Anvil security, quality and market checks passed on the same revision.
