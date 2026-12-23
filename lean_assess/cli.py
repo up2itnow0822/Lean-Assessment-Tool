@@ -125,7 +125,7 @@ def _catalog(args: argparse.Namespace) -> int:
         for r in items:
             print(f"{r.id}  {r.dimension:<14}  {r.severity:<7}  {r.title}")
             if args.id:
-                print(f"Confidence: {r.confidence}\n{r.advice}")
+                print(f"Confidence: {r.confidence}\n{r.trigger}\n{r.advice}")
     return 0
 
 

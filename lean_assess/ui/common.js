@@ -61,7 +61,7 @@ function ruleBook(filter = "") {
       const row = el("div", "entry");
       const line = el("div", "title-line");
       line.append(tag(r.severity), el("code", "", r.id), el("strong", "", r.title));
-      row.append(line, el("p", "", r.advice),
+      row.append(line, el("p", "", r.trigger), el("p", "", r.advice),
         el("small", "desc", cap(r.dimension) + " · " + r.confidence + " confidence"));
       list.append(row);
     }

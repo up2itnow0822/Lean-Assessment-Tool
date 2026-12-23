@@ -125,3 +125,14 @@ end Arithmetic
                 {"Input.lean": "def x := 3"}, Policy(line_length=50), baseline=report("def x := 1")
             )
         self.assertFalse(gate(report(""), minimum=10)["passed"])
+
+    def test_rulebook_and_cli_share_the_catalog(self):
+        from pathlib import Path
+
+        from tools.rulebook import reference
+
+        path = Path(__file__).resolve().parents[1] / "docs" / "rules.md"
+        self.assertEqual(reference(), path.read_text(encoding="utf-8"))
+        for item in RULES.values():
+            self.assertIn(item.trigger, reference())
+            self.assertIn(item.advice, reference())
