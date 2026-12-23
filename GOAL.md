@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.4
 **Empty review rounds:** 0
 **Next review:** none
@@ -93,12 +93,15 @@ Verified at `96780b5` on 2026-12-23. See [study details](docs/verification.md).
 - [x] Proof boundary and evidence — trusted review matched 67 error positions with no duplicate literal warnings. The paired edits preserved scores and findings. The privacy recheck covered 77 masked excerpts. Reviewed the four new findings in 9,246 upstream files and compared 145 additional textbook files.
 - [x] Release audit — 38 installed assets matched. All 94 automated tests, 10 Chromium journeys, 15 UAT checks covering 19 requirements, six preflight checks and a clean compiler smoke passed. The previous version reinstalled in isolation and reproduced its saved report.
 
-### v1.4 — Keep targeted scans anchored to the repository
+### v1.4 — Keep targeted scans anchored to the repository (live: 2026-12-23, local)
 
-- [ ] Locations — use an explicit project root to resolve every SARIF result of a file or subdirectory scan to the intended source. Preserve portable relative paths in all five outputs with no absolute machine paths.
-- [ ] Regression gates — retain the same ten observations from a full project when scanning just its unchanged queue module. Avoid resolving missing-file issues, claiming a score change or scanning unrequested siblings. Verify both modes and a real changed file.
-- [ ] Input boundary — reject an outside input, missing root, file root, symlink and stdin with an explicit root. Check anchored exclude patterns, spaces, Unicode, repeated inputs and paths with URI punctuation.
-- [ ] Release audit — verify the installed command, browser journeys, clean build, pinned Anvil checks, rollback and offline operation under the three tested Python versions.
+Verified at `e848077` on 2026-12-23. The [project study](docs/verification.md)
+was repeated after correcting the empty-root case. All results matched.
+
+- [x] Locations — all 100 SARIF locations and fingerprints matched the intended source across 18 bundles in both modes. All 90 files omitted the machine path. Independent review checked 196 more locations.
+- [x] Regression gates — each unchanged queue retained ten findings with zero additions or resolutions, no score delta and no sibling scan. Both modes flagged ten additions and failed the warning gate on a real regression. Each repair resolved ten.
+- [x] Input boundary — tested outside, missing, file, empty and symlink roots, malformed inputs, stdin, anchored exclusions, punctuation, non-ASCII names and repeated inputs. Both modes found all six quoted and plain local import edges. Independent review confirmed the last empty root fix and its positive control.
+- [x] Release audit — 38 package files matched. All 104 tests, ten browser journeys, 16 acceptance checks across 20 requirements, six preflight checks and clean-room compilation passed. An isolated rollback reproduced the previous JSON. Ten offline exports matched on Python 3.11, 3.12 and 3.13.
 
 ## Review log
 
@@ -183,3 +186,7 @@ Verified at `96780b5` on 2026-12-23. See [study details](docs/verification.md).
   Independent review verified 196 more locations and the three fixes for
   invalid paths, quoted modules and Markdown rendering. Added a failing
   regression for an empty project root and fixed it at `a10f4cc`.
+
+- 2026-12-23 — Installed and verified v1.4.0 at `e848077` with wheel SHA-256
+  `fc05049cbe9e3f39165f33635c2c9df9d94b7fbb47403a5420fdf7795fa7b254`.
+  Preserved release outputs, checks, Git history, source and the UAT ledger.
