@@ -10,6 +10,11 @@ The optional compiler mode targets Lean 4.38.0-rc2. Source mode flags likely
 literal mistakes such as `def count : Nat := false`. A clean report cannot
 establish that the code compiles.
 
+For coursework, `def active : Bool := sorry` is unfinished code.
+An `example : active := by sorry` supplies evidence that `active` is true.
+The source scanner reports the first hole and excludes the second. Inspect
+the proof ranges in **Scope** before using a score for a review.
+
 The scanner distinguishes markup in `html%{…}` and ProofWidgets `jsx%{…}`
 from the Lean expressions inside them. For example, `html%{<p>sorry {(sorry : String)}</p>}`
 has one unfinished program value. See [what counts](docs/guide.md#what-counts)

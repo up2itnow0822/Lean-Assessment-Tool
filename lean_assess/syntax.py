@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
@@ -11,6 +11,7 @@ from .model import Lexed, Token
 
 PROOF_KINDS = {"theorem", "lemma", "corollary", "proposition", "fact"}
 VALUES = {"def", "abbrev", "opaque", "instance", "example", "axiom", "constant"}
+LOCAL_BINDINGS = {"let", "have", "letI", "haveI"}
 TYPES = {"structure", "class", "inductive", "coinductive"}
 META = {
     "macro",
@@ -103,19 +104,38 @@ class Command:
             return rest[0].value
         return ""
 
+    def header(self, typ: list[Token], body: int) -> list[Token]:
+        """Parameters before the result type. Exclude groups belonging to that type."""
+        stop = bisect_left(self.tokens, typ[0].start, key=lambda t: t.start) - 1 if typ else body
+        return self.tokens[:stop]
+
     def signature(self) -> tuple[list[Token], int]:
         """Return explicit result type (if any) and first value index."""
         colon = None
         matching_type = False
+        bindings = 0
+        bar = None
         for index in outer_indices(self.tokens, self.head + 1):
             value = self.tokens[index].value
             if value == ":" and colon is None:
                 colon = index
-            if value == "match" and colon is not None:
+            elif value == "match" and colon is not None:
                 matching_type = True
-            if value in {":=", "where"} or value == "|" and not matching_type:
+            elif value in LOCAL_BINDINGS and colon is not None:
+                bindings += 1
+            elif value in {":=", "←", "<-"} and bindings:
+                bindings -= 1
+            elif value == "|" and not matching_type and bar is None:
+                # A bar in a result type can name an infix relation. An
+                # equation needs a pattern arrow before the implementation.
+                if self.kind in TYPES or colon is None:
+                    return (self.tokens[colon + 1 : index] if colon is not None else []), index
+                bar = index
+            elif value == "=>" and bar is not None:
+                return (self.tokens[colon + 1 : bar] if colon is not None else []), bar
+            elif value in {":=", "where"}:
                 result = self.tokens[colon + 1 : index] if colon is not None else []
-                return result, index + int(value != "|")
+                return result, index + 1
         return (self.tokens[colon + 1 :] if colon is not None else []), len(self.tokens)
 
 

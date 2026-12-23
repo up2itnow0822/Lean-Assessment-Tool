@@ -75,6 +75,30 @@ The same projected tokens feed rule checks, line counts, fingerprints and excerp
 | Verso `#doc` sections | Report as outside the assessment scope |
 | No program declarations | Report null scores, displayed as N/A |
 
+Lean can use a Boolean as a proposition in type position. This distinction
+matters in a worksheet that mixes programs with claims about their results.
+
+```lean
+def inStock (units : Nat) : Bool := units != 0
+example : inStock 3 := by rfl
+example : let units := 4; inStock units := by rfl
+example : Bool := by exact sorry
+```
+
+The definition and the last example count as programs. The two intervening
+examples supply proofs. The last line has an unfinished program. Changing
+either proof should leave the review unchanged.
+
+Source review recognizes simple typed declarations, local `let` bindings,
+direct type arguments such as `@id Bool true` and standard Hoare triples
+such as `⦃P⦄ program ⦃Q⦄`. Simple notation declared earlier in the same file
+can identify a proof when its expansion directly applies a known predicate.
+A `local` notation ends with its enclosing scope. The scanner does not load
+user parsers, elaborate type classes or reconstruct arbitrary precedence,
+overloading and macro expansion. A proof can be counted as code or a
+program can be excluded. Inspect the reported ranges and use the compiler
+on trusted sources when the distinction matters.
+
 Like `#eval`, `#html` evaluates an expression. Both commands receive a review
 notice about execution and their expressions are assessed. Source review
 never evaluates either command. For a local parameter `html` and a record
@@ -375,7 +399,7 @@ source_roots = ["apps/mobile/logic", "packages/domain"]
   with no selected file. `ambiguous_imports` counts distinct import names
   with competing paths. These fields appear only when applicable.
 - Only unambiguous matches under active roots supply direct local imports
-  and public predicates with recognized `Prop` signatures. Suggestions
+  and public declarations with recognized predicate or Boolean results. Suggestions
   have no scoring effect. With missing imports a proof can look like
   program data in source mode. The dependency graph includes only files
   with programs. Use the same settings for a baseline, or create a new

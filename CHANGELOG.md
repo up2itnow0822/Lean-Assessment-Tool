@@ -1,5 +1,16 @@
 # Change log
 
+## 1.8.0 — 2026-12-23
+
+- Keep proof exercises out of programming grades when their types use
+  Boolean tests, explicit type arguments or local bindings. Preserve
+  data-producing examples with the same names and shapes.
+- Distinguish simple predicate notation from equations and data notation,
+  including a local redefinition of equality. Recognize standard Lean
+  specifications written as Hoare triples.
+- Exercise proof rewrites and adjacent code repairs in the browser, the
+  source scanner and the optional Lean compiler path.
+
 ## 1.7.0 — 2026-12-23
 
 - Map imports in multi-library projects with repeatable `--source-root`

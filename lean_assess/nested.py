@@ -11,13 +11,11 @@ from .model import Program, Semantic, Span, Token, contains, merge_spans
 from .prop_types import (
     DATA,
     PropNames,
-    codomain,
-    matching_pairs,
     proof_value,
     prop_binders,
-    value_range,
 )
 from .syntax import outer_indices
+from .type_terms import codomain, matching_pairs, value_range
 
 HTML_DATA = DATA | {"Html", "Lean.Html"}
 HINTS = {"decreasing_by", "termination_by", "termination_by?", "monotonicity_by"}

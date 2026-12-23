@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 from .evidence import Emitter
 from .lexer import BOOL_LITERALS
 from .model import Token, Unit
-from .prop_types import matching_pairs, typed_binders, value_range
 from .syntax import Command, Scope, outer_indices
+from .type_terms import matching_pairs, typed_binders, value_range
 
 INTEGER = frozenset(
     [

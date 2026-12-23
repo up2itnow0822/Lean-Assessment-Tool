@@ -6,9 +6,10 @@ from collections.abc import Callable
 
 from .lexer import CLOSE
 from .model import Token
-from .prop_types import Shape, result_forms, typed_binders
+from .prop_types import Shape
 from .records import Projection, entries
 from .syntax import outer_indices
+from .type_terms import result_forms, typed_binders
 
 CHECKED = {"Option": {"get"}, "List": {"head", "getLast"}, "Array": {"back"}}
 RECEIVER = {"Option": "o", "List": "as", "Array": "xs"}

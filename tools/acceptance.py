@@ -318,7 +318,43 @@ def decisions(wd: Path) -> None:
     print("Score 100, one new warning, gate exit 1. Text, Markdown and HTML include the reason.")
 
 
+WORKSHEET = """/-- Recognize the first position. -/
+def atStart (n : Nat) : Bool := n == 0
+/-- Two positions coincide. -/
+def Coincide (n m : Nat) : Prop := n = m
+section
+local infix:50 " | " => Coincide
+example : let position := 0; atStart position := by rfl
+example : 3 | 3 := by rfl
+end
+/-- First position. -/
+def indexValue : Nat := 0
+"""
+
+
+def coursework(wd: Path) -> None:
+    changed = WORKSHEET.replace("by rfl", "by\n  exact sorry")
+    broken = changed.replace("indexValue : Nat := 0", "indexValue : Nat := sorry")
+    for name, mode in [("source", []), ("trusted", ["--trusted-lean"])]:
+        args = ["-", *mode, "-f", "json", "--fail-on", "error"]
+        baseline = f"{name}.json"
+        run(wd, *args, "-o", baseline, stdin=WORKSHEET)
+        before = json.loads((wd / baseline).read_text(encoding="utf-8"))
+        args.extend(["--baseline", baseline])
+        after = json.loads(run(wd, *args, stdin=changed))
+        expect(before["summary"]["proofs_excluded"] == 2, "Proof counted as a program")
+        expect(before["summary"] == after["summary"], "Proof edit changed program scope")
+        expect(before["score"] == after["score"], "Proof edit affected a dimension")
+        expect(after["comparison"]["new"] == after["comparison"]["resolved"] == 0, "Unstable IDs")
+        data = json.loads(run(wd, *args, stdin=broken, expected=1))
+        issues = [(f["rule"], f["declaration"]) for f in data["findings"] if f["state"] == "new"]
+        expect(issues == [("COR001", "indexValue")], f"Unexpected new findings {issues}")
+        print(name, after["comparison"], issues)
+    print("Two proof edits preserved the gate. A program hole failed it in both modes.")
+
+
 JOURNEYS = {
+    "coursework": coursework,
     "markup": markup,
     "layout": layout,
     "decisions": decisions,

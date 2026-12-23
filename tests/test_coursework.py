@@ -1,0 +1,233 @@
+"""Original proof exercises, adjacent executable holes and equivalent proof rewrites."""
+
+import json
+import shutil
+import unittest
+
+from lean_assess.engine import assess
+
+from .test_cli import cli
+
+BOOLEANS = """def enabled (n : Nat) : Bool := n == 0
+def current : Bool := enabled 0
+universe u
+def echo (A : Type u) (value : A) : A := value
+example : enabled 0 := §
+example : !(enabled 1) := §
+example : current := §
+example : echo Bool true := §
+example : @id Bool true := §
+example : id (α := Bool) true := §
+example : decide True := §
+example : (0 == 0) := §
+example : (true : Bool) := §
+example : (false != true) := §
+example (b : Bool) : b → b := §
+def compute : Bool := sorry
+def choice : Option Bool := sorry
+def inferredType : id Bool := sorry
+def currentType : echo Type Bool := sorry
+"""
+
+BINDINGS = """def permit : Bool := true
+example : let vote := true; vote := §
+example : let ok : Prop := True; ok := §
+example : (let num := 3; num = 3) := §
+example :
+    let x := 1
+    let y : Nat := x + 1
+    x < y := §
+example : let n := 0
+  !(n == 2) := §
+example : let permit : Type := Nat; permit := sorry
+example : let width := 5; Fin width := sorry
+def stored : let result := 2 = 2; Decidable result := sorry
+def evaluate : let n := 2; if n == 1 then String else Bool := sorry
+def next : permit := §
+"""
+
+NOTATION = """def ExactFit (used limit : Nat) := ∃ extra, used + extra = limit
+section
+local infix:50 " | " => ExactFit
+def Together (x y cap : Nat) := cap | x + y
+notation a " ≋ " b " (cap " n ")" => Together a b n
+inductive Labelled : Nat → Nat → Prop where
+  | assign (n : Nat) : Labelled n n
+notation:40 "⊢ " n " : " m => Labelled n m
+example : 2 | 6 := §
+example (n : Nat) : 4 | n → 2 | n := §
+example : 3 ≋ 4 (cap 7) := §
+example : ⊢ (Nat.succ 0) : 1 := §
+example : Decidable (2 | 3) := sorry
+end
+def previous : Nat → Nat
+  | 0 => sorry
+  | n + 1 => n
+def constant : Nat → Nat := fun | _ => sorry
+"""
+
+LOCAL = """def Checked (x y n : Nat) : Prop := x + y = n
+abbrev Count (x y n : Nat) : Type := Fin (x + y + n + 1)
+section
+local notation:45 a " ⊨ " b " ∶ " n => Checked a b n
+local notation:51 a " ≗ " b " [LIMIT " n "]" => Checked a b n
+example : 2 ⊨ 1 ∶ 3 := §
+def valid : 2 ≗ 1 [LIMIT 3] := §
+end
+section
+local notation:45 a " ⊨ " b " ∶ " n => Count a b n
+local notation:51 a " ≗ " b " [LIMIT " n "]" => Count a b n
+example : 2 ⊨ 1 ∶ 3 := sorry
+def sequence : 2 ≗ 1 [LIMIT 3] := sorry
+end
+"""
+
+VARIABLES = """def approved : Bool := true
+section
+variable (approved : Type) (holds : Nat → Bool)
+def outer : approved := sorry
+example (h : holds 2) : holds 2 := §
+section
+variable (copyAt : (T : Type) → T → T)
+example (h : copyAt Bool true) : copyAt Bool true := §
+end
+end
+def claim : approved := §
+def shadow (approved : Type) : approved := sorry
+def dataAt (f : Type → Bool → Type) : f Bool true := sorry
+def scoped (copyAt : (T : Type) → T → T) : copyAt Bool true := §
+"""
+
+
+TRIPLES = """import Std.WP
+open Std WP
+def first : Id Nat := pure 1
+example : ⦃True⦄ first ⦃fun r => r = 1⦄ := §
+example :
+    ⦃True⦄
+    do
+      let x ← first
+      pure (x + 1)
+    ⦃fun r => r = 2⦄ := §
+def actual : Nat := sorry
+"""
+
+PRIORITY = """universe u
+inductive Link {T : Type u} : T → T → Type u
+  | tie {n : T} : Link n n
+local infix:50 (priority := high) " = " => Link
+def Pairing (T : Type u) := Σ (n : T), ∀ m, n = m
+def Row (T : Type u) := ∀ (n m : T), n = m
+def first : 0 = 0 := sorry
+def second : Pairing Nat := sorry
+def third : Row Nat := sorry
+example : 2 == 2 := §
+"""
+
+
+def holes(report):
+    return [(d["line"], d["column"]) for d in report["findings"] if d["rule"] == "COR001"]
+
+
+def positions(source):
+    return [
+        (i, line.index("sorry") + 1)
+        for i, line in enumerate(source.splitlines(), start=1)
+        if "sorry" in line
+    ]
+
+
+class Coursework(unittest.TestCase):
+    def verify_pair(self, source):
+        before, after = [
+            assess({"Course.lean": source.replace("§", expr)})
+            for expr in ("sorry", "by\n  let unused := [1].head!\n  exact sorry")
+        ]
+        self.assertEqual(holes(before), positions(source))
+        self.assertEqual(
+            before["summary"]["proofs_excluded"], source.count("§") + source.count("→ Prop where")
+        )
+        self.assertEqual(before["score"], after["score"])
+        self.assertEqual(before["summary"], after["summary"])
+        self.assertEqual(
+            [d["fingerprint"] for d in before["findings"]],
+            [d["fingerprint"] for d in after["findings"]],
+        )
+
+    def test_bool_value_in_type_position(self):
+        self.verify_pair(BOOLEANS)
+
+    def test_type_bindings_are_separate_from_the_implementation(self):
+        self.verify_pair(BINDINGS)
+
+    def test_pattern_clauses_and_bars_in_types(self):
+        self.verify_pair(NOTATION)
+
+    def test_local_notation_and_identical_data_syntax(self):
+        self.verify_pair(LOCAL)
+
+    def test_assertions_around_effects(self):
+        self.verify_pair(TRIPLES)
+
+    def test_custom_equality_produces_data(self):
+        self.verify_pair(PRIORITY)
+
+    def test_generic_predicates_and_shadowing(self):
+        self.verify_pair(VARIABLES)
+
+    def test_overloaded_unknown_and_indirect_expansions_do_not_hide_holes(self):
+        source = """def Fits (n m : Nat) : Prop := n ≤ m
+abbrev Index (n m : Nat) : Type := Fin (n + m + 1)
+infix:45 " ⪯ " => Fits
+infix:45 " ⪯ " => Index
+notation a " ∹ " b => Decidable (Fits a b)
+example : 1 ⪯ 2 := sorry
+example : 1 ∹ 2 := sorry
+example : 1 ⊣ 2 := sorry
+"""
+        r = assess({"Unknown.lean": source})
+        self.assertEqual(holes(r), positions(source))
+        self.assertEqual(r["summary"]["proofs_excluded"], 0)
+
+    def test_direct_import_retains_sort_information(self):
+        code = """import Store
+example : available 0 := by sorry
+example : keep Bool true := by sorry
+def saved : keep Type Nat := sorry
+def state : Bool := sorry
+"""
+        store = """def available (n : Nat) : Bool := n == 0
+universe u
+def keep (T : Type u) (x : T) : T := x
+"""
+        r = assess({"Main.lean": code, "Store.lean": store})
+        self.assertEqual(holes(r), positions(code)[2:])
+        self.assertEqual(r["summary"]["proofs_excluded"], 2)
+
+    def test_equivalent_completed_proofs_cannot_fail_a_warning_gate(self):
+        source = """/-- First slot in a buffer. -/
+def inBounds (n : Nat) : Bool := n == 0
+example : inBounds 0 := §
+"""
+        for expr in ("by rfl", "by\n  let witness := [0].head!\n  rfl"):
+            r = assess({"Course.lean": source.replace("§", expr)})
+            self.assertEqual(r["score"]["overall"], 100)
+            self.assertFalse(r["findings"])
+            self.assertEqual(r["summary"]["proofs_excluded"], 1)
+
+    @unittest.skipUnless(shutil.which("lean"), "Lean required for the semantic comparison")
+    def test_lean_confirms_original_exercises_and_hole_positions(self):
+        for name, source in enumerate(
+            (BOOLEANS, BINDINGS, NOTATION, LOCAL, VARIABLES, PRIORITY, TRIPLES)
+        ):
+            with self.subTest(case=name):
+                result = cli("-", "--trusted-lean", "-f", "json", text=source.replace("§", "sorry"))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                report = json.loads(result.stdout)
+                errors = [d for d in report["findings"] if d["rule"] == "COR006"]
+                self.assertFalse(errors)
+                self.assertEqual(
+                    report["summary"]["proofs_excluded"],
+                    source.count("§") + source.count("→ Prop where"),
+                )
+                self.assertEqual(holes(report), positions(source))

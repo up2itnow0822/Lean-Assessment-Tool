@@ -5,9 +5,9 @@ from __future__ import annotations
 from .layout import ModuleIndex
 from .lexer import lex
 from .model import Source
-from .names import Declaration, Exports, ImportIndex, canonical
-from .prop_types import is_predicate_type
+from .names import Exports, ImportIndex, canonical
 from .syntax import TYPES, VALUES, Scope, commands
+from .type_terms import declared_result
 
 
 def module_key(name: str) -> str:
@@ -35,9 +35,9 @@ def _exported(source: Source) -> Exports:
         scope.update(cmd)
         if cmd.kind not in TYPES | VALUES or not scope.exposed(cmd):
             continue
-        typ, _ = cmd.signature()
-        names[canonical(scope.name(cmd))] = Declaration(
-            is_predicate_type(typ), "protected" in cmd.modifiers
+        typ, body = cmd.signature()
+        names[canonical(scope.name(cmd))] = declared_result(
+            typ, cmd.header(typ, body), "protected" in cmd.modifiers
         )
     return names
 

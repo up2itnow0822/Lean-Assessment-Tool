@@ -361,3 +361,10 @@ boundary, name resolution and navigation findings.
   Verified all 17 public Git blobs from the lab and four source-only
   assessments of its examples. Retained the baseline, instrumented copies
   and checks for comparison after the repair.
+
+- 2026-12-23 — Reproduced the issue in 14 pairs of original exercises and
+  a change between complete proofs. The classroom replay retained 618
+  finding identities and all six scores across the 23 proof edits. A
+  broader check caught overloaded equality, implicit bindings, bare
+  constructors and monadic specifications. Added original compiler cases
+  and verified both the CLI gate and a mobile repair in Chromium.

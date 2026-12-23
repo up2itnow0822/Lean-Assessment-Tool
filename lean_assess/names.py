@@ -36,9 +36,19 @@ def parent_name(name: str) -> str:
 
 
 @dataclass(frozen=True, slots=True)
+class TypeParameter:
+    """A result determined by a named type argument. @ includes implicit binders."""
+
+    name: str
+    position: int | None
+    explicit_position: int
+
+
+@dataclass(frozen=True, slots=True)
 class Declaration:
     predicate: bool
-    protected: bool
+    protected: bool = False
+    parameter: TypeParameter | None = None
 
 
 Exports = dict[str, Declaration]

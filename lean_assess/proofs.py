@@ -9,9 +9,9 @@ from .catalog import declaration_index, module_key
 from .lexer import lex
 from .literals import LiteralScope
 from .model import Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
-from .names import Declaration, ImportIndex, canonical
+from .names import ImportIndex
 from .nested import Nested
-from .prop_types import PropNames, is_predicate_type, proof_value, prop_binders
+from .prop_types import PropNames, proof_value, prop_binders
 from .records import register
 from .syntax import (
     ACTIONS,
@@ -25,6 +25,7 @@ from .syntax import (
     Scope,
     commands,
 )
+from .type_terms import is_predicate_type
 
 
 def _semantic_declaration(sem: Semantic, cmd: Command, body: int) -> bool | None:
@@ -78,9 +79,7 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
     semantic = _semantic_declaration(program.semantic, cmd, body)
     proof = _is_proof(cmd, typ, body, props) if semantic is None else semantic
     if cmd.local_name():
-        props.declarations[canonical(scope.name(cmd))] = Declaration(
-            is_predicate_type(typ), "protected" in cmd.modifiers
-        )
+        props.register(cmd, scope, typ, body)
     if cmd.kind in PROOF_KINDS or proof:
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
         return None

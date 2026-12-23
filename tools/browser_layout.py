@@ -97,3 +97,42 @@ class LayoutReports(BrowserSession):
         self.fits()
         self.capture("paths-tall")
         self.assertFalse(self.requests)
+
+
+class ClassroomTests(BrowserSession):
+    def test_proof_only_revision_preserves_six_scores_and_real_hole(self):
+        from tools.acceptance import WORKSHEET
+
+        p = self.p
+        p.set_viewport_size({"width": 375, "height": 812})
+        p.goto(self.url)
+        self.press("New assessment")
+        editor = p.get_by_label("Lean source")
+        text = WORKSHEET.replace("indexValue : Nat := 0", "indexValue : Nat := sorry")
+        editor.fill(text)
+        self.press("Assess code")
+        expect(p.locator("#detail")).to_contain_text("Unfinished program")
+        before = json.loads(self.download("JSON report"))
+        self.assertEqual(before["summary"]["proofs_excluded"], 2)
+        self.press("Revise code")
+        changed = text.replace("by rfl", "by\n  exact sorry")
+        editor.fill(changed)
+        self.press("Compare revision")
+        expect(p.locator(".changes")).to_contain_text("0 new")
+        after = json.loads(self.download("JSON report"))
+        self.assertEqual(before["score"], after["score"])
+        self.assertEqual(after["summary"], before["summary"])
+        self.assertEqual(after["comparison"]["new"], 0)
+        self.assertEqual(after["comparison"]["resolved"], 0)
+        self.assertEqual(self.download("Download Lean file"), changed)
+        self.press(f"Edit at line {len(changed.splitlines())}")
+        self.assertEqual(
+            editor.evaluate("t=>t.value.slice(t.selectionStart,t.selectionEnd)"), "sorry"
+        )
+        p.keyboard.insert_text("0")
+        self.press("Compare revision")
+        expect(p.locator(".changes")).to_contain_text("1 resolved")
+        repaired = json.loads(self.download("JSON report"))
+        self.assertEqual(repaired["summary"]["proofs_excluded"], 2)
+        self.assertFalse(any(d["rule"] == "COR001" for d in repaired["findings"]))
+        self.capture("coursework")

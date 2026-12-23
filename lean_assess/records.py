@@ -6,8 +6,10 @@ from collections.abc import Iterator
 from typing import Protocol
 
 from .model import Token
-from .prop_types import PropNames, Shape, typed_binders
+from .names import Exports
+from .prop_types import PropNames, Shape
 from .syntax import outer_indices
+from .type_terms import typed_binders
 
 
 class Projection(Protocol):
@@ -15,7 +17,7 @@ class Projection(Protocol):
     pairs: dict[int, int]
     body: int
     props: PropNames
-    binders: dict[str, bool]
+    binders: Exports
 
     def argument(self, first: int, end: int, proof: bool) -> None: ...
     def hide(self, a: int, b: int) -> None: ...
