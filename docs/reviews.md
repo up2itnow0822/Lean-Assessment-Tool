@@ -242,3 +242,45 @@ distinguishes free variables outside proofs. No open Anvil feedback.
 Do not recommend removing a parameter until the implementation exists.
 A placeholder in an excluded proof must not change a program decision.
 Keep the source-only path free of compiler calls. Reset the count for v1.12.
+
+## 16 · Executable program checks · 2026-12-23
+
+**New operating evidence.** The [installed v1.12 study](evidence/v1.12-assertions.json)
+used six definitions for processing readings. For each of 13 lists of
+length zero through two on the alphabet {0, 1, 4}, we checked the final
+reading, three threshold queries, four window lengths, pairing and swapping.
+A bounded reading added a 131st assertion. Expected answers were computed
+before running Lean and the two assessment modes. Five variants produced
+655 checks. Lean agreed with all the expected outcomes.
+
+Changing the last reading to the first and treating the threshold as
+inclusive broke 21 checks. The installed trusted assessment scored
+correctness 100, returned no findings and exited 0 with `--fail-on error`.
+An edit confined to proofs left the same 21 discrepancies. Repairing the
+functions yielded no visible resolutions. In 14 smaller programs, three
+errors were attributed to an adjacent declaration. A file containing only
+`#guard (5 : Nat) + 1 == 7` passed the error gate. An ill-typed assertion
+generated two compiler diagnostics for one check.
+
+**Research.** Lean's [command definition](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Init/Guard.lean#L112-L127)
+and [implementation](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/Tactic/Guard.lean#L155-L168)
+show that `#guard` evaluates a Boolean. A decidable proposition can be
+converted to a Boolean. The evaluator supplies no proof. The
+[CSLib test](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/CslibTests/Query.lean)
+checks eight results. [Batteries](https://github.com/leanprover-community/batteries/blob/main/BatteriesTest/array_scan.lean)
+also uses it. We inspected both as text, along with two Lean test modules
+and one textbook module. No third-party code was executed.
+
+**Market.** The [textbook](https://github.com/leanprover/fp-lean/blob/main/book/FPLean/GettingToKnow/Polymorphism.lean)
+inspired the collection exercises. [LSpec](https://github.com/argumentcomputer/LSpec)
+supports Boolean tests and [Plausible](https://github.com/leanprover-community/plausible)
+can search for counterexamples. The failed gate needs evidence Lean
+already has. There was no evidence to justify adding a test framework.
+Anvil had no open feedback.
+
+**Decision.** Count recognized checks separately and report actual
+compiler failures on their own lines. Never infer a pass from silence.
+A diagnostic may have been consumed by `#guard_msgs`, or an error inside
+a proof may have prevented evaluation. Avoid exporting the expression
+that Lean quotes in the error. Keep the six scores independent of the
+number of successful assertions. Open v1.13 and reset the count.

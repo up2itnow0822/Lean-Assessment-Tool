@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.12
+**Phase:** build
+**Current version:** v1.13
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -185,6 +185,13 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] [Application checks](docs/evidence/v1.12-application.json) verified seven source and trusted pairs, 70 reports and 104 browser details. [Compiler studies](docs/evidence/v1.12-compiler.json) matched all 86,277 selected library positions, 11,973 imports, 7,077 links and the earlier results on 9,391 individual source files.
 - [x] The [local release audit](docs/evidence/v1.12-release.json) passed 249 automated tests, 37 Chromium journeys, 26 acceptance checks across all 36 requirements and all six preflight checks. Reproduced all five formats on Python 3.11, 3.12 and 3.13, rolled back to v1.11 and upgraded.
 
+### v1.13 — Report executable program checks where Lean found the failure
+
+- [ ] Compare the installed release with Lean and precomputed answers for 655 executable assertions. The two program regressions must yield exactly 21 errors at the failing checks. Show all 21 as retained on a proof edit and resolved after repair.
+- [ ] Check standalone, adjacent, indented and multiline commands. Keep proof-only errors and consumed diagnostics out of grades. Avoid duplicate errors, attribution to a neighbor, leakage of expression text or changes in program size. Compare with five upstream files.
+- [ ] Make the distinction between recognizing a check in source and reporting compiler errors visible in the CLI, workbench and offline exports. Validate the five formats, saved reports from earlier versions, comparison gates, limits and Unicode locations.
+- [ ] Prove all requirements with independent review, repeatable automated and Anvil acceptance runs, a clean installation, rollback and upgrade.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -259,6 +266,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   parameters in unfinished code. Three parameters reported unused
   actually changed the program output. A local variable concealed an
   unused input. Opened v1.12 and reset the empty count.
+
+- 2026-12-23 — [Round 16](docs/reviews.md#16--executable-program-checks--2026-12-23)
+  found 21 failed Lean assertions in a trusted assessment with perfect
+  correctness and a passing gate. Three other cases blamed the preceding
+  function. Accepted the executable check work and reset the empty count.
 
 ## Blockers
 
@@ -378,3 +390,8 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   cleanly and reproduced the same wheel offline. The release evidence is
   pinned to that commit. The GitHub integration still lacks repository
   administration access. Review the installed version on new workloads.
+
+- 2026-12-23 — Checked `#guard` in Lean's parser and evaluator. Probed
+  actual command and proof ranges for ordinary, nested and failed checks.
+  Record compiler failures without treating the presence or silence of an
+  assertion as evidence of success. Keep the source path non-executing.

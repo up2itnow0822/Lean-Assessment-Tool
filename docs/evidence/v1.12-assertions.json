@@ -1,0 +1,424 @@
+{
+  "assessor": "Lean Code Assesser 1.12.0",
+  "release": "7d0aeec4a9eae2a59d2bf13f68e24f8000d1b62c",
+  "lean": "4.38.0-rc2",
+  "reference": "Generated expected outputs first, then ran lean --json on five versions of a collection exercise. Source mode ran with an empty PATH. Both modes used the error gate and saved all five reports.",
+  "assessments": {
+    "original": {
+      "sha256": "2cf1cca29640374da0bf49eb2e0eddfcda28f74c29ad88bda8fa314271cfb2e4",
+      "assertions": 131,
+      "expected_and_observed_lean_failure_lines": [],
+      "lean_exit": 0,
+      "trusted_correctness": 100,
+      "trusted_errors": 0,
+      "trusted_gate_exit": 0,
+      "source_gate_exit": 0
+    },
+    "proof-only": {
+      "sha256": "b83d760f06a9242e4b71d3256d3de1d047f500fa60fdffea3ebba9d9da8c8d36",
+      "assertions": 131,
+      "expected_and_observed_lean_failure_lines": [],
+      "lean_exit": 0,
+      "trusted_correctness": 100,
+      "trusted_errors": 0,
+      "trusted_gate_exit": 0,
+      "source_gate_exit": 0
+    },
+    "regression": {
+      "sha256": "bdd61d1c0fd43cde7425b9dc9605add4884d4efb38a3086f966d16dbccd06a20",
+      "assertions": 131,
+      "expected_and_observed_lean_failure_lines": [
+        43,
+        54,
+        65,
+        73,
+        82,
+        83,
+        84,
+        92,
+        93,
+        95,
+        102,
+        104,
+        114,
+        122,
+        124,
+        125,
+        132,
+        135,
+        142,
+        145,
+        155
+      ],
+      "lean_exit": 1,
+      "trusted_correctness": 100,
+      "trusted_errors": 0,
+      "trusted_gate_exit": 0,
+      "source_gate_exit": 0
+    },
+    "bad-proof": {
+      "sha256": "c64920a31c355b90863ea2047dd00adce0654828d69d6fa534cd3bf172b30dba",
+      "assertions": 131,
+      "expected_and_observed_lean_failure_lines": [
+        43,
+        54,
+        65,
+        73,
+        82,
+        83,
+        84,
+        92,
+        93,
+        95,
+        102,
+        104,
+        114,
+        122,
+        124,
+        125,
+        132,
+        135,
+        142,
+        145,
+        155
+      ],
+      "lean_exit": 1,
+      "trusted_correctness": 100,
+      "trusted_errors": 0,
+      "trusted_gate_exit": 0,
+      "source_gate_exit": 0
+    },
+    "repair": {
+      "sha256": "b83d760f06a9242e4b71d3256d3de1d047f500fa60fdffea3ebba9d9da8c8d36",
+      "assertions": 131,
+      "expected_and_observed_lean_failure_lines": [],
+      "lean_exit": 0,
+      "trusted_correctness": 100,
+      "trusted_errors": 0,
+      "trusted_gate_exit": 0,
+      "source_gate_exit": 0
+    }
+  },
+  "focused": [
+    {
+      "study": "single",
+      "sha256": "a6b08e5af1c1cb365c5d3295795d661dbeb92173bc44a57cbea11773506ec4d1",
+      "lean_errors": [
+        1
+      ],
+      "trusted_gate": 0,
+      "errors": []
+    },
+    {
+      "study": "positive",
+      "sha256": "2dbe62b09b9edf783904cc89b1ce1218f50128d4af0f2960020487099eb75709",
+      "lean_errors": [],
+      "trusted_gate": 0,
+      "errors": []
+    },
+    {
+      "study": "decidable",
+      "sha256": "6c74b83c65afccb5207c1c661e836aa2942c5115626fe11527ecabd1e5dd9595",
+      "lean_errors": [
+        1
+      ],
+      "trusted_gate": 0,
+      "errors": []
+    },
+    {
+      "study": "syntax",
+      "sha256": "0d79d759cfec9c7620384bce76a74c5db7f317343e5dc37333ae054c63c00ba0",
+      "lean_errors": [],
+      "trusted_gate": 0,
+      "errors": []
+    },
+    {
+      "study": "expected",
+      "sha256": "994f4180c300937ddf71fa9f063bf7e3e853984cf83e00f4a3baded49a823411",
+      "lean_errors": [],
+      "trusted_gate": 0,
+      "errors": []
+    },
+    {
+      "study": "linked",
+      "sha256": "9823522c26994571e96a6d2e6fa12de1db226b921eea6a57141df644018aa338",
+      "lean_errors": [
+        3
+      ],
+      "trusted_gate": 1,
+      "errors": [
+        [
+          "COR006",
+          3,
+          1,
+          "cards",
+          "compiler"
+        ]
+      ]
+    },
+    {
+      "study": "interleaved",
+      "sha256": "ea009cda553bd4ce2ca49b694f2e98e7fac9a2d1d463da2af700eda6a13bfe39",
+      "lean_errors": [
+        4,
+        6
+      ],
+      "trusted_gate": 0,
+      "errors": []
+    },
+    {
+      "study": "multiline",
+      "sha256": "986bc09c7f41bea316313893cbc35f273603882c5505fdc956a748358fab5607",
+      "lean_errors": [
+        4
+      ],
+      "trusted_gate": 1,
+      "errors": [
+        [
+          "COR006",
+          4,
+          3,
+          "Kiosk.d\u00e9but",
+          "compiler"
+        ]
+      ]
+    },
+    {
+      "study": "closed",
+      "sha256": "9c27f989982a6c89145b03e5ac91b008c2bf0930bbe93f83c7880028cb07d4fc",
+      "lean_errors": [
+        4
+      ],
+      "trusted_gate": 0,
+      "errors": []
+    },
+    {
+      "study": "open",
+      "sha256": "67d9de9079f1adcd8854415ebf87a50ac7772689a1158d0b668c91d3ec7bf7d1",
+      "lean_errors": [
+        4
+      ],
+      "trusted_gate": 0,
+      "errors": []
+    },
+    {
+      "study": "invalidEvidence",
+      "sha256": "c368875e5823877a2c4e68b2fa31889144753700528daf8d81c6bd7571ff4b3e",
+      "lean_errors": [
+        3,
+        4
+      ],
+      "trusted_gate": 0,
+      "errors": []
+    },
+    {
+      "study": "sensitive",
+      "sha256": "6b69efeed1abf4fdc896df1e35a8753232c23cad5090eedf276aecec12f24183",
+      "lean_errors": [
+        1,
+        2
+      ],
+      "trusted_gate": 0,
+      "errors": []
+    },
+    {
+      "study": "proof",
+      "sha256": "569608488c6d6401c4ebbdb20d7bed49d0406c9e504bab59a8da3352cad6aeb2",
+      "lean_errors": [
+        1
+      ],
+      "trusted_gate": 0,
+      "errors": []
+    },
+    {
+      "study": "dataError",
+      "sha256": "8730a7bbd4528e0319c46fda3e26a51516e023dd944765e4a3dd121575162827",
+      "lean_errors": [
+        3,
+        3
+      ],
+      "trusted_gate": 1,
+      "errors": [
+        [
+          "COR006",
+          3,
+          1,
+          "note",
+          "compiler"
+        ]
+      ]
+    }
+  ],
+  "markers": "Lines starting with #guard followed by whitespace. Text count only. Comments or quoted examples may also match.",
+  "marker_counts": {
+    "cslib-4.38.0-rc2": {
+      "files": 1,
+      "lines": 8
+    },
+    "extra-batteries": {
+      "files": 18,
+      "lines": 358
+    },
+    "extra-fp-lean": {
+      "files": 2,
+      "lines": 8
+    },
+    "lean4-4.38.0-rc2/tests": {
+      "files": 129,
+      "lines": 1507
+    },
+    "reference-manual-release-2025-03-28": {
+      "files": 0,
+      "lines": 0
+    }
+  },
+  "upstream_samples": {
+    "cslib-4.38.0-rc2/CslibTests/Query.lean": {
+      "sha256": "bd855e3d81a35f950d974317ad7499759a6526a5ef65b932fd2b8bf854050c56",
+      "line_markers": [
+        25,
+        26,
+        29,
+        30,
+        33,
+        36,
+        40,
+        41
+      ],
+      "declarations_at_markers": [],
+      "rules": {}
+    },
+    "extra-batteries/BatteriesTest/array_scan.lean": {
+      "sha256": "6fdca8535e0a5d9f3b0d0f591119f6ed600377bf96953f041e3cac1a465b96ca",
+      "line_markers": [
+        37,
+        39
+      ],
+      "declarations_at_markers": [],
+      "rules": {}
+    },
+    "extra-fp-lean/book/expect/Expect/Buffer.lean": {
+      "sha256": "bb8004a0717589276a40988c3e25e9a81344f3fc034025addd0700b6422a5ced",
+      "line_markers": [
+        98,
+        116,
+        124,
+        128,
+        134,
+        144
+      ],
+      "declarations_at_markers": [],
+      "rules": {
+        "CLR003": 1,
+        "COR003": 1
+      }
+    },
+    "lean4-4.38.0-rc2/tests/elab/specbug.lean": {
+      "sha256": "d6e1445a6716be9bbd4e0e0ac5dd2328a570dad8380ef4e033b85720f7438ab6",
+      "line_markers": [
+        19,
+        20,
+        39,
+        40
+      ],
+      "declarations_at_markers": [],
+      "rules": {
+        "CLR001": 6,
+        "CLR002": 4
+      }
+    },
+    "lean4-4.38.0-rc2/tests/elab/array1.lean": {
+      "sha256": "a93b92674653dd90b9c631f9f62c90e820b27c4687c0a87d5492f130749d50f2",
+      "line_markers": [
+        5,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        33,
+        34,
+        35,
+        36,
+        37,
+        51,
+        52,
+        53,
+        55,
+        73,
+        74,
+        75,
+        76,
+        78,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        105
+      ],
+      "declarations_at_markers": [],
+      "rules": {
+        "SEC005": 2,
+        "CLR001": 7
+      }
+    }
+  },
+  "market": {
+    "date": "2026-12-23 21:44:42 UTC",
+    "question": "Lean 4 testing framework language:Lean",
+    "sources": [
+      {
+        "repo": "leanprover/lean4",
+        "path": "src/Init/Guard.lean",
+        "sha": "d27059678da4c683bf92ff5e237d0090a314c2e5"
+      },
+      {
+        "repo": "leanprover/lean4",
+        "path": "src/Lean/Elab/Tactic/Guard.lean",
+        "sha": "3d881b177c7417f37fe05237cb3532d49b0dacf0"
+      },
+      {
+        "repo": "leanprover/cslib",
+        "path": "CslibTests/Query.lean",
+        "sha": "3bf030d33816d3c3add75a023070e33d919e24e8"
+      },
+      {
+        "repo": "leanprover/fp-lean",
+        "path": "book/FPLean/GettingToKnow/Polymorphism.lean",
+        "sha": "a476c5ae1312a431a596d70f8635a3f79c8c2da9"
+      },
+      {
+        "repo": "leanprover-community/batteries",
+        "path": "BatteriesTest/array_scan.lean",
+        "sha": "d0d8a521abb14947cd4c17400e4b07cc65b49388"
+      },
+      {
+        "repo": "argumentcomputer/LSpec",
+        "path": "README.md",
+        "sha": "f2c83e3002f7007f1ee76f26fbb9b232aa0515e9"
+      },
+      {
+        "repo": "leanprover-community/plausible",
+        "path": "README.md",
+        "sha": "10bdd17647a31b5f181abc562dd80a602ec43fcf"
+      }
+    ]
+  }
+}
