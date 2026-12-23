@@ -2,9 +2,9 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.10
-**Empty review rounds:** 1
+**Phase:** build
+**Current version:** v1.11
+**Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
 **Set:** 2026-12-23
@@ -171,6 +171,13 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] The [viewer study](docs/evidence/v1.10-reader.json) verified 30 identical downloads at two widths and 16 accessibility checks. Both independent reviewers cleared `0999ade`. The [source study](docs/verification-continued.md#v110-saved-reports) confirmed the earlier assessment results.
 - [x] [Release audit](docs/evidence/v1.10-release.json) at `34f582b` passed 232 automated tests, 32 browser journeys, 24 Anvil acceptance checks for 32 requirements and six local release gates. Rollback, upgrade and all 15 report comparisons succeeded across Python 3.11–3.13.
 
+### v1.11 — Print the part of the assessment under review
+
+- [ ] Reopen the 130-file comparison. Print the final six of 18 new findings, a single file with several filters and a no-match page. Distinguish the selection from all 146 findings. Preserve the decision, version, scores and selected detail.
+- [ ] Print Files and Scope, including a long list of declarations, the 100-file limit, an expanded proof range and a search. Show which evidence was selected. Verify the output contains no search input, proof text, source editor or inactive controls.
+- [ ] Exercise the workbench, saved JSON and standalone HTML offline. Compare printed pages, exported bytes, focus, layout and network behavior across narrow and wide views. Check long paths and both A4 and Letter.
+- [ ] Repeat independent review, automated and browser tests, Anvil acceptance and release gates. Verify packaged files, clean install, rollback, upgrade and cross-version output.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -236,6 +243,10 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   their scores. The 12 repairs affected only the intended dimension and
   cleared the gate. The market and feedback checks yielded no supported
   addition. Empty round 1.
+
+- 2026-12-23 — [Round 14](docs/reviews.md) reopened nine assessments
+  offline. The printed copy lost the active filters and page range and
+  exposed a scope search term. Opened v1.11 and reset the count.
 
 ## Blockers
 

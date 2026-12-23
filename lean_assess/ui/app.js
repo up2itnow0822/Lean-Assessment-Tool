@@ -56,9 +56,10 @@ function exportMenu() {
       "p",
       "hint",
       state.saved
-        ? "JSON keeps the original saved report, including all findings and excerpts. Print reflects the current filters."
+        ? "JSON keeps the original saved report, including all findings and excerpts."
         : "JSON and HTML include all findings, file labels and program excerpts, regardless of filters.",
     ),
+    el("p", "hint", "Print includes this page of results, the selected detail and any expanded entries."),
   );
   function option(text, action) {
     const b = button(

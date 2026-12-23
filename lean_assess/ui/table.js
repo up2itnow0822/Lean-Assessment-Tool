@@ -57,7 +57,7 @@ function showFile(f) {
     el("span", "label", "Declarations"),
   );
   if (state.files) side.prepend(button("Edit file", () => view.revise(f), "edit file-edit"));
-  const blocks = el("div");
+  const blocks = el("div", "declarations");
   for (const u of f.declarations.slice(0, 100)) {
     const item = el("details", "entry");
     item.append(
@@ -73,8 +73,6 @@ function showFile(f) {
   }
   if (f.units > 100) blocks.append(el("p", "", "Showing the first 100 units. Full list in JSON."));
   if (!f.units) blocks.append(el("p", "", "No detected program code."));
-  blocks.style.maxHeight = "310px";
-  blocks.style.overflow = "auto";
   side.append(blocks);
   if (f.finding_count)
     side.append(
@@ -156,13 +154,15 @@ function modulePaths(r) {
     const line = el(paths.length > 6 ? "details" : "p");
     if (paths.length > 6) line.append(el("summary", "", `${label} · ${paths.length}`));
     else line.append(label);
-    line.append(el("code", "", JSON.stringify(paths, null, 2)));
+    line.append(el("code", "screen-paths", JSON.stringify(paths, null, 2)));
+    line.append(el("span", "print-only mono", JSON.stringify(paths)));
     box.append(line);
   }
   return box;
 }
 
 function showScope() {
+  state.current = null;
   const r = state.report,
     s = r.summary,
     box = $("coverage");
@@ -204,13 +204,35 @@ function showScope() {
   const list = el("div");
   function draw() {
     const matches = r.files.filter((f) => f.path.toLowerCase().includes(search.value.toLowerCase()));
-    list.replaceChildren(...matches.slice(0, 100).map(fileScope));
-    if (matches.length > 100) list.append(el("p", "", "Showing 100 files. Narrow your search to see more."));
+    const shown = matches.slice(0, 100);
+    list.replaceChildren(...shown.map(fileScope));
+    printContext(0, shown.length, matches.length, search.value, []);
+    if (matches.length > shown.length)
+      list.append(el("p", "scope-limit", "Showing 100 files. Narrow your search to see more."));
     if (!matches.length) list.append(el("p", "empty", "No matching file."));
   }
   search.addEventListener("input", draw);
   draw();
   box.append(search, list);
+}
+
+function printCounts(start, length, matches, total, filtered) {
+  const range = matches > 1 ? `${start + 1}–${start + length} of ${matches}` : String(matches);
+  if (!filtered) return `${range} in report`;
+  const selection = matches > 1 ? `${range} matching` : matches === 1 ? "1 match" : "0 matches";
+  return `${selection} · ${total} in report`;
+}
+
+// Describe the rendered selection without copying free-form search text to paper.
+function printContext(start, length, matches, search, filters) {
+  const heading = state.view === "scope" ? "Scope · Files" : cap(state.view);
+  const total = state.view === "findings" ? state.report.findings.length : state.report.files.length;
+  const labels = filters.filter((item) => item.value).map((item) => item.selectedOptions[0].textContent);
+  if (search) labels.push("Search active");
+  if (state.path) labels.push(`File · ${state.path}`);
+  const counts = printCounts(start, length, matches, total, labels.length > 0);
+  $("printContext").replaceChildren(el("h2", "", `${heading} · ${counts}`));
+  if (labels.length) $("printContext").append(el("p", "", `Filters · ${labels.join(" · ")}`));
 }
 
 function visibleItems() {
@@ -298,12 +320,15 @@ function noMatches(filtered) {
 }
 
 function drawList() {
+  if (state.view === "scope") return;
   const all = visibleItems();
   const start = state.page * pageSize;
   const entries = all.slice(start, start + pageSize);
   const isFiles = state.view === "files";
-  const filters = [$("search"), $("dimension"), $("severity"), $("status")];
-  const filtered = Boolean(state.path || filters.some((x) => x.value));
+  const search = $("search").value.trim();
+  const filters = isFiles ? [] : [$("dimension"), $("severity"), $("status")];
+  const filtered = Boolean(state.path || search || filters.some((x) => x.value));
+  printContext(start, entries.length, all.length, search, filters);
   $("reset").hidden = !filtered;
   $("reset").textContent = state.path ? "Clear file filter" : "Clear filters";
   $("listHead").replaceChildren(

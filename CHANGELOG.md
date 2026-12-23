@@ -1,5 +1,11 @@
 # Change log
 
+## 1.11.0 — 2026-12-23
+
+- Printed reviews identify the selected range, applied filters, report
+  totals and version. Long paths wrap and the current detail follows the
+  rows. Search text, dialogs and navigation controls stay off the page.
+
 ## 1.10.0 — 2026-12-23
 
 - Reopen saved JSON assessments and comparisons in the local workbench.

@@ -40,6 +40,10 @@ The app leaves original files on disk unchanged. To keep your edits, choose
 file or a ZIP of your files, including proofs and comments. The separate HTML
 and JSON reports contain excerpts and results. Stop the server with Ctrl+C.
 
+To [print a selection](docs/saved-reports.md#print-a-selection), use
+**Export** then **Print current view**. The page identifies the active
+filters and the portion of the report you selected.
+
 Choose **Open report** to review a saved JSON file up to 64 MiB. The viewer
 keeps the file in the browser. It shows the original scores, gate, locations,
 proof exclusions and changes, including compiler results, without needing

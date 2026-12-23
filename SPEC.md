@@ -38,6 +38,9 @@
 - REQ-031 When a reviewer chooses a supported assessment JSON file in the local app, display its results and comparison as saved read-only data. Preserve the original JSON values on export. Make no requests to read the report and offer no source actions for it. Verify with CLI and browser reports, trusted mode, proof-only results, keyboard navigation and narrow layouts.
 - REQ-032 When a chosen report is invalid, unsupported or beyond the documented limits, report the error without disturbing the current assessment or working copy. Treat strings as plain text, discard cancelled reads and never run code from a report. Test malformed inputs, late completion, large files and closed dialogs.
 
+- REQ-033 When printing the current browser review, identify the section and the range of rows shown, the number matching, the report total and any active filters. Show file selections, scope limits and the selected detail. Keep report-wide scores, gate reasons, excluded proof counts and the assessment version distinct from the selection.
+- REQ-034 When printing from the workbench, a saved assessment or standalone HTML, hide controls, search inputs and dialogs. Describe an active search without adding the query to the printout. Preserve long paths, visible declaration summaries and expanded scope evidence. Printing shall leave the review, exports and submitted sources unchanged and require no network.
+
 ## Architecture and acceptance
 
 Parse first, project to program regions, apply declaration and graph rules, aggregate once

@@ -1,0 +1,153 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-23",
+  "market": [
+    {
+      "repo": "microsoft/sarif-vscode-extension",
+      "sha": "fb81a604eafc250f4b9271fca1c776e147593126",
+      "path": "README.md"
+    },
+    {
+      "repo": "microsoft/sarif-sdk",
+      "sha": "cfed05c18258f73359a248c5ce1da2926d9c0b27",
+      "path": "README.md"
+    },
+    {
+      "repo": "leanprover/vscode-lean4",
+      "sha": "56e9b1ad4d2eb18dd64c794fa90456dbad2301a4",
+      "path": "README.md"
+    },
+    {
+      "repo": "w3c/aria-practices",
+      "sha": "09d8181eec7c76e11003fdd4530a375964ca30d4",
+      "path": "content/patterns/dialog-modal/dialog-modal-pattern.html"
+    },
+    {
+      "repo": "dequelabs/axe-core",
+      "sha": "6fcd5b28ecbfd57677a6fe331bf3b2a0f76f4f03",
+      "path": "README.md"
+    }
+  ],
+  "feedback": 0,
+  "assessments": [
+    {
+      "name": "previous",
+      "version": "1.10.0",
+      "mode": "source",
+      "bytes": 327537,
+      "sha256": "a30df5815301e93d67cb8f2ffc783583209549930be20a064b29ffbc16094f0a",
+      "files": 130,
+      "proofs": 129,
+      "findings": 186,
+      "gate": 1,
+      "score": 67,
+      "comparison": {}
+    },
+    {
+      "name": "staff-review",
+      "version": "1.10.0",
+      "mode": "source",
+      "bytes": 314910,
+      "sha256": "f1cda923914743b19994a3eafb8132bc85c94225f6b38af1591ef506f7e85ac9",
+      "files": 130,
+      "proofs": 129,
+      "findings": 146,
+      "gate": 1,
+      "score": 69,
+      "comparison": {
+        "new": 18,
+        "retained": 128,
+        "resolved": 58,
+        "score_delta": 2,
+        "out_of_scope": 0
+      }
+    },
+    {
+      "name": "prior-compiler",
+      "version": "1.10.0",
+      "mode": "trusted",
+      "bytes": 6486,
+      "sha256": "8eb728d6115317bec5b19e9b474b7e7306186e083b35dc35bafa21b6089d738b",
+      "files": 2,
+      "proofs": 1,
+      "findings": 3,
+      "gate": 1,
+      "score": 69,
+      "comparison": {}
+    },
+    {
+      "name": "compiler-review",
+      "version": "1.10.0",
+      "mode": "trusted",
+      "bytes": 6990,
+      "sha256": "e0a0188a54c530acca8fcc463d9fa551e9cb41e4f9d0a1f4da3ad3e34d9c09e6",
+      "files": 2,
+      "proofs": 1,
+      "findings": 3,
+      "gate": 1,
+      "score": 69,
+      "comparison": {
+        "new": 2,
+        "retained": 1,
+        "resolved": 1,
+        "score_delta": null,
+        "out_of_scope": 1
+      }
+    },
+    {
+      "name": "proof-only",
+      "version": "1.10.0",
+      "mode": "trusted",
+      "bytes": 2803,
+      "sha256": "4434231e5b73471540ef84e16a02abadf2d4ab5194a8a2a7f91122f59ed7a18b",
+      "files": 1,
+      "proofs": 1,
+      "findings": 0,
+      "gate": 1,
+      "score": null,
+      "comparison": {}
+    }
+  ],
+  "offline": {
+    "checksums": 202,
+    "kit_sha256": "a2d06f386b3c3d47270bfa4b70e59861fa9376c69ef8562df28bf59e51c50156",
+    "browser": "156.0.8078.79",
+    "server_stopped": true,
+    "network_requests": 0,
+    "errors": 0,
+    "checksums_preserved": true
+  },
+  "widths": [
+    1366,
+    320,
+    800
+  ],
+  "json_downloads_equal": 9,
+  "last_page": {
+    "showing": false,
+    "selection": "13–18 of 18 findings",
+    "page_range_in_print": false,
+    "status": "new",
+    "rows": 6,
+    "title": "Project assessment"
+  },
+  "file_filter": {
+    "showing": false,
+    "selection": "1–1 of 1 findings",
+    "page_range_in_print": false,
+    "status": "new",
+    "rows": 1,
+    "title": "Project assessment"
+  },
+  "pdf": {
+    "paper": "A4",
+    "last_page_has_range": false,
+    "reports_examined": [
+      "final six of 18 new",
+      "one error in one file",
+      "scope for one file",
+      "proofs only"
+    ],
+    "scope_input_printed": true
+  }
+}

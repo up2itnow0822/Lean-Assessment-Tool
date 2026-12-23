@@ -169,3 +169,36 @@ rewrites, an additional complexity score or a dependency on a Lake build.
 These small cases test sensitivity and isolation. They cannot establish
 that the weights predict maintainability across teams. No supported
 change emerged. Empty round 1.
+
+## 14 · Review a selection offline and on paper · 2026-12-23
+
+**Operating evidence.** Pass just three JSON files to a separate
+installation with no compiler or source project. Shut down the server
+and work offline at 320, 800 and 1366 pixels. In the
+[handoff study](evidence/v1.10-handoff.json), all nine downloads matched
+the originals. A reviewer could follow the failed gate even though the
+score rose two points. All 58 resolved findings were reachable. The
+compiler comparison kept a removed file out of scope. The unscored
+proof-only review showed its failed minimum.
+
+Filtering a 130-file comparison to new findings, advancing a page and
+selecting the last error gave the expected rows on screen. On paper,
+six rows appeared under a count of 146. The range and filter were gone.
+Filtering to one file, errors, correctness and new findings also lost
+that context. The Scope printout included the typed search string.
+Chromium's A4 output confirmed these observations.
+
+**Market and research.** The [SARIF extension](https://github.com/microsoft/sarif-vscode-extension)
+emphasizes keyboard review and detail navigation. The
+[SARIF SDK](https://github.com/microsoft/sarif-sdk) and the
+[Lean extension](https://github.com/leanprover/vscode-lean4) address
+interchange and source interaction. Checked the
+[dialog guidance](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
+and [axe](https://github.com/dequelabs/axe-core) for the interactive
+handoff. The evidence file records source revisions. No open Anvil feedback.
+
+**Decision.** Keep printing the chosen view. Identify the selection and
+report totals wherever filters or pagination can hide results. Preserve
+expanded evidence, omit control text and keep search input private.
+The successful offline transfer provided no reason to add cloud storage
+or a new interchange format. Reset the count for v1.11.

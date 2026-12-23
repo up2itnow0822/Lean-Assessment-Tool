@@ -25,6 +25,25 @@ the CLI with `--baseline`. A new submission or a successful import replaces
 the current view. Save a working copy first if you need to keep edits.
 Closing the dialog or choosing an invalid file preserves the current review.
 
+## Print a selection
+
+Use **Export** then **Print current view**. This also works on a new
+assessment or in standalone HTML. Pick the page and row you want first.
+
+- **Findings** and **Files** print up to twelve rows and the selected detail.
+  For example, “13–18 of 18 matching · 146 in report” means the paper
+  shows six rows from a filtered set. Scores, severity totals and gate
+  reasons still refer to the full assessment.
+- **Scope** prints the first 100 matching files. Expand entries before
+  printing to include proof line ranges or details of a long directory
+  list. The **Files** detail includes the first 100 declaration summaries.
+- An active search is labeled. The search box and source editor are
+  omitted. File names, identifiers, code excerpts and diagnostic messages
+  in the assessment may still be sensitive. Check the print preview before
+  sharing. Browser headers can include a local document path.
+
+Use JSON for the full record, including every result beyond the current page.
+
 ## What a saved result tells you
 
 The workbench displays the recorded scores, thresholds, file set and

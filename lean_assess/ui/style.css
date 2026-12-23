@@ -266,11 +266,77 @@ dialog::backdrop {background:#0c21355c; backdrop-filter:blur(3px)}
   nav button.link {padding:0 2px; font-size:11.5px}
   .metric {padding:8px 4px}
 }
+.declarations {max-height:310px; overflow:auto}
+.print-only {display:none}
 @media print{
-  body {background:white}
-  .actions,nav,.toolbar,.pages,#inspect,#scoreDetail,dialog,footer {display:none}
+  @page {
+    margin:12mm;
+    @bottom-right {content:counter(page) " / " counter(pages); color:#596a77; font:9pt sans-serif}
+  }
+  :root, body {background:white; font-size:12px; min-width:0}
+  * {print-color-adjust:exact; outline:none!important; transition:none!important}
+  .skip, .actions, nav, .toolbar, .pages, #tabs, #inspect, #scoreDetail, dialog, footer, #coverage input,
+  #coverage .scope-limit, #detail button, #notices button, .empty button, .empty p, .row>svg {display:none!important}
+  .print-only {display:block}
+  .wrap {width:100%}
+  .nav {min-height:0; padding-bottom:7px; gap:8px}
+  .brand {font-size:15px}
+  .brand>svg {width:27px; height:27px}
+  #printVersion {font-size:12px; color:var(--muted)}
+  .intro {margin:10px 0; break-inside:avoid}
+  h1 {font-size:24px; letter-spacing:-.65px}
+  .overview {grid-template-columns:32% 1fr; gap:10px; break-inside:avoid}
+  .score {padding:11px; gap:12px; justify-content:center; border-radius:10px}
+  .dial {width:80px; min-width:0}
+  .dial strong {font-size:26px}
+  .score-text h2 {font-size:14px}
+  .dimensions {grid-template-columns:repeat(3,1fr); padding:6px; border-radius:10px}
+  .metric {padding:7px; min-height:0; font-size:12px}
+  .metric b {font-size:15px}
+  .metric .line {flex-wrap:wrap; gap:4px}
+  .track {margin-top:6px; height:4px}
+  .boundary {margin:8px 0 10px}
+  #notices>p, .changes {padding:5px 10px; margin-bottom:6px; font-size:12px; break-inside:avoid}
+  #printContext {margin-top:13px; overflow-wrap:anywhere; break-after:avoid}
+  #printContext h2 {font-size:16px}
+  #printContext p {margin-top:3px; font-weight:600; color:var(--green)}
+  .tabline {margin:4px 0 9px; border:0; break-after:avoid}
+  #tally {margin:0; gap:12px; flex-wrap:wrap}
+  #tally::before {content:"All findings"; font-weight:600}
   #results {display:block}
-  .row,#detail,.score,.dimensions {break-inside:avoid}
+  .list, #detail, #coverage {border-radius:8px; box-shadow:none; overflow:visible}
+  .row, #listHead {grid-template-columns:minmax(0,1fr) 93px 98px; gap:10px; padding:7px 12px}
+  #listHead {break-after:avoid}
+  .row {break-inside:avoid; line-height:1.35; min-height:0}
+  .row[aria-pressed=true] {box-shadow:none; border-left:3px solid var(--green); padding-left:9px}
+  .row strong {font-size:13px}
+  .row strong, .path {white-space:normal; overflow:visible; overflow-wrap:anywhere}
+  .path {margin-top:2px}
+  .dim {display:block}
+  #detail, #coverage {position:static; padding:12px; margin-top:10px}
+  #detail {break-inside:avoid}
+  #detail:has(.declarations) {break-inside:auto}
+  #detail::before {display:block; content:"Selected finding"; font-weight:650; color:var(--green); margin-bottom:7px}
+  #detail:has(.declarations)::before {content:"Selected file"}
+  .title-line, #detail h2 {margin-bottom:6px}
+  #detail .label {margin:11px 0 3px}
+  #detail pre, #detail .suggest, #detail .meta {margin-top:8px; padding:8px 10px}
+  #detail .meta {padding-bottom:0}
+  #detail p, #coverage p {font-size:12px}
+  .declarations {max-height:none; overflow:visible}
+  .module-paths {margin-top:8px; padding:10px}
+  .module-paths .screen-paths {display:none}
+  .module-paths .print-only {margin:1px 0 4px; white-space:pre-wrap}
+  #coverage details, .entry {margin-top:7px; padding-top:7px; break-inside:avoid}
+  #coverage summary, .entry summary {display:block; font-size:12px}
+  #coverage h2, #detail h2, #detail .label, .module-paths h3, summary {break-after:avoid}
+  .empty {padding:18px}
+  #results.single #listHead {display:none}
+}
+@media print and (max-width:600px){
   .overview {grid-template-columns:1fr}
-  * {print-color-adjust:exact}
+  .dimensions {grid-template-columns:repeat(2,1fr)}
+  .row, #listHead {grid-template-columns:minmax(0,1fr) 85px; gap:5px}
+  .row .dim {grid-column:1/-1}
+  #listHead .dim {display:none}
 }

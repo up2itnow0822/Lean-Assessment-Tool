@@ -259,6 +259,7 @@ function boundary(r, s, trusted) {
   $("countFindings").textContent = s.findings.toLocaleString();
   $("countFiles").textContent = s.files.toLocaleString();
   $("version").textContent = `Lean Code Assesser ${r.version}`;
+  $("printVersion").textContent = `Assessment v${r.version}`;
   $("tally").replaceChildren(
     ...Object.entries(r.score.severity).map(([k, v]) =>
       el("span", k, k === "info" ? `${v} info` : count(v, k)),
