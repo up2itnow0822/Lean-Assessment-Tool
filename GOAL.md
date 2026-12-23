@@ -152,7 +152,7 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] Reproduce and correct the gate failure across 17 course files. All 23 reviewed examples must land within proof regions. Replacing those proof bodies must preserve the six scores and every finding identity.
 - [x] Recognize visible Boolean coercions in type position, including an explicitly specialized result, and separate assignments inside result-type `let` expressions from implementation bodies. Keep real data holes visible.
 - [x] Recognize direct local notation for known predicate heads, including the typing judgment, infix and congruence exercises. Avoid treating arbitrary punctuation, overloaded notation or unrelated data constructors as proofs.
-- [ ] Compare both modes on original typed controls, replay the prior proof, library and corpus studies, and account for changes in findings and exclusions.
+- [x] Comparison — [v1.8 evidence](docs/verification-continued.md) at `dc58fe7` covers 2,334 typed positions, 9,391 individual source files, 1,752 library files and 108 proof rewrites. All 11,609 SARIF locations matched. All 30 repeated reports were byte-identical.
 - [ ] Audit the installed release, including independent review, browser parity, all automated checks, rollback, isolated installs and exact-revision preflight.
 
 ## Review log
@@ -418,3 +418,9 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   field check exposed an omitted data method beside a braced proof.
   Added a regression for that case and for a comma inside a quantified
   proof. All 25 targeted tests and the full Anvil quality scan passed.
+
+- 2026-12-23 — Both reviewers cleared `dc58fe7`. A new method error failed
+  the gate in both modes. The proof comparisons kept the same scores,
+  and all 60 exports excluded the markers. The compiler
+  comparison matched 2,334 positions and the source replay matched
+  every file from the preceding candidate. Recorded the local study data.

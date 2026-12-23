@@ -3,6 +3,7 @@
 The [specification](../SPEC.md) defines the acceptance conditions. The
 [development guide](../CONTRIBUTING.md) lists the reproducible commands.
 This record distinguishes release-time measurements from universal guarantees.
+[Continue to v1.8 and later](verification-continued.md).
 
 ## v1.0 source review
 

@@ -1,0 +1,211 @@
+{
+  "version": "1.8.0",
+  "individual_files": [
+    {
+      "source": "cslib-4.38.0-rc2",
+      "totals": {
+        "source_bytes": 2630567,
+        "files": 401,
+        "scored_files": 337,
+        "findings": 450,
+        "unknown_commands": 0,
+        "units": 2379,
+        "program_lines": 7490,
+        "proofs_excluded": 4653,
+        "embedded_excluded": 295,
+        "uncertain_regions": 259
+      },
+      "rules": {
+        "CLR001": 69,
+        "CLR002": 196,
+        "CLR003": 7,
+        "CLR005": 5,
+        "CLR007": 1,
+        "COH002": 23,
+        "COH004": 1,
+        "CON001": 2,
+        "CON003": 1,
+        "COR003": 5,
+        "FMT004": 8,
+        "FMT005": 127,
+        "SEC005": 5
+      },
+      "invalid_utf8": [],
+      "skipped_links": [],
+      "wall_seconds": 3.66
+    },
+    {
+      "source": "reference-manual-release-2025-03-28",
+      "totals": {
+        "source_bytes": 1995199,
+        "files": 158,
+        "scored_files": 37,
+        "findings": 999,
+        "unknown_commands": 123,
+        "units": 602,
+        "program_lines": 6021,
+        "proofs_excluded": 1,
+        "embedded_excluded": 5,
+        "uncertain_regions": 0
+      },
+      "rules": {
+        "CLR001": 437,
+        "CLR002": 24,
+        "CLR003": 23,
+        "CLR004": 16,
+        "CLR005": 3,
+        "COH002": 4,
+        "COH003": 2,
+        "COH004": 1,
+        "COR002": 1,
+        "COR003": 9,
+        "COR004": 35,
+        "FMT003": 347,
+        "FMT004": 26,
+        "FMT005": 19,
+        "SEC004": 8,
+        "SEC005": 44
+      },
+      "invalid_utf8": [],
+      "skipped_links": [],
+      "wall_seconds": 2.69
+    },
+    {
+      "source": "lean4-4.38.0-rc2",
+      "totals": {
+        "source_bytes": 51803804,
+        "files": 8687,
+        "scored_files": 6753,
+        "findings": 113034,
+        "unknown_commands": 12,
+        "units": 99212,
+        "program_lines": 422258,
+        "proofs_excluded": 94603,
+        "embedded_excluded": 4526,
+        "uncertain_regions": 2156
+      },
+      "rules": {
+        "CLR001": 52725,
+        "CLR002": 4471,
+        "CLR003": 1168,
+        "CLR004": 535,
+        "CLR005": 402,
+        "CLR007": 95,
+        "COH002": 578,
+        "COH003": 162,
+        "COH004": 225,
+        "CON001": 5,
+        "CON002": 15,
+        "CON003": 260,
+        "CON004": 21,
+        "CON005": 5,
+        "CON006": 3,
+        "COR001": 729,
+        "COR002": 999,
+        "COR003": 3103,
+        "COR004": 2179,
+        "COR005": 43,
+        "COR008": 93,
+        "COR009": 21521,
+        "COR010": 2,
+        "FMT001": 9,
+        "FMT003": 10437,
+        "FMT004": 1882,
+        "FMT005": 855,
+        "SEC001": 486,
+        "SEC002": 114,
+        "SEC003": 1559,
+        "SEC004": 96,
+        "SEC005": 8200,
+        "SEC007": 51,
+        "SEC008": 6
+      },
+      "invalid_utf8": [
+        "tests/elab_fail/1690.lean",
+        "tests/elab_fail/1707.lean",
+        "tests/elab_fail/301.lean"
+      ],
+      "skipped_links": [
+        "tests/compile_bench/rbmap_checkpoint2.lean",
+        "tests/elab_bench/big_omega_MT.lean",
+        "tests/elab_bench/iterators.lean"
+      ],
+      "wall_seconds": 90.4
+    },
+    {
+      "source": "extra-fp-lean",
+      "totals": {
+        "source_bytes": 1501749,
+        "files": 145,
+        "scored_files": 65,
+        "findings": 1514,
+        "unknown_commands": 70,
+        "units": 1966,
+        "program_lines": 6562,
+        "proofs_excluded": 361,
+        "embedded_excluded": 63,
+        "uncertain_regions": 29
+      },
+      "rules": {
+        "CLR001": 926,
+        "CLR002": 51,
+        "CLR003": 4,
+        "CLR004": 3,
+        "CLR007": 1,
+        "COH002": 17,
+        "COH004": 7,
+        "CON003": 30,
+        "COR001": 1,
+        "COR002": 1,
+        "COR003": 12,
+        "COR004": 12,
+        "COR008": 63,
+        "COR009": 17,
+        "FMT003": 79,
+        "FMT004": 3,
+        "FMT005": 10,
+        "SEC001": 1,
+        "SEC003": 9,
+        "SEC004": 1,
+        "SEC005": 266
+      },
+      "invalid_utf8": [],
+      "skipped_links": [],
+      "wall_seconds": 1.94
+    }
+  ],
+  "proof_oracle": [
+    {
+      "fixture": "foldingRangeProofs.lean",
+      "mode": "source",
+      "expected_multiline": 16,
+      "covered": 16,
+      "excluded_declarations": 17,
+      "program_units": 5
+    },
+    {
+      "fixture": "foldingRangeProofs.lean",
+      "mode": "trusted",
+      "expected_multiline": 16,
+      "covered": 16,
+      "excluded_declarations": 17,
+      "program_units": 5
+    },
+    {
+      "fixture": "foldingRangeProofsModule.lean",
+      "mode": "source",
+      "expected_multiline": 3,
+      "covered": 3,
+      "excluded_declarations": 3,
+      "program_units": 1
+    },
+    {
+      "fixture": "foldingRangeProofsModule.lean",
+      "mode": "trusted",
+      "expected_multiline": 3,
+      "covered": 3,
+      "excluded_declarations": 3,
+      "program_units": 1
+    }
+  ]
+}

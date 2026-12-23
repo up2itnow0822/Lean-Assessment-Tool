@@ -133,6 +133,7 @@ security. Inspect errors and important warnings before comparing scores.
 - [Assessment guide](docs/guide.md) explains usage, settings, scoring and limits.
 - [Rule reference](docs/rules.md) gives the evidence and repair for each rule.
 - [Verification record](docs/verification.md) describes test evidence and scope.
+  The [v1.8 comparison](docs/verification-continued.md) covers 2,334 typed positions.
 - [Source review](docs/sources.md) records source provenance and research.
 - [Security policy](SECURITY.md) describes the trust boundaries.
 - [Developer guide](CONTRIBUTING.md) covers verification and the merge gate.
