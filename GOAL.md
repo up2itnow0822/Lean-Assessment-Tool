@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.0
 **Empty review rounds:** 0
 **Next review:** none
@@ -53,13 +53,16 @@ against competing approaches, real programs, mixed proof/code libraries and user
 
 ## Versions
 
-### v1.0 — Program assessment from source to decision (live: not yet)
-- [ ] End-to-end (default) — demonstrate actionable results in six dimensions and documented scoring.
-- [ ] Proof boundary — compare proof mutations, data-producing tactics, nested proofs and proof-only files using both engines.
-- [ ] Turnkey (default) — install a wheel into a clean environment, run the CLI, local UI and diagnostics.
-- [ ] Tested (default) — pass automated integration, input safety, report, compiler and regression tests.
-- [ ] Used (default) — exercise fresh Anvil UAT journeys, review the three source trees and record actual measurements.
-- [ ] Integration — validate machine reports, repeatable comparison, CI exit behavior, green checks and review policy.
+### v1.0 — Program assessment from source to decision (live: 2026-12-23, local)
+
+All results below were checked on 2026-12-23 at `5643784`.
+
+- [x] End-to-end (default) — the installed dispatch example produced a score of 91 across six dimensions with nine actionable findings and five matching report formats. See [scoring](docs/guide.md).
+- [x] Proof boundary — regression pairs passed in both modes. The [corpus study](docs/verification.md) matched 19/19 upstream proof ranges and 598/598 selected typed declarations.
+- [x] Turnkey (default) — installed the offline wheel. A fresh environment passed doctor, all CLI exits, a compiler check and a two-module Lake build. Local browser requests and offline exports worked.
+- [x] Tested (default) — `tools/verify.sh` passed 69 automated cases and six Chromium journeys. Anvil quality, security, preflight (6/6) and committed-source smoke passed.
+- [x] Used (default) — assessed 9,246 readable files from the three trees. Anvil recorded 10/10 acceptance checks covering all 12 requirements. The separate browser review led to fixes for invalid replacement and narrow displays.
+- [x] Integration — local JSON and SARIF validation, comparison, exit-code and exact-revision merge policy tests passed. Live GitHub enforcement is separately blocked below.
 
 ## Review log
 
@@ -76,3 +79,6 @@ No operating rounds yet.
   the persistent plugin doctor passed with eight MCP tools. Indexed the three source trees.
   Anvil classified this as Full. Research identified proof/data ambiguity, compile-time
   execution and unsupported syntax as the main design risks.
+- 2026-12-23 — Installed and audited v1.0.0 at `5643784`. Preserved the wheel,
+  source archive, Git history, reports, check outputs and Anvil UAT ledger outside
+  the checkout. The local product is operating under the user's standing authorization.
