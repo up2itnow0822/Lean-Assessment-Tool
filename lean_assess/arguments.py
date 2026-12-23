@@ -110,7 +110,7 @@ class Arguments:
         separator = ";" if self._word(first - 1) == "where" else ","
         if self._word(first + 1) == "with":
             first += 2
-        for a, b in entries(self.t, first, end, separator):
+        for a, b in entries(self.t, first, end, separator, fields):
             key = canonical(self._word(a))
             if key not in fields:
                 continue

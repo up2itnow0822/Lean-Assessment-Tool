@@ -411,3 +411,10 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - 2026-12-23 — All 52 focused compiler, record, argument, import, lab and
   schema checks passed together. Added a black-box release check for the
   previously hidden data default and the neighboring proof across five formats.
+
+- 2026-12-23 — All 13 pairs and four standalone controls passed on
+  `dd3d1bc`, as did the six original marker comparisons, 39 inheritance
+  and projection checks, and a 2,334-position compiler replay. A further
+  field check exposed an omitted data method beside a braced proof.
+  Added a regression for that case and for a comma inside a quantified
+  proof. All 25 targeted tests and the full Anvil quality scan passed.

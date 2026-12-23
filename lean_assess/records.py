@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -24,16 +24,28 @@ class Projection(Protocol):
     def hide(self, a: int, b: int) -> None: ...
 
 
-def _separator(t: list[Token], i: int, end: int, char: str) -> bool:
-    """A semicolon within a tactic does not start another where-field."""
-    if t[i].value != char:
-        return False
-    if char == "," or i + 1 >= end:
+def _starts_field(t: list[Token], start: int, end: int, names: Collection[str]) -> bool:
+    """Only break a tactic or quantified term at a plausible initializer."""
+    if start >= end:
         return True
-    return i + 2 < end and t[i + 1].kind == "ident" and t[i + 2].value == ":="
+    if canonical(t[start].value) not in names:
+        return False
+    if start + 1 == end or t[start + 1].value in {",", ";", ":"}:
+        return True
+    # Method binders can be plain identifiers, wildcards or bracketed groups.
+    for i in outer_indices(t, start + 1):
+        if i >= end:
+            break
+        if t[i].value in {":=", "|"}:
+            return True
+        if t[i].kind != "ident" and t[i].value not in {"(", ")", "{", "}", "[", "]", "⦃", "⦄", "_"}:
+            return False
+    return False
 
 
-def entries(t: list[Token], start: int, end: int, separator: str = "") -> Iterator[tuple[int, int]]:
+def entries(
+    t: list[Token], start: int, end: int, separator: str = "", names: Collection[str] = ()
+) -> Iterator[tuple[int, int]]:
     """Declarations use indentation. Braces allow commas and where allows semicolons."""
     if start >= end:
         return
@@ -42,7 +54,7 @@ def entries(t: list[Token], start: int, end: int, separator: str = "") -> Iterat
     for i in outer_indices(t, start):
         if i >= end:
             break
-        if separator and _separator(t, i, end, separator):
+        if t[i].value == separator and _starts_field(t, i + 1, end, names):
             if first < i:
                 yield first, i
             first = i + 1

@@ -161,7 +161,46 @@ INHERITED_PROOFS = [
 INHERITED_DATA = [(20, 23), (38, 36), (39, 42), (42, 53)]
 
 
+ADJACENT = """structure Ticket where
+  valid : True
+  price : Nat → Nat
+def localFare : Ticket where valid := by { trivial }; price n := sorry
+def expressFare : Ticket where valid := by { trivial }; price := fun _ => sorry
+def typedFare : Ticket where valid := by { trivial }; price (m : Nat) := sorry
+def street : Ticket := { valid := by have proofLabel445 : ∀ n : Nat, n = n := fun _ => rfl; exact sorry, price m := sorry }
+def localTrip : Ticket where
+  valid := by have proofLabel445 : ∀ n : Nat, n = n := fun _ => rfl; exact sorry
+  price m := sorry
+"""
+ADJACENT_DATA = [(4, 66), (5, 75), (6, 74), (7, 117), (10, 14)]
+
+
 class RecordFieldTests(unittest.TestCase):
+    def test_record_tactics_end_at_fields_including_methods(self):
+        report = assess({"Methods.lean": ADJACENT})
+        self.assertEqual(holes(report), ADJACENT_DATA)
+        changed = ADJACENT.replace(
+            "have proofLabel445 : ∀ n : Nat, n = n := fun _ => rfl; exact sorry", "trivial"
+        )
+        current = assess({"Methods.lean": changed}, baseline=report)
+        self.assertEqual(report["score"], current["score"])
+        self.assertEqual(current["comparison"]["new"], 0)
+        self.assertEqual(current["comparison"]["resolved"], 0)
+        for kind in ("text", "markdown", "json", "html", "sarif"):
+            self.assertNotIn("proofLabel445", render(report, kind))
+
+    @unittest.skipUnless(shutil.which("lean"), "Lean required for semantic comparison")
+    def test_compiler_confirms_adjacent_record_methods(self):
+        checked = subprocess.run(
+            ["lean", "--stdin"], input=ADJACENT, text=True, capture_output=True, timeout=45
+        )
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        result = cli("-", "-f", "json", "--trusted-lean", text=ADJACENT)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(holes(report), ADJACENT_DATA)
+        self.assertNotIn("proofLabel445", result.stdout)
+
     def test_inherited_proofs_and_chained_projections(self):
         baseline = assess({"Queue.lean": INHERITANCE})
         self.assertEqual(baseline["files"][0]["proof_ranges"], INHERITED_PROOFS)
