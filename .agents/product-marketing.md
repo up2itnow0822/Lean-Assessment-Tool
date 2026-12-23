@@ -1,6 +1,6 @@
 # Lean Code Assesser
 
-Version 1.5.0
+Version 1.6.0
 
 Lean programmers and reviewers need to assess programs mixed with formal proofs.
 Source review works offline. Trusted compiler evidence is optional. The operating

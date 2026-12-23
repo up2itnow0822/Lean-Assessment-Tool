@@ -146,7 +146,9 @@ def _diagnostic_detail(msg: dict, unit: Unit) -> str:
     return " ".join(text.split())
 
 
-def _diagnostics(out: Emitter) -> None:
+def _diagnostics(out: Emitter) -> set[int]:
+    """Emit compiler diagnostics and identify only the affected program declarations."""
+    errors = set()
     p = out.program
     excluded = merge_spans(p.proofs + p.embedded)
     starts = [u.tokens[0].start for u in p.units]
@@ -163,19 +165,24 @@ def _diagnostics(out: Emitter) -> None:
         if point > last.end and p.source.text[last.end : point].strip():
             continue
         if code := _diagnostic_code(msg):
+            if code == "COR006":
+                errors.add(unit.keyword.start)
             detail = _diagnostic_detail(msg, unit)
             identity = msg["kind"] + " " + context(unit, point)
             out.add(code, point, detail, unit, anchor=identity)
+    return errors
 
 
 def check_safety(out: Emitter) -> None:
     for offset, error in out.program.errors:
         out.add("COR005", offset, error)
+    # A user grammar can accept standalone punctuation as part of a custom token.
+    # Only defer delimiter inference when Lean actually recognized this declaration.
+    errors = _diagnostics(out)
     for unit in out.program.units:
         _declaration(out, unit)
-        if unit.kind not in META:
+        if unit.kind not in META and (not unit.semantic or unit.keyword.start in errors):
             _delimiters(out, unit)
         _body(out, unit)
     _duplicate_names(out)
-    _diagnostics(out)
     check_literals(out)

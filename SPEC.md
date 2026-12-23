@@ -1,4 +1,4 @@
-# Lean Code Assesser v1.5 specification
+# Lean Code Assesser v1.6 specification
 
 ## User-visible requirements
 
@@ -24,6 +24,8 @@
 - REQ-020 When the caller specifies an explicit project root, all input paths shall be checked against that directory and all labels, exclusion patterns, fingerprints and SARIF URIs shall use stable root-relative paths. The option shall not expand the input set.
 - REQ-021 When rendering HTML or the local workbench, the score panel shall show an unmet gate in preference to a rating or finding count. Otherwise it shall show the most severe finding count or an explicit empty state. A comparison shall call attention to new findings even with no score change.
 - REQ-022 When navigating dimension filters, each button shall expose its visible label and score in order to assistive technology. Keyboard activation shall toggle that filter and preserve focus. The toggle shall retain the other active finding filters.
+- REQ-023 When the input uses built-in HTML literals, the tool shall treat the markup as data, inspect interpolated program expressions, exclude recognized proofs and retain source coordinates. A missing outer closure or excessive interpolation depth shall be visible to the caller.
+- REQ-024 When a syntax quotation contains custom punctuation inside a braced production, the tool shall preserve subsequent declarations. A successful trusted declaration shall take precedence over inferred delimiter errors, independently of diagnostics inside proofs.
 
 ## Architecture and acceptance
 

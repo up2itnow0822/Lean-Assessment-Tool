@@ -18,6 +18,9 @@ NUMBER = re.compile(
 BOOL_LITERALS = frozenset({"true", "false", "Bool.true", "Bool.false"})
 CHAR = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^'\\\n])'")
 OPERATORS = re.compile(r"::=|:=|::|=>|->|<-|==|!=|<=|>=|&&|\|\||<;>|\.\.|\|>|<\||\+\+|==>|--")
+# Lean permits braces within names. Only a leading '{' starts an attribute splice.
+HTML_TAG = re.compile(r"</?[a-zA-Z][^ \t\n\f\r\x00/>]*")
+HTML_ATTRIBUTE = re.compile(r"""[^\s"'/>=]+""")
 COMMENT_MARK = re.compile(r"/-|-/")
 
 
@@ -125,6 +128,64 @@ class Lexer:
         match = OPERATORS.match(self.s, i)
         return self.emit(i, match.end() if match else i + 1)
 
+    def _html_start(self) -> bool:
+        tokens = self.out.tokens
+        if len(tokens) < 2:
+            return False
+        name, sign = tokens[-2:]
+        return name.value == "html" and sign.value == "%" and name.end == sign.start
+
+    def _tag_piece(self, i: int) -> int:
+        # Whitespace inside a tag can include Lean comments. Quoted attributes
+        # consume string escapes, even if their text contains braces or '>'.
+        if self.s.startswith("--", i):
+            end = self.s.find("\n", i + 2)
+            return end if end >= 0 else len(self.s)
+        if self.s.startswith("/-", i):
+            return self.block(i)
+        if self.s[i] == '"':
+            j = i + 1
+            while j < len(self.s):
+                if self.s[j] == '"':
+                    return j + 1
+                j += 2 if self.s[j] == "\\" else 1
+            return len(self.s)
+        match = HTML_ATTRIBUTE.match(self.s, i)
+        return match.end() if match else i + 1
+
+    def html(self, i: int, depth: int) -> int:
+        """Keep html% text as literal segments. Recursively scan only Lean splices."""
+        self.out.tokens.pop()
+        begin = start = self.out.tokens.pop().start
+        tag = False
+        i += 1
+        while i < len(self.s):
+            c = self.s[i]
+            if c == "}":
+                return self.emit(start, i + 1, "literal")
+            if c == "{":
+                self.emit(start, i, "literal")
+                self.emit(i, i + 1)
+                i = self.scan(i + 1, depth + 1)
+                start = i
+            elif c == ">":
+                tag = False
+                i += 1
+            elif tag:
+                i = self._tag_piece(i)
+            elif self.s.startswith("<!--", i):
+                end = self.s.find("-->", i + 4)
+                if end < 0:
+                    break
+                i = end + 3
+            elif c == "<" and (match := HTML_TAG.match(self.s, i)):
+                tag = True
+                i = match.end()
+            else:
+                i += 1
+        self.out.errors.append((begin, "Unclosed HTML literal"))
+        return self.emit(start, len(self.s), "literal")
+
     def scan(self, i: int = 0, depth: int = 0) -> int:
         if depth > 64:
             raise ValueError("Interpolation nesting exceeds 64 levels")
@@ -139,6 +200,8 @@ class Lexer:
                 i = end
             elif self.s.startswith("/-", i):
                 i = self.block(i)
+            elif self.s[i] == "{" and self._html_start():
+                i = self.html(i, depth)
             elif depth and self.s[i] == "}" and not braces:
                 return self.emit(i, i + 1)
             else:
@@ -147,24 +210,46 @@ class Lexer:
         return i
 
 
+def _quotation_end(tokens: list[Token], start: int) -> int | None:
+    """A custom braced production may use a parenthesis as a literal token."""
+    depth = 0
+    groups = []
+    for i in range(start, len(tokens)):
+        value = tokens[i].value
+        if value == "(":
+            depth += 1
+        elif value == ")":
+            if groups and depth == groups[-1]:
+                continue
+            depth -= 1
+            if not depth:
+                return i
+        elif value in OPEN:
+            groups.append(depth)
+        elif value in CLOSE and groups:
+            depth = groups.pop()
+    return None
+
+
 def _templates(tokens: list[Token]) -> list[Token]:
     """Keep quoted syntax as data. It is not an executed placeholder or an actual proof."""
     result = []
-    start = depth = 0
-    for i, t in enumerate(tokens):
-        if not depth and t.value == "(" and i and tokens[i - 1].value == "`":
-            start = i
-            result.pop()
-        elif not depth:
-            result.append(t)
+    i = 0
+    while i < len(tokens):
+        first = tokens[i]
+        if first.value != "`" or i + 1 == len(tokens) or tokens[i + 1].value != "(":
+            result.append(first)
+            i += 1
             continue
-        depth += int(t.value == "(") - int(t.value == ")")
-        if depth == 0:
-            first = tokens[start - 1]
-            value = "template:" + " ".join(k.value for k in tokens[start : i + 1])
-            result.append(Token(value, first.start, t.end, first.line, first.column, "literal"))
-    if depth:
-        result.extend(tokens[start - 1 :])
+        end = _quotation_end(tokens, i + 1)
+        if end is None:
+            result.extend(tokens[i:])
+            break
+        value = "template:" + " ".join(k.value for k in tokens[i + 1 : end + 1])
+        result.append(
+            Token(value, first.start, tokens[end].end, first.line, first.column, "literal")
+        )
+        i = end + 1
     return result
 
 

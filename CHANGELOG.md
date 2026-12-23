@@ -1,5 +1,15 @@
 # Change log
 
+## 1.6.0 — 2026-12-23
+
+- Keep built-in HTML prose, comments and literal attributes out of program
+  checks and excerpts. Retain Lean expressions in content and attributes.
+- End multiline declaration ranges on the last line of the final retained
+  token. Verify Unicode edit selection inside a markup interpolation.
+- Preserve subsequent definitions after quotations with custom braced
+  punctuation. Defer inferred delimiter errors to successful elaboration of
+  the affected declaration, independently of failures inside excluded proofs.
+
 ## 1.5.0 — 2026-12-23
 
 - Show a failed gate beside the overall score. In other assessments show

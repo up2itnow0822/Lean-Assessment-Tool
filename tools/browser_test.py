@@ -71,6 +71,32 @@ class BrowserTests(BrowserSession):
         self.assertIn("connect-src 'none'", doc)
         self.assertIn("COR001", doc)
 
+    def test_edit_interpolation_without_changing_markup_or_proof(self):
+        p = self.p
+        p.goto(self.url)
+        self.press("New assessment")
+        text = """/-- Dispatch label. -/
+def label : Html := html%{<p>🚚 PRIVATE_MARKER sorry ( {(sorry : String)}</p>}
+theorem hidden : True := by sorry"""
+        source = p.get_by_label("Lean source")
+        source.fill(text)
+        self.press("Assess code")
+        expect(p.locator("#items .row")).to_have_count(1)
+        expect(p.locator("#detail")).to_contain_text("Unfinished program")
+        self.assertNotIn("PRIVATE_MARKER", self.download("Interactive HTML report"))
+        self.press("Edit at line 2")
+        selection = source.evaluate(
+            "t => [t.value.slice(0,t.selectionStart),"
+            "t.value.slice(t.selectionStart,t.selectionEnd)]"
+        )
+        self.assertEqual(selection, [text.split("(sorry")[0] + "(", "sorry"])
+        p.keyboard.insert_text('"Delivered"')
+        self.press("Compare revision")
+        expect(p.locator(".changes")).to_contain_text("0 new · 0 retained · 1 resolved")
+        self.assertEqual(
+            self.download("Download Lean file"), text.replace("(sorry", '("Delivered"')
+        )
+
     def test_correct_literal_from_source_warning(self):
         p = self.p
         p.goto(self.url)

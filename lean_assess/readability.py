@@ -153,7 +153,7 @@ def check_readability(out: Emitter) -> list[dict]:
                 "name": u.name,
                 "kind": u.kind,
                 "line": u.keyword.line,
-                "end_line": u.tokens[-1].line,
+                "end_line": out.program.source.at(u.tokens[-1].end - 1)[0],
                 "program_lines": u.lines,
                 "decisions": branches,
                 "parameters": args,

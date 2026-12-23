@@ -71,6 +71,7 @@ The same projected tokens feed rule checks, line counts, fingerprints and excerp
 | Proof arguments of recognized checked getters and explicit indexing bounds | Exclude the proof, retain the lookup |
 | Predicate parameters with an explicit `Prop` result | Recognize evidence of their applications, including shared and higher-order binders |
 | Termination and decreasing hints | Exclude from programming metrics |
+| Built-in `html%{…}` text, comments, tag names and literal attributes | Treat as data. Inspect Lean expressions inside content and attribute interpolations |
 | Verso `#doc` sections | Report as outside the assessment scope |
 | No program declarations | Report null scores, displayed as N/A |
 
@@ -82,6 +83,13 @@ exclusive. A multiline literal is represented by its first line for line metrics
 Excerpts hide comments, string and character contents, numeric tokens and
 recognized Boolean constants. Some labels and syntax can still reveal values. A Unicode direction
 control on a program line can still trigger a security observation.
+
+The declaration’s `end_line` reaches the last line of its final retained token,
+even when that token spans several lines. For example, in
+`html%{<span title="sorry">Try {(sorry : String)}</span>}` the word in the
+title is text. The value in the interpolation gets a correctness finding.
+Only a working copy contains the unabridged original markup. As with other
+literals, an excerpt omits text while a compiler diagnostic can quote it.
 
 ### Source review
 
@@ -133,6 +141,14 @@ tactic is usually skipped conservatively. The uncertainty count tracks detected
 ambiguous exclusions. It cannot count every classification error. Missing or
 malformed commands can disrupt later boundaries. Code with no observations can
 still have type errors.
+
+The source check for unmatched delimiters assumes standard Lean grouping.
+A syntax extension can make a parenthesis part of a grammar symbol. In
+trusted mode the tool skips this inference on a declaration recognized by
+Lean with no program error there. A broken proof elsewhere does not change
+that decision. A missing literal closure still produces a scanner diagnostic.
+Lean reports mismatched tag names and other typing or syntax errors when
+available. Source review does not validate HTML.
 
 ### Trusted compiler review
 
