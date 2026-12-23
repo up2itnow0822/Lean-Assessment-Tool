@@ -103,7 +103,7 @@ def assess_programs(
     files.sort(key=lambda f: f["path"])
     if len({f["path"] for f in files}) != len(files):
         raise ValueError("Input paths must be unique")
-    modules = module_graph(files, findings, policy.ignore)
+    modules = module_graph(files, findings, policy.ignore, policy.source_roots)
     _prepare(files, findings)
     findings.sort(
         key=lambda d: (
@@ -138,5 +138,8 @@ def assess(
     sources: dict[str, str], policy: Policy | None = None, baseline: dict | None = None
 ) -> dict:
     """Review supplied programs without executing code or loading external imports."""
-    programs = project_sources(Source(path, text) for path, text in sources.items())
-    return assess_programs(programs, policy or Policy(), baseline)
+    policy = policy or Policy()
+    programs = project_sources(
+        (Source(path, text) for path, text in sources.items()), policy.source_roots
+    )
+    return assess_programs(programs, policy, baseline)

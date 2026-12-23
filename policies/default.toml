@@ -9,6 +9,7 @@ dependencies = 10
 public_limit = 40
 ignore = []
 exclude = []
+source_roots = []
 
 [weights]
 correctness = 30

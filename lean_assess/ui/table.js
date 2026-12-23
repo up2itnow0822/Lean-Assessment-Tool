@@ -108,6 +108,7 @@ function fileScope(f) {
     const ranges = f.embedded_ranges.map(([a, b, c, d]) => `${a}:${b}–${c}:${d}`);
     item.append(el("p", "", `Embedded exclusions from start to exclusive end at ${ranges.join(", ")}`));
   }
+  if (f.local_imports.length) item.append(el("p", "", `Local imports · ${f.local_imports.join(", ")}`));
   if (f.unknown_commands.length)
     item.append(el("p", "", `Unclassified or document starts: ${f.unknown_commands.join(", ")}`));
   if (f.compiler.version)
@@ -123,6 +124,42 @@ function fileScope(f) {
       ),
     );
   return item;
+}
+
+function modulePaths(r) {
+  const m = r.modules,
+    box = el("section", "module-paths");
+  box.id = "module-paths";
+  box.tabIndex = -1;
+  box.setAttribute("aria-label", "Module paths");
+  box.append(
+    el("h3", "", "Module paths"),
+    el("p", "", `${count(m.local_edges, "direct local import")} between program files.`),
+  );
+  if (m.ambiguous_imports)
+    box.append(el("p", "", `${count(m.ambiguous_imports, "ambiguous module name")} left unresolved.`));
+  const groups = [
+    ["Source directories", r.policy.source_roots],
+    ["No selected paths under", m.unmatched_source_roots],
+    ["Possible directories", m.source_root_hints],
+  ];
+  for (const [label, paths] of groups) {
+    if (!paths?.length) continue;
+    const line = el(paths.length > 6 ? "details" : "p");
+    if (paths.length > 6) line.append(el("summary", "", `${label} · ${paths.length}`));
+    else line.append(label);
+    line.append(el("code", "", JSON.stringify(paths, null, 2)));
+    box.append(line);
+  }
+  if (m.source_root_hints?.length)
+    box.append(
+      el(
+        "p",
+        "",
+        "Check these directories against your Lake project. Set --source-root for each library to resolve imports. Suggestions alone do not change scores.",
+      ),
+    );
+  return box;
 }
 
 function showScope() {
@@ -158,6 +195,7 @@ function showScope() {
       "Cohesion uses explicit local references. Implicit arguments, notation and re-exports can change the true dependency graph.",
     ),
   );
+  if (s.files > 1 || r.policy.source_roots) box.append(modulePaths(r));
   const search = el("input");
   search.type = "search";
   search.placeholder = "Find a file";

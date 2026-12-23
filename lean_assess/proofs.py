@@ -128,14 +128,16 @@ def _record(
         program.units.append(unit)
 
 
-def project_sources(sources: Iterable[Source]) -> Iterator[Program]:
+def project_sources(
+    sources: Iterable[Source], source_roots: tuple[str, ...] = ()
+) -> Iterator[Program]:
     """Keep normalized input text stable across both passes. Release each file as it is used."""
     texts = {}
     for source in sources:
         if source.path in texts:
             raise ValueError("Input paths must be unique")
         texts[source.path] = source.text
-    index = predicate_index(texts) if len(texts) > 1 else {}
+    index = predicate_index(texts, source_roots) if len(texts) > 1 else {}
     for path in sorted(texts):
         yield project(Source(path, texts.pop(path)), index=index)
 

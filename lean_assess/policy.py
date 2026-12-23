@@ -6,6 +6,7 @@ import tomllib
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
+from .layout import normalize_roots
 from .local_io import read_bytes
 from .rules import DIMENSIONS, RULES
 
@@ -35,6 +36,7 @@ class Policy:
     public_limit: int = 40
     ignore: tuple[str, ...] = ()
     exclude: tuple[str, ...] = ()
+    source_roots: tuple[str, ...] = ()
 
     def __post_init__(self):
         for name, (low, high) in BOUNDS.items():
@@ -46,6 +48,7 @@ class Policy:
         if any(type(w) is not int or not 1 <= w <= 1000 for w in self.weights.values()):
             raise ValueError("Weights must be integers from 1 to 1000")
         self._check_filters()
+        object.__setattr__(self, "source_roots", normalize_roots(self.source_roots))
 
     def _check_filters(self):
         for key in ("ignore", "exclude"):
@@ -58,7 +61,13 @@ class Policy:
             raise ValueError(f"Unknown rule IDs: {sorted(unknown)}")
 
     def describe(self) -> dict:
-        return {**asdict(self), "ignore": list(self.ignore), "exclude": list(self.exclude)}
+        settings = {**asdict(self), "ignore": list(self.ignore), "exclude": list(self.exclude)}
+        if self.source_roots:
+            settings["source_roots"] = list(self.source_roots)
+        else:
+            # Preserve the v1 baseline policy of projects using conventional paths.
+            settings.pop("source_roots")
+        return settings
 
 
 def read_policy(path: Path | None) -> Policy:

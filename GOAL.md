@@ -298,3 +298,9 @@ coordinates. The compiler sample matched 1,406 of 1,406 positions.
   eight assessments in both report schemas and checked their source locations.
   A separate review of Verso's source layout established reference links.
   Opened v1.7.
+
+- 2026-12-23 — Shared the module lookup between direct predicates and
+  dependencies. Added caller-supplied directories, diagnostic hints and
+  keyboard access in offline reports. Focused checks passed on path scope,
+  escaping, CLI policies and four browser journeys. Anvil quality and
+  security passed before candidate installation.

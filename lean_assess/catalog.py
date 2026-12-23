@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable
 
+from .layout import ModuleIndex
 from .lexer import lex
 from .model import Source
 from .prop_types import is_predicate_type
@@ -29,17 +29,6 @@ def module_key(name: str) -> str:
     return "" if quoted else "".join(key)
 
 
-def module_names(paths: Iterable[str]) -> dict[str, str]:
-    """Use an alias only when it identifies one file unambiguously."""
-    candidates: dict[str, set[str]] = defaultdict(set)
-    for path in paths:
-        parts = path.removesuffix(".lean").split("/")
-        candidates["/".join(parts)].add(path)
-        if len(parts) > 1 and parts[0] in {"src", "lib"}:
-            candidates["/".join(parts[1:])].add(path)
-    return {k: next(iter(v)) for k, v in candidates.items() if len(v) == 1}
-
-
 def _exported(source: Source) -> set[str]:
     names = set()
     scope = Scope()
@@ -53,14 +42,14 @@ def _exported(source: Source) -> set[str]:
     return names
 
 
-def predicate_index(texts: dict[str, str]) -> dict[str, set[str]]:
+def predicate_index(texts: dict[str, str], roots: tuple[str, ...] = ()) -> dict[str, set[str]]:
     """Index public predicates with explicit signatures from directly imported modules."""
     exports = {}
     for path, text in texts.items():
         if "Prop" in text:
             exports[path] = _exported(Source(path, text))
     index: dict[str, set[str]] = defaultdict(set)
-    for module, path in module_names(texts).items():
+    for module, path in ModuleIndex(texts, roots).names.items():
         for name in exports.get(path, ()):
             index[name].add(module)
     return index

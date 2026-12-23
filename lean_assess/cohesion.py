@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from .catalog import module_key, module_names
+from .catalog import module_key
 from .evidence import Emitter, digest, observation, visible
+from .layout import ModuleIndex
 from .model import Unit
 from .syntax import outer_indices
 
@@ -165,20 +166,9 @@ def _cycle(path: str, imp: dict, group: set[str]) -> dict:
     return observation("COH001", place, detail, digest([path, "COH001", imp["name"]]))
 
 
-def module_graph(files: list[dict], findings: list[dict], ignore: tuple[str, ...]) -> dict:
-    lookup = module_names(f["path"] for f in files if f["units"])
-    edges: Graph = {}
-    locations = {}
-    for f in files:
-        path = f["path"]
-        edges[path] = set()
-        if not f["units"]:
-            continue
-        for imp in f["imports"]:
-            if target := lookup.get(module_key(imp["name"])):
-                edges[path].add(target)
-                locations[path, target] = imp
-        f["local_imports"] = sorted(edges[path])
+def _cycle_groups(
+    edges: Graph, locations: dict, findings: list[dict], ignore: tuple[str, ...]
+) -> list[list[str]]:
     cycles = []
     for group in _components(edges):
         first = min(group)
@@ -189,4 +179,26 @@ def module_graph(files: list[dict], findings: list[dict], ignore: tuple[str, ...
             for src in sorted(group):
                 dst = min(group & edges[src])
                 findings.append(_cycle(src, locations[src, dst], group))
-    return {"local_edges": sum(map(len, edges.values())), "cycle_groups": cycles}
+    return cycles
+
+
+def module_graph(
+    files: list[dict], findings: list[dict], ignore: tuple[str, ...], roots: tuple[str, ...] = ()
+) -> dict:
+    lookup = ModuleIndex((f["path"] for f in files), roots)
+    programs = {f["path"] for f in files if f["units"]}
+    edges: Graph = {}
+    locations = {}
+    for f in files:
+        path = f["path"]
+        edges[path] = set()
+        if not f["units"]:
+            continue
+        for imp in f["imports"]:
+            target = lookup.resolve(module_key(imp["name"]), path)
+            if target and target in programs:
+                edges[path].add(target)
+                locations[path, target] = imp
+        f["local_imports"] = sorted(edges[path])
+    cycles = _cycle_groups(edges, locations, findings, ignore)
+    return {"local_edges": sum(map(len, edges.values())), "cycle_groups": cycles, **lookup.notes()}

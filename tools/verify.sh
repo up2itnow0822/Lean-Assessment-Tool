@@ -16,5 +16,5 @@ lean --run tools/ExportPredicates.lean | diff -u lean_assess/std-predicates.txt 
 python3 -m tools.literal_study > /dev/null
 echo 'Literal comparison passed.'
 python3 -m unittest discover -v
-python3 -m unittest tools.browser_test -v
+python3 -m unittest tools.browser_test tools.browser_layout -v
 python3 -m tools.smoke --compiler

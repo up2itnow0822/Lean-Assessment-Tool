@@ -88,6 +88,21 @@ The second command reviews just the requested file. The other file is out of
 scope. [Repository scans](docs/guide.md#repository-paths) explains anchoring
 relative to a different working directory and the limits of partial reviews.
 
+## Scan a project with several libraries
+
+If `import Transit.Types` refers to `packages/domain/Transit/Types.lean`,
+include the directory above `Transit`. Repeat for each library.
+
+```sh
+lean-assess . --project-root . --source-root packages/domain --source-root apps/mobile/logic --bundle campus
+```
+
+In the HTML report, choose **Review paths** to inspect the module mapping.
+Explicit directories replace the default search under `.`, `src` and `lib`.
+Include `--source-root .` for modules at the repository root. Read
+[Source directories](docs/guide.md#source-directories) before comparing
+results in a project with a custom Lake layout.
+
 ## Compiler evidence
 
 Source mode reads text without running Lean, Lake, project scripts or macros.

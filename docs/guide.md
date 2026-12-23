@@ -331,6 +331,47 @@ opening the results. The command does not upload them.
   comparison suppresses the score delta when the path set differs and marks
   missing files as outside the current assessment.
 
+### Source directories
+
+Lean uses a module name such as `Transit.Types` for a file called
+`Transit/Types.lean` under a source directory. The directory on disk may
+be nested, for example `packages/domain`. Look up the actual source
+directories in the Lake configuration of the project. Supply them relative
+to the report paths. Anchoring labels with `--project-root .` at the
+checkout root makes this straightforward.
+
+```sh
+lean-assess apps packages --project-root . --source-root packages/domain --source-root apps/mobile/logic
+```
+
+For repeated use put the following line in a policy file before `[weights]`.
+
+```toml
+source_roots = ["apps/mobile/logic", "packages/domain"]
+```
+
+- With no explicit roots the scanner looks under `.`, `src` and `lib`.
+  A nonempty list replaces those defaults. CLI and policy entries combine.
+  Use forward slashes and relative paths without `..`. Duplicate paths
+  and order have no effect. Root settings are incompatible with stdin.
+- A source directory only maps the files already selected. It cannot
+  select more files, execute Lake configuration or affect a compiler's
+  search path. Use the CLI for nested directories. Browser uploads use
+  filenames alone. Trusted Lake mode needs its actual dependencies built.
+- Inspect **Review paths** in HTML or the `modules` object in JSON.
+  `source_root_hints` lists possible directories for otherwise unmatched
+  multi-part imports with a unique path suffix. Check each suggestion
+  against the project before adopting it. A separate test package can
+  produce a misleading hint. `unmatched_source_roots` lists directories
+  with no selected file. `ambiguous_imports` counts distinct import names
+  with competing paths. These fields appear only when applicable.
+- Only unambiguous matches under active roots supply direct local imports
+  and public predicates with recognized `Prop` signatures. Suggestions
+  have no scoring effect. With missing imports a proof can look like
+  program data in source mode. The dependency graph includes only files
+  with programs. Use the same settings for a baseline, or create a new
+  baseline after changing the mapping.
+
 ## Files, privacy and limits
 
 - CLI input is UTF-8 with optional BOM. Use a single dash for stdin.

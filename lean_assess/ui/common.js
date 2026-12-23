@@ -231,6 +231,13 @@ function boundary(r, s, trusted) {
   );
 }
 
+function reviewModulePaths() {
+  $("inspect").click();
+  const panel = $("module-paths");
+  panel.focus({ preventScroll: true });
+  panel.scrollIntoView({ block: "center" });
+}
+
 function messages(r, s) {
   const notices = $("notices");
   notices.replaceChildren();
@@ -238,6 +245,12 @@ function messages(r, s) {
   for (const reason of r.gate.reasons) notices.append(el("p", "failed", `Gate failed · ${reason}`));
   if (c) notices.append(view.changeSummary(c, !r.gate.passed));
   if (r.policy.ignore.length) notices.append(el("p", "", `Ignored rules · ${r.policy.ignore.join(", ")}`));
+  const m = r.modules;
+  if (m.source_root_hints?.length || m.unmatched_source_roots?.length || m.ambiguous_imports) {
+    const note = el("p", "", "Check module paths before relying on the import graph and proof exclusions. ");
+    note.append(button("Review paths", reviewModulePaths, "link"));
+    notices.append(note);
+  }
   if (s.unknown_commands)
     notices.append(
       el("p", "", "Some commands or documentation sections were outside scope. Review coverage for details."),

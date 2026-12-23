@@ -1,0 +1,84 @@
+"""Open self-contained assessments with project directories at narrow and wide sizes."""
+
+import json
+
+from playwright.sync_api import expect
+
+from lean_assess.engine import assess
+from lean_assess.policy import Policy
+from lean_assess.web import page
+from tests.test_source_roots import EXAMPLE, MODEL, ROOTS, USES
+from tools.browser_support import BrowserSession
+
+
+class LayoutReports(BrowserSession):
+    def open_report(self, report):
+        self.p.context.set_offline(True)
+        self.p.set_content(page(report))
+        expect(self.p.locator("#start")).to_be_hidden()
+        expect(self.p.locator("#name")).to_have_text("Project assessment")
+
+    def fits(self):
+        p = self.p
+        self.assertLessEqual(
+            p.evaluate("document.documentElement.scrollWidth"), p.evaluate("window.innerWidth")
+        )
+        self.assertLessEqual(
+            p.locator(".module-paths").evaluate("e=>e.scrollWidth-e.clientWidth"), 1
+        )
+
+    def test_inferred_paths_are_identifiable_and_do_not_change_answers(self):
+        for width in (320, 1280):
+            self.p.set_viewport_size({"width": width, "height": 860})
+            result = assess(EXAMPLE)
+            self.open_report(result)
+            self.press("Review paths")
+            box = self.p.locator(".module-paths")
+            expect(box).to_be_focused()
+            expect(box).to_be_in_viewport()
+            expect(box).to_contain_text("0 direct local imports")
+            expect(box).to_contain_text("Possible directories")
+            expect(box).to_contain_text("--source-root")
+            self.assertEqual(json.loads(box.locator("code").inner_text()), list(ROOTS))
+            self.fits()
+            self.capture(f"paths-{width}")
+            self.assertEqual(json.loads(self.download("JSON report")), result)
+        self.assertFalse(self.requests)
+
+    def test_resolved_paths_and_local_links(self):
+        self.open_report(assess(EXAMPLE, Policy(source_roots=ROOTS)))
+        expect(self.p.locator("#notices")).not_to_contain_text("Review paths")
+        self.p.locator("[data-view=scope]").click()
+        box = self.p.locator(".module-paths")
+        expect(box).to_contain_text("3 direct local imports")
+        expect(box).to_contain_text("Source directories")
+        expect(box).not_to_contain_text("--source-root")
+        self.p.locator("#coverage summary", has_text=USES).click()
+        expect(self.p.locator("details[open]")).to_contain_text(MODEL)
+        self.capture("paths-resolved")
+        self.assertFalse(self.requests)
+
+    def test_long_lists_fold_and_can_be_read_by_keyboard(self):
+        roots = (*ROOTS, *(f"sources/library{i}" for i in range(13)))
+        self.open_report(assess(EXAMPLE, Policy(source_roots=roots)))
+        self.p.get_by_role("button", name="Review paths").press("Enter")
+        details = self.p.locator(".module-paths details").first
+        expect(details.locator("code")).to_be_hidden()
+        details.locator("summary").press("Enter")
+        expect(details.locator("code")).to_be_visible()
+        self.assertEqual(json.loads(details.locator("code").inner_text()), sorted(roots))
+        self.assertFalse(self.requests)
+
+    def test_ambiguous_and_unmatched_paths_are_visible_as_text(self):
+        self.p.set_viewport_size({"width": 320, "height": 800})
+        path = "α team/" + "x" * 112 + "<b>example</b>"
+        sources = {**EXAMPLE, "other/TransitTypes/Registry.lean": "theorem t : True := by sorry"}
+        self.open_report(assess(sources, Policy(source_roots=(*ROOTS, "other", path))))
+        self.press("Review paths")
+        box = self.p.locator(".module-paths")
+        expect(box).to_contain_text("1 ambiguous module name left unresolved")
+        expect(box).to_contain_text("No selected paths under")
+        expect(box).to_contain_text(path)
+        expect(box.locator("b")).to_have_count(0)
+        self.fits()
+        self.assertFalse(self.requests)

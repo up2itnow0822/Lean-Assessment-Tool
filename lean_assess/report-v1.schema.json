@@ -78,6 +78,25 @@
               "type": "string"
             }
           }
+        },
+        "source_root_hints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "unmatched_source_roots": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "ambiguous_imports": {
+          "$ref": "#/$defs/count"
         }
       },
       "required": [
@@ -420,6 +439,14 @@
           "items": {
             "type": "string"
           }
+        },
+        "source_roots": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
         }
       },
       "required": [

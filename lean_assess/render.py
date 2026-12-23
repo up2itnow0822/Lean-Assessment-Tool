@@ -21,12 +21,20 @@ def number(value: int | None) -> str:
     return str(value) if value is not None else "N/A"
 
 
+def _count(n: int, noun: str) -> str:
+    return f"{n} {noun}" + ("" if n == 1 else "s")
+
+
 def _summary(r: dict) -> str:
     s = r["summary"]
-    return (
-        f"{s['files']} files · {s['units']} program units · {s['program_lines']} program lines · "
-        f"{s['proofs_excluded']} proofs and {s['embedded_excluded']} embedded regions excluded"
-    )
+    parts = [
+        _count(s["files"], "file"),
+        _count(s["units"], "program unit"),
+        _count(s["program_lines"], "program line"),
+    ]
+    proofs = _count(s["proofs_excluded"], "proof")
+    embedded = _count(s["embedded_excluded"], "embedded region")
+    return " · ".join([*parts, f"{proofs} and {embedded} excluded"])
 
 
 def _changes(c: dict) -> list[str]:
@@ -47,17 +55,42 @@ def _scope_paths(c: dict | None) -> list[str]:
     return result
 
 
+def _directory_labels(r: dict) -> list[str]:
+    m = r["modules"]
+    labels = []
+    for title, paths in (
+        ("Source directories", r["policy"].get("source_roots")),
+        ("No selected paths under", m.get("unmatched_source_roots")),
+        ("Possible directories", m.get("source_root_hints")),
+    ):
+        if paths:
+            labels.append(f"{title} · " + json.dumps(paths, ensure_ascii=False))
+    return labels
+
+
 def _notes(r: dict) -> list[str]:
     s = r["summary"]
     notes = [LIMITS[r["mode"]]]
     if not s["units"]:
         notes.append("No program units were detected. Scores are unavailable.")
     if s["uncertain_regions"]:
-        notes.append(f"{s['uncertain_regions']} nested tactic regions excluded conservatively.")
+        notes.append(
+            _count(s["uncertain_regions"], "nested tactic region") + " excluded conservatively."
+        )
     if s["unknown_commands"]:
         notes.append(
-            f"{s['unknown_commands']} unrecognized or documentation sections outside scope."
+            _count(s["unknown_commands"], "unrecognized or documentation section")
+            + " outside scope."
         )
+    m = r["modules"]
+    if s["files"] > 1 or r["policy"].get("source_roots"):
+        notes.append(f"Direct local imports between program files · {m['local_edges']}")
+    if m.get("source_root_hints"):
+        notes.append(
+            "Some imports may refer to other selected files. Check the possible directories and set --source-root for each library. Missing links can affect proof recognition."
+        )
+    if m.get("ambiguous_imports"):
+        notes.append(f"Ambiguous module names left unresolved · {m['ambiguous_imports']}")
     if r["score"]["error_cap"]:
         notes.append("An error caps the affected dimension at 55 and the overall score at 69.")
     if r["policy"]["ignore"]:
@@ -77,7 +110,14 @@ def _text(r: dict) -> str:
             f"    weight {r['policy']['weights'][k]}"
         )
     lines.extend(
-        ["", *_notes(r), *_scope_paths(r["comparison"]), "", f"{len(r['findings'])} findings"]
+        [
+            "",
+            *_notes(r),
+            *_directory_labels(r),
+            *_scope_paths(r["comparison"]),
+            "",
+            _count(len(r["findings"]), "finding"),
+        ]
     )
     for d in r["findings"]:
         pos = f"{d['path']}:{d['line']}:{d['column']}"
@@ -112,7 +152,7 @@ def _markdown(r: dict) -> str:
         )
     lines.extend(["", *(_safe(n) for n in _notes(r)), ""])
     # A file label can itself contain Markdown or an autolink. Keep it literal.
-    for note in _scope_paths(r["comparison"]):
+    for note in _directory_labels(r) + _scope_paths(r["comparison"]):
         lines.extend(["    " + visible(note), ""])
     lines.extend([f"## Findings ({len(r['findings'])})", ""])
     for d in r["findings"]:
@@ -171,6 +211,9 @@ def sarif(r: dict) -> dict:
         "results": [_sarif_result(d) for d in r["findings"]],
         "properties": {"assessmentMode": r["mode"], "scores": r["score"], "scope": r["summary"]},
     }
+    run["properties"]["modules"] = r["modules"]
+    if roots := r["policy"].get("source_roots"):
+        run["properties"]["sourceRoots"] = roots
     if r["comparison"]:
         run["properties"]["comparison"] = r["comparison"]
     return {

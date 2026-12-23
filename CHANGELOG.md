@@ -1,5 +1,15 @@
 # Change log
 
+## 1.7.0 — 2026-12-23
+
+- Map imports in multi-library projects with repeatable `--source-root`
+  or a `source_roots` policy. Use those paths for direct predicate
+  recognition and local dependency analysis.
+- Explain possible source directories, ambiguous imports and roots with no
+  selected files in all report formats. Review paths by keyboard in HTML.
+- Preserve anchored file names, refuse mismatched layout baselines and
+  leave project scripts untouched during source review.
+
 ## 1.6.0 — 2026-12-23
 
 - Keep built-in HTML prose, comments and literal attributes out of program

@@ -112,6 +112,9 @@ def floatValue : Float := 1.0e-10
         old = assess({"old" + payload + ".lean": "def y : Nat := sorry"})
         data = assess({"new" + payload + ".lean": "def x : Nat := sorry"}, baseline=old)
         data["findings"][0]["message"] = payload
+        data["policy"]["source_roots"] = [payload]
+        data["modules"]["source_root_hints"] = [payload]
+        data["modules"]["unmatched_source_roots"] = [payload]
         name = "Shipping & Returns/β | # " + chr(96) * 3 + payload + ".lean"
         finding = data["findings"][0]
         finding["path"] = name
@@ -130,6 +133,8 @@ def floatValue : Float := 1.0e-10
         location = f"{name}:{finding['line']}:{finding['column']}"
         self.assertIn(location, html.unescape(result.stdout))
         self.assertIn("Missing files: old![image]", result.stdout)
+        for label in ("Source directories", "Possible directories", "No selected paths under"):
+            self.assertIn(label + " · ", result.stdout)
         self.assertIn("Added files: new![image]", result.stdout)
         self.assertIn("![image]", result.stdout)
         for element in ("<img ", "<a ", "<b>"):

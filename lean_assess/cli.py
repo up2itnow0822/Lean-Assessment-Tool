@@ -6,6 +6,7 @@ import argparse
 import json
 import shutil
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from . import __version__
@@ -50,6 +51,13 @@ def _parser() -> argparse.ArgumentParser:
         "--project-root",
         metavar="DIR",
         help="anchor paths, exclusions and finding IDs to this directory without adding files",
+    )
+    scan.add_argument(
+        "--source-root",
+        metavar="DIR",
+        action="append",
+        default=[],
+        help="match module names under a project-relative directory. Repeat for each library",
     )
     scan.add_argument("--config", type=Path, help="explicit TOML policy")
     scan.add_argument("--baseline", type=Path, help="compare with a previous JSON report")
@@ -141,7 +149,7 @@ def _programs(args, policy):
         for source in sources:
             yield project(source, elaborate(source, lake=args.trusted_lake))
     else:
-        yield from project_sources(sources)
+        yield from project_sources(sources, policy.source_roots)
 
 
 def _save(path: Path, result: dict, kind: str) -> None:
@@ -151,6 +159,10 @@ def _save(path: Path, result: dict, kind: str) -> None:
 
 def _scan(args: argparse.Namespace) -> int:
     policy = read_policy(args.config)
+    if args.source_root:
+        policy = replace(policy, source_roots=(*policy.source_roots, *args.source_root))
+    if policy.source_roots and "-" in args.paths:
+        raise ValueError("Source roots require files. Omit them for stdin.")
     baseline = None
     if args.baseline:
         baseline = json.loads(read_bytes(args.baseline, 256 * 1024 * 1024))

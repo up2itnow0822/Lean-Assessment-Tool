@@ -222,6 +222,43 @@ def graph(wd: Path) -> None:
     print("Two import edges and one local definition reference detected.", r["modules"])
 
 
+def layout(wd: Path) -> None:
+    domain = "packages/domain"
+    client = "apps/mobile/logic"
+    registry = wd / domain / "Routes/Registry.lean"
+    station = wd / client / "Transit/Station.lean"
+    monitor = wd / client / "Transit/Monitor.lean"
+    registry.parent.mkdir(parents=True)
+    station.parent.mkdir(parents=True)
+    registry.write_text("def Active (n : Nat) : Prop := n > 0\n")
+    code = "import Routes.Registry\ndef evidence : Active 1 := {}\ndef sign : Nat := {}\n"
+    station.write_text(code.format("by exact Nat.zero_lt_one", "1"))
+    monitor.write_text("import Routes.Registry\nimport Transit.Station\ndef status := sign\n")
+    args = [".", "--project-root", ".", "-f", "json", "--fail-on", "error"]
+    plain = json.loads(run(wd, *args))
+    expect(plain["modules"]["source_root_hints"] == [client, domain], "Missing directory hint")
+    flags = ["--source-root", domain, "--source-root", client]
+    run(wd, *args, *flags, "-o", "before.json")
+    station.write_text(code.format("sorry", "1"))
+    (wd / "project.toml").write_text('source_roots = ["' + client + '", "' + domain + '"]\n')
+    same = json.loads(run(wd, *args, "--config", "project.toml", "--baseline", "before.json"))
+    expect(same["modules"]["local_edges"] == 3, "Local import was lost")
+    expect(same["summary"]["proofs_excluded"] == 1, "Lost evidence of imported predicate")
+    expect(
+        same["comparison"]["new"] == same["comparison"]["score_delta"] == 0,
+        "Proof edit changed assessment",
+    )
+    station.write_text(code.format("sorry", "sorry"))
+    run(wd, *args, *flags, "--baseline", "before.json", "--bundle", "revision", expected=1)
+    r = json.loads((wd / "revision/report.json").read_text())
+    errors = [(d["path"], d["rule"], d["line"]) for d in r["findings"] if d["severity"] == "error"]
+    expect(errors == [(station.relative_to(wd).as_posix(), "COR001", 3)], str(errors))
+    run(wd, *args, "--baseline", "before.json", expected=2)
+    print(
+        "Three local edges. CLI and TOML agreed. The proof passed, the program hole failed, and a changed layout was rejected."
+    )
+
+
 def markup(wd: Path) -> None:
     code = """import Lean.Data.Html
 open Lean
@@ -283,6 +320,7 @@ def decisions(wd: Path) -> None:
 
 JOURNEYS = {
     "markup": markup,
+    "layout": layout,
     "decisions": decisions,
     "reports": reports,
     "repository": repository,
