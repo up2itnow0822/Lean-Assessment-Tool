@@ -12,7 +12,6 @@ from .prop_types import (
     DATA,
     PropNames,
     proof_value,
-    prop_binders,
 )
 from .syntax import outer_indices
 from .type_terms import codomain, matching_pairs, value_range
@@ -77,7 +76,7 @@ class Nested:
         self.pairs = matching_pairs(self.tokens)
         self.native = _semantic_terms(self.program.semantic, self.tokens)
         self.spans.extend(self.native)
-        self.binders = prop_binders(self.tokens[: self.body])
+        self.binders = self.props.binders(self.tokens[: self.body])
 
     def hide(self, a: int, b: int) -> None:
         if a < b:

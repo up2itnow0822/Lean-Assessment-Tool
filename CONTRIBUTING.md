@@ -36,7 +36,7 @@ two-module Lake package created by the test.
 
 After installing a candidate, run `python3 -m tools.acceptance reports`.
 Other journeys include `compare`, `graph`, `safety`, `trusted`, `scope`, `arguments`,
-`conditional`, `literals`, `repository`, `layout`, `markup` and `decisions`.
+`conditional`, `literals`, `repository`, `layout`, `markup`, `coursework` and `decisions`.
 The layout case checks direct predicate imports, selected files, source
 directory suggestions and agreement across formats. The markup case
 checks a custom quotation, HTML values and an evaluation command in both

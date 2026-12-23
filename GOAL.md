@@ -368,3 +368,11 @@ boundary, name resolution and navigation findings.
   broader check caught overloaded equality, implicit bindings, bare
   constructors and monadic specifications. Added original compiler cases
   and verified both the CLI gate and a mobile repair in Chromium.
+
+- 2026-12-23 — Installed the first v1.8 candidate at `5d47f23`. The
+  compiler comparison agreed on 1,406 declarations. The independent
+  reviewers reproduced hidden data values under a local redefinition of
+  `Bool`, scoped notation, named arguments and nested result bindings.
+  A separate embedded proof leaked a trailing tactic into an excerpt and
+  changed an adjacent finding's identity. Added regression pairs for the
+  reported cases, retained the first build and repeated the lab scan.

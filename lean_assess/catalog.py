@@ -6,8 +6,8 @@ from .layout import ModuleIndex
 from .lexer import lex
 from .model import Source
 from .names import Exports, ImportIndex, canonical
+from .prop_types import PropNames
 from .syntax import TYPES, VALUES, Scope, commands
-from .type_terms import declared_result
 
 
 def module_key(name: str) -> str:
@@ -30,15 +30,17 @@ def module_key(name: str) -> str:
 
 def _exported(source: Source) -> Exports:
     names = {}
-    scope = Scope()
+    scope, props = Scope(), PropNames()
     for cmd in commands(lex(source)):
         scope.update(cmd)
-        if cmd.kind not in TYPES | VALUES or not scope.exposed(cmd):
+        props.update(cmd, scope)
+        if cmd.kind not in TYPES | VALUES or not cmd.local_name():
             continue
         typ, body = cmd.signature()
-        names[canonical(scope.name(cmd))] = declared_result(
-            typ, cmd.header(typ, body), "protected" in cmd.modifiers
-        )
+        props.register(cmd, scope, typ, body, infer=False)
+        if scope.exposed(cmd):
+            key = canonical(scope.name(cmd))
+            names[key] = props.declarations[key]
     return names
 
 

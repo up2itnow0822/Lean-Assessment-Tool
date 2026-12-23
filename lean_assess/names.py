@@ -40,8 +40,8 @@ class TypeParameter:
     """A result determined by a named type argument. @ includes implicit binders."""
 
     name: str
-    position: int | None
-    explicit_position: int
+    preceding: tuple[str, ...] | None
+    all_preceding: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +49,7 @@ class Declaration:
     predicate: bool
     protected: bool = False
     parameter: TypeParameter | None = None
+    builtin_bool: bool = False
 
 
 Exports = dict[str, Declaration]

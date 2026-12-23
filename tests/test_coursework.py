@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import subprocess
 import unittest
 
 from lean_assess.engine import assess
@@ -98,7 +99,7 @@ end
 def claim : approved := §
 def shadow (approved : Type) : approved := sorry
 def dataAt (f : Type → Bool → Type) : f Bool true := sorry
-def scoped (copyAt : (T : Type) → T → T) : copyAt Bool true := §
+def localEvidence (copyAt : (T : Type) → T → T) : copyAt Bool true := §
 """
 
 
@@ -131,14 +132,14 @@ example : 2 == 2 := §
 REOPEN = """def Aligned (m n : Nat) : Prop := m = n
 abbrev Shelf (m n : Nat) : Type := Fin (m + n + 1)
 namespace Catalog
-scoped infix:50 " ≍ " => Aligned
-example : 1 ≍ 1 := §
+scoped infix:50 " ⋈ " => Aligned
+example : 1 ⋈ 1 := §
 end Catalog
 open scoped Catalog in
-example : 2 ≍ 2 := §
+example : 2 ⋈ 2 := §
 section
 open Catalog
-example : 3 ≍ 3 := §
+example : 3 ⋈ 3 := §
 end
 namespace Sizes
 scoped infix:50 (priority := high) " = " => Shelf
@@ -160,6 +161,9 @@ local notation:50 (priority := high) a:51 " ⋈ " b:51 => Shelf a b
 example : 1 ⋈ 2 := sorry
 end
 example : 1 ⋈ 1 := §
+example : (fun n => n ⋈ n) 2 := §
+example : (fun n => Decidable (n ⋈ n)) 2 := sorry
+example : (fun n => Fin (n + 1)) 3 := sorry
 section
 local notation:50 (priority := high) a:51 " = " b:51 => Shelf a b
 example : 2 = 3 := sorry
@@ -176,6 +180,58 @@ section
 local notation "size=" a " atRow " b => Shelf a b
 example : size=2 atRow 5 := sorry
 end
+"""
+
+
+SPECIALIZATIONS = """universe u
+def selectAt (tag : Nat) (T : Type u) (value : T) : T := value
+def keepAt (n : Nat) {indexed : Bool} (T : Type u) (x : T) : T := x
+example : selectAt (tag := 1) Bool true := §
+example : selectAt (value := true) 2 Bool := §
+example : selectAt (T := Bool) 3 true := §
+example : keepAt 2 (indexed := true) Bool true := §
+example : @keepAt 2 true Bool true := §
+example : @id.{1} (Bool) true := §
+example : id (α := (Bool)) true := §
+example : @id _root_.Bool true := §
+def stored : selectAt (tag := 1) Type Bool := sorry
+def label : selectAt (value := Nat) 1 Type := sorry
+def keyed : keepAt 3 (indexed := true) Type Bool := sorry
+def flag : @keepAt 2 true Type Bool := sorry
+def row (choose : Nat → (T : Type 1) → T → T) : choose 1 Type Bool := sorry
+example (choose : Nat → (T : Type) → T → T) : choose 1 Bool true := §
+"""
+
+SHADOWS = """universe u
+namespace Glossary
+abbrev Bool := Type
+def Row : Bool := Nat
+def column : Row := sorry
+def data : (Row : Bool) := sorry
+def isKnown : _root_.Bool := true
+example : isKnown := §
+end Glossary
+def carryAt (Bool : Type u) (x : Bool) : Bool := x
+example : carryAt Bool true := §
+def retained : carryAt Type Nat := sorry
+def stored : carryAt Type Bool := sorry
+def enabled : Bool := true
+section
+variable (enabled : Type)
+def item : enabled := sorry
+end
+example : enabled := §
+"""
+
+LOCAL_VALUES = """def current : let position := 1; Bool := true
+example : current := §
+example : let valid (x : Nat) : Bool := x == 1; valid 1 := §
+example : let same (x : Nat) : Prop := x = x; same 3 := §
+example : let box (x : Nat) : Type := Fin x; box 3 := sorry
+def label : let ok := let n := 1; n == 1; String := sorry
+def size : let ok := let n := 1; n == 1; Fin (if ok then 2 else 1) := sorry
+example : let ok := let n := 1; n == 1; ok := §
+def tailData : let index := 3; Bool := sorry
 """
 
 
@@ -210,6 +266,15 @@ class Coursework(unittest.TestCase):
 
     def test_bool_value_in_type_position(self):
         self.verify_pair(BOOLEANS)
+
+    def test_named_arguments_before_and_after_result_type(self):
+        self.verify_pair(SPECIALIZATIONS)
+
+    def test_shadowed_bool_is_not_the_standard_type(self):
+        self.verify_pair(SHADOWS)
+
+    def test_local_functions_inner_assignments_and_final_result(self):
+        self.verify_pair(LOCAL_VALUES)
 
     def test_type_bindings_are_separate_from_the_implementation(self):
         self.verify_pair(BINDINGS)
@@ -296,10 +361,33 @@ example : inBounds 0 := §
     @unittest.skipUnless(shutil.which("lean"), "Lean required for the semantic comparison")
     def test_lean_confirms_original_exercises_and_hole_positions(self):
         for name, source in enumerate(
-            (BOOLEANS, BINDINGS, NOTATION, LOCAL, VARIABLES, PRIORITY, TRIPLES, REOPEN, COMPOUND)
+            (
+                BOOLEANS,
+                BINDINGS,
+                NOTATION,
+                LOCAL,
+                VARIABLES,
+                PRIORITY,
+                TRIPLES,
+                REOPEN,
+                COMPOUND,
+                SPECIALIZATIONS,
+                SHADOWS,
+                LOCAL_VALUES,
+            )
         ):
             with self.subTest(case=name):
-                result = cli("-", "--trusted-lean", "-f", "json", text=source.replace("§", "sorry"))
+                text = source.replace("§", "sorry")
+                check = subprocess.run(
+                    ["lean", "--stdin"],
+                    input=text,
+                    text=True,
+                    capture_output=True,
+                    timeout=40,
+                    check=False,
+                )
+                self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+                result = cli("-", "--trusted-lean", "-f", "json", text=text)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 report = json.loads(result.stdout)
                 errors = [d for d in report["findings"] if d["rule"] == "COR006"]

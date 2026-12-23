@@ -11,7 +11,7 @@ from .literals import LiteralScope
 from .model import Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
 from .names import ImportIndex
 from .nested import Nested
-from .prop_types import PropNames, proof_value, prop_binders
+from .prop_types import PropNames, proof_value
 from .records import register
 from .syntax import (
     ACTIONS,
@@ -45,7 +45,7 @@ def _is_proof(cmd: Command, typ: list[Token], body: int, props: PropNames) -> bo
         return is_predicate_type(typ)
     if cmd.kind not in VALUES:
         return False
-    if props.proposition(typ, prop_binders(cmd.tokens[:body])):
+    if props.proposition(typ, props.binders(cmd.tokens[:body])):
         return True
     if not typ and body < len(cmd.tokens):
         rhs = cmd.tokens[body:]

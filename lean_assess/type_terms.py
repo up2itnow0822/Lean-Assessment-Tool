@@ -6,7 +6,7 @@ from collections.abc import Iterator
 
 from .lexer import CLOSE, OPEN
 from .model import Token
-from .names import Declaration, TypeParameter, canonical
+from .names import canonical
 from .syntax import LOCAL_BINDINGS
 
 ARROWS = {"→", "->"}
@@ -46,7 +46,7 @@ def value_range(
     return first, end
 
 
-def _outer(tokens: list[Token], pairs: dict[int, int], start: int, end: int) -> list[int]:
+def group_indices(tokens: list[Token], pairs: dict[int, int], start: int, end: int) -> list[int]:
     indices = []
     while start < end:
         indices.append(start)
@@ -81,7 +81,7 @@ def _result_indices(tokens: list[Token]) -> tuple[list[int], int]:
         if tokens[start].value == "(" and pairs.get(start) == end - 1:
             start, end = start + 1, end - 1
             continue
-        indices = _outer(tokens, pairs, start, end)
+        indices = group_indices(tokens, pairs, start, end)
         indices, cut = _result_step(tokens, indices, start)
         if cut == start:
             return indices, end
@@ -97,7 +97,7 @@ def codomain(tokens: list[Token]) -> list[str]:
 def _branches(tokens: list[Token]) -> tuple[list[Token], list[Token]] | None:
     nesting = 0
     first = 0
-    for i in _outer(tokens, matching_pairs(tokens), 0, len(tokens)):
+    for i in group_indices(tokens, matching_pairs(tokens), 0, len(tokens)):
         word = tokens[i].value
         if word == "if":
             nesting += 1
@@ -114,7 +114,7 @@ def _match_results(tokens: list[Token]) -> list[list[Token]]:
     """Collect branch results. Several patterns can share one right-hand side."""
     first = None
     arms = []
-    for i in _outer(tokens, matching_pairs(tokens), 0, len(tokens)):
+    for i in group_indices(tokens, matching_pairs(tokens), 0, len(tokens)):
         if tokens[i].value == "|":
             if first is not None:
                 arms.append(tokens[first:i])
@@ -149,7 +149,7 @@ def _bindings(group: list[Token]) -> Iterator[tuple[str, list[Token]]]:
     for i, token in enumerate(group):
         if token.value == ":":
             typ = group[i + 1 :]
-            for j in _outer(typ, matching_pairs(typ), 0, len(typ)):
+            for j in group_indices(typ, matching_pairs(typ), 0, len(typ)):
                 if typ[j].value == ":=":
                     typ = typ[:j]
                     break
@@ -181,94 +181,58 @@ def typed_binders(tokens: list[Token]) -> Iterator[tuple[str, list[Token]]]:
             i += 1
 
 
-def _type_parameter(tokens: list[Token], name: str) -> TypeParameter | None:
-    """Count simple named arguments only, retaining the distinction between f and @f."""
-    pairs = matching_pairs(tokens)
-    absolute = ordinary = 0
-    for i in _outer(tokens, pairs, 0, len(tokens)):
-        if i not in pairs or tokens[i].value not in {"(", "{", "⦃", "["}:
-            continue
-        visible = tokens[i].value == "("
-        group = tokens[i + 1 : pairs[i]]
-        arguments = list(_bindings(group))
-        if not arguments:
-            return None
-        for label, annotation in arguments:
-            if canonical(label) == name and annotation and annotation[0].value in {"Sort", "Type"}:
-                return TypeParameter(name, ordinary if visible else None, absolute)
-            absolute += 1
-            ordinary += int(visible)
-    return None
-
-
-def declared_result(
-    typ: list[Token], header: list[Token] | None = None, protected: bool = False
-) -> Declaration:
-    """A Bool value coerces to a proposition only when used as a type."""
-    tails = [tail for _, tail in result_forms(typ)]
-    if all(t in (["Prop"], ["Bool"]) or t[:2] == ["Prop", "extends"] for t in tails):
-        return Declaration(True, protected)
-    parameter = None
-    if len(tails) == 1 and len(tails[0]) == 1:
-        name = canonical(tails[0][0])
-        if header or len(typ) > 1:
-            parameter = _type_parameter((header or []) + typ, name)
-    return Declaration(False, protected, parameter)
-
-
-def specialized(section: list[Token], parameter: TypeParameter) -> bool:
-    """Require a literal type argument in the declaration's result position."""
-    explicit = section[0].value == "@"
-    position = parameter.explicit_position if explicit else parameter.position
-    args = section[2 if explicit else 1 :]
-    pairs = matching_pairs(args)
-    n = 0
-    for i in _outer(args, pairs, 0, len(args)):
-        end = pairs.get(i, i) + 1
-        arg = args[i + 1 : end - 1] if args[i].value == "(" else args[i:end]
-        if len(arg) >= 2 and arg[1].value == ":=":
-            if canonical(arg[0].value) != parameter.name:
-                continue
-            arg = arg[2:]
-        elif n != position:
-            n += 1
-            continue
-        return len(arg) == 1 and arg[0].value in {"Bool", "Prop"}
-    return False
-
-
 def _let_end(tokens: list[Token], pairs: dict[int, int], start: int) -> tuple[int, int]:
     indent = tokens[0].column
     if tokens[start].line > tokens[start - 1].line:
         indent = tokens[start].column - 1
-    for i in _outer(tokens, pairs, start, len(tokens)):
+    nested = 0
+    for i in group_indices(tokens, pairs, start, len(tokens)):
         if tokens[i].value == ";":
-            return i, i + 1
+            if not nested:
+                return i, i + 1
+            nested -= 1
+        elif tokens[i].value in LOCAL_BINDINGS:
+            nested += 1
         if i > start and tokens[i].line > tokens[i - 1].line and tokens[i].column <= indent:
             return i, i
     return len(tokens), len(tokens)
 
 
-def let_parts(
-    tokens: list[Token],
-) -> tuple[str, list[Token], list[Token], list[Token]] | None:
-    """Split a named local binding from the type that follows it."""
+def _after_parameters(tokens: list[Token], pairs: dict[int, int], start: int) -> int:
+    while start in pairs and tokens[start].value in {"(", "{", "⦃", "["}:
+        start = pairs[start] + 1
+    return start
+
+
+Binding = tuple[str, list[Token], list[Token], list[Token], list[Token]]
+
+
+def let_parts(tokens: list[Token]) -> Binding | None:
+    """Return the local name, parameters, annotation, definition and enclosing result."""
     if len(tokens) < 4:
         return None
     name = canonical(tokens[1].value) if tokens[1].kind == "ident" else ""
-    start = 2 if name else 1
-    if tokens[start].value not in {":", ":="}:
-        return None
+    binder = 2 if name else 1
     pairs = matching_pairs(tokens)
+    start = _after_parameters(tokens, pairs, binder)
+    if start >= len(tokens) or tokens[start].value not in {":", ":="}:
+        return None
     assign = next(
-        (i for i in _outer(tokens, pairs, start, len(tokens)) if tokens[i].value == ":="), None
+        (i for i in group_indices(tokens, pairs, start, len(tokens)) if tokens[i].value == ":="),
+        None,
     )
     if assign is None or assign + 2 >= len(tokens):
         return None
     end, nxt = _let_end(tokens, pairs, assign + 1)
     if nxt >= len(tokens) or end <= assign + 1:
         return None
-    return name, tokens[start + 1 : assign], tokens[assign + 1 : end], tokens[nxt:]
+    return (
+        name,
+        tokens[binder:start],
+        tokens[start + 1 : assign],
+        tokens[assign + 1 : end],
+        tokens[nxt:],
+    )
 
 
 def hoare_triple(tokens: list[Token]) -> bool:
@@ -279,7 +243,20 @@ def hoare_triple(tokens: list[Token]) -> bool:
     first = pairs.get(0, len(tokens))
     if first < 2:
         return False
-    for i in _outer(tokens, pairs, first + 1, len(tokens)):
+    for i in group_indices(tokens, pairs, first + 1, len(tokens)):
         if tokens[i].value == "⦃":
             return i > first + 1 and i < len(tokens) - 2 and pairs.get(i) == len(tokens) - 1
     return False
+
+
+def applied_lambda(tokens: list[Token]) -> Binding | None:
+    """An immediately applied, single-parameter lambda binds the argument like a let."""
+    if len(tokens) < 7 or tokens[1].value not in {"fun", "λ"}:
+        return None
+    if tokens[2].kind != "ident" or tokens[3].value != "=>":
+        return None
+    pairs = matching_pairs(tokens)
+    end = pairs.get(0, len(tokens))
+    if end < 5 or end + 1 >= len(tokens) or pairs.get(end + 1, end + 1) != len(tokens) - 1:
+        return None
+    return canonical(tokens[2].value), [], [], tokens[end + 1 :], tokens[4:end]

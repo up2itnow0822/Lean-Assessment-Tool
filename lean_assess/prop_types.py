@@ -18,13 +18,13 @@ from .names import (
     parent_name,
 )
 from .notation import Judgments
+from .specialization import declared_result, specialized
 from .syntax import LOCAL_BINDINGS, VALUES, Command, Scope
 from .type_terms import (
-    declared_result,
+    applied_lambda,
     hoare_triple,
     let_parts,
     result_forms,
-    specialized,
     typed_binders,
 )
 
@@ -88,18 +88,6 @@ DATA = {
 }
 
 
-def prop_binders(tokens: list[Token]) -> Exports:
-    result = {}
-    previous = None
-    predicate = Declaration(False)
-    for name, typ in typed_binders(tokens):
-        if typ is not previous:
-            predicate = declared_result(typ)
-            previous = typ
-        result[canonical(name)] = predicate
-    return result
-
-
 def proof_value(tokens: list[Token]) -> bool:
     start = 0
     while start < len(tokens) and tokens[start].value in {"by", "exact", "(", "show_term"}:
@@ -132,6 +120,32 @@ class PropNames:
     records: dict[str, Shape] = field(default_factory=dict)
     notation: Judgments = field(default_factory=Judgments)
 
+    def _bool_visible(self, binders: Exports | None = None) -> bool:
+        if binders and "Bool" in binders:
+            return False
+        return self._resolve("Bool").builtin_bool
+
+    def _declared(
+        self,
+        typ: list[Token],
+        header: list[Token] | None = None,
+        protected: bool = False,
+        binders: Exports | None = None,
+    ) -> Declaration:
+        visible = not any(t.value == "Bool" for t in typ) or self._bool_visible(binders)
+        return declared_result(typ, header, protected, builtin_bool=visible)
+
+    def binders(self, tokens: list[Token]) -> Exports:
+        result = {}
+        previous = None
+        predicate = Declaration(False)
+        for name, typ in typed_binders(tokens):
+            if typ is not previous:
+                predicate = self._declared(typ, binders=result)
+                previous = typ
+            result[canonical(name)] = predicate
+        return result
+
     def shape(self, name: str) -> Shape | None:
         if name.startswith("_root_."):
             name = name[7:]
@@ -151,7 +165,7 @@ class PropNames:
         self.opened.update(cmd, depth)
         self.notation.update(cmd, scope, self.opened, self.resolves)
         if cmd.kind == "variable":
-            for name, predicate in prop_binders(cmd.rest).items():
+            for name, predicate in self.binders(cmd.rest).items():
                 self.variables.setdefault(name, []).append((depth, predicate))
         if cmd.kind == "end":
             for bindings in self.variables.values():
@@ -172,10 +186,12 @@ class PropNames:
     def _lookup(self, label: str, protected: bool = True) -> Declaration | None:
         if decl := self.declarations.get(label):
             return decl if protected or not decl.protected else None
+        if label == "Bool":
+            return Declaration(False, builtin_bool=True)
         if label in PROPS:
             return Declaration(True)
         if label == "id":
-            return Declaration(False, parameter=TypeParameter("α", None, 0))
+            return Declaration(False, parameter=TypeParameter("α", None, ()))
         return Declaration(False) if label in DATA else None
 
     def _resolve(self, name: str) -> Declaration:
@@ -207,16 +223,18 @@ class PropNames:
     def resolves(self, name: str) -> bool:
         return self._resolve(canonical(name)).predicate
 
-    def register(self, cmd: Command, scope: Scope, typ: list[Token], body: int) -> None:
+    def register(
+        self, cmd: Command, scope: Scope, typ: list[Token], body: int, *, infer: bool = True
+    ) -> None:
         protected = "protected" in cmd.modifiers
         header = cmd.header(typ, body)
-        decl = declared_result(typ, header, protected)
-        if not typ and cmd.kind in VALUES and body < len(cmd.tokens):
+        decl = self._declared(typ, header, protected)
+        if infer and not typ and cmd.kind in VALUES and body < len(cmd.tokens):
             # Only infer a named declaration from an expression that itself
             # denotes a proposition. A tactic or a proof witness is insufficient.
             rhs = cmd.tokens[body:]
             if rhs[0].value not in {"by", "do", "|"} and self.proposition(
-                rhs, prop_binders(header)
+                rhs, self.binders(header)
             ):
                 decl = Declaration(True, protected)
         self.declarations[canonical(scope.name(cmd))] = decl
@@ -232,14 +250,14 @@ class PropNames:
         )
 
     def _local(self, section: list[Token], binders: Exports | None, depth: int) -> bool:
-        parts = let_parts(section)
+        parts = applied_lambda(section) if section[0].value == "(" else let_parts(section)
         if parts is None:
             return False
-        name, typ, value, body = parts
+        name, header, typ, value, body = parts
         if not name:
             return self.proposition(body, binders, depth + 1)
         declaration = (
-            declared_result(typ)
+            self._declared(typ, header, binders=binders)
             if typ
             else Declaration(self.proposition(value, binders, depth + 1))
         )
@@ -262,13 +280,20 @@ class PropNames:
         decision = self.notation.classify(section, tail, relations)
         if decision is not None:
             return decision
-        if relations or tail[-2:] in ([":", "Bool"], [":", "Prop"]):
+        if relations:
             return True
+        if tail[0] == "(":
+            return self._local(section, binders, depth)
         return self._application(section, tail, binders)
 
     def _application(self, section: list[Token], tail: list[str], binders: Exports | None) -> bool:
+        if tail[-2:] in ([":", "_root_.Bool"], [":", "Prop"]):
+            return True
+        if tail[-2:] == [":", "Bool"]:
+            return self._bool_visible(binders)
         name = canonical(tail[1] if tail[0] == "@" and len(tail) > 1 else tail[0])
         decl = binders[name] if binders and name in binders else self._resolve(name)
         return decl.predicate or (
-            decl.parameter is not None and specialized(section, decl.parameter)
+            decl.parameter is not None
+            and specialized(section, decl.parameter, self._bool_visible(binders))
         )
