@@ -248,3 +248,49 @@ gates with the score, keep reasons visible, make additions stand out
 when rounding hides them and keep all six control labels consistent in
 the document and accessibility tree. Anvil had no open feedback. Open v1.5
 and reset the empty count.
+
+## Round 7 · What changes in a real library update?
+
+**New operating evidence.** Six pinned public source snapshots from four
+projects contributed 1,752 file assessments in the installed v1.5.0
+command. No code from those libraries was executed. A second run reversed
+the file argument order and changed the Python hash seed. All 30 files
+matched byte for byte. Every JSON and SARIF document validated. All
+11,648 SARIF results matched the original labels, lines and Unicode
+column ranges. [Revision metadata, observations and hashes](evidence/v1.5-library-revisions.json)
+are available for comparison.
+
+| Source | Files | Comparison |
+| --- | ---: | --- |
+| [Lean CLI](https://github.com/leanprover/lean4-cli) | 5 | Independent review of a command DSL |
+| [ProofWidgets](https://github.com/leanprover-community/ProofWidgets4) | 49 | Independent review of a UI library |
+| [Quote4](https://github.com/leanprover-community/quote4) | 28 then 28 | 257 retained, two new observations on the added test definition. The score stayed level |
+| [Verso](https://github.com/leanprover/verso) | 800 then 842 | 5,137 retained, 276 new and 24 resolved. All 773 unchanged files had stable identities. The 42 added files correctly suppressed the score delta |
+
+**Where a reviewer would lose confidence.** Verso contained three error
+observations in each revision. Two were intentional unfinished definitions.
+The third was a parenthesis in
+[HTML prose](https://github.com/leanprover/verso/blob/95df61b455b669bba319f2b0600dfbae8c47fe79/src/verso-manual/VersoManual/Bibliography.lean#L291).
+A five-program reproduction compiled with `Lean.Data.Html`. Each engine
+reported six findings. Only the unfinished value in an interpolation
+belonged to the program. A second compiler-accepted fixture declared a custom
+braced term with a literal opening parenthesis. Its syntax quotation absorbed
+the next definition and theorem in source projection. In a separate consumer
+both engines reported a delimiter error for the accepted custom notation.
+
+**External check.** Reviewed [lean-fmt](https://github.com/jcreinhold/lean-fmt)
+(`27092c763`), [lean-cyclo](https://github.com/alok/lean-cyclo)
+(`e424cc6e3`), the [Lean linter](https://github.com/leanprover/lean4/blob/master/src/Lean/Linter/Basic.lean)
+(`ca1e8ac7e`) and [Ruff](https://github.com/astral-sh/ruff) (`64535d2ea`).
+Program syntax is central to useful formatting, complexity and diagnostic
+reports. The pinned [Lean HTML parser](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Data/Html/Syntax.lean)
+distinguishes text, comments, tag attributes and interpolated Lean terms.
+The [upstream tests](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/tests/elab/html_syntax.lean)
+include code inside attributes and markup that looks like ordinary Lean.
+
+**Decision.** Handle built-in HTML explicitly. Preserve Lean in brace
+interpolations, avoid exposing prose in excerpts, and keep malformed input
+visible. Recover the end of custom syntax quotations. Rely on compiler
+evidence for recognized, accepted declarations with unusual delimiters.
+Arbitrary custom grammar remains a source-mode limitation. Anvil had no
+open feedback. Open v1.6 and reset the count.

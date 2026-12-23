@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.5
+**Phase:** build
+**Current version:** v1.6
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -113,6 +113,14 @@ was repeated with the installed wheel. Results matched the previous candidate.
 - [x] Accessible labels — all six score buttons exposed the visible label and score in order and retained keyboard focus. Zero automated violations across 14 tested views. Follow-up checks covered contrast and pagination. Filter combinations survived desktop keyboard and mobile touch activation.
 - [x] Release audit — 106 automated tests, 16 Chromium journeys, 17 acceptance checks covering 22 requirements, all six preflight checks, clean-room smoke, prior wheel rollback and the 100-file round trips passed. Ten offline report files matched across three Python versions.
 
+### v1.6 — Separate markup and custom syntax from program errors
+
+- [ ] HTML literals — reproduce five spurious observations on a compiler-accepted card. Remove them and retain the genuine unfinished value. Verify content, attributes, comments, nesting, spread and interpolated strings.
+- [ ] Data and proof boundaries — preserve program evidence and precise locations in interpolations, exclude their proofs, and avoid emitting raw markup in excerpts. Test malformed input and depth limits.
+- [ ] Quoted grammar — recover definitions and theorems following the custom macro quotation. Respect successful compilation of the unusual delimiters in trusted review and retain real syntax errors.
+- [ ] Library checks — repeat the revision study and original source corpus. Investigate any change in program coverage, exclusions or errors. Verify report determinism and the 1,406-position compiler comparison.
+- [ ] Release audit — exercise the installed CLI, browser, all six dimensions, clean-room build, Anvil independent reviews, checks on the same revision and isolated rollback.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -143,6 +151,11 @@ was repeated with the installed wheel. Results matched the previous candidate.
   failed gates, including a score of 100, and six control label discrepancies.
   The two 100-file browser round trips passed. Accepted the decision and
   accessibility changes. Reset the empty count.
+
+- 2026-12-23 — [Round 7](docs/rounds.md) located a false program error
+  in real HTML syntax after comparing 1,752 file assessments. Confirmed the
+  problem with Lean and reproduced a lost declaration after a quotation.
+  Accepted the v1.6 boundary and verification work. Reset the empty count.
 
 ## Blockers
 
@@ -236,3 +249,7 @@ was repeated with the installed wheel. Results matched the previous candidate.
   `ee4a828090d94ee94bc8e2e6bf05b3ed7c52176e0d86d35cdfeda7dbde397da4`.
   Repeated the 108 proof edits with no difference in any measured result.
   Archived the source, Git history, UAT ledger, checks, wheel and samples.
+
+- 2026-12-23 — Opened v1.6 with two compiler-accepted reproductions. The new
+  library study used the four upstream projects read as data. Only original
+  fixtures and official toolchain material were trusted.
