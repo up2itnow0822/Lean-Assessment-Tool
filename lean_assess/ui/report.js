@@ -125,13 +125,6 @@ function matching(condition) {
   if (!condition) invalidReport("Report totals or references disagree. Export the report again.");
 }
 
-function checkRatings(score, units) {
-  for (const value of [score.overall, ...Object.values(score.dimensions)])
-    matching((units === 0) === (value === null));
-  matching(score.error_cap === Boolean(score.severity.error));
-  if (score.error_cap && units) matching(score.overall <= 69);
-}
-
 function checkFile(f, mode) {
   matching(f.units === f.declarations.length && f.proofs_excluded === f.proof_ranges.length);
   matching(f.embedded_excluded === f.embedded_ranges.length);
@@ -140,7 +133,7 @@ function checkFile(f, mode) {
   if (mode === "source") matching(!f.compiler.classified_units && f.compiler.version === null);
   for (const [start, end] of f.proof_ranges) matching(start <= end);
   for (const [a, b, c, d] of f.embedded_ranges) matching(c > a || (a === c && d > b));
-  checkRatings(f.score, f.units);
+  view.integrity.checkDeclarations(f);
 }
 
 function checkFiles(report) {
@@ -158,7 +151,8 @@ function checkFiles(report) {
   for (const f of report.files) {
     matching(f.path.length > 0 && !files.has(f.path));
     checkFile(f, report.mode);
-    files.set(f.path, { error: 0, warning: 0, info: 0, total: 0 });
+    matching(f.compiler.version === report.files[0].compiler.version);
+    files.set(f.path, []);
     for (const key of Object.keys(totals)) totals[key] += f[key];
     scored += Number(f.units > 0);
     links += f.local_imports.length;
@@ -167,69 +161,70 @@ function checkFiles(report) {
   const s = report.summary;
   matching(files.size === s.files && scored === s.scored_files);
   matching(links === report.modules.local_edges && unknown === s.unknown_commands);
-  checkRatings(report.score, s.units);
+  view.integrity.checkRoots(report);
+  view.integrity.checkImports(report);
   for (const key of Object.keys(totals)) matching(s[key] === totals[key]);
   return files;
 }
 
-function checkResolved(c, paths, identities) {
+function checkResolved(c, priorPaths, identities) {
   const prior = new Set(c.resolved_fingerprints);
   matching(prior.size === c.resolved && c.resolved_fingerprints.length === c.resolved);
   for (const id of prior) matching(!identities.has(id));
   if (c.resolved_findings) {
     matching(c.resolved_findings.length === c.resolved);
-    for (const f of c.resolved_findings) matching(prior.delete(f.fingerprint) && paths.has(f.path));
+    for (const f of c.resolved_findings) matching(prior.delete(f.fingerprint) && priorPaths.has(f.path));
   }
 }
 
-function checkComparison(c, states, paths, identities) {
+function checkComparison({ comparison: c, score }, states, paths, identities) {
   if (!c) return matching(states.retained + states.new === 0);
   matching(!states.observed && c.retained === states.retained && c.new === states.new);
-  checkResolved(c, paths, identities);
-  checkScope(c, paths);
+  const previous = checkScope(c, paths);
+  checkResolved(c, previous, identities);
+  if (c.score_delta !== null) {
+    const prior = score.overall - c.score_delta;
+    matching(score.overall !== null && prior >= 0 && prior <= 100);
+  }
 }
 
 function checkScope(c, paths) {
-  if (c.added_files?.length || c.missing_files?.length) matching(c.score_delta === null);
-  if (c.out_of_scope) matching(c.missing_files?.length);
-  for (const file of c.added_files || []) matching(paths.has(file));
-  for (const file of c.missing_files || []) matching(!paths.has(file));
-}
-
-function checkGate({ gate, score, findings }) {
-  const levels = ["error", "warning", "info"];
-  const cutoff = levels.indexOf(gate.fail_on);
-  const fails = findings.some((d) => d.state !== "retained" && levels.indexOf(d.severity) <= cutoff);
-  let reasons = Number(fails) + Number(score.overall < gate.minimum);
-  for (const [dimension, minimum] of Object.entries(gate.thresholds))
-    reasons += Number(score.dimensions[dimension] < minimum);
-  matching(gate.passed === !reasons && gate.reasons.length === reasons);
+  const missing = c.missing_files || [];
+  const added = c.added_files || [];
+  const previous = new Set(paths.keys());
+  if (added.length || missing.length) matching(c.score_delta === null);
+  if (c.out_of_scope) matching(missing.length);
+  for (const file of added) {
+    matching(previous.delete(file));
+    matching(paths.get(file).every((finding) => finding.state === "new"));
+  }
+  for (const file of missing) matching(!paths.has(file));
+  const size = previous.size + missing.length;
+  matching(size > 0 && size <= 20000);
+  matching(c.retained + c.resolved + (c.out_of_scope || 0) <= 150000);
+  return previous;
 }
 
 function checkFindings(report, files) {
   const identities = new Set();
   const states = { new: 0, retained: 0, observed: 0 };
-  const severity = { error: 0, warning: 0, info: 0 };
   for (const d of report.findings) {
-    const file = files.get(d.path);
-    matching(file && !identities.has(d.fingerprint) && d.column < d.end_column);
+    const group = files.get(d.path);
+    matching(group && !identities.has(d.fingerprint) && d.column < d.end_column);
     matching(d.evidence !== "compiler" || report.mode === "trusted");
     identities.add(d.fingerprint);
     states[d.state]++;
-    severity[d.severity]++;
-    file[d.severity]++;
-    file.total++;
+    group.push(d);
   }
-  for (const k of Object.keys(severity)) matching(report.score.severity[k] === severity[k]);
   for (const f of report.files) {
-    const counts = files.get(f.path);
-    matching(f.finding_count === counts.total);
-    for (const k of Object.keys(severity)) matching(f.score.severity[k] === counts[k]);
-    for (const path of f.local_imports) matching(files.has(path));
+    const observations = files.get(f.path);
+    matching(f.finding_count === observations.length);
+    view.integrity.checkScores(f.score, f.units, observations, report.policy.weights);
   }
   matching(report.summary.findings === identities.size);
-  checkGate(report);
-  checkComparison(report.comparison, states, files, identities);
+  view.integrity.checkScores(report.score, report.summary.units, report.findings, report.policy.weights);
+  view.integrity.checkGate(report);
+  checkComparison(report, states, files, identities);
 }
 
 function parseReport(text) {

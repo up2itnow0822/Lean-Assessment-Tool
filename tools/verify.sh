@@ -10,7 +10,7 @@ command -v markdown-it
 python3 -c 'import jsonschema, playwright'
 ruff check lean_assess tests tools
 ruff format --check lean_assess tests tools
-cat lean_assess/ui/{common,table,revision,report,app}.js | node --check
+cat lean_assess/ui/{common,table,revision,integrity,report,app}.js | node --check
 lean lean_assess/Bridge.lean
 lean --run tools/ExportPredicates.lean | diff -u lean_assess/std-predicates.txt -
 lean --run tools/ExportKeywords.lean | diff -u lean_assess/keywords.txt -

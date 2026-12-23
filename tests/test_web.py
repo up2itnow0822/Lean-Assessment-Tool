@@ -62,6 +62,7 @@ class LocalAppTests(unittest.TestCase):
         self.assertNotIn("unsafe-eval", html)
         standalone = self.fetch("/sample")[1]
         self.assertNotIn("function parseReport(", standalone)
+        self.assertNotIn("function checkScores(", standalone)
         self.assertNotIn('"contract":', standalone)
         self.assertIn("connect-src 'none'", standalone)
         # The saved data is never a new server request or assessment option.

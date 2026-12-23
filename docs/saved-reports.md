@@ -31,8 +31,9 @@ The workbench displays the recorded scores, thresholds, file set and
 evidence. Check who created the file and which revision they assessed before
 using it for a decision. A **Saved compiler review** records an earlier run.
 The viewer never runs the compiler. It checks report structure, counts,
-references and gate consistency. It cannot authenticate a result, examine
-the original programs or prove that the reported scores are genuine.
+declaration ranges, references, cycles, score arithmetic and gate consistency.
+It cannot authenticate a result, examine the original programs or verify
+that the saved findings are genuine.
 The rulebook describes the installed version. Older exports may omit
 resolved locations and module directory hints.
 
@@ -53,7 +54,8 @@ reason and the affected locations before interpreting any of these cases.
   of nesting and four million array or object openings plus commas outside
   strings. A report can include at most eight gate reasons.
 - The viewer rejects duplicate keys, unknown fields, invalid Unicode,
-  control characters in strings, reversed ranges and inconsistent totals.
+  control characters in strings, reversed ranges, broken links between
+  records and inconsistent totals.
   Select the original export. For a larger project, create smaller reviews
   by module and keep the file scope consistent between revisions.
 - For a standalone view use `report.html` from a trusted source. It has its

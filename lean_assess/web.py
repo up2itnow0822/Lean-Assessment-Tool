@@ -21,7 +21,8 @@ from .scoring import CONFIDENCE, COST
 
 UI = Path(__file__).with_name("ui")
 MAX_REQUEST = 2 * 1024 * 1024
-SCRIPTS = ("common", "table", "revision", "report", "app")
+READERS = ("integrity", "report")
+SCRIPTS = ("common", "table", "revision", *READERS, "app")
 RESOURCES = ("index.html", "style.css", "demo.lean", *(f"{name}.js" for name in SCRIPTS))
 
 
@@ -40,7 +41,7 @@ def page(report: dict, *, interactive: bool = False) -> str:
     scripts = [
         (UI / f"{name}.js").read_text(encoding="utf-8")
         for name in SCRIPTS
-        if interactive or name != "report"
+        if interactive or name not in READERS
     ]
     js = "\n".join(scripts)
     digest = base64.b64encode(hashlib.sha256(js.encode()).digest()).decode("ascii")

@@ -253,3 +253,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   Chromium demonstrated that injecting a downloaded document into the
   existing page inherits both script policies. A fresh document reproduced
   the saved result with its own script hash and no policy exceptions.
+
+- 2026-12-23 — Reviewed the first v1.10 candidate at `8c6dceb`.
+  Independent tests found reversed declarations, invalid cycle members,
+  references to prior observations on added paths, an impossible score
+  change and a missing source directory panel. Reproduced each failure.
+  Added the relevant consistency checks and navigation tests. The
+  corrections retained the active source and search filter in every
+  rejection case. All 2,304 complete earlier reports remained readable.

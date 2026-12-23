@@ -195,7 +195,7 @@ function showScope() {
       "Cohesion uses explicit local references. Implicit arguments, notation and re-exports can change the true dependency graph.",
     ),
   );
-  if (s.files > 1 || r.policy.source_roots) box.append(modulePaths(r));
+  if (s.files > 1 || r.policy.source_roots || view.hasModuleNotes(r)) box.append(modulePaths(r));
   const search = el("input");
   search.type = "search";
   search.placeholder = "Find a file";

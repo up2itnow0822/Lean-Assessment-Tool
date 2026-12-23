@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from playwright.sync_api import FilePayload, expect
 
 from lean_assess.engine import assess
+from lean_assess.policy import Policy
 from lean_assess.scoring import gate
 from tests.test_cli import cli
 from tests.test_decisions import routes
@@ -170,6 +171,67 @@ class SavedReportTests(BrowserSession):
         self.assertEqual(self.download("JSON report").encode(), encoded(record))
         self.assertEqual(self.requests, [])
 
+    def test_cross_checks_keep_current_code_and_filters(self):
+        p = self.p
+        p.context.set_offline(False)
+        self.press("New assessment")
+        source = "def current : Nat := sorry"
+        p.locator("textarea").fill(source)
+        self.press("Assess code")
+        expect(p.locator("#name")).to_have_text("Input.lean")
+        p.locator("#search").fill("COR001")
+        p.context.set_offline(True)
+        self.requests.clear()
+        old = {
+            "A.lean": "\ndef one : Nat := sorry\ndef two : Nat := one",
+            "B.lean": "def three : Nat := sorry",
+        }
+        revised = assess(
+            {**old, "A.lean": old["A.lean"].replace("sorry", "1")}, baseline=assess(old)
+        )
+        self.assertEqual(revised["score"]["overall"], 69)
+        self.assertEqual(revised["comparison"]["resolved"], 1)
+        self.press("Open report")
+        for field, change in inconsistent_records(revised):
+            with self.subTest(field=field):
+                self.file.set_input_files(payload(encoded(change)))
+                expect(p.get_by_role("alert")).to_contain_text("disagree")
+                expect(p.locator(".picker")).to_be_focused()
+                expect(p.locator("#revise")).to_be_visible()
+                expect(p.locator("#name")).to_have_text("Input.lean")
+                expect(p.locator("#search")).to_have_value("COR001")
+        p.keyboard.press("Escape")
+        self.assertEqual(self.download("Download Lean file"), source)
+        self.open_report(encoded(revised))
+        expect(p.locator(".changes")).to_contain_text("4 retained · 1 resolved")
+
+    def test_resolved_earlier_paths_and_real_cycles(self):
+        p = self.p
+        files = {
+            "src/A.lean": "import B\ndef a : Nat := 0",
+            "src/B.lean": "import A\ndef b := [3].head!",
+            "src/C.lean": "import C\ndef c := 2",
+        }
+        policy = Policy(source_roots=("src", "unused"))
+        previous = assess(
+            {"src/A.lean": "def a : Nat := sorry", "src/Removed.lean": "def x := sorry"}, policy
+        )
+        report = assess(files, policy, previous)
+        self.assertEqual(len(report["modules"]["cycle_groups"]), 2)
+        self.assertIsNone(report["comparison"]["score_delta"])
+        self.assertGreater(report["comparison"]["out_of_scope"], 0)
+        self.open_report(encoded(report))
+        self.press("Review paths")
+        expect(p.locator("#module-paths")).to_be_focused()
+        expect(p.locator("#module-paths")).to_contain_text("unused")
+        self.press("Review changes")
+        expect(p.locator("#body")).to_contain_text("src/Removed.lean")
+        expect(p.locator("#body")).to_contain_text("src/B.lean")
+        expect(p.locator(".resolved").first).to_contain_text("src/A.lean")
+        self.press("Close")
+        self.assertEqual(json.loads(self.download("JSON report")), report)
+        self.assertEqual(self.requests, [])
+
     def test_oversize_and_abandoned_read(self):
         p = self.p
         self.press("Open report")
@@ -224,10 +286,47 @@ def invalid_files(record):
         ("policy.weights.security", False, "unmodified"),
         ("gate.fail_on", "error", "disagree"),
     ):
-        copy = json.loads(raw)
-        parts = field.split(".")
-        item = copy
-        for part in parts[:-1]:
-            item = item[int(part) if part.isdigit() else part]
-        item[parts[-1]] = value
-        yield payload(encoded(copy)), reason
+        yield payload(encoded(changed(record, field, value))), reason
+
+
+def inconsistent_records(revised):
+    for field, value in (
+        ("files.0.declarations.0.end_line", 1),
+        ("files.0.declarations.1.references", ["Missing"]),
+        ("files.0.cohesion.groups", 2),
+        ("files.0.cohesion.largest_group", 1),
+        ("files.1.score.penalties.correctness", 1),
+        ("score.overall", 58),
+        ("score.dimensions.correctness", 99),
+        ("score.divisor", 2),
+        ("modules.cycle_groups", [["Absent.lean"]]),
+        ("modules.cycle_groups", [["A.lean"]]),
+        ("modules.unmatched_source_roots", ["unused"]),
+        ("comparison.score_delta", 75),
+        ("comparison.score_delta", -42),
+        ("comparison.resolved_findings.0.path", "Absent.lean"),
+    ):
+        yield field, changed(revised, field, value)
+    for path in ("A.lean", "B.lean"):
+        item = changed(revised, "comparison.added_files", [path])
+        item["comparison"]["score_delta"] = None
+        yield "retained on added file", item
+    # Only a resolved finding is left on the newly claimed path.
+    item = changed(revised, "comparison.added_files", ["A.lean"])
+    item["comparison"]["score_delta"] = None
+    for d in item["findings"]:
+        if d["path"] == "A.lean":
+            d["state"] = "new"
+            item["comparison"]["new"] += 1
+            item["comparison"]["retained"] -= 1
+    yield "resolved on added file", item
+
+
+def changed(record, field, value):
+    copy = json.loads(encoded(record))
+    parts = field.split(".")
+    item = copy
+    for part in parts[:-1]:
+        item = item[int(part) if part.isdigit() else part]
+    item[parts[-1]] = value
+    return copy

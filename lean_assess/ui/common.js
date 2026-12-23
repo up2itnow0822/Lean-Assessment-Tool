@@ -266,6 +266,10 @@ function boundary(r, s, trusted) {
   );
 }
 
+function hasModuleNotes({ modules: m }) {
+  return Boolean(m.source_root_hints?.length || m.unmatched_source_roots?.length || m.ambiguous_imports);
+}
+
 function reviewModulePaths() {
   $("inspect").click();
   const panel = $("module-paths");
@@ -288,8 +292,7 @@ function messages(r, s) {
   for (const reason of r.gate.reasons) notices.append(el("p", "failed", `Gate failed · ${reason}`));
   if (c) notices.append(view.changeSummary(c, !r.gate.passed));
   if (r.policy.ignore.length) notices.append(el("p", "", `Ignored rules · ${r.policy.ignore.join(", ")}`));
-  const m = r.modules;
-  if (m.source_root_hints?.length || m.unmatched_source_roots?.length || m.ambiguous_imports) {
+  if (hasModuleNotes(r)) {
     const note = el("p", "", "Check module paths before relying on the import graph and proof exclusions. ");
     note.append(button("Review paths", reviewModulePaths, "link"));
     notices.append(note);
@@ -300,4 +303,4 @@ function messages(r, s) {
     );
 }
 
-Object.assign(view, { ruleBook, scoring, overview });
+Object.assign(view, { ruleBook, scoring, overview, hasModuleNotes });
