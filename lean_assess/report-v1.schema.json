@@ -42,6 +42,9 @@
         "checks": {
           "$ref": "#/$defs/count"
         },
+        "unconfirmed_checks": {
+          "$ref": "#/$defs/position"
+        },
         "program_lines": {
           "$ref": "#/$defs/count"
         },
@@ -528,6 +531,18 @@
         },
         "checks": {
           "$ref": "#/$defs/count"
+        },
+        "unconfirmed_check_locations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/position"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
         },
         "units": {
           "$ref": "#/$defs/count"

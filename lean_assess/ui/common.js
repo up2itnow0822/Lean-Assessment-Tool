@@ -234,6 +234,7 @@ function scoreStatus(r) {
   if (!r.gate.passed) return ["critical", "Gate failed"];
   const { error, warning, info } = r.score.severity;
   if (error) return ["critical", count(error, "error")];
+  if (r.summary.unconfirmed_checks) return ["warning", "Check evaluation unconfirmed"];
   if (r.score.overall === null) return ["neutral", r.summary.checks ? "Checks only" : "No program code"];
   if (warning) return ["warning", count(warning, "warning")];
   if (info) return ["neutral", count(info, "info item")];
@@ -297,6 +298,15 @@ function messages(r, s) {
       ),
     );
   for (const reason of r.gate.reasons) notices.append(el("p", "failed", `Gate failed · ${reason}`));
+  if (s.unconfirmed_checks) {
+    const note = el(
+      "p",
+      "",
+      `Evaluation unconfirmed for ${count(s.unconfirmed_checks, "#guard check")} with local recursion. Lean left a value unresolved. Move the helper to a separate def and rerun Lean. `,
+    );
+    note.append(button("See locations in Scope", () => $("inspect").click(), "link"));
+    notices.append(note);
+  }
   if (c) notices.append(view.changeSummary(c, !r.gate.passed));
   if (r.policy.ignore.length) notices.append(el("p", "", `Ignored rules · ${r.policy.ignore.join(", ")}`));
   if (hasModuleNotes(r)) {

@@ -60,6 +60,14 @@ def classify (ctx : ContextInfo) (env : Environment) (info : Info) :
       Meta.isProof ti.expr
     if proof then
       return spanOf "term" ti.stx
+    -- The built-in #guard skips evaluation with pending metavariables.
+    -- A local recursive definition can leave one without a diagnostic.
+    -- Project this evidence onto data tokens inside checks only.
+    if ti.stx.isOfKind ``Lean.Parser.Term.letrec && ti.expr.hasExprMVar then
+      let pending ← ti.runMetaM ctx do
+        let value ← instantiateMVars ti.expr
+        return !(← Meta.getMVars value).isEmpty
+      if pending then return spanOf "unresolvedRecursion" ti.stx
     return none
   | _ => return none
 

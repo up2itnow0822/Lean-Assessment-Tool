@@ -50,7 +50,9 @@ class ContractTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("lean"), "Lean is optional")
     def test_actual_compiler_report(self):
         self.validator.validate(
-            trusted("def x : Nat := true\ntheorem h : True := sorry\n#guard false")
+            trusted(
+                "def x : Nat := true\ntheorem h : True := sorry\n#guard false\n#guard let rec f (n : Nat) := n + 1; f 3 == 0"
+            )
         )
 
     @unittest.skipUnless(

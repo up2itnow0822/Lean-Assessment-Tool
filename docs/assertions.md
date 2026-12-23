@@ -70,13 +70,48 @@ a minimum even when an error is retained.
   Lean after command processing. It omits diagnostics in recognized proofs.
 - Source mode recognizes standard command syntax. A macro or a custom
   grammar can change the interpretation. A user-defined command can use
-  a word that also names a function. The scanner checks up to 256 header
-  tokens for a declaration after an ambiguous name. Trusted mode uses the
-  command range from Lean's built-in evaluator. `#guard_expr`, tactic
-  checks and `#guard_msgs` itself do not count as executable assertions.
+  a word that also names a function. After a check, the scanner treats
+  ordinary Lean names as operands. It checks up to 256 header tokens
+  for a separate proof declaration at the command indentation. Trusted
+  mode uses the command range from Lean's built-in evaluator.
+  `#guard_expr`, tactic checks and `#guard_msgs` itself do not count as
+  executable assertions.
 - Bounds still apply. For projects that use Lake, use `--trusted-lake`
   only in a trusted, prepared project. See the [assessment guide](guide.md)
   for limits and module selection.
+
+## When Lean leaves a check unresolved
+
+Lean 4.38.0-rc2 can skip a Boolean check without an error when a
+recursive helper leaves an unresolved value in the expression. For
+example, evaluating this expression with `#eval` produces `false`,
+but the following command gives no diagnostic.
+
+```lean
+#guard let rec opposite (b : Bool) : Bool := !b; opposite true
+```
+
+The trusted report marks the evaluation as **unconfirmed**. Open
+**Scope** to see the line and column. A notice by itself has no effect
+on scores or gates. It represents a limit on what Lean established.
+
+Move the helper to its own definition and run the trusted review again.
+
+```lean
+/-- Reverse the supplied Boolean. -/
+def opposite (b : Bool) : Bool := !b
+#guard opposite true
+```
+
+Now Lean reports the failed check. The corrected expectation is
+`#guard opposite true == false`.
+
+A JSON report with this notice includes `summary.unconfirmed_checks`
+and the affected files have `unconfirmed_check_locations`. Each
+location is a pair of line and column numbers at the start of the
+command. The notice requires compiler evidence in visible program
+tokens. It does not establish that all other checks ran. An unresolved
+value confined to a proof stays outside the report.
 
 ## Source text and locations
 

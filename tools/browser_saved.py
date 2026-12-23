@@ -112,6 +112,34 @@ class SavedReportTests(BrowserSession):
             self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), width)
         self.assertEqual(self.requests, [])
 
+    def test_local_recursion_notice_and_consistency(self):
+        p = self.p
+        p.set_viewport_size({"width": 320, "height": 780})
+        source = "#guard let rec flipBit (b : Bool) : Bool := !b; flipBit true"
+        result = cli("-", "-f", "json", "--trusted-lean", text=source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        raw = result.stdout.encode()
+        self.open_report(raw)
+        expect(p.locator("#total")).to_have_text("N/A")
+        expect(p.locator("#level")).to_contain_text("unconfirmed")
+        expect(p.locator("#notices")).to_contain_text("Move the helper to a separate def")
+        self.press("See locations in Scope")
+        expect(p.locator("#coverage details[open]")).to_contain_text("unconfirmed at 1:1")
+        self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), 320)
+        self.press("Export")
+        with p.expect_download() as transfer:
+            self.press("JSON report")
+        self.assertEqual(transfer.value.path().read_bytes(), raw)
+        self.press("Open report")
+        for field in ("unconfirmed_checks", "checks"):
+            bad = json.loads(raw)
+            bad["summary"][field] = 2
+            self.file.set_input_files(payload(encoded(bad)))
+            expect(p.get_by_role("alert")).to_contain_text("disagree")
+            expect(p.locator(".picker")).to_be_focused()
+        p.keyboard.press("Escape")
+        self.assertEqual(self.requests, [])
+
     def test_check_scope_and_errors_without_program_declarations(self):
         p = self.p
         p.set_viewport_size({"width": 320, "height": 780})

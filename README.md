@@ -14,6 +14,8 @@ A trusted assessment reports [failed `#guard` checks](docs/assertions.md)
 at the assertion, including regressions that still type-check. The default
 scan counts recognized checks without running them. Neither mode counts
 checks as functions or awards points for adding more of them.
+If Lean leaves a local recursive helper unresolved, inspect **Scope**
+for [the affected checks and how to retest them](docs/assertions.md#when-lean-leaves-a-check-unresolved).
 
 For coursework, `def active : Bool := sorry` is unfinished code.
 An `example : active := by sorry` supplies evidence that `active` is true.

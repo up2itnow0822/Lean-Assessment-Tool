@@ -46,6 +46,8 @@ def decode(source: Source, obj: dict) -> Semantic:
                 result.terms.append((start, end))
                 if span["kind"] == "incompleteProof":
                     result.incomplete_proof_ends.add(end)
+            case "unresolvedRecursion":
+                result.unresolved_recursions.add(start)
             case "unusedDataBinder":
                 result.unused_data_binders.add(start)
             case "programHole":

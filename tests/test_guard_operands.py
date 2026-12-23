@@ -107,3 +107,59 @@ def constant (x : Nat) : Bool := x == 7
         self.assertEqual(after["comparison"]["new"], 1)
         self.assertEqual(after["comparison"]["retained"], 0)
         self.assertEqual(after["comparison"]["resolved"], 1)
+
+    def test_let_bound_names_inside_checks_cannot_expose_local_identifiers(self):
+        variants = ("let", "have", "haveI", "letI", "let rec", "let +nondep", "let +zeta")
+        lines = [
+            f"#guard {binder} {name} localFlag822 : Bool := !localFlag822; {name} false"
+            for name in WORDS
+            for binder in variants
+        ]
+        lines.extend(
+            (
+                "#guard by\n  let constant b := !b\n  exact constant false",
+                "#guard let\n  constant b := !b; constant false",
+                "#guard\n  let lemma b := !b\n  lemma false",
+                "#guard true && let fact b (c : Bool) := b && c; fact true true",
+            )
+        )
+        r = assess({"Local.lean": "\n".join(lines)})
+        self.assertEqual(r["summary"]["checks"], len(lines))
+        self.assertEqual(r["summary"]["units"], 0)
+        self.assertEqual(r["summary"]["program_lines"], 0)
+        self.assertEqual(r["summary"]["proofs_excluded"], 0)
+        self.assertEqual(r["findings"], [])
+        for form in ("text", "json", "html", "markdown", "sarif"):
+            self.assertNotIn("localFlag822", render(r, form))
+
+    @unittest.skipUnless(shutil.which("lean"), "Lean 4.38.0-rc2 is optional")
+    def test_local_names_do_not_own_the_assertions_or_the_following_program(self):
+        code = """#guard let constant hiddenPort615 : Bool := !hiddenPort615; constant true
+#guard
+  let lemma hiddenPort615 := !hiddenPort615
+  lemma false
+/-- One port is available. -/
+def available : Nat := 1
+"""
+        plain, trusted = assess({"Port.lean": code}), evaluate(code)
+        for r in (plain, trusted):
+            self.assertEqual(r["summary"]["checks"], 2)
+            self.assertEqual(r["summary"]["units"], 1)
+            self.assertEqual(r["summary"]["program_lines"], 1)
+            self.assertEqual(r["summary"]["proofs_excluded"], 0)
+            self.assertNotIn("hiddenPort615", render(r, "json"))
+        self.assertEqual(plain["findings"], [])
+        self.assertEqual(failures(trusted), [(1, 1)])
+        self.assertEqual(len(trusted["findings"]), 1)
+
+    def test_let_bound_proof_aliases_preserve_the_enclosing_program(self):
+        text = """/-- Return the opposite. -/
+def flipFlag (b : Bool) : Bool :=
+  let lemma localValue := !localValue
+  lemma b
+"""
+        r = assess({"Flip.lean": text})
+        self.assertEqual(r["summary"]["units"], 1)
+        self.assertEqual(r["summary"]["program_lines"], 3)
+        self.assertEqual(r["summary"]["proofs_excluded"], 0)
+        self.assertEqual(r["findings"], [])

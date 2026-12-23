@@ -14,6 +14,8 @@ from .model import Lexed, Token
 PROOF_KINDS = {"theorem", "lemma", "corollary", "proposition", "fact"}
 VALUES = {"def", "abbrev", "opaque", "instance", "example", "axiom", "constant"}
 LOCAL_BINDINGS = {"let", "have", "letI", "haveI"}
+LET_VARIANTS = {"let_fun", "let_λ", "let_delayed", "let_tmp"}
+BINDER_PREFIXES = LOCAL_BINDINGS | LET_VARIANTS | {"rec", "mut", "fun", "λ", "∀", "∃"}
 TYPES = {"structure", "class", "inductive", "coinductive"}
 META = {
     "macro",
@@ -207,6 +209,8 @@ def _prefix(tokens: list[Token], i: int, pairs: dict[int, int]) -> int:
 def _alias_allowed(tokens: list[Token], i: int, start: int) -> bool:
     # These extensions are legal identifiers in ordinary Lean. A reference to
     # a function named fact or lemma must not start a new command.
+    if i and tokens[i].value in ORDINARY and tokens[i - 1].value in BINDER_PREFIXES:
+        return False
     if tokens[i].value in PROOF_KINDS - {"theorem"}:
         if i + 1 == len(tokens) or tokens[i + 1].kind != "ident":
             return False
@@ -217,14 +221,18 @@ def _alias_allowed(tokens: list[Token], i: int, start: int) -> bool:
     return True
 
 
-def _after_operand(tokens: list[Token], i: int, start: int) -> bool:
+def _after_operand(tokens: list[Token], i: int, start: int, check: Token) -> bool:
     # An extension such as "lemma" should end a check only with evidence
     # of a fresh declaration. A function application can cross lines.
     if tokens[i].value not in ORDINARY:
         return True
-    if not start or tokens[start - 1].value == "#guard" or i + 2 >= len(tokens):
+    # Only an explicit proof extension at command indentation can
+    # interrupt a check with a word that is also a legal Lean name.
+    if tokens[i].value not in PROOF_KINDS or not start:
         return False
-    if tokens[i].value not in NAMED or tokens[i + 1].kind != "ident":
+    if tokens[start].line <= tokens[start - 1].line or tokens[start].column > check.column:
+        return False
+    if tokens[start - 1].value == "#guard":
         return False
     # Bound lookahead through grouped binders, even in unfinished input.
     header = tokens[i + 2 : i + 258]
@@ -237,10 +245,10 @@ def _after_operand(tokens: list[Token], i: int, start: int) -> bool:
     return False
 
 
-def _candidate(tokens: list[Token], i: int, start: int, after_check: bool) -> bool:
-    if after_check and not _after_operand(tokens, i, start):
-        return False
+def _candidate(tokens: list[Token], i: int, start: int, after_check: Token | None) -> bool:
     if not _alias_allowed(tokens, i, start):
+        return False
+    if after_check and not _after_operand(tokens, i, start, after_check):
         return False
     if not start:
         return True
@@ -259,23 +267,22 @@ def _candidate(tokens: list[Token], i: int, start: int, after_check: bool) -> bo
     return tokens[i].value in (AFTER_CHECK if after_check else SAME_LINE)
 
 
-def _recover(t: Token, first: Token) -> bool:
-    return t.column == 1 and t.value in NAMED and first.value != "("
-
-
-def _command_token(t: Token) -> bool:
+def _command_token(t: Token, help_line: int) -> bool:
+    # #help accepts raw keywords, including "def" and "theorem".
+    if t.line == help_line and t.kind != "command":
+        return False
     return t.value in COMMANDS or (t.column == 1 and len(t.value) > 1 and t.value.startswith("#"))
 
 
 def _command_start(
-    tokens: list[Token], i: int, stack: list[int], pairs: dict[int, int], after_check: bool
+    tokens: list[Token], i: int, stack: list[int], pairs: dict[int, int], after_check: Token | None
 ) -> int | None:
     t = tokens[i]
     # Fixed command keywords survive parser recovery and indented wrappers.
     # Complete quotations have already been reduced to inert tokens.
     if t.value in CHECKS:
         return i
-    if stack and not _recover(t, tokens[stack[0]]):
+    if stack and (t.column != 1 or t.value not in NAMED or tokens[stack[0]].value == "("):
         return None
     start = _prefix(tokens, i, pairs)
     return start if _candidate(tokens, i, start, after_check) else None
@@ -285,7 +292,7 @@ def _boundaries(tokens: list[Token], guards: dict[int, int]) -> Iterator[tuple[i
     stack: list[int] = []
     pairs: dict[int, int] = {}
     help_line = 0
-    after_check = False
+    after_check = None
     check_end = 0
     for i, t in enumerate(tokens):
         # Trust the complete command range. A legal operand name or a
@@ -297,17 +304,14 @@ def _boundaries(tokens: list[Token], guards: dict[int, int]) -> Iterator[tuple[i
             stack.append(i)
         elif v in CLOSE and stack:
             pairs[i] = stack.pop()
-        elif _command_token(t):
-            # #help accepts raw keywords, including "def" and "theorem".
-            if t.line == help_line and t.kind != "command":
-                continue
+        elif _command_token(t, help_line):
             if v == "#help" and not stack:
                 help_line = t.line
             start = _command_start(tokens, i, stack, pairs, after_check)
             if start is not None:
                 stack.clear()
                 check_end = guards.get(t.start, 0)
-                after_check = v == "#guard"
+                after_check = t if v == "#guard" else None
                 yield start, i
 
 

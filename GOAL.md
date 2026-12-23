@@ -190,6 +190,7 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [ ] Compare the installed release with Lean and precomputed answers for 655 executable assertions. The two program regressions must yield exactly 21 errors at the failing checks. Show all 21 as retained on a proof edit and resolved after repair.
 - [ ] Check standalone, adjacent, indented and multiline commands. Keep proof-only errors and consumed diagnostics out of grades. Avoid duplicate errors, attribution to a neighbor, leakage of expression text or changes in program size. Compare with five upstream files.
 - [ ] Make the distinction between recognizing a check in source and reporting compiler errors visible in the CLI, workbench and offline exports. Validate the five formats, saved reports from earlier versions, comparison gates, limits and Unicode locations.
+- [ ] Show where Lean leaves a local recursive helper unresolved in a program check. Verify against direct evaluation, show a repair, keep the notice separate from grades and never attribute it to a proof.
 - [ ] Prove all requirements with independent review, repeatable automated and Anvil acceptance runs, a clean installation, rollback and upgrade.
 
 ## Review log
@@ -379,3 +380,12 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   Keep the line and column visible when the file name is shortened.
   Verified both checks on line 126 at columns 1 and 14 with a long path
   at four viewport widths. All five print cases also passed.
+
+- 2026-12-23 — Candidate `78cf246` passed the code review. The security
+  reviewer reproduced a local binding that looked like a declaration in
+  source mode. Restrict ambiguous command names after assertions and
+  preserve local names. In the resulting test, Lean emitted no error on
+  13 false expressions containing `let rec`. A direct `#eval` returned
+  false. Lean's evaluator skips a term when unassigned metavariables
+  remain. Its term information exposed the unresolved local declaration.
+  Add the evidence limit to this version without inventing a failure.

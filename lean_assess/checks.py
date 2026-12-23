@@ -225,6 +225,18 @@ def _owner(program: Program, starts: list[int], point: int) -> Unit | None:
     return unit
 
 
+def _unconfirmed_checks(out: Emitter, reported: set[int]) -> None:
+    # Only original program tokens survive projection. In particular, a
+    # recursive helper inside a proof cannot change the assessment.
+    if not (pending := out.program.semantic.unresolved_recursions):
+        return
+    for check in out.program.guards:
+        if check.keyword.start in reported:
+            continue
+        if any(t.start in pending for t in check.tokens):
+            out.unconfirmed_checks.append([check.keyword.line, check.keyword.column])
+
+
 def _diagnostics(out: Emitter) -> set[int]:
     """Emit compiler diagnostics and identify only the affected program declarations."""
     errors: set[int] = set()
@@ -249,6 +261,7 @@ def _diagnostics(out: Emitter) -> set[int]:
             detail = _diagnostic_detail(msg, unit)
             identity = msg["kind"] + " " + context(unit, point)
             out.add(code, point, detail, unit, anchor=identity)
+    _unconfirmed_checks(out, reported)
     return errors
 
 

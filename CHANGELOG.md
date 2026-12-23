@@ -8,6 +8,10 @@
 - Source and trusted reports show the number of recognized checks
   separately from the program size. A check-only file keeps an
   unavailable score, and a failed check can still stop the error gate.
+- With compiler evidence of unresolved local recursion, a scope notice
+  identifies affected checks and suggests a repair. It leaves grades
+  and gates unchanged.
+- Finding rows keep line and column numbers visible on small screens.
 
 ## 1.12.0 — 2026-12-23
 

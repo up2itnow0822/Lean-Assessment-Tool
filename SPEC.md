@@ -45,6 +45,7 @@
 - REQ-036 Unfinished or rejected program bodies shall not cause removal advice for their parameters. Proof terms, including admitted proofs, shall not supply or erase evidence of program use. Retain program errors and observations for complete neighboring declarations. Keep source mode free of compiler calls.
 - REQ-037 When trusted Lean reports a failed `#guard` or a program error that prevents its evaluation, the assessment shall identify the check, count one correctness error and apply comparison and gate policy. It shall exclude proof diagnostics, avoid echoing expression values and respect consumed messages.
 - REQ-038 Where `#guard` appears, the CLI, saved reports and browser shall distinguish the count of checks from program size and label the evidence mode. Source review shall run nothing and make no assertion outcome claims. Checks shall not dilute program scores.
+- REQ-039 When trusted Lean leaves an unresolved value in a local recursive expression in a recognized program check, the assessment shall identify the check and explain how to test the helper separately. The notice shall not score the check, duplicate an error or describe hidden proof content.
 
 ## Architecture and acceptance
 

@@ -102,6 +102,11 @@ function fileScope(f) {
     ),
   );
   if (f.checks) item.append(el("p", "", count(f.checks, "#guard check")));
+  if (f.unconfirmed_check_locations) {
+    const positions = f.unconfirmed_check_locations.map(([line, column]) => `${line}:${column}`);
+    item.append(el("p", "", `Evaluation unconfirmed at ${positions.join(", ")}`));
+    item.open = true;
+  }
   if (lines.length) item.append(el("p", "", `Excluded proof lines: ${lines.join(", ")}`));
   if (f.embedded_ranges.length) {
     const ranges = f.embedded_ranges.map(([a, b, c, d]) => `${a}:${b}–${c}:${d}`);
@@ -162,7 +167,16 @@ function modulePaths(r) {
   return box;
 }
 
+function scopeFiles(r) {
+  if (!r.summary.unconfirmed_checks) return r.files;
+  // Surface unresolved checks even in reports where only the first
+  // hundred files are initially displayed.
+  const pending = r.files.filter((f) => f.unconfirmed_check_locations);
+  return pending.concat(r.files.filter((f) => !f.unconfirmed_check_locations));
+}
+
 function showScope() {
+  const files = scopeFiles(state.report);
   state.current = null;
   const r = state.report,
     s = r.summary,
@@ -204,7 +218,7 @@ function showScope() {
   search.setAttribute("aria-label", "Search scope");
   const list = el("div");
   function draw() {
-    const matches = r.files.filter((f) => f.path.toLowerCase().includes(search.value.toLowerCase()));
+    const matches = files.filter((f) => f.path.toLowerCase().includes(search.value.toLowerCase()));
     const shown = matches.slice(0, 100);
     list.replaceChildren(...shown.map(fileScope));
     printContext(0, shown.length, matches.length, search.value, []);

@@ -136,6 +136,17 @@ function checkFile(f, mode) {
   view.integrity.checkDeclarations(f);
 }
 
+function checkAssertionTotals({ files, summary }) {
+  let checks = 0,
+    unconfirmed = 0;
+  for (const f of files) {
+    checks += f.checks ?? 0;
+    unconfirmed += f.unconfirmed_check_locations?.length ?? 0;
+  }
+  matching(checks === (summary.checks ?? 0));
+  matching(unconfirmed === (summary.unconfirmed_checks ?? 0));
+}
+
 function checkFiles(report) {
   const files = new Map();
   const totals = {
@@ -148,7 +159,6 @@ function checkFiles(report) {
   let scored = 0;
   let links = 0;
   let unknown = 0;
-  let checks = 0;
   for (const f of report.files) {
     matching(f.path.length > 0 && !files.has(f.path));
     checkFile(f, report.mode);
@@ -158,10 +168,9 @@ function checkFiles(report) {
     scored += Number(f.units > 0);
     links += f.local_imports.length;
     unknown += f.unknown_commands.length;
-    checks += f.checks ?? 0;
   }
   const s = report.summary;
-  matching(checks === (s.checks ?? 0));
+  checkAssertionTotals(report);
   matching(files.size === s.files && scored === s.scored_files);
   matching(links === report.modules.local_edges && unknown === s.unknown_commands);
   view.integrity.checkRoots(report);
@@ -208,6 +217,23 @@ function checkScope(c, paths) {
   return previous;
 }
 
+function checkAssertions(f, observations, mode) {
+  const failures = observations.filter((d) => d.rule === "COR011");
+  const positions = f.unconfirmed_check_locations ?? [];
+  matching(failures.length + positions.length <= (f.checks ?? 0));
+  if (!failures.length && !positions.length) return;
+  matching(mode === "trusted" && failures.every((d) => d.evidence === "compiler"));
+  const unique = new Set(failures.map((d) => `${d.line}:${d.column}`));
+  let priorLine = 0,
+    priorColumn = 0;
+  for (const [line, column] of positions) {
+    matching(line > priorLine || (line === priorLine && column > priorColumn));
+    matching(!unique.has(`${line}:${column}`));
+    priorLine = line;
+    priorColumn = column;
+  }
+}
+
 function checkFindings(report, files) {
   const identities = new Set();
   const states = { new: 0, retained: 0, observed: 0 };
@@ -222,8 +248,7 @@ function checkFindings(report, files) {
   for (const f of report.files) {
     const observations = files.get(f.path);
     matching(f.finding_count === observations.length);
-    const failures = observations.filter((d) => d.rule === "COR011");
-    matching(failures.length <= (f.checks ?? 0) && failures.every((d) => d.evidence === "compiler"));
+    checkAssertions(f, observations, report.mode);
     view.integrity.checkScores(f.score, f.units, observations, report.policy.weights);
   }
   matching(report.summary.findings === identities.size);

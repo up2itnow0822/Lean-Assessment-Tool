@@ -63,6 +63,7 @@ class Emitter:
     by_line: dict[int, list[Token]] = field(default_factory=lambda: defaultdict(list))
     snippets: dict[int, str] = field(default_factory=dict)
     incomplete: set[int] = field(default_factory=set)
+    unconfirmed_checks: list[list[int]] = field(default_factory=list)
 
     def __post_init__(self):
         for unit in self.program.units:

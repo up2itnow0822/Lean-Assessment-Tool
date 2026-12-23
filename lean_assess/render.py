@@ -68,6 +68,22 @@ def _directory_labels(r: dict) -> list[str]:
     return labels
 
 
+def _unconfirmed(n: int) -> str:
+    return (
+        f"Evaluation unconfirmed for {_count(n, '#guard check')} with local recursion. "
+        "Lean left a value unresolved. Move the helper to a separate def and rerun Lean."
+    )
+
+
+def _unconfirmed_paths(r: dict) -> list[str]:
+    lines = []
+    for f in r["files"]:
+        if positions := f.get("unconfirmed_check_locations"):
+            where = ", ".join(f"{line}:{column}" for line, column in positions)
+            lines.append(f"Unconfirmed checks in {visible(f['path'])} at {where}")
+    return lines
+
+
 def _scope_notes(r: dict) -> list[str]:
     s = r["summary"]
     notes = [LIMITS[r["mode"]]]
@@ -76,6 +92,8 @@ def _scope_notes(r: dict) -> list[str]:
             "Checks were not run." if r["mode"] == "source" else "Only reported failures are shown."
         )
         notes.append(f"{_count(checks, '#guard check')}. {scope}")
+    if n := s.get("unconfirmed_checks"):
+        notes.append(_unconfirmed(n))
     if not s["units"]:
         notes.append("No program units were detected. Scores are unavailable.")
     if s["uncertain_regions"]:
@@ -124,6 +142,7 @@ def _text(r: dict) -> str:
         [
             "",
             *_notes(r),
+            *_unconfirmed_paths(r),
             *_directory_labels(r),
             *_scope_paths(r["comparison"]),
             "",
@@ -163,7 +182,7 @@ def _markdown(r: dict) -> str:
         )
     lines.extend(["", *(_safe(n) for n in _notes(r)), ""])
     # A file label can itself contain Markdown or an autolink. Keep it literal.
-    for note in _directory_labels(r) + _scope_paths(r["comparison"]):
+    for note in _unconfirmed_paths(r) + _directory_labels(r) + _scope_paths(r["comparison"]):
         lines.extend(["    " + visible(note), ""])
     lines.extend([f"## Findings ({len(r['findings'])})", ""])
     for d in r["findings"]:
@@ -223,6 +242,15 @@ def sarif(r: dict) -> dict:
         "properties": {"assessmentMode": r["mode"], "scores": r["score"], "scope": r["summary"]},
     }
     run["properties"]["modules"] = r["modules"]
+    if n := r["summary"].get("unconfirmed_checks"):
+        run["properties"]["unconfirmedChecks"] = {
+            "message": _unconfirmed(n),
+            "locations": [
+                {"path": f["path"], "positions": f["unconfirmed_check_locations"]}
+                for f in r["files"]
+                if f.get("unconfirmed_check_locations")
+            ],
+        }
     if roots := r["policy"].get("source_roots"):
         run["properties"]["sourceRoots"] = roots
     if r["comparison"]:
