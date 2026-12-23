@@ -148,17 +148,21 @@ literals, an excerpt omits text while a compiler diagnostic can quote it.
 Use `lean-assess .` from the module root for the best local import matching. The
 scanner never invokes Lean, Lake or user macros in this mode. It recognizes the
 pinned standard library's public predicate names, explicit local proposition
-signatures, and public predicates in directly imported files within the supplied
-scope. Local module paths and unambiguous paths under `src/` and `lib/` are
-matched. Quoting a module component preserves its punctuation. For example,
+signatures and visible names along unambiguous imports in the selected files.
+The default module roots are `.`, `src/` and `lib/`. Quoting preserves dots.
 `import «A.B»` looks up `A.B.lean` and `import A.B` looks up `A/B.lean`.
-Reports retain each import's original spelling and position. The engine
-does not fetch or load external dependencies. Supply
-[source directories](#source-directories) for other library layouts.
+Reports retain each import's original spelling and position. The scanner
+reads no external dependencies. Set [source directories](#source-directories)
+for other library layouts. Each `import` takes one name. The module graph
+counts direct links between files containing programs.
 
-The lookup considers directly imported data declarations as well as
-predicates. For example a nearer `Runner.Available : Nat → Type` can
-shadow a predicate `Available : Nat → Prop`. Ordinary `open`, selective
+In a `module` file, `public import` forwards public names. An ordinary
+import keeps them local. `import all` can also make private names available
+to an implementation. Public signatures use the public names. Legacy
+files forward ordinary imports. Cycles interrupt this lookup.
+
+A nearer data type `Runner.Available : Nat → Type` can shadow a
+predicate `Available : Nat → Prop`. Ordinary `open`, selective
 lists, `hiding`, `renaming` and a single declaration under `open … in` are
 recognized for matching names. Optional quoting of a component is preserved
 in the original source. Relative namespace aliases, nested directives and
@@ -197,7 +201,7 @@ mode. A real compiler error there is reported as COR006.
 
 The grammar is extensible. Heuristics can miss aliases, inferred propositions,
 complex tactic sequences, generated declarations, qualified projections,
-transitive re-exports and syntax defined in other packages. An ambiguous nested
+re-exports through missing files and syntax defined in other packages. An ambiguous nested
 tactic is usually skipped conservatively. The uncertainty count tracks detected
 ambiguous exclusions. It cannot count every classification error. Missing or
 malformed commands can disrupt later boundaries. Code with no observations can

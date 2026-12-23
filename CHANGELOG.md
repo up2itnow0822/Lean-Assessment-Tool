@@ -8,6 +8,9 @@
 - Keep later commands out of the dependency graph and proof lookup.
   A file named `since.lean` can no longer supply a type solely because
   the module states a deprecation date.
+- Follow visible re-exports within the selected source files, including
+  modules that only forward imports. Distinguish a public signature from
+  an implementation that has access to private names via `import all`.
 - Verify spelling and source positions against Lean's full header
   parser. Report disagreement with its fast import scanner separately.
 

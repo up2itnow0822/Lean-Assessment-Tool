@@ -9,7 +9,6 @@ from .catalog import declaration_index, module_key
 from .lexer import lex
 from .literals import LiteralScope
 from .model import Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
-from .names import ImportIndex
 from .nested import Nested
 from .prop_types import PropNames, proof_value
 from .records import register
@@ -26,6 +25,7 @@ from .syntax import (
     commands,
 )
 from .type_terms import is_predicate_type
+from .visibility import ImportIndex
 
 
 def _semantic_declaration(sem: Semantic, cmd: Command, body: int) -> bool | None:
@@ -125,11 +125,10 @@ def _imports(cmd: Command, program: Program, props: PropNames) -> None:
         program.unknown.append(cmd.keyword.line)
         return
     form = " ".join(sorted(cmd.modifiers))
-    include_private = cmd.rest[0].value == "all"
-    if include_private:
+    if cmd.imports_all:
         form += " all"
     program.imports.append(t)
-    props.import_module(module_key(t.value), "public" in cmd.modifiers, include_private)
+    props.import_module(module_key(t.value), "public" in cmd.modifiers, cmd.imports_all)
     program.import_forms[t.start] = form
 
 
@@ -152,7 +151,7 @@ def project_sources(
         if source.path in texts:
             raise ValueError("Input paths must be unique")
         texts[source.path] = source.text
-    index = declaration_index(texts, source_roots) if len(texts) > 1 else {}
+    index = declaration_index(texts, source_roots) if len(texts) > 1 else None
     for path in sorted(texts):
         yield project(Source(path, texts.pop(path)), index=index)
 
@@ -162,7 +161,7 @@ def project(
 ) -> Program:
     lexed = lex(source)
     program = Program(source, semantic=semantic or Semantic())
-    scope, props = Scope(), PropNames(index=index or {})
+    scope, props = Scope(), PropNames(index=index or ImportIndex())
     literals = LiteralScope()
     documentation = []
     for cmd in commands(lexed):

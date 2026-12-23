@@ -5,10 +5,11 @@ from __future__ import annotations
 from .layout import ModuleIndex
 from .lexer import lex
 from .model import Source
-from .names import ImportIndex, ModuleNames
+from .names import ModuleNames
 from .prop_types import PropNames
 from .records import register
 from .syntax import TYPES, VALUES, Scope, commands
+from .visibility import Contents, Dependency, ImportIndex, build_index
 
 
 def module_key(name: str) -> str:
@@ -29,29 +30,29 @@ def module_key(name: str) -> str:
     return "" if quoted else "".join(key)
 
 
-def _exported(source: Source) -> ModuleNames:
+def _exported(source: Source) -> Contents:
+    imports = []
     scope, props = Scope(), PropNames()
     for cmd in commands(lex(source)):
         scope.update(cmd)
         props.update(cmd, scope)
+        if cmd.imported:
+            public = not scope.module or "public" in cmd.modifiers
+            imports.append(Dependency(module_key(cmd.imported.value), public, cmd.imports_all))
         if cmd.kind not in TYPES | VALUES or not cmd.local_name():
             continue
         typ, body = cmd.signature()
         register(cmd, scope, typ, body, props, infer=False)
     if not scope.module:
         # Legacy files do not supply private declarations through import all.
-        return ModuleNames(props.names.public, props.names.public)
-    return props.names
+        return Contents(ModuleNames(props.names.public, props.names.public), imports)
+    return Contents(props.names, imports)
 
 
 def declaration_index(texts: dict[str, str], roots: tuple[str, ...] = ()) -> ImportIndex:
     """An imported data type can shadow a predicate from a wider namespace."""
     if not any("import" in s for s in texts.values()):
-        return {}
-    cache: dict[str, ModuleNames] = {}
-    index = {}
-    for module, path in ModuleIndex(texts, roots).names.items():
-        if path not in cache:
-            cache[path] = _exported(Source(path, texts[path]))
-        index[module] = cache[path]
-    return index
+        return ImportIndex()
+    aliases = ModuleIndex(texts, roots).names
+    files = {path: _exported(Source(path, texts[path])) for path in sorted(set(aliases.values()))}
+    return build_index(aliases, files)

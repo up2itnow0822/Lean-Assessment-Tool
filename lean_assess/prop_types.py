@@ -11,7 +11,6 @@ from .model import Token
 from .names import (
     Declaration,
     Exports,
-    ImportIndex,
     ModuleNames,
     OpenNames,
     Record,
@@ -32,6 +31,7 @@ from .type_terms import (
     result_forms,
     typed_binders,
 )
+from .visibility import ImportIndex, Visible
 
 RELATIONS = {"<=", ">=", "=", "≠", "≤", "≥", "<", ">", "∈", "∉", "⊆", "∧", "∨", "↔", "∣", "∼", "≃ₚ"}
 # Extracted from the pinned toolchain at release time. No import is executed here.
@@ -116,8 +116,8 @@ class PropNames:
     exporting: bool = False
     variables: dict[str, list[tuple[int, Declaration]]] = field(default_factory=dict)
     namespace: str = ""
-    index: ImportIndex = field(default_factory=dict)
-    imported: set[tuple[str, bool, bool]] = field(default_factory=set)
+    index: ImportIndex = field(default_factory=ImportIndex)
+    imported: Visible = field(default_factory=Visible)
     opened: OpenNames = field(default_factory=OpenNames)
     notation: Judgments = field(default_factory=Judgments)
 
@@ -175,16 +175,16 @@ class PropNames:
             self.variables = {k: v for k, v in self.variables.items() if v}
 
     def import_module(self, module: str, public: bool, include_private: bool) -> None:
-        key = module, public, include_private
-        if key in self.imported:
-            return
-        self.imported.add(key)
-        if source := self.index.get(module):
-            self.names.include(source, public, include_private)
+        if source := self.index.modules.get(module):
+            self.imported.include(source, public, include_private)
+
+    def _visible(self, name: str) -> Declaration | None:
+        if self.exporting:
+            return self.names.public.get(name) or self.index.find(name, self.imported.public)
+        return self.names.internal.get(name) or self.index.find(name, self.imported.internal)
 
     def _lookup(self, label: str, protected: bool = True) -> Declaration | None:
-        visible = self.names.public if self.exporting else self.names.internal
-        if decl := visible.get(label):
+        if decl := self._visible(label):
             return decl if protected or not decl.protected else None
         if label in BUILTINS:
             return Declaration(False, shape=BUILTINS[label])

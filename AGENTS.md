@@ -15,6 +15,8 @@ Keep an evidence gap or an external blocker visible. Preserve previous versions.
 - Read imports only from the module header. Use the same names in the scope,
   duplicate checks and graph. Keep quoted identifier components separate from
   following commands. Compare generated locations with tools/HeaderOracle.lean.
+- Keep public and internal name lookup separate. Forward visible declarations
+  only through selected, unambiguous files. Count only direct program links.
 - Findings need stable identifiers, one-based Unicode source locations, actionable
   guidance and an evidence class. Exercise real CLI and browser flows.
 - tests/ holds regression tests. examples/ contains original Lean programs.

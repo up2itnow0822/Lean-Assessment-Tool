@@ -6,50 +6,11 @@ from collections.abc import Iterator
 
 from .catalog import module_key
 from .evidence import Emitter, digest, observation, visible
+from .graph import Graph, components
 from .identifiers import KEYWORDS, canonical, first_component, parent_name
 from .layout import ModuleIndex
 from .model import Unit
 from .syntax import outer_indices
-
-Graph = dict[str, set[str]]
-
-
-def _postorder(edges: Graph) -> list[str]:
-    visited = set()
-    order = []
-    for first in sorted(edges):
-        if first in visited:
-            continue
-        stack = [(first, False)]
-        while stack:
-            node, leaving = stack.pop()
-            if leaving:
-                order.append(node)
-            elif node not in visited:
-                visited.add(node)
-                stack.append((node, True))
-                stack.extend((v, False) for v in sorted(edges[node]) if v not in visited)
-    return order
-
-
-def _components(edges: Graph) -> Iterator[set[str]]:
-    """Iterative Kosaraju traversal also works for deep import chains."""
-    reverse: Graph = {k: set() for k in edges}
-    for k, values in edges.items():
-        for v in values:
-            reverse[v].add(k)
-    visited = set()
-    for node in reversed(_postorder(edges)):
-        if node in visited:
-            continue
-        todo, group = [node], set()
-        while todo:
-            v = todo.pop()
-            if v not in visited:
-                visited.add(v)
-                group.add(v)
-                todo.extend(reverse[v] - visited)
-        yield group
 
 
 def _field_positions(unit: Unit) -> set[int]:
@@ -151,7 +112,7 @@ def check_cohesion(out: Emitter, rows: list[dict]) -> dict:
 
 
 def _measure(out: Emitter, named: list[Unit], graph: Graph, links: int) -> dict:
-    groups = list(_components(graph))
+    groups = list(components(graph))
     biggest = max(map(len, groups), default=0)
     if len(graph) >= out.policy.cohesion_minimum and len(groups) >= 3 and biggest * 2 < len(graph):
         out.add(
@@ -195,7 +156,7 @@ def _cycle_groups(
     edges: Graph, locations: dict, findings: list[dict], ignore: tuple[str, ...]
 ) -> list[list[str]]:
     cycles = []
-    for group in _components(edges):
+    for group in components(edges):
         first = min(group)
         if len(group) == 1 and first not in edges[first]:
             continue

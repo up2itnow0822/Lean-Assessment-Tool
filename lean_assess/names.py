@@ -42,13 +42,6 @@ class Declaration:
 Exports = dict[str, Declaration]
 
 
-def _merge(target: Exports, source: Exports) -> None:
-    for name, decl in source.items():
-        if target.setdefault(name, decl) != decl:
-            # Conflicting exports cannot establish a proof in either order.
-            target[name] = Declaration(False)
-
-
 @dataclass(slots=True)
 class ModuleNames:
     """A public signature and a private implementation can see different types."""
@@ -62,14 +55,6 @@ class ModuleNames:
         if public:
             self.public[key] = decl
             self.public.update(fields)
-
-    def include(self, source: ModuleNames, public: bool, include_private: bool) -> None:
-        _merge(self.internal, source.internal if include_private else source.public)
-        if public:
-            _merge(self.public, source.public)
-
-
-ImportIndex = dict[str, ModuleNames]
 
 
 @dataclass(slots=True)

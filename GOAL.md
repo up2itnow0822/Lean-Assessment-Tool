@@ -308,3 +308,8 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   a Greek name. Fixed both cases. The expanded 49-test import suite passed and
   all 9,391 individual file results remained stable. A compiled three-module
   comparison then exposed a premature end to public name resolution.
+
+- 2026-12-23 — Added public and internal name lookup through selected
+  modules, separate from scored dependency edges. The expanded 58 tests
+  passed, including three real forwarding projects, a 1,450-module
+  chain, two routes to one declaration and a cycle.

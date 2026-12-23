@@ -98,6 +98,10 @@ class Command:
     def rest(self) -> list[Token]:
         return self.tokens[self.head + 1 :]
 
+    @property
+    def imports_all(self) -> bool:
+        return self.imported is not None and self.tokens[self.head + 1].value == "all"
+
     def local_name(self) -> str:
         rest = self.rest
         if self.kind == "class" and rest and rest[0].value == "inductive":
