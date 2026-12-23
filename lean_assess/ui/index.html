@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{HASH}}'; style-src 'unsafe-inline'; connect-src {{CONNECT}}; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Review six dimensions of Lean 4 programming quality. Explore findings, source locations and proof exclusions.">
+<meta property="og:title" content="Lean Code Assesser">
+<meta property="og:description" content="A local, evidence-based review of Lean 4 programs.">
+<title>Lean Code Assesser</title>
+<style>{{STYLE}}</style>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 5v14q6-2 10 1 4-3 10-1V5q-6-1-10 1v14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 6 5 9 8 11 3-2 8-5 8-11V5L12 2Zm-4 10 3 3 5-6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 3 1.8 21h20.4L12 3Zm0 6v5m0 3v.3"/></symbol>
+  <symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3.5v.3"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M4 2h10l6 6v14H4V2Zm10 0v6h6M8 13h8m-8 4h5"/></symbol>
+  <symbol id="i-fix" viewBox="0 0 24 24"><path d="m8 11 3 3 6-6"/><circle cx="12" cy="12" r="9"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
+</svg>
+<a class="skip" href="#review">Skip to review</a>
+<header><div class="wrap nav">
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#172c3b"/><path fill="none" stroke="#a7f1cf" stroke-width="3.5" stroke-linejoin="round" d="M8 25 16 9h5l7 16M13 25l6-11"/><path d="M17.5 24H28" stroke="#fff" stroke-width="3.5"/></svg>Lean Code Assesser</div>
+  <nav aria-label="Resources">
+    <button class="link" id="showRules"><svg><use href="#i-book"/></svg>Rulebook</button>
+    <button class="link" id="showMethod"><svg><use href="#i-info"/></svg>Scoring</button>
+    <span class="privacy"><i></i><span id="privacy">Offline report</span></span>
+  </nav>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><div class="eyebrow" id="mode">SOURCE REVIEW</div>
+      <div class="heading"><h1 id="name">Code assessment</h1><span hidden id="sample">Example</span></div>
+      <div id="summary"></div>
+    </div>
+    <div class="actions">
+      <button id="export"><svg><use href="#i-export"/></svg>Export</button>
+      <button id="start" class="primary" hidden><svg><use href="#i-plus"/></svg>New assessment</button>
+    </div>
+  </div>
+  <section class="overview" aria-label="Score overview">
+    <div class="score">
+      <div class="dial"><svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="50"/><circle id="arc" cx="56" cy="56" r="50" pathLength="100" stroke-dasharray="0 100"/></svg>
+        <div><strong id="total"></strong><small>out of 100</small></div></div>
+      <div class="score-text"><h2>Overall score</h2><div id="level"></div>
+      <button id="scoreDetail">How it works <svg><use href="#i-arrow"/></svg></button></div>
+    </div>
+    <div class="dimensions" id="dimensions"></div>
+  </section>
+  <div class="boundary"><svg><use href="#i-shield"/></svg><span id="boundary"></span><button id="inspect">View scope <svg><use href="#i-arrow"/></svg></button></div>
+  <div id="notices" aria-live="polite"></div>
+  <section id="review" tabindex="-1" aria-label="Review results">
+    <div class="tabline">
+      <div id="tabs" role="group" aria-label="Report section">
+        <button data-view="findings" aria-pressed="true">Findings <span id="countFindings"></span></button>
+        <button data-view="files" aria-pressed="false">Files <span id="countFiles"></span></button>
+        <button data-view="scope" aria-pressed="false">Scope</button>
+      </div>
+      <span id="tally"></span>
+    </div>
+    <div id="panel">
+      <div class="toolbar">
+        <label class="search"><svg><use href="#i-search"/></svg><input type="search" id="search" placeholder="Search findings" aria-label="Search results"></label>
+        <select id="severity" aria-label="Filter severity"><option value="">All severities</option><option value="error">Errors</option><option value="warning">Warnings</option><option value="info">Info</option></select>
+        <select id="dimension" aria-label="Filter dimension"><option value="">All dimensions</option></select>
+        <select id="status" hidden aria-label="Filter changes"><option value="">All changes</option><option value="new">New</option><option value="retained">Retained</option></select>
+        <button id="reset" class="link" hidden>Clear filters</button>
+      </div>
+      <div id="results">
+        <div class="list">
+          <div id="listHead"></div>
+          <div id="items"></div>
+          <div class="pages"><span id="showing" aria-live="polite"></span><button id="prev" aria-label="Previous page">‹</button><button id="next" aria-label="Next page">›</button></div>
+        </div>
+        <aside id="detail" aria-live="polite" tabindex="-1"></aside>
+      </div>
+    </div>
+    <div hidden id="coverage"></div>
+  </section>
+  <footer><span id="version"></span><span>Review signals for Lean 4 programs</span></footer>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="dialog-title"><h2 id="modalTitle">Assessment</h2><button class="icon" id="close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  <div id="body"></div>
+</dialog>
+<noscript>Enable JavaScript to explore this offline report, or use the accompanying text report.</noscript>
+<script type="application/json" id="boot">{{STATE}}</script>
+<script>{{SCRIPT}}</script>
+</body>
+</html>

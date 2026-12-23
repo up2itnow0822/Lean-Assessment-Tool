@@ -1,0 +1,169 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const boot = JSON.parse($("boot").textContent);
+const dims = Object.keys(boot.report.score.dimensions);
+const pageSize = 12;
+const state = { report: boot.report, view: "findings", page: 0, selected: 0, files: null, path: "" };
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const count = (n, noun) => n.toLocaleString("en-US") + " " + noun + (n === 1 ? "" : "s");
+const num = n => n === null ? "N/A" : String(n);
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function icon(name) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  const use = document.createElementNS(ns, "use");
+  svg.setAttribute("aria-hidden", "true");
+  use.setAttribute("href", "#i-" + name);
+  svg.append(use);
+  return svg;
+}
+
+function button(text, action, cls) {
+  const b = el("button", cls, text);
+  b.addEventListener("click", action);
+  return b;
+}
+
+function tag(severity) {
+  const t = el("span", "tag " + severity, cap(severity));
+  t.prepend(icon(severity));
+  return t;
+}
+
+function dialog(title) {
+  $("modalTitle").textContent = title;
+  $("body").replaceChildren();
+  $("modal").showModal();
+  $("modal").scrollTop = 0;
+  return $("body");
+}
+
+function ruleBook(filter = "") {
+  const box = dialog("Rulebook");
+  const input = el("input");
+  input.type = "search";
+  input.placeholder = "Search " + boot.rules.length + " rules";
+  input.setAttribute("aria-label", "Search rulebook");
+  input.value = filter;
+  const list = el("div");
+  function show() {
+    const term = input.value.toLowerCase();
+    list.replaceChildren();
+    const rules = boot.rules.filter(r => Object.values(r).join(" ").toLowerCase().includes(term));
+    for (const r of rules) {
+      const row = el("div", "entry");
+      const line = el("div", "title-line");
+      line.append(tag(r.severity), el("code", "", r.id), el("strong", "", r.title));
+      row.append(line, el("p", "", r.advice),
+        el("small", "desc", cap(r.dimension) + " · " + r.confidence + " confidence"));
+      list.append(row);
+    }
+    if (!rules.length) list.append(el("div", "empty", "No rules match this search."));
+  }
+  input.addEventListener("input", show);
+  box.append(input, list);
+  show();
+  input.focus();
+}
+
+function scoring() {
+  const r = state.report;
+  const box = dialog("How scoring works");
+  const text = el("div", "prose");
+  const grid = el("div", "method-grid");
+  for (const k of dims) {
+    const cell = el("div");
+    const title = el("div", "line");
+    title.append(el("strong", "", cap(k)), el("b", "", num(r.score.dimensions[k])));
+    cell.append(title, el("small", "desc", "Weight " + r.policy.weights[k] +
+      " · Penalty " + r.score.penalties[k]));
+    grid.append(cell);
+  }
+  const cost = boot.costs;
+  const conf = boot.confidence;
+  text.append(el("h3", "", "A weighted review score"),
+    el("p", "", "Every dimension starts at 100. The overall score is the rounded weighted mean. Files without program units have no score."), grid,
+    el("h3", "", "What changes the score"),
+    el("p", "", "Each error adds " + cost.error + " penalty points, a warning " + cost.warning +
+      " and an info item " + cost.info + ". High confidence counts in full, medium at " +
+      conf.medium * 100 + "% and low at " + conf.low * 100 + "%."),
+    el("p", "", "Divide penalties by the larger of 1 or program units ÷ 5. Here that divisor is " +
+      r.score.divisor + ". Subtract the rounded result, down to zero. An error caps its dimension at 55 and the overall score at 69."),
+    el("h3", "", "Scope and limits"),
+    el("p", "", "Recognized proofs do not affect the calculation. Source review uses heuristics. Trusted mode adds compiler evidence. Scores cannot establish intended behavior, safety or proof validity."));
+  box.append(text);
+}
+
+function metric(k, n) {
+  const tile = button("", () => selectDimension(k), "metric");
+  tile.dataset.dimension = k;
+  tile.setAttribute("aria-label", cap(k) + " " + num(n) + ". Filter findings");
+  tile.setAttribute("aria-pressed", "false");
+  const line = el("span", "line");
+  line.append(el("span", "", cap(k)), el("b", "", num(n)));
+  const track = el("span", "track");
+  const marker = el("i", n < 60 ? "low" : n < 80 ? "fair" : "");
+  marker.style.width = (n || 0) + "%";
+  track.append(marker);
+  tile.append(line, track);
+  return tile;
+}
+
+function overview() {
+  const r = state.report, s = r.summary, n = r.score.overall;
+  const trusted = r.mode === "trusted";
+  fileHeading(r,s,trusted);
+  drawScore(r,n);
+  boundary(r,s,trusted);
+  messages(r,s);
+}
+
+function fileHeading(r,s,trusted) {
+  const path = r.files[0].path;
+  const title = r.files.length === 1 ? path : "Project assessment";
+  $("name").textContent = title;
+  document.title = title + " · Lean Code Assesser";
+  $("mode").textContent = trusted ? "Trusted Lean review" : "Source review";
+  $("sample").hidden = !boot.interactive || state.files !== null;
+  $("privacy").textContent = boot.interactive ? "Local only" : "Offline report";
+  $("summary").textContent = [count(s.files, "file"), count(s.units, "program unit"),
+      count(s.program_lines, "program line")].join("   ·   ");
+}
+
+function drawScore(r,n) {
+  $("total").nextElementSibling.hidden = n === null;
+  $("total").textContent = num(n);
+  $("arc").setAttribute("stroke-dasharray", (n || 0) + " 100");
+  $("arc").style.stroke = n < 60 ? "#ff9d8e" : n < 80 ? "#ffd385" : "";
+  $("level").textContent = n === null ? "No program code" : n === 100 && !r.findings.length ? "No findings" :
+    n >= 90 ? "Strong" : n >= 80 ? "Good" : n >= 70 ? "Review suggested" : "Needs attention";
+  $("dimensions").replaceChildren(...dims.map(k => metric(k, r.score.dimensions[k])));
+}
+
+function boundary(r,s,trusted) {
+  $("boundary").textContent = count(s.proofs_excluded, "proof") + " excluded" +
+    (s.embedded_excluded ? " · " + count(s.embedded_excluded, "embedded region") + " excluded" : "") +
+    (trusted ? " · Lean " + r.files[0].compiler.version + " compiler evidence" : " · Source heuristics only. No code executed.");
+  $("countFindings").textContent = s.findings.toLocaleString();
+  $("countFiles").textContent = s.files.toLocaleString();
+  $("version").textContent = "Lean Code Assesser " + r.version;
+  $("tally").replaceChildren(...Object.entries(r.score.severity).map(([k,v]) =>
+    el("span", k, k === "info" ? v + " info" : count(v, k))));
+}
+
+function messages(r,s) {
+  const notices = $("notices");
+  notices.replaceChildren();
+  const c = r.comparison;
+  if (c) notices.append(el("p","",c.new + " new · " + c.retained + " retained · " + c.resolved + " resolved since baseline"));
+  for (const reason of r.gate.reasons) notices.append(el("p", "", "Gate failed · " + reason));
+  if (r.policy.ignore.length) notices.append(el("p", "", "Ignored rules · " + r.policy.ignore.join(", ")));
+  if (s.unknown_commands) notices.append(el("p", "", "Some commands or documentation sections were outside scope. Review coverage for details."));
+}

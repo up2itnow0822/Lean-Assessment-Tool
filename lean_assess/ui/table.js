@@ -1,0 +1,187 @@
+function showFinding(d) {
+  const side = $("detail"), line = el("div","title-line");
+  line.append(tag(d.severity), el("code","", d.rule), el("span","hint",cap(d.dimension)));
+  if (d.state !== "observed") line.append(el("span", "chip", cap(d.state)));
+  const fix = el("div","suggest");
+  fix.append(el("h3","","Suggested change"), el("p","",d.advice));
+  side.append(line, el("h2","",d.title), el("p","",d.message),
+    el("span","label","Location"), el("code","path",d.path + ":" + d.line + ":" + d.column));
+  if (d.excerpt) {
+    const sample = el("pre");
+    sample.append(el("span","",d.line), document.createTextNode(d.excerpt));
+    side.append(sample);
+  }
+  side.append(el("span","hint mono",d.declaration), fix,
+    el("p","meta", cap(d.confidence) + " confidence · " +
+      (d.evidence === "compiler" ? "Lean compiler" : "Source analysis")),
+    button("View rule " + d.rule, () => ruleBook(d.rule), "link"));
+}
+
+function showFile(f) {
+  const side = $("detail");
+  side.append(el("h2","",f.path), el("p","",count(f.units,"program unit") + " · " + count(f.program_lines, "line")),
+    el("span","label","Program relationships"),
+    el("p","",count(f.cohesion.links,"local reference") + " across " + count(f.cohesion.groups,"group") +
+      ". " + count(f.local_imports.length,"local import") + "."),
+    el("span","label","Declarations"));
+  const blocks = el("div");
+  for (const u of f.declarations.slice(0,100)) {
+    const item = el("details","entry");
+    item.append(el("summary","mono",u.name + " · " + u.line),
+      el("p","",u.kind + " · " + count(u.program_lines, "line") + " · " + count(u.decisions,"decision")),
+      el("p","",u.references.length ? "Uses " + u.references.join(", ") : "No local references identified."));
+    blocks.append(item);
+  }
+  if (f.units>100) blocks.append(el("p","","Showing the first 100 units. Full list in JSON."));
+  if (!f.units) blocks.append(el("p","","No detected program code."));
+  blocks.style.maxHeight = "310px";
+  blocks.style.overflow = "auto";
+  side.append(blocks);
+  if (f.finding_count) side.append(button("Review " + count(f.finding_count,"finding"), () => {
+    switchTo("findings");
+    state.path = f.path;
+    refresh();
+    $("review").scrollIntoView();
+  },"link"));
+}
+
+function fileScope(f) {
+  const item = el("details");
+  const header = el("summary","", f.path + " · " + count(f.proofs_excluded,"proof") + " excluded");
+  const lines = f.proof_ranges.map(([a,b]) => a===b ? String(a) : a + "–" + b);
+  item.append(header, el("p","",count(f.units,"program unit") + " · " + count(f.embedded_excluded,"embedded region") + " excluded"));
+  if (lines.length) item.append(el("p","","Excluded proof lines: " + lines.join(", ")));
+  if (f.unknown_commands.length) item.append(el("p","","Unclassified or document starts: " + f.unknown_commands.join(", ")));
+  if (f.compiler.version) item.append(el("p","", "Compiler classifications: " + f.compiler.classified_units +
+    ". Unresolved information nodes: " + f.compiler.unclassified + "."));
+  return item;
+}
+
+function showScope() {
+  const r = state.report, s = r.summary, box = $("coverage");
+  box.replaceChildren(el("h2","","What was assessed"),
+    el("p","",count(s.scored_files, "file") + " with program code out of " + s.files +
+      ". " + count(s.proofs_excluded,"proof") + " and " + count(s.embedded_excluded,"embedded region") +
+      " excluded before scoring. " + count(s.uncertain_regions,"ambiguous tactic region") + " skipped conservatively."),
+    el("p","",r.mode === "source" ?
+      "The source engine recognizes common declaration forms and proof syntax. It cannot infer every proposition, macro expansion or extension. Use the trusted Lean CLI on code you would build." :
+      "Lean elaborated these programs. Metadata identifies proof-bearing declarations and terms where available. Recovery uses source heuristics."),
+    el("p","","Cohesion uses explicit local references. Implicit arguments, notation and re-exports can change the true dependency graph."));
+  const search = el("input");
+  search.type = "search";
+  search.placeholder = "Find a file";
+  search.style.marginTop = "15px";
+  search.setAttribute("aria-label","Search scope");
+  const list = el("div");
+  function draw() {
+    const matches = r.files.filter(f => f.path.toLowerCase().includes(search.value.toLowerCase()));
+    list.replaceChildren(...matches.slice(0,100).map(fileScope));
+    if (matches.length>100) list.append(el("p","","Showing 100 files. Narrow your search to see more."));
+    if (!matches.length) list.append(el("p","empty","No matching file."));
+  }
+  search.addEventListener("input",draw);
+  draw();
+  box.append(search,list);
+}
+
+function visibleItems() {
+  const q = $("search").value.trim().toLowerCase();
+  if (state.view==="files") return state.report.files.filter(f => f.path.toLowerCase().includes(q));
+  const level = $("severity").value, dim = $("dimension").value, status = $("status").value;
+  return state.report.findings.filter(d =>
+    (!state.path || d.path===state.path) && (!level || level===d.severity) &&
+    (!dim || dim===d.dimension) && (!status || status===d.state) &&
+    (!q || [d.path,d.declaration,d.title,d.rule,d.message,d.excerpt].join(" ").toLowerCase().includes(q)));
+}
+
+function selectRow(i, selected, item) {
+  for (const b of $("items").children) b.setAttribute("aria-pressed", String(b===selected));
+  state.selected = i;
+  $("detail").replaceChildren();
+  if (state.view==="files") showFile(item);
+  else showFinding(item);
+}
+
+function row(item, index) {
+  const b = button("", () => {
+    selectRow(index,b,item);
+    if (window.innerWidth<=840) {
+      $("detail").focus({preventScroll:true});
+      $("detail").scrollIntoView({block:"start"});
+    }
+  }, "row");
+  const title = el("span");
+  if (state.view==="files") {
+    title.append(el("strong","",item.path),el("span","path",count(item.units,"unit") + " · " + count(item.finding_count,"finding")));
+    b.append(title,el("span","",num(item.score.overall)),el("span","dim",count(item.proofs_excluded,"proof")));
+  } else {
+    title.append(el("strong","",item.title),el("span","path",item.rule + " · " + item.path + ":" + item.line));
+    if (item.state === "new") title.firstChild.append(el("span","chip"," New"));
+    b.append(title,tag(item.severity),el("span","dim",cap(item.dimension)));
+  }
+  b.append(icon("arrow"));
+  b.setAttribute("aria-pressed","false");
+  return b;
+}
+
+function noMatches(filtered) {
+  const empty = el("div", "empty");
+  const title = filtered ? "No matching results" :
+    state.report.summary.units ? "No findings in scope" : "No program units detected";
+  empty.append(el("h2","",title), el("p","",filtered ?
+    "Try clearing the current filters." : "See Scope for the evidence and exclusions."));
+  empty.append(button(filtered ? "Clear filters" : "View scope", () =>
+    filtered ? switchTo(state.view) : switchTo("scope")));
+  $("items").append(empty);
+}
+
+function drawList() {
+  const all = visibleItems();
+  const start = state.page * pageSize;
+  const entries = all.slice(start, start+pageSize);
+  const isFiles = state.view==="files";
+  const filters = [$("search"), $("dimension"), $("severity"), $("status")];
+  const filtered = Boolean(state.path || filters.some(x => x.value));
+  $("reset").hidden = !filtered;
+  $("reset").textContent = state.path ? "Clear file filter" : "Clear filters";
+  $("listHead").replaceChildren(el("span","",isFiles ? "File" : "Finding"),
+    el("span","",isFiles ? "Score" : "Severity"),el("span","dim",isFiles ? "Excluded" : "Dimension"));
+  $("items").replaceChildren(...entries.map(row));
+  $("results").classList.toggle("single",!entries.length);
+  $("detail").hidden = !entries.length;
+  if (entries.length) selectRow(0,$("items").firstChild,entries[0]);
+  else noMatches(filtered);
+  $("prev").disabled = start === 0;
+  $("next").disabled = start + entries.length >= all.length;
+  $("showing").textContent = entries.length ?
+    (start+1) + "–" + (start+entries.length) + " of " + all.length + (isFiles ? " files" : " findings") : "0 results";
+}
+
+function refresh() {
+  state.page = 0;
+  for (const tile of $("dimensions").children) {
+    tile.setAttribute("aria-pressed", String(tile.dataset.dimension===$("dimension").value));
+  }
+  drawList();
+}
+
+function switchTo(view) {
+  state.view = view;
+  state.path = "";
+  for (const b of $("tabs").children) b.setAttribute("aria-pressed",String(b.dataset.view===view));
+  for (const id of ["search","severity","dimension","status"]) $(id).value="";
+  $("panel").hidden = view==="scope";
+  $("coverage").hidden = view!=="scope";
+  $("severity").hidden = $("dimension").hidden = view!=="findings";
+  $("status").hidden = view!=="findings" || !state.report.comparison;
+  $("search").placeholder = view === "files" ? "Search files" : "Search findings";
+  if (view==="scope") showScope();
+  refresh();
+}
+
+function selectDimension(k) {
+  const clear = $("dimension").value===k;
+  switchTo("findings");
+  $("dimension").value = clear ? "" : k;
+  refresh();
+}

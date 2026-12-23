@@ -1,0 +1,172 @@
+"""Text, Markdown, JSON and SARIF 2.1.0 serializers over one report."""
+
+from __future__ import annotations
+
+import html
+import json
+from urllib.parse import quote
+
+from . import __version__
+from .evidence import visible
+from .rules import CATALOG, DIMENSIONS
+
+NAME = "Lean Code Assesser"
+LIMITS = {
+    "source": "Source review only. No Lean code ran. Proof detection is heuristic and types are unchecked.",
+    "trusted": "Trusted Lean elaboration. Imported code may run. Program diagnostics exclude recognized proofs.",
+}
+
+
+def number(value: int | None) -> str:
+    return str(value) if value is not None else "N/A"
+
+
+def _summary(r: dict) -> str:
+    s = r["summary"]
+    return (
+        f"{s['files']} files · {s['units']} program units · {s['program_lines']} program lines · "
+        f"{s['proofs_excluded']} proofs and {s['embedded_excluded']} embedded regions excluded"
+    )
+
+
+def _notes(r: dict) -> list[str]:
+    s = r["summary"]
+    notes = [LIMITS[r["mode"]]]
+    if not s["units"]:
+        notes.append("No program units were detected. Scores are unavailable.")
+    if s["uncertain_regions"]:
+        notes.append(f"{s['uncertain_regions']} nested tactic regions excluded conservatively.")
+    if s["unknown_commands"]:
+        notes.append(
+            f"{s['unknown_commands']} unrecognized or documentation sections outside scope."
+        )
+    if r["score"]["error_cap"]:
+        notes.append("An error caps the affected dimension at 55 and the overall score at 69.")
+    if r["policy"]["ignore"]:
+        notes.append("Ignored rules: " + ", ".join(r["policy"]["ignore"]))
+    if c := r["comparison"]:
+        notes.append(
+            f"Baseline: {c['new']} new, {c['retained']} retained, {c['resolved']} resolved."
+        )
+    notes.extend(f"Gate failed: {reason}" for reason in r["gate"]["reasons"])
+    return notes
+
+
+def _text(r: dict) -> str:
+    score = r["score"]
+    lines = [f"{NAME} {__version__}   {number(score['overall'])} / 100", _summary(r), ""]
+    for k in DIMENSIONS:
+        lines.append(
+            f"  {k.capitalize():14s} {number(score['dimensions'][k]):>3}"
+            f"    weight {r['policy']['weights'][k]}"
+        )
+    lines.extend(["", *_notes(r), "", f"{len(r['findings'])} findings"])
+    for d in r["findings"]:
+        pos = f"{d['path']}:{d['line']}:{d['column']}"
+        state = "" if d["state"] == "observed" else f" ({d['state']})"
+        lines.extend(
+            [
+                f"{pos}  {d['severity']} {d['rule']}{state}  {d['title']}  [{d['dimension']}]",
+                f"  {d['declaration']} · {d['message']}",
+                f"  {d['advice']}",
+            ]
+        )
+    return "\n".join(visible(line) for line in lines) + "\n"
+
+
+def _safe(text: str) -> str:
+    return html.escape(visible(text), quote=False).replace("`", "&#96;").replace("|", "&#124;")
+
+
+def _markdown(r: dict) -> str:
+    s = r["score"]
+    lines = [
+        f"# {NAME} · {number(s['overall'])} / 100",
+        "",
+        _summary(r),
+        "",
+        "| Dimension | Score | Weight |",
+        "| --- | ---: | ---: |",
+    ]
+    for k in DIMENSIONS:
+        lines.append(
+            f"| {k.capitalize()} | {number(s['dimensions'][k])} | {r['policy']['weights'][k]} |"
+        )
+    lines.extend(
+        ["", *(_safe(n) for n in _notes(r)), "", f"## Findings ({len(r['findings'])})", ""]
+    )
+    for d in r["findings"]:
+        where = _safe(f"{d['path']}:{d['line']}:{d['column']}")
+        lines.extend(
+            [
+                f"### {d['rule']} · {d['title']}",
+                "",
+                f"`{where}` · {d['severity']} · {d['dimension']} · {d['state']}",
+                "",
+                f"<code>{_safe(d['message'])}</code>",
+                "",
+                _safe(d["advice"]),
+                "",
+            ]
+        )
+    return "\n".join(lines) + "\n"
+
+
+def _sarif_rule(rule) -> dict:
+    return {
+        "id": rule.id,
+        "shortDescription": {"text": rule.title},
+        "help": {"text": rule.advice},
+        "defaultConfiguration": {"level": _level(rule.severity)},
+        "properties": {"tags": [rule.dimension], "precision": rule.confidence},
+    }
+
+
+def _level(severity: str) -> str:
+    return "note" if severity == "info" else severity
+
+
+def _sarif_result(d: dict) -> dict:
+    region = {"startLine": d["line"], "startColumn": d["column"], "endColumn": d["end_column"]}
+    location = {"artifactLocation": {"uri": quote(d["path"], safe="/")}, "region": region}
+    result = {
+        "ruleId": d["rule"],
+        "level": _level(d["severity"]),
+        "message": {"text": f"{d['message']} {d['advice']}"},
+        "locations": [{"physicalLocation": location}],
+        "partialFingerprints": {"leanAssesser/v1": d["fingerprint"]},
+        "properties": {"declaration": d["declaration"], "evidence": d["evidence"]},
+    }
+    if d["state"] != "observed":
+        result["baselineState"] = "unchanged" if d["state"] == "retained" else "new"
+    return result
+
+
+def sarif(r: dict) -> dict:
+    driver = {"name": NAME, "version": __version__, "rules": [_sarif_rule(x) for x in CATALOG]}
+    run = {
+        "tool": {"driver": driver},
+        "columnKind": "unicodeCodePoints",
+        "results": [_sarif_result(d) for d in r["findings"]],
+        "properties": {"assessmentMode": r["mode"], "scores": r["score"], "scope": r["summary"]},
+    }
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [run],
+    }
+
+
+def render(report: dict, kind: str) -> str:
+    if kind == "text":
+        return _text(report)
+    if kind == "markdown":
+        return _markdown(report)
+    if kind in {"json", "sarif"}:
+        data = sarif(report) if kind == "sarif" else report
+        return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    if kind == "html":
+        from .web import page
+
+        return page(report)
+    raise ValueError("Unknown output format")

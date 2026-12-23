@@ -95,7 +95,7 @@ def _body(out: Emitter, u: Unit) -> None:
     prev = ""
     for t in u.body:
         if code := _occurrence(t, prev):
-            out.add(code, t, f"Program code contains {t.value}.", u)
+            out.add(code, t, f"Found {t.value} in the implementation.", u)
         prev = t.value
 
 

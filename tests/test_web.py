@@ -1,0 +1,74 @@
+"""Live localhost tests use a real server and real HTTP requests."""
+
+import http.client
+import json
+import threading
+import unittest
+
+from lean_assess.web import Handler, ReviewServer
+
+
+class LocalAppTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ReviewServer(("127.0.0.1", 0), Handler)
+        cls.port = cls.server.server_port
+        cls.worker = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.worker.start()
+        cls.headers = {
+            "Origin": f"http://127.0.0.1:{cls.port}",
+            "X-Lean-Assess": "source",
+            "Content-Type": "application/json",
+        }
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.worker.join(5)
+        cls.server.server_close()
+
+    def fetch(self, path, payload=None, headers=None):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        self.addCleanup(connection.close)
+        body = json.dumps(payload) if payload is not None else None
+        connection.request("POST" if body else "GET", path, body, headers or self.headers)
+        res = connection.getresponse()
+        return res.status, res.read().decode("utf-8")
+
+    def test_live_review(self):
+        self.assertEqual(self.fetch("/health"), (200, "ready"))
+        self.assertIn("New assessment", self.fetch("/")[1])
+        program = {
+            "files": {"A.lean": "def x : Nat := sorry", "B.lean": "theorem h : True := sorry"}
+        }
+        status, body = self.fetch("/assess", program)
+        self.assertEqual(status, 200)
+        result = json.loads(body)
+        self.assertEqual(result["summary"]["units"], 1)
+        self.assertEqual(result["summary"]["proofs_excluded"], 1)
+        self.assertEqual(result["mode"], "source")
+        self.assertIn("connect-src 'none'", self.fetch("/report", program)[1])
+        self.assertIn("connect-src 'none'", self.fetch("/sample")[1])
+
+    def test_boundaries(self):
+        payload = {"files": {"Data.lean": "def x := 3"}}
+        for change in (
+            {"Origin": "https://example.org"},
+            {"Host": "example.org"},
+            {"X-Lean-Assess": "trusted"},
+            {"Content-Type": "text/plain"},
+        ):
+            status, _ = self.fetch("/assess", payload, {**self.headers, **change})
+            self.assertEqual(status, 403)
+        for bad in (
+            {"files": {"../a.lean": "abc"}},
+            {"files": {}},
+            {"files": {"file.lean": 42}},
+            {**payload, "trusted": True},
+            {"files": {"a.lean": "\0"}},
+        ):
+            self.assertEqual(self.fetch("/assess", bad)[0], 400)
+        self.assertEqual(self.fetch("/private")[0], 404)
+        # Check early refusal before transmitting a large request body.
+        too_big = {**self.headers, "Content-Length": str(2**21 + 1)}
+        self.assertEqual(self.fetch("/assess", {}, too_big)[0], 413)
