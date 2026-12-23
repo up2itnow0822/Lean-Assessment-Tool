@@ -77,15 +77,32 @@ function changeSummary(c) {
   return row;
 }
 
+function revealHorizontally(code, prefix, style) {
+  code.scrollLeft = 0;
+  if (!prefix || code.scrollWidth <= code.clientWidth) return;
+  // Measure with the actual font and tab stops. Unicode scalars occupy different widths.
+  const ruler = el("span", "source-ruler", prefix);
+  ruler.style.font = style.font;
+  ruler.style.tabSize = style.tabSize;
+  ruler.style.letterSpacing = style.letterSpacing;
+  $("body").append(ruler);
+  const x = ruler.getBoundingClientRect().width + Number.parseFloat(style.paddingLeft);
+  ruler.remove();
+  code.scrollLeft = Math.max(0, x - code.clientWidth / 4);
+}
+
 function selectPosition(code, finding) {
   code.focus();
+  code.scrollTop = code.scrollLeft = 0;
   if (!finding?.line) return;
   const lines = code.value.split("\n");
   const text = Array.from(lines[finding.line - 1] || "");
   const offset = lines.slice(0, finding.line - 1).reduce((n, s) => n + s.length + 1, 0);
   const position = (col) => offset + text.slice(0, col - 1).join("").length;
   code.setSelectionRange(position(finding.column), position(finding.end_column));
-  const height = Number.parseFloat(getComputedStyle(code).lineHeight);
+  const style = getComputedStyle(code);
+  revealHorizontally(code, text.slice(0, finding.column - 1).join(""), style);
+  const height = Number.parseFloat(style.lineHeight);
   code.scrollTop = Math.max(0, (finding.line - 1) * height - code.clientHeight / 2);
 }
 

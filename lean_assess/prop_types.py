@@ -76,6 +76,25 @@ def _outer(tokens: list[Token], pairs: dict[int, int], start: int, end: int) -> 
     return indices
 
 
+def _result_step(tokens: list[Token], indices: list[int], start: int) -> tuple[list[int], int]:
+    cut = start
+    binder = False
+    for j, i in enumerate(indices):
+        value = tokens[i].value
+        if value in {"fun", "λ", "if", "match"} and not binder:
+            # The rest belongs to a low-precedence term. A bounds test in a
+            # GetElem argument, for example, does not classify the instance.
+            indices = indices[: j + 1]
+            break
+        if value in {"∀", "forall"}:
+            binder = True
+        elif binder and value == ",":
+            binder, cut = False, i + 1
+        elif not binder and value in ARROWS:
+            cut = i + 1
+    return indices, cut
+
+
 def _result_indices(tokens: list[Token]) -> tuple[list[int], int]:
     """Peel outer grouping and take the result after arrows and universal binders."""
     pairs = matching_pairs(tokens)
@@ -85,21 +104,7 @@ def _result_indices(tokens: list[Token]) -> tuple[list[int], int]:
             start, end = start + 1, end - 1
             continue
         indices = _outer(tokens, pairs, start, end)
-        cut = start
-        binder = False
-        for j, i in enumerate(indices):
-            value = tokens[i].value
-            if value in {"fun", "λ", "if", "match"} and not binder:
-                # The rest belongs to a low-precedence term. A bounds test in a
-                # GetElem argument, for example, does not classify the instance.
-                indices = indices[: j + 1]
-                break
-            if value in {"∀", "forall"}:
-                binder = True
-            elif binder and value == ",":
-                binder, cut = False, i + 1
-            elif not binder and value in ARROWS:
-                cut = i + 1
+        indices, cut = _result_step(tokens, indices, start)
         if cut == start:
             return indices, end
         start = cut

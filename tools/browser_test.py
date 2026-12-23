@@ -5,6 +5,7 @@ import os
 import shutil
 import threading
 import unittest
+import zipfile
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -225,6 +226,15 @@ class BrowserTests(unittest.TestCase):
         revised = json.loads(self.download("JSON report"))
         expected = assess({**before, "Review.lean": fixed}, baseline=assess(before))
         self.assertEqual(revised, expected)
+        self.press("Export")
+        self.capture("export-choices")
+        with p.expect_download() as transfer:
+            self.press("Download 2 Lean files (.zip)")
+        self.assertEqual(transfer.value.suggested_filename, "LeanWorkingCopy.zip")
+        with zipfile.ZipFile(transfer.value.path()) as archive:
+            self.assertEqual(archive.namelist(), ["Queue.lean", "Review.lean"])
+            self.assertEqual(archive.read("Queue.lean").decode(), before["Queue.lean"])
+            self.assertEqual(archive.read("Review.lean").decode(), fixed)
         offline = self.download("Interactive HTML report")
         self.assertNotIn("ProofOnly", offline)
         offline_requests = len(self.requests)
@@ -236,6 +246,8 @@ class BrowserTests(unittest.TestCase):
         expect(p.locator(".resolved")).to_contain_text("Review.lean:4")
         p.keyboard.press("Escape")
         self.assertEqual(json.loads(self.download("JSON report")), expected)
+        self.press("Export")
+        expect(p.locator("#body")).not_to_contain_text("Working copy")
         self.assertEqual(len(self.requests), offline_requests)
 
     def test_cancel_proof_only_revision_and_reset(self):
@@ -274,3 +286,40 @@ class BrowserTests(unittest.TestCase):
         expect(p.locator("#total")).to_have_text("N/A")
         expect(p.locator("#status")).to_be_hidden()
         expect(p.locator(".changes")).to_have_count(0)
+
+    def test_mobile_target_visible_and_save_separately(self):
+        p = self.p
+        p.goto(self.url)
+        self.press("Export")
+        expect(p.locator("#body")).not_to_contain_text("Working copy")
+        self.press("Close")
+        for width, prefix in [(320, ""), (390, "-- example\n" * 18)]:
+            with self.subTest(width=width):
+                p.set_viewport_size({"width": width, "height": 790})
+                self.press("New assessment")
+                text = p.get_by_label("Lean source")
+                content = f'{prefix}def next (items : List String) : String := let _a := "🚚"; items.head!'
+                text.fill(content)
+                self.press("Assess code")
+                self.press(f"Edit at line {1 + prefix.count(chr(10))}")
+                expect(text).to_be_focused()
+                values = text.evaluate("""t => [t.value.slice(t.selectionStart,t.selectionEnd),
+                    t.scrollLeft, t.clientWidth, t.scrollWidth, t.scrollTop]""")
+                self.assertEqual(values[0], "items.head!")
+                self.assertGreater(values[1], 0)
+                self.assertGreaterEqual(values[1] + values[2], values[3] - 1)
+                self.assertEqual(values[4] > 0, bool(prefix))
+                self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), width)
+                self.capture(f"mobile-selection-{width}")
+                p.keyboard.insert_text('items.headD "private-caption"')
+                fixed = content.replace("items.head!", 'items.headD "private-caption"')
+                expect(text).to_have_value(fixed)
+                self.press("Compare revision")
+                expect(p.locator(".changes")).to_contain_text("1 resolved")
+                self.assertNotIn("private-caption", self.download("JSON report"))
+                self.assertNotIn("private-caption", self.download("Interactive HTML report"))
+                self.press("Export")
+                with p.expect_download() as transfer:
+                    self.press("Download Lean file")
+                self.assertEqual(transfer.value.suggested_filename, "LeanWorkingCopy.lean")
+                self.assertEqual(transfer.value.path().read_bytes(), fixed.encode("utf-8"))

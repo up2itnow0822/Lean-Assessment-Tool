@@ -60,6 +60,7 @@ class LocalAppTests(unittest.TestCase):
         ):
             status, _ = self.fetch("/assess", payload, {**self.headers, **change})
             self.assertEqual(status, 403)
+            self.assertEqual(self.fetch("/source.zip", payload, {**self.headers, **change})[0], 403)
         for bad in (
             {"files": {"../a.lean": "abc"}},
             {"files": {}},

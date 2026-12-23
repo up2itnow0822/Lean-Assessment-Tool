@@ -5,7 +5,11 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
+import unicodedata
+import zipfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from io import BytesIO
 from pathlib import Path
 
 from . import __version__
@@ -108,6 +112,38 @@ def _validate_file(name: str, text: str) -> None:
     name.encode("utf-8")
 
 
+def _archive_name(name: str, used: set[str]) -> None:
+    """Flat portable members only. Guard aliases on case-insensitive filesystems."""
+    normalized = unicodedata.normalize("NFKC", name).casefold()
+    reserved = re.match(r"^(?:con|prn|aux|nul|com[0-9]|lpt[0-9]) *[.]", normalized)
+    if (
+        reserved
+        or normalized in used
+        or normalized.startswith((".", " ", "-"))
+        or set(normalized).intersection('/\\:*?"<>|')
+        or len(name.encode("utf-8")) > 255
+    ):
+        raise ValueError("Use distinct portable filenames without folders to save a ZIP")
+    used.add(normalized)
+
+
+def source_archive(payload: dict) -> bytes:
+    """Return exactly the submitted text on explicit request, without writing a project."""
+    files = _inputs(payload)
+    if "previous" in payload:
+        raise ValueError("Only source files can be saved")
+    used: set[str] = set()
+    data = BytesIO()
+    with zipfile.ZipFile(data, "w", compression=zipfile.ZIP_STORED) as archive:
+        for name in sorted(files):
+            _archive_name(name, used)
+            info = zipfile.ZipInfo(name)
+            info.create_system = 3
+            info.external_attr = 0o100600 << 16
+            archive.writestr(info, files[name].encode("utf-8"))
+    return data.getvalue()
+
+
 class ReviewServer(HTTPServer):
     def get_request(self):
         client, address = super().get_request()
@@ -129,10 +165,15 @@ class Handler(BaseHTTPRequestHandler):
         port = self.server.server_port
         return self.headers.get_all("Host", []) in ([f"127.0.0.1:{port}"], [f"localhost:{port}"])
 
-    def _reply(self, status: int, data: str, content_type: str = "text/plain") -> None:
-        body = data.encode("utf-8")
+    def _reply(self, status: int, data: str | bytes, content_type: str = "text/plain") -> None:
         self.send_response(status)
-        self.send_header("Content-Type", content_type + "; charset=utf-8")
+        if isinstance(data, str):
+            body = data.encode("utf-8")
+            content_type += "; charset=utf-8"
+        else:
+            body = data
+            self.send_header("Content-Disposition", 'attachment; filename="LeanWorkingCopy.zip"')
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
@@ -166,7 +207,7 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def do_POST(self):
-        if self.path not in {"/assess", "/report"}:
+        if self.path not in {"/assess", "/report", "/source.zip"}:
             self._reply(404, "Unknown route")
             return
         if not self._allowed():
@@ -181,7 +222,11 @@ class Handler(BaseHTTPRequestHandler):
             self._reply(413, "Use the CLI for requests above 2 MiB")
             return
         try:
-            result = _review(json.loads(self.rfile.read(length).decode("utf-8")))
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            if self.path == "/source.zip":
+                self._reply(200, source_archive(payload), "application/zip")
+                return
+            result = _review(payload)
             if self.path == "/report":
                 self._reply(200, page(result), "text/html")
             else:

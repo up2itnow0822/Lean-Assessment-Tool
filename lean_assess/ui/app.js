@@ -14,12 +14,38 @@ async function post(route, files, previous = null) {
   return response;
 }
 
-function download(blob, name) {
+function download(blob, name, filename = `lean-assessment.${name}`) {
   const link = el("a");
   link.href = URL.createObjectURL(blob);
-  link.download = `lean-assessment.${name}`;
+  link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function sourceMenu(box, option) {
+  const section = el("div", "source-save");
+  section.append(
+    el("h3", "", "Working copy"),
+    el(
+      "p",
+      "hint",
+      "The last assessed code includes comments, literals and proofs. Keep this download private.",
+    ),
+  );
+  box.append(section);
+  const files = state.files;
+  const sources = Object.values(files);
+  if (sources.length === 1) {
+    option("Download Lean file", () => {
+      const blob = new Blob(sources, { type: "text/plain;charset=utf-8" });
+      download(blob, "lean", "LeanWorkingCopy.lean");
+    });
+  } else {
+    option(`Download ${count(sources.length, "Lean file")} (.zip)`, async () => {
+      const response = await post("/source.zip", files);
+      download(await response.blob(), "zip", "LeanWorkingCopy.zip");
+    });
+  }
 }
 
 function exportMenu() {
@@ -29,7 +55,7 @@ function exportMenu() {
     el(
       "p",
       "hint",
-      "Exports include all findings, file labels and program excerpts, regardless of the current filters.",
+      "JSON and HTML include all findings, file labels and program excerpts, regardless of filters.",
     ),
   );
   function option(text, action) {
@@ -67,6 +93,7 @@ function exportMenu() {
     $("modal").close();
     window.print();
   });
+  if (boot.interactive && state.files) sourceMenu(box, option);
   box.append(problem);
 }
 
