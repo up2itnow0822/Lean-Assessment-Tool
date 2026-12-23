@@ -131,7 +131,12 @@ different local helper. The group may include both kinds of function.
 
 Source review and declarations rejected before elaboration rely on
 local syntax. The scanner recognizes explicit proposition results,
-common proof terms and simple uses in the same scope. It looks up to
+common proof terms and simple uses in the same scope. A callback can
+reuse the name of a proof, including in a sibling function, a lambda
+or a pattern. Its arguments still count as program code. A named
+argument such as `(step := increment)` uses the parameter name of the
+callee. Renaming a proof called `step` should leave that call intact.
+The scanner looks up to
 96 tokens into a local header and limits repeated inspection of nested
 terms. Custom syntax, complex shadowing or incomplete code can leave
 a boundary uncertain. Check the excluded ranges and avoid sharing

@@ -405,3 +405,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   comma placement, proof references, shadowed callbacks and early
   rejection of a declaration. The five exercise files and their answer
   keys can be regenerated from `tools/assertion_study.py`.
+
+- 2026-12-23 — Held `b0fafab` after review found that a proof with the
+  same name as a callback could hide a missing argument. In source
+  mode, the scanner also counted some wrapped proof bodies and missed
+  a tactic producing a program value. Keep local parameters, branch
+  binders and named arguments separate from proof uses. Check explicit
+  and implicit separators against Lean and repeat the proof renames
+  with a saved baseline.
