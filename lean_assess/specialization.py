@@ -64,12 +64,16 @@ def _domains(typ: list[Token]) -> Iterator[Argument]:
         start = i + 1
 
 
-def _type_parameter(header: list[Token], typ: list[Token], name: str) -> TypeParameter | None:
+def _type_parameter(
+    header: list[Token], typ: list[Token], name: str, *, relation: bool = False
+) -> TypeParameter | None:
     visible = []
     every = []
     for param in chain(_parameters(header), _domains(typ)):
-        if param.name == name and param.sort:
-            return TypeParameter(name, tuple(visible) if param.visible else None, tuple(every))
+        if param.name == name and (param.sort or relation):
+            return TypeParameter(
+                name, tuple(visible) if param.visible else None, tuple(every), relation
+            )
         if len(every) >= 256:
             return None
         every.append(param.name)
@@ -95,6 +99,47 @@ def _proof_sort(words: list[str], builtin_bool: bool) -> bool:
     return builtin_bool and words == ["Bool"]
 
 
+def _target_universe(domain: list[Token]) -> str | None:
+    if not domain or domain[0].value not in {"outParam", "semiOutParam"}:
+        return None
+    inner = _ungroup(domain[1:])
+    if len(inner) >= 4 and inner[-3].value in ARROWS and inner[-2].value == "Sort":
+        return inner[-1].value
+    return None
+
+
+def _imax_universe(typ: list[Token]) -> str | None:
+    if len(typ) < 6 or typ[0].value != "Sort":
+        return None
+    if [t.value for t in typ[1:3]] != ["(", "imax"] or typ[-1].value != ")":
+        return None
+    if any(t.kind != "ident" for t in typ[3:-1]):
+        return None
+    return typ[-2].value
+
+
+def _output_relation(header: list[Token], typ: list[Token]) -> TypeParameter | None:
+    """Sort (imax … w) is Prop exactly when the last universe is zero.
+
+    Recognize a named output relation ending in Sort w, as in Init.Prelude.Trans.
+    More complex universe expressions require the compiler.
+    """
+    universe = _imax_universe(typ)
+    if universe is None:
+        return None
+    target = None
+    for position, (name, domain) in enumerate(typed_binders(header)):
+        if position >= 256:
+            return None
+        if _target_universe(domain) == universe:
+            if target is not None:
+                return None
+            target = canonical(name)
+    if target is None:
+        return None
+    return _type_parameter(header, [], target, relation=True)
+
+
 def declared_result(
     typ: list[Token],
     header: list[Token] | None = None,
@@ -103,6 +148,8 @@ def declared_result(
     builtin_bool: bool = True,
 ) -> Declaration:
     """A Bool value coerces to a proposition only when it is used as a type."""
+    if header and (relation := _output_relation(header, typ)):
+        return Declaration(False, protected, relation)
     tails = list(_tails(typ))
     if len(tails) == 1 and len(tails[0]) == 1 and (header or len(typ) > 1):
         name = canonical(tails[0][0])

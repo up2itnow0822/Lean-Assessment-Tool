@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from .identifiers import canonical
+from .lexer import CLOSE
 from .model import Token
 from .names import Declaration, Exports, Record, Shape
 from .prop_types import PropNames
@@ -60,7 +61,12 @@ def entries(
             if first < i:
                 yield first, i
             first = i + 1
-        elif i > first and t[i].line > t[i - 1].line and t[i].layout_column == base:
+        elif (
+            i > first
+            and t[i].line > t[i - 1].line
+            and t[i].layout_column == base
+            and t[i].value not in CLOSE
+        ):
             yield first, i
             first = i
     if first < end:
@@ -182,12 +188,10 @@ def _describe(cmd: Command, typ: list[Token], body: int, props: PropNames, name:
     return record
 
 
-def register(
-    cmd: Command, scope: Scope, typ: list[Token], body: int, props: PropNames, *, infer: bool = True
-) -> Record:
+def register(cmd: Command, scope: Scope, typ: list[Token], body: int, props: PropNames) -> Record:
     """Remember both a record's constructor details and the types of its projections."""
     if not cmd.local_name():
         return Record()
     record = _describe(cmd, typ, body, props, canonical(scope.name(cmd)))
-    props.register(cmd, scope, typ, body, record, infer=infer)
+    props.register(cmd, scope, typ, body, record)
     return record

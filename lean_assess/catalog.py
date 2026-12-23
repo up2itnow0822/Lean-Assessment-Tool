@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
+from collections.abc import Iterator
+from typing import NamedTuple
+
+from .graph import components
+from .headers import header_parts
 from .layout import ModuleIndex
-from .lexer import lex
+from .lexer import Lexer
 from .model import Source
 from .names import ModuleNames
-from .prop_types import PropNames
-from .records import register
-from .syntax import TYPES, VALUES, Scope, commands
-from .visibility import Contents, Dependency, ImportIndex, build_index
+from .visibility import ImportIndex
 
 
 def module_key(name: str) -> str:
@@ -30,29 +33,62 @@ def module_key(name: str) -> str:
     return "" if quoted else "".join(key)
 
 
-def _exported(source: Source) -> Contents:
+class Dependency(NamedTuple):
+    target: str
+    public: bool
+    include_private: bool
+
+
+class Header(NamedTuple):
+    module: bool
+    imports: list[Dependency]
+
+
+def _header(source: Source) -> Header:
+    lexer = Lexer(source)
+    lexer.scan(header=True)
+    words = lexer.out.tokens
+    module = bool(words and words[0].value == "module")
     imports = []
-    scope, props = Scope(), PropNames()
-    for cmd in commands(lex(source)):
-        scope.update(cmd)
-        props.update(cmd, scope)
-        if cmd.imported:
-            public = not scope.module or "public" in cmd.modifiers
-            imports.append(Dependency(module_key(cmd.imported.value), public, cmd.imports_all))
-        if cmd.kind not in TYPES | VALUES or not cmd.local_name():
-            continue
-        typ, body = cmd.signature()
-        register(cmd, scope, typ, body, props, infer=False)
-    if not scope.module:
-        # Legacy files do not supply private declarations through import all.
-        return Contents(ModuleNames(props.names.public, props.names.public), imports)
-    return Contents(props.names, imports)
+    for part in header_parts(words):
+        if part.name:
+            public = not module or words[part.start].value == "public"
+            all_names = words[part.head + 1].value == "all"
+            imports.append(Dependency(module_key(part.name.value), public, all_names))
+    return Header(module, imports)
 
 
-def declaration_index(texts: dict[str, str], roots: tuple[str, ...] = ()) -> ImportIndex:
-    """An imported data type can shadow a predicate from a wider namespace."""
-    if not any("import" in s for s in texts.values()):
-        return ImportIndex()
-    aliases = ModuleIndex(texts, roots).names
-    files = {path: _exported(Source(path, texts[path])) for path in sorted(set(aliases.values()))}
-    return build_index(aliases, files)
+class Catalog:
+    """Visit dependencies first so their final inferred types are available to clients."""
+
+    def __init__(self, texts: dict[str, str], roots: tuple[str, ...]):
+        self.aliases = ModuleIndex(texts, roots).names
+        self.headers = {p: _header(Source(p, text)) for p, text in texts.items()}
+        self.edges = {
+            p: {self.aliases[e.target] for e in h.imports if e.target in self.aliases}
+            for p, h in self.headers.items()
+        }
+        used = {path for links in self.edges.values() for path in links}
+        self.ordinals = {p: i for i, p in enumerate(sorted(used))}
+        self.keys: dict[str, list[str]] = defaultdict(list)
+        for key, path in self.aliases.items():
+            self.keys[path].append(key)
+        self.index = ImportIndex()
+
+    def groups(self) -> Iterator[set[str]]:
+        yield from reversed(list(components(self.edges)))
+
+    def publish(self, path: str, names: ModuleNames, group: set[str]) -> None:
+        if path not in self.ordinals:
+            return
+        header = self.headers[path]
+        if not header.module:
+            # Legacy files never expose private names, even through import all.
+            names = ModuleNames(names.public, names.public)
+        view = self.index.provide(names, self.ordinals[path])
+        for edge in header.imports:
+            target = self.aliases.get(edge.target)
+            if target and target not in group:
+                view.include(self.index.modules[edge.target], edge.public, edge.include_private)
+        for key in self.keys[path]:
+            self.index.modules[key] = view

@@ -324,3 +324,12 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   additional scored declarations and two delimiter errors. Lean classified
   the first 53 positions as proofs. Held the release for a broader comparison
   of how imported declarations affect downstream classification.
+
+- 2026-12-23 — Lean identified all 130 changed positions as proofs across
+  56 files with no compiler errors or unclassified positions. Resolve
+  dependencies before consumers, keep delimiters in erased record fields
+  and preserve aliases, output relation sorts and method return types.
+  All 86 focused tests and Anvil's quality and security checks passed.
+  The library scan went from 106 to 49 seconds in these two runs, with
+  no syntax errors. A comparison across 14,478 positions found two missed
+  exports and nine pre-existing misses. Continue the compiler comparison.

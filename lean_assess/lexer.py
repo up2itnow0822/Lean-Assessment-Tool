@@ -224,20 +224,29 @@ class Lexer:
         self.out.errors.append((begin, "Unclosed HTML literal"))
         return self.emit(start, len(self.s), "literal")
 
-    def scan(self, i: int = 0, depth: int = 0) -> int:
+    def _trivia(self, i: int) -> int:
+        if m := SPACE.match(self.s, i):
+            return m.end()
+        if self.s.startswith("--", i):
+            end = self.s.find("\n", i)
+            end = len(self.s) if end == -1 else end
+            self.out.comments.append((i, end))
+            return end
+        if self.s.startswith("/-", i):
+            return self.block(i)
+        return i
+
+    def scan(self, i: int = 0, depth: int = 0, *, header: bool = False) -> int:
         if depth > 64:
             raise ValueError("Interpolation nesting exceeds 64 levels")
         braces = 0
         while i < len(self.s):
-            if m := SPACE.match(self.s, i):
-                i = m.end()
-            elif self.s.startswith("--", i):
-                end = self.s.find("\n", i)
-                end = len(self.s) if end == -1 else end
-                self.out.comments.append((i, end))
-                i = end
-            elif self.s.startswith("/-", i):
-                i = self.block(i)
+            if (next_pos := self._trivia(i)) != i:
+                i = next_pos
+            elif header and not identifier_start(self.s[i]):
+                # A valid header contains only identifiers and trivia. Parsing
+                # the words into directives is shared with full-file scans.
+                return i
             elif self.s[i] == "{" and self._html_start(i):
                 i = self.html(i, depth)
             elif depth and self.s[i] == "}" and not braces:

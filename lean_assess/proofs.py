@@ -6,7 +6,7 @@ from bisect import bisect_left
 from collections.abc import Iterable, Iterator
 from dataclasses import replace
 
-from .catalog import declaration_index, module_key
+from .catalog import Catalog, module_key
 from .lexer import lex
 from .literals import LiteralScope
 from .model import Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
@@ -26,7 +26,6 @@ from .syntax import (
     commands,
 )
 from .type_terms import is_predicate_type
-from .visibility import ImportIndex
 
 
 def _semantic_declaration(sem: Semantic, cmd: Command, body: int) -> bool | None:
@@ -148,23 +147,48 @@ def _record(
 def project_sources(
     sources: Iterable[Source], source_roots: tuple[str, ...] = ()
 ) -> Iterator[Program]:
-    """Keep normalized input text stable across both passes. Release each file as it is used."""
+    """Read each definition once in dependency order, except in invalid import cycles."""
     texts = {}
     for source in sources:
         if source.path in texts:
             raise ValueError("Input paths must be unique")
         texts[source.path] = source.text
-    index = declaration_index(texts, source_roots) if len(texts) > 1 else None
-    for path in sorted(texts):
-        yield project(Source(path, texts.pop(path)), index=index)
+    if len(texts) < 2 or not any("import" in s for s in texts.values()):
+        for path in sorted(texts):
+            yield project(Source(path, texts.pop(path)))
+        return
+    catalog = Catalog(texts, source_roots)
+    for group in catalog.groups():
+        if len(group) > 1:
+            _cycle_names(texts, catalog, group)
+        for path in sorted(group):
+            props = PropNames(index=catalog.index)
+            program = project(Source(path, texts.pop(path)), props=props)
+            if len(group) == 1:
+                catalog.publish(path, props.names, group)
+            yield program
+
+
+def _cycle_names(texts: dict[str, str], catalog: Catalog, group: set[str]) -> None:
+    """Keep direct evidence in a cycle without choosing an arbitrary order of inference."""
+    pending = {}
+    for path in sorted(group):
+        props = PropNames(index=catalog.index)
+        project(Source(path, texts[path]), props=props)
+        pending[path] = props.names
+    for path, names in pending.items():
+        catalog.publish(path, names, group)
 
 
 def project(
-    source: Source, semantic: Semantic | None = None, *, index: ImportIndex | None = None
+    source: Source,
+    semantic: Semantic | None = None,
+    *,
+    props: PropNames | None = None,
 ) -> Program:
     lexed = lex(source)
     program = Program(source, semantic=semantic or Semantic())
-    scope, props = Scope(), PropNames(index=index or ImportIndex())
+    scope, props = Scope(), props or PropNames()
     literals = LiteralScope()
     documentation = []
     for cmd in commands(lexed):

@@ -3,22 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import NamedTuple
 
-from .graph import components
 from .names import Declaration, ModuleNames
-
-
-class Dependency(NamedTuple):
-    target: str
-    public: bool
-    include_private: bool
-
-
-@dataclass(slots=True)
-class Contents:
-    names: ModuleNames
-    imports: list[Dependency]
 
 
 @dataclass(slots=True)
@@ -63,22 +49,3 @@ class ImportIndex:
                     return Declaration(False)
                 result = declaration
         return result
-
-
-def build_index(aliases: dict[str, str], files: dict[str, Contents]) -> ImportIndex:
-    index = ImportIndex()
-    views = {path: index.provide(files[path].names, i) for i, path in enumerate(sorted(files))}
-    index.modules = {key: views[path] for key, path in aliases.items()}
-    edges = {
-        path: {aliases[e.target] for e in contents.imports if e.target in aliases}
-        for path, contents in files.items()
-    }
-    # Resolve dependencies first. For invalid cyclic projects retain direct
-    # evidence but do not infer a re-export through the same component.
-    for group in reversed(list(components(edges))):
-        for path in group:
-            for edge in files[path].imports:
-                target = aliases.get(edge.target)
-                if target and target not in group:
-                    views[path].include(views[target], edge.public, edge.include_private)
-    return index

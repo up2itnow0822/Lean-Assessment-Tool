@@ -102,6 +102,29 @@ def proof_value(tokens: list[Token]) -> bool:
     return start < len(tokens) and tokens[start].value in PROOF_VALUES
 
 
+def _receiver(decl: Declaration, typ: list[Token]) -> Declaration:
+    """Remember a nominal return type for a later field or method lookup."""
+    if typ and not decl.predicate and (result := codomain(typ)):
+        return replace(decl, receiver_type=canonical(result[0]))
+    return decl
+
+
+def _standard_bool(cmd: Command, name: str, body: int) -> bool:
+    """Do not let the definition of Bool itself suppress the built-in coercion."""
+    if name != "Bool" or cmd.kind != "inductive":
+        return False
+    return [t.value for t in cmd.tokens[body:]] == [
+        "|",
+        "false",
+        ":",
+        "Bool",
+        "|",
+        "true",
+        ":",
+        "Bool",
+    ]
+
+
 BUILTINS = {
     "Fin": Shape((("val", False), ("isLt", True)), 1),
     "Subtype": Shape((("val", False), ("property", True)), 2),
@@ -140,10 +163,7 @@ class PropNames:
         self, typ: list[Token], binders: Exports, header: list[Token] | None = None
     ) -> Declaration:
         """Remember a simple nominal type for later dot notation."""
-        decl = self._declared(typ, header, binders=binders)
-        if typ and not decl.predicate and (result := codomain(typ)):
-            return replace(decl, receiver_type=canonical(result[0]))
-        return decl
+        return _receiver(self._declared(typ, header, binders=binders), typ)
 
     def binders(self, tokens: list[Token], outer: Exports | None = None) -> Exports:
         result = dict(outer or {})
@@ -237,8 +257,6 @@ class PropNames:
         typ: list[Token],
         body: int,
         record: Record,
-        *,
-        infer: bool = True,
     ) -> None:
         protected = "protected" in cmd.modifiers
         header = cmd.header(typ, body)
@@ -247,7 +265,7 @@ class PropNames:
             if record.inferred
             else self._declared(typ, header, protected)
         )
-        if infer and not typ and cmd.kind in VALUES and body < len(cmd.tokens):
+        if not typ and cmd.kind in VALUES and body < len(cmd.tokens):
             # Only infer a named declaration from an expression that itself
             # denotes a proposition. A tactic or a proof witness is insufficient.
             rhs = cmd.tokens[body:]
@@ -255,11 +273,14 @@ class PropNames:
                 rhs, self.binders(header)
             ):
                 decl = Declaration(True, protected)
+        name = canonical(scope.name(cmd))
+        if cmd.kind in VALUES and "." in name:
+            decl = _receiver(decl, typ)
+        if _standard_bool(cmd, name, body):
+            decl = replace(decl, builtin_bool=True)
         if record.shape:
             decl = replace(decl, shape=record.shape)
-        self.names.register(
-            canonical(scope.name(cmd)), decl, record.projections, scope.exposed(cmd)
-        )
+        self.names.register(name, decl, record.projections, scope.exposed(cmd))
 
     def proposition(
         self, tokens: list[Token], binders: Exports | None = None, depth: int = 0
