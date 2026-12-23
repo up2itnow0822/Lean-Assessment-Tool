@@ -206,7 +206,10 @@ When no gate fails, the panel shows the count at the highest severity present.
 The tally by the findings includes all severities. A clean assessment and an
 empty program scope have distinct labels. Use Tab to focus any of the six
 dimensions. Enter or Space selects that filter. Press again to clear it.
-A comparison calls attention to new findings even if the score stays level.
+The score buttons preserve the search, severity, file and change filters in
+Findings. **Clear file filter** removes the file restriction alone. **Clear
+filters** resets the whole selection. A comparison calls attention to new
+findings even if the score stays level.
 
 ## Configure a project
 

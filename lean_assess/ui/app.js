@@ -268,10 +268,18 @@ $("inspect").onclick = () => {
   switchTo("scope");
   $("review").scrollIntoView();
 };
-for (const tab of $("tabs").children) tab.onclick = () => switchTo(tab.dataset.view);
+for (const tab of $("tabs").children) {
+  tab.onclick = () => {
+    if (state.view !== tab.dataset.view) switchTo(tab.dataset.view);
+  };
+}
 for (const k of dims) $("dimension").add(new Option(cap(k), k));
 for (const id of ["search", "severity", "dimension", "status"]) $(id).addEventListener("input", refresh);
-$("reset").onclick = () => switchTo(state.view);
+$("reset").onclick = () => {
+  if (!state.path) return switchTo(state.view);
+  state.path = "";
+  refresh();
+};
 $("prev").onclick = () => {
   state.page--;
   drawList();

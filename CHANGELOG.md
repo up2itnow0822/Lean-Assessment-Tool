@@ -9,6 +9,8 @@
   are unchanged.
 - Align visible and accessible dimension labels. Exercise keyboard filters
   and both the failed-gate and advisory cases at a rounded 100.
+- Keep the file, search, severity and comparison filters when selecting a
+  dimension. Clearing a single file restriction retains other filters.
 
 ## 1.4.0 — 2026-12-23
 

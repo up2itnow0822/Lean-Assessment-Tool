@@ -1,65 +1,21 @@
 """Run with python -m unittest tools.browser_test after installing Playwright and Chromium."""
 
 import json
-import os
-import shutil
-import threading
-import unittest
 import zipfile
 from pathlib import Path
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import expect
 
 from lean_assess.engine import assess
 from lean_assess.scoring import gate
-from lean_assess.web import Handler, ReviewServer, page
+from lean_assess.web import page
 from tests.test_decisions import routes
+from tools.browser_support import BrowserSession
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class BrowserTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.server = ReviewServer(("127.0.0.1", 0), Handler)
-        cls.url = f"http://127.0.0.1:{cls.server.server_port}/"
-        cls.worker = threading.Thread(target=cls.server.serve_forever, daemon=True)
-        cls.worker.start()
-        cls.pw = sync_playwright().start()
-        cls.browser = cls.pw.chromium.launch(
-            executable_path=shutil.which("chromium"), headless=True
-        )
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.browser.close()
-        cls.pw.stop()
-        cls.server.shutdown()
-        cls.worker.join(5)
-        cls.server.server_close()
-
-    def setUp(self):
-        self.p = self.browser.new_page(viewport={"width": 1440, "height": 1000})
-        self.addCleanup(self.p.close)
-        self.errors = []
-        self.requests = []
-        self.p.on("pageerror", lambda err: self.errors.append(str(err)))
-        self.p.on("request", lambda req: self.requests.append(req.url))
-        self.p.set_default_timeout(5000)
-
-    def tearDown(self):
-        self.assertFalse(self.errors)
-        self.assertTrue(all(req.startswith(self.url) for req in self.requests))
-
-    def press(self, text):
-        self.p.get_by_role("button", name=text, exact=True).click()
-
-    def capture(self, name):
-        if directory := os.environ.get("ASSESS_SCREENSHOTS"):
-            path = Path(directory)
-            path.mkdir(parents=True, exist_ok=True)
-            self.p.screenshot(path=path / (name + ".png"), full_page=True)
-
+class BrowserTests(BrowserSession):
     def test_overview_and_accessible_navigation(self):
         p = self.p
         p.goto(self.url)
@@ -197,12 +153,6 @@ class BrowserTests(unittest.TestCase):
         self.press("Assess code")
         expect(p.locator("#name")).to_have_text(filename)
         self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), 320)
-
-    def download(self, label):
-        self.press("Export")
-        with self.p.expect_download() as transfer:
-            self.press(label)
-        return transfer.value.path().read_text()
 
     def test_revise_project_compare_and_export(self):
         p = self.p
@@ -422,3 +372,36 @@ class BrowserTests(unittest.TestCase):
         expect(p.locator("#level")).to_have_text("1 warning")
         expect(p.locator(".changes.caution")).to_contain_text("Score unchanged")
         expect(p.locator("#notices")).not_to_contain_text("Gate failed")
+
+    def test_dimension_toggle_preserves_search_severity_and_comparison(self):
+        p = self.p
+        p.context.set_offline(True)
+        code = "def first (xs : List Nat) : Nat := xs.head!"
+        old = assess({"First.lean": code, "Second.lean": code.replace("xs.head!", "xs.headD 0")})
+        p.set_content(page(assess({"First.lean": code, "Second.lean": code}, baseline=old)))
+        p.locator("#status").select_option("new")
+        p.locator("#search").fill("head!")
+        p.locator("#severity").select_option("warning")
+        tile = p.locator('[data-dimension="correctness"]')
+        for key in ("Enter", "Space"):
+            tile.press(key)
+            self.assertEqual(p.locator("#status").input_value(), "new")
+            self.assertEqual(p.locator("#search").input_value(), "head!")
+            self.assertEqual(p.locator("#severity").input_value(), "warning")
+            expect(p.locator(".row")).to_have_count(1)
+            expect(p.locator(".row")).to_contain_text("Second.lean")
+
+    def test_clear_file_preserves_dimension(self):
+        p = self.p
+        p.context.set_offline(True)
+        code = "def first (xs : List Nat) : Nat := xs.head!"
+        p.set_content(page(assess({"First.lean": code, "Second.lean": code})))
+        p.locator("[data-view=files]").click()
+        p.locator("#detail button", has_text="Review ").click()
+        p.locator('[data-dimension="correctness"]').click()
+        self.assertEqual(p.locator("#reset").inner_text(), "Clear file filter")
+        expect(p.locator(".row")).to_have_count(1)
+        self.press("Clear file filter")
+        expect(p.locator("#dimension")).to_have_value("correctness")
+        expect(p.locator(".row")).to_have_count(2)
+        expect(p.locator("#reset")).to_have_text("Clear filters")

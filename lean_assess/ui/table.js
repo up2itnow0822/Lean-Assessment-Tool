@@ -312,7 +312,7 @@ function switchTo(view) {
 
 function selectDimension(k) {
   const clear = $("dimension").value === k;
-  switchTo("findings");
+  if (state.view !== "findings") switchTo("findings");
   $("dimension").value = clear ? "" : k;
   refresh();
 }

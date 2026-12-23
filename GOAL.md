@@ -215,3 +215,9 @@ was repeated after correcting the empty-root case. All results matched.
   decision labels. Verified the failing gate and advisory-only cases at a
   rounded 100. Moved the New badge outside the ellipsized row title after
   reviewing the 320-pixel result.
+
+- 2026-12-23 — Independent review of `3084f9a` showed that selecting a score
+  cleared the file, search, severity and change filters. Reproduced both
+  failing controls, aligned the score buttons with the dimension menu and
+  rechecked all 16 browser cases. Manual contrast and pagination checks
+  supplemented the axe scans at 320 and 1,366 pixels.
