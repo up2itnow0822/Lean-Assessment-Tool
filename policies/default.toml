@@ -1,0 +1,19 @@
+# Equivalent to using no --config. Copy and edit this file to set a team policy.
+line_length = 100
+declaration_lines = 50
+decisions = 12
+parameters = 6
+duplicate_tokens = 14
+cohesion_minimum = 8
+dependencies = 10
+public_limit = 40
+ignore = []
+exclude = []
+
+[weights]
+correctness = 30
+conciseness = 12
+formatting = 10
+security = 20
+clarity = 16
+cohesion = 12

@@ -1,0 +1,82 @@
+# Sources and design decisions
+
+Review date 2026-12-23. A whole-tree inventory recorded paths, sizes and SHA-256
+digests. The corpus run read each regular Lean source, recorded rejected input and
+compared proof boundaries against upstream examples. Targeted reading covered the
+parser, elaborator, declaration forms, coding conventions, diagnostics and mixed
+programs. This is a combination of automated analysis and focused human-readable
+source review. Counts do not represent a line-by-line manual audit of generated C,
+manual assets, external code or proofs.
+
+## Provenance
+
+| Material | Revision | Inventory |
+| --- | --- | ---: |
+| [CSLib 4.38.0-rc2](https://github.com/leanprover/cslib/tree/347b3f4889e0aa5c21dd66865c61232ef60396d8) | Uploaded archive | 461 files, 401 Lean |
+| [Lean 4.38.0-rc2](https://github.com/leanprover/lean4/tree/f0762daa887268d43a6198ba4c4eed7f8e3ad59b) | Official archive for the named tag | 16,055 regular files and 11 links, 8,690 regular Lean sources |
+| [Reference manual](https://github.com/leanprover/reference-manual/tree/c5de194cbe05c59604de13f63a9845c8fd199091) | Uploaded 2025-03-28 release | 606 files, 158 Lean |
+| goal-bill | Uploaded skill and its goal-file reference | 2 text resources |
+
+The attached Lean archive exceeded the transfer tool's 32 MiB limit. The review
+used the [upstream tag archive](https://codeload.github.com/leanprover/lean4/zip/refs/tags/v4.38.0-rc2).
+Its revision matches the official Lean compiler used in verification. Byte identity
+with the inaccessible upload could not be established. The manual targets
+`nightly-2025-03-28`. For behavior that changed across versions, the pinned 4.38
+implementation and live compiler results take precedence.
+
+### SHA-256 checksums
+
+```text
+b413853f03470da9ce0d1b794c1af1397d489dfb7f5de7daf6556d5fc43836ce  cslib-4.38.0-rc2.zip
+6895c62905ff5ef7cb00840c80156869fa5bb6fe13e1f1ade33228b079872047  lean4-4.38.0-rc2.zip (upstream)
+d9151f26d10f3a1594f2dd463c0a00b5cd8878a06d1ef9411d197e48df733d41  reference-manual-release-2025-03-28.zip
+b5730ce85ce05d416a21fbb4df60676ebc4b656ba74c38d40dfe1299a83ebf66  goal-bill.skill
+b812fbdacc61221f732a61f451e5a67a334e271a634272d4fca2f537a2e4f84a  lean-4.38.0-rc2-linux.tar.zst
+```
+
+## What informed the implementation
+
+- The manual's [definitions](https://github.com/leanprover/reference-manual/blob/c5de194cbe05c59604de13f63a9845c8fd199091/Manual/Defs.lean#L564-L609)
+  distinguish declaration forms. Its [elaboration chapter](https://github.com/leanprover/reference-manual/blob/c5de194cbe05c59604de13f63a9845c8fd199091/Manual/Elaboration.lean#L105-L115)
+  helps explain why syntax alone cannot recover every role.
+- Lean's [module parser](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Parser/Module.lean)
+  and [frontend](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/Frontend.lean)
+  describe header processing and how elaboration changes the environment.
+  The default scanner works without importing dependencies. The opt-in bridge uses
+  the real frontend and retains the distinction in every report.
+- [MutualDef.lean](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/MutualDef.lean#L1240)
+  attaches a proof flag to declaration information. Checking the final type also
+  catches inferred proofs. [Info trees](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/InfoTree/Types.lean)
+  expose expected term types, binder status and goals. [Structured messages](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Message.lean)
+  preserve individual unsolved goals. Looking at the expected slot avoids
+  concealing an error when a proof is supplied where data is required.
+- Lean's [standard library conventions](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/doc/std/style.md)
+  motivated checks for spacing, separators and width. [CSLib's guidance](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/CODESTYLE.md)
+  and the [Lean community style guide](https://leanprover-community.github.io/contribute/style.html)
+  motivated the configurable policy and low-severity treatment of documentation.
+- The [CSLib relation algebra classes](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/Cslib/Foundations/RelationAlgebra/AtomStructure.lean)
+  and their [group instances](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/Cslib/Foundations/RelationAlgebra/Group.lean)
+  exposed the need for an in-scope predicate index across files. Lean's map
+  implementations exposed proof instances of LawfulSingleton. The release-time
+  [extractor](../tools/ExportPredicates.lean) records only public predicate names
+  from the pinned toolchain. It exports no implementations, statements or proofs.
+- The [SARIF 2.1.0 specification](https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sarif-v2.1.0-os.html)
+  and [published JSON Schema](https://json.schemastore.org/sarif-2.1.0.json)
+  inform the interchange format and the Unicode column choice.
+
+## Adjacent tools
+
+| Source | Relevant strength | Product decision |
+| --- | --- | --- |
+| [Lean linters](https://github.com/leanprover/lean4/tree/v4.38.0-rc2/src/Lean/Linter) and Lake | Native type and build evidence | Mark compiler evidence separately and make execution a CLI opt-in |
+| [lean-fmt](https://github.com/jcreinhold/lean-fmt) | Formatting, editor and CI use | Report actionable spacing issues without modifying source |
+| [lean-cyclo](https://github.com/alok/lean-cyclo) | Branch complexity | Make the precise decision-token count inspectable |
+| [lean-metrics](https://github.com/AxiomMath/lean-metrics) | Built-project structure | Provide an offline, explicitly limited local-reference graph |
+| [Jixia](https://github.com/frenzymath/jixia) | Semantic analysis | Validate source decisions against compiler metadata |
+| [cLEANsheet](https://github.com/ANRGUSC/cLEANsheet) | Reproducible repository and axiom audits | Preserve evidence and exclude proof grading |
+
+The differentiating claim is limited to the reviewed combination of local source
+assessment, optional compiler evidence, proof-aware comparisons, six programming
+scores and a portable review workbench. These references do not establish market
+share, absolute accuracy or superiority over every alternative. No external
+project source archive is packaged with the application.

@@ -1,0 +1,85 @@
+# Lean Code Assesser
+
+Review Lean 4 programs across correctness, conciseness, formatting, security,
+clarity and cohesion. Each finding has a source location, an evidence type, a
+confidence level and a suggested change. Recognized proofs are removed before
+scoring. A proof-only file gets no score.
+
+Run locally with Python 3.11 or newer. Source review has no runtime dependencies.
+The optional compiler mode targets Lean 4.38.0-rc2.
+
+## Start here
+
+From the repository root, run the bundled example or launch the browser app.
+
+```sh
+python3 -m lean_assess examples
+python3 -m lean_assess serve
+```
+
+Visit [the local workbench](http://127.0.0.1:8317/). Click **New assessment** to
+paste Lean or choose files. Select a dimension to narrow the findings, click a
+finding for the suggested change, then use **Scope** to check the exclusions.
+Export a self-contained HTML report or JSON. Stop the server with Ctrl+C.
+
+To install the command into a virtual environment, use the distribution wheel.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install --no-index --no-deps ./lean_code_assesser-*.whl
+lean-assess doctor
+```
+
+For a source checkout, use `python -m pip install .` in the environment.
+The build requires setuptools 68 or newer. The command works from any directory.
+
+## Review a change
+
+```sh
+lean-assess examples --bundle first-review
+lean-assess examples --baseline first-review/report.json --fail-on warning
+lean-assess examples -f sarif -o changes.sarif
+lean-assess rules COR003
+lean-assess schema
+```
+
+Reports are written only to new paths. The bundle contains interactive HTML,
+text, Markdown, JSON and SARIF 2.1.0. JSON is the baseline format. Keep the same
+input root, mode and policy for comparable findings. A regression gate evaluates
+new findings. Score floors always evaluate the full current assessment.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Review completed and any configured gates passed |
+| 1 | A configured gate failed. The report is still available |
+| 2 | Input, configuration or execution failed |
+
+## Compiler evidence
+
+Source mode reads text without running Lean, Lake, project scripts or macros.
+It cannot determine every type or parse every syntax extension. For a project
+you trust enough to build, run one of the following commands.
+
+```sh
+lean-assess --trusted-lean examples
+lean-assess --trusted-lake MyProject
+```
+
+Run the second command at the Lake root after building dependencies. Both modes
+can execute arbitrary code during elaboration, including code in imports and
+proofs. Never enable them for untrusted input. The browser app is source-only.
+
+## Interpret the results
+
+A high score means fewer observed issues under the recorded policy. It does
+not establish the intended behavior of a program, validate proofs or certify
+security. Inspect errors and important warnings before comparing scores.
+
+- [Assessment guide](docs/guide.md) explains usage, settings, scoring and limits.
+- [Rule reference](docs/rules.md) gives the evidence and repair for each rule.
+- [Verification record](docs/verification.md) describes test evidence and scope.
+- [Source review](docs/sources.md) records source provenance and research.
+- [Security policy](SECURITY.md) describes the trust boundaries.
+- [Developer guide](CONTRIBUTING.md) covers verification and the merge gate.
+- [Project goal](GOAL.md) records the objective and evaluation rounds.

@@ -1,0 +1,193 @@
+# Assessment guide
+
+## A five-minute review
+
+From the repository root, start with the included examples.
+
+```sh
+lean-assess examples --bundle review-a
+lean-assess examples/Dispatch/Queue.lean --min-score 95
+lean-assess examples/Dispatch/Review.lean --fail-on warning
+```
+
+The first command writes five files. Open `review-a/report.html` in a browser.
+Choose **Correctness**, then **Partial data access**. The code calls
+`queue.head!` without checking that the queue is nonempty. In the separate
+`Queue.lean` example, `nextLabel` returns `Option String` and calls
+`queue.head?`. The caller must decide what an empty queue means. Replacing one
+method with the other requires updating the return type and callers.
+
+The second command passes. The third exits with 1 because the example contains
+deliberate warnings. A proof at the end of each example is excluded. See **Scope**
+for the recognized proof line ranges. Select **Files** to inspect per-file scores,
+declaration names, explicit references and local imports.
+
+## What counts
+
+The source engine tokenizes Lean text. Nested comments, quoted names, raw strings,
+character literals and interpolated expressions have distinct handling. It recovers
+commands, tracks namespaces and visibility, then removes recognized proof regions.
+The same projected tokens feed rule checks, line counts, fingerprints and excerpts.
+
+| Construct | Treatment |
+| --- | --- |
+| Data-producing definitions, examples, instances and tactic blocks | Assess |
+| Structures and inductives carrying data, syntax extensions and recognized execution commands | Assess |
+| A predicate defined by `def P (x : Nat) : Prop := x = 0` | Assess its definition |
+| Theorems, recognized lemma aliases, named evidence of `P 0` | Exclude |
+| Proof fields recognized in `Fin`, subtypes, explicit indexing bounds and local proof terms | Exclude the proof, retain the computation |
+| Termination and decreasing hints | Exclude from programming metrics |
+| Verso `#doc` sections | Report as outside the assessment scope |
+| No program declarations | Report null scores, displayed as N/A |
+
+A program unit is one recognized command, including an anonymous instance or
+evaluation command. Line counts use lines with surviving token starts. Newlines
+within a removed proof do not split a logical program line. Findings retain
+physical line numbers and one-based Unicode code-point columns. End columns are
+exclusive. A multiline literal is represented by its first line for line metrics.
+Comments and literal contents are omitted from excerpts. A Unicode direction
+control on a program line can still trigger a security observation.
+
+### Source review
+
+Use `lean-assess .` from the module root for the best local import matching. The
+scanner never invokes Lean, Lake or user macros in this mode. It recognizes the
+pinned standard library's public predicate names, explicit local proposition
+signatures, and public predicates in directly imported files within the supplied
+scope. Local module paths and unambiguous paths under `src/` and `lib/` are
+matched. The engine does not fetch or load external dependencies.
+
+The grammar is extensible. Heuristics can miss aliases, inferred propositions,
+complex tactic sequences, generated declarations, qualified projections,
+transitive re-exports and syntax defined in other packages. An ambiguous nested
+tactic is usually skipped conservatively. The uncertainty count tracks detected
+ambiguous exclusions. It cannot count every classification error. Missing or
+malformed commands can disrupt later boundaries. Code with no observations can
+still have type errors.
+
+### Trusted compiler review
+
+```sh
+lean-assess --trusted-lean examples -f json -o typed.json
+lean-assess --trusted-lake MyPackage --fail-on error
+```
+
+Use these commands only where you would already build the entire project. Both
+can run arbitrary code. Lake uses the current working directory and existing
+build products. Build imports first. A missing module or incompatible bridge
+stops assessment with exit 2. The tool never silently downgrades to source mode.
+
+The Lean bridge elaborates each input in a separate process. It records typed
+declarations, expected term types, explicit data binders and tactic goals.
+Unsolved goals are classified before they become plain text. A block may produce
+data while leaving only proof obligations. Those obligations do not count
+against correctness. For explicit parameters, the tool looks for uses after
+proof exclusion. A tactic may depend on a parameter implicitly. Review CLR006
+as a prompt to check the API. Compiler errors at retained locations count as
+COR006. Trusted mode also uses source checks, including the same formatting rules.
+
+The file-level `compiler` object records the compiler version, the number of
+program units with declaration metadata, and unclassified information nodes.
+Some commands lack declaration metadata by design. Failed elaboration can leave
+recovery data incomplete. Malformed proofs may cause cascading diagnostics in
+later code. The tool never reports proof quality, success or validity.
+
+## Understand the scores
+
+| Dimension | Default weight | Typical observations |
+| --- | ---: | --- |
+| Correctness | 30 | Incomplete programs, unchecked access, partial recursion, compiler errors |
+| Conciseness | 12 | Repeated bodies or imports, redundant branches and bindings |
+| Formatting | 10 | Whitespace, tabs, long lines, separator and operator spacing |
+| Security | 20 | Unsafe operations, foreign calls, process launches, load or removal APIs |
+| Clarity | 16 | Public documentation, result types, parameters and decision counts |
+| Cohesion | 12 | Import cycles, disconnected groups and wide reference surfaces |
+
+For every finding, multiply the severity cost by the confidence factor. Errors
+cost 45 points, warnings 12 and information 4. High confidence multiplies by
+1.0, medium by 0.8 and low by 0.5. Add the costs within each dimension.
+
+1. Divide the sum by the larger of 1 and the number of program units divided by 5.
+2. Round the deduction to the nearest integer, with ties to even. Subtract it
+   from 100, with a floor of 0. A dimension containing an error is capped at 55.
+3. Take the weighted mean of these six scores and round the same way. An error
+   caps the overall result at 69. Empty program scope has no numeric score.
+
+For example, two high-confidence security warnings in six units cost 24 points.
+The divisor is 1.2, so the security result is 80. Per-file and project scores
+are computed independently from their own units and findings. The project score
+is therefore sensitive to project size. A severe problem can be diluted by a
+large codebase. Read the error list, per-file results and regression gate too.
+
+These weights and caps are transparent review policy, with no claim of
+statistical calibration or predictive accuracy. No security finding establishes
+an exploit. A program can be correct and still have an intentional trust boundary.
+
+## Configure a project
+
+Pass an explicit TOML file. The scanner ignores configuration it merely discovers.
+
+```sh
+lean-assess . --config policies/default.toml --min-dimension correctness=90
+```
+
+Copy [the default policy](../policies/default.toml) and adjust it for your team.
+A partial weights table overrides just the named weights. Every weight must be
+an integer between 1 and 1,000. There is no requirement to total 100.
+
+| TOML field | Default | Allowed range | Trigger |
+| --- | ---: | --- | --- |
+| line_length | 100 | 20–1,000 | Visible width exceeds limit |
+| declaration_lines | 50 | 1–10,000 | Program lines exceed limit |
+| decisions | 12 | 1–1,000 | Branch, loop, alternative and Boolean decision tokens exceed limit |
+| parameters | 6 | 1–100 | Explicit parenthesized names exceed limit |
+| duplicate_tokens | 14 | 5–1,000 | Minimum length of identical definition bodies |
+| cohesion_minimum | 8 | 3–1,000 | Minimum number of named definitions for a grouping observation |
+| dependencies | 10 | 1–1,000 | Distinct local references exceed limit |
+| public_limit | 40 | 1–1,000 | Named public declarations exceed limit |
+
+Use `exclude = ["Generated/*"]` for relative, case-sensitive shell patterns.
+The asterisk can match slashes. Use `ignore = ["CLR001"]` to disable a specific
+rule. The report records both settings. Suppression changes the score. Unknown
+fields, unknown rules, out-of-range numbers and attempts to enable execution in
+configuration are errors.
+
+## Compare reviews and gate changes
+
+```sh
+lean-assess . -f json -o before.json
+# After a change, use the same paths and policy.
+lean-assess . --baseline before.json --fail-on warning --min-score 80 \
+  --min-dimension correctness=90 --min-dimension security=85 --bundle after
+```
+
+The default `--fail-on never` reports observations without failing on severity.
+`error`, `warning` or `info` sets a threshold inclusive of more serious findings.
+With a baseline the threshold applies to new findings. Score floors always apply
+to the current code and a positive floor fails on an unscored input.
+
+Keep baselines in a protected location outside the change under review. They
+must match the schema, mode and policy. Fingerprints include relative path, rule,
+declaration, projected local context and occurrence number. They do not depend
+on line numbers. Renames, changes to nearby tokens and moving the input root
+can produce new fingerprints. Review the scope when files disappear or rename.
+A resolved fingerprint means a previous observation is absent from the current
+scope. It cannot establish that the underlying issue was repaired.
+
+## Files, privacy and limits
+
+- CLI input is UTF-8 with optional BOM. Use a single dash for stdin.
+  Source size is limited to 2 MiB per file, 128 MiB and 20,000 files per scan.
+  The browser accepts 1–100 files and a JSON request up to 2 MiB.
+- Directory scans skip symlinks, version control data, Lake output, common virtual
+  environments, node_modules and the tool's own output directory. Explicit
+  symlink paths are rejected. Existing files and bundles are never overwritten.
+- Each file is limited to 350,000 tokens and 20,000 findings. A complete report
+  can have up to 150,000 findings. Split larger reviews by module. A trusted
+  compiler call has a 90-second timeout and a 32 MiB response limit.
+- Reports can disclose identifiers, file paths, code excerpts and compiler
+  diagnostics. Keep them as private as the original project. Literal masking in
+  excerpts does not redact all sensitive content.
+- The browser app binds only to loopback. It has no external services, analytics
+  or persistent source store. Avoid port forwarding. A downloaded HTML file
+  allows filtering and inspection offline. Launch the app to assess new code.

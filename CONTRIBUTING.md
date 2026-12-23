@@ -1,0 +1,99 @@
+# Development and release
+
+Read [GOAL.md](GOAL.md), [.agent](.agent) and [AGENTS.md](AGENTS.md) first.
+Keep work on a feature branch. Archive superseded artifacts. Do not commit source
+archives, local installation state, access credentials or proprietary assessments.
+
+## Reproduce the checks
+
+The application requires Python 3.11+ and has no third-party Python runtime
+dependencies. The full development check uses CPython 3.12 on x86-64 Linux,
+Node.js, Chromium and the Lean 4.38.0-rc2 distribution on PATH. The
+[verification workflow](.github/workflows/verify.yml) pins actions, build/test
+wheel hashes, the Lean archive and the published SARIF schema.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install --require-hashes --only-binary :all: -r tools/ci-linux-py312.lock
+python -m playwright install chromium
+curl -fsSL -o .venv/sarif.json https://json.schemastore.org/sarif-2.1.0.json
+echo 'c96eb2d311c37b0a38cbd18c52d79a68f778bbd2d831abed7412d9850740f785  .venv/sarif.json' | sha256sum -c -
+SARIF_SCHEMA="$PWD/.venv/sarif.json" bash tools/verify.sh
+```
+
+Review tool versions in `tools/ci.in` when refreshing the CI lock. Resolve the
+wheels for the stated target, verify their origins and recompute hashes. A plain
+`python3 -m unittest discover -v` runs the portable tests and reports any missing
+optional integrations as skips. Full verification requires those tools and uses
+live Lean, HTTP and browser processes.
+
+For an isolated distribution check, run `python3 -m tools.smoke --compiler`.
+This builds a wheel without fetching dependencies and installs it in a fresh
+virtual environment. It exercises the installed command outside the repository.
+Remove the flag to test just source mode. The compiler check builds a small
+two-module Lake package created by the test.
+
+After installing a candidate, run `python3 -m tools.acceptance reports`.
+The additional journeys are `compare`, `graph`, `safety` and `trusted`. Each
+exercises the installed executable. Record real results in an Anvil UAT ledger
+for the current commit with coverage for every ID in [SPEC.md](SPEC.md).
+
+## Change a rule
+
+1. Define the trigger, severity, confidence and remedy in `lean_assess/rules.py`.
+   Keep the existing identifier stable when the meaning is unchanged.
+2. Evaluate the rule only on projected program data. Add a positive test, a
+   similar negative case, and an invariance test if the rule touches proofs.
+3. Regenerate the rule reference with `python3 -m tools.rulebook`, rerun tests
+   and inspect all five outputs. Update the schema when adding report fields.
+4. Run `anvil quality --scope full` and `anvil security --include-tier1`.
+   Resolve findings and record review evidence. Check the optional analyzer
+   results for errors or skips before claiming coverage.
+
+## GitHub merge policy
+
+The intended remote is the private GitHub repository
+`up2itnow0822/Lean-Code-Assesser`. The checked-in
+[branch protection request](.github/branch-protection.json) describes the
+minimum policy for main. Apply it to a newly initialized repository only when
+the current plan supports private branch protection. Preserve stricter existing
+rules. Never purchase an upgrade or bypass protection.
+
+- GitHub requires a pull request, up-to-date head, the **verify** job from
+  GitHub Actions, and resolved review conversations. Administrators are
+  subject to the policy. Force pushes and deletion are disallowed.
+- The project additionally requires **every** check to complete successfully.
+  Skipped, neutral, cancelled, stale, pending and absent checks all block
+  a merge. Ordinary PR comments and nonempty review text must be explicitly
+  marked resolved. Outdated or minimized for another reason is insufficient.
+- The owner pre-authorized merges subject to these checks. No extra approving
+  review count is imposed. The operator supplies the reviewed full Git object
+  ID. The helper verifies its match against the PR head and last commit. It
+  cannot independently establish that someone read that revision.
+- Use the helper from a trusted checkout. It makes read-only GitHub queries and
+  fails closed on incomplete responses, including any connection above 100
+  items. Larger reviews require a complete paginated review before proceeding.
+  Never ignore a nonzero result. Recheck the live state immediately before a
+  merge and pin the merge to the reviewed head. Never use an admin bypass.
+
+```sh
+python3 -m tools.merge_gate "$PR_NUMBER" --head "$REVIEWED_SHA"
+```
+
+The workflow accepts manual dispatch only. There are no scheduled or automatic
+runner jobs. Use it only where authorized and covered by existing resources.
+GitHub requires a dispatchable workflow on the default branch. A local passing
+check is evidence for development and cannot stand in for a green GitHub check.
+This repository contains no automatic merger.
+
+## Build and roll back
+
+```sh
+python -m pip wheel --no-deps --no-index --no-build-isolation --wheel-dir dist .
+```
+
+Record the commit and SHA-256 of each artifact. Retain prior wheels, reports,
+UAT evidence and Git bundles. Test rollback by installing the retained wheel
+in a separate environment and rerunning `lean-assess doctor`. Switch the
+invoked executable only after smoke checks pass. There is no database to migrate.
