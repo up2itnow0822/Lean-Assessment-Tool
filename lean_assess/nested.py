@@ -54,6 +54,17 @@ def _hint_end(tokens: list[Token], i: int) -> int:
     return len(tokens)
 
 
+def _binding_separator(tokens: list[Token], i: int) -> int | None:
+    # Bound header work even for adversarial, unfinished "let" chains.
+    head = tokens[i + 1 : i + 97]
+    # Local recursion can give equations directly after a return type.
+    stops = {":=", "|"} if head and head[0].value == "rec" else {":="}
+    k = next((j for j in outer_indices(head) if head[j].value in stops), None)
+    if k is None or any(t.value in {"let", "have", ";"} for t in head[:k]):
+        return None
+    return i + k + 1
+
+
 def _annotated_data(values: list[Token]) -> bool:
     for i, t in enumerate(values[:32]):
         if t.value == ":" and i + 1 < len(values) and values[i + 1].value in DATA:
@@ -137,17 +148,10 @@ class Nested:
 
     def _hypothesis(self, i: int) -> int:
         tokens = self.tokens
-        # Bound header work even for adversarial, unfinished "let" chains.
-        head = tokens[i + 1 : i + 97]
-        positions = [j for j in outer_indices(head) if head[j].value == ":="]
-        if not positions:
-            return i + 1
-        k = positions[0]
-        if any(t.value in {"let", "have", ";"} for t in head[:k]):
-            return i + 1
-        assign = i + k + 1
+        assign = _binding_separator(tokens, i)
         if (
-            assign + 1 >= len(tokens)
+            assign is None
+            or assign + 1 >= len(tokens)
             or tokens[assign + 1].start in self.program.semantic.data_tactics
         ):
             return i + 1
@@ -155,7 +159,8 @@ class Nested:
             end = self._proof_end(i, assign + 1)
             if end > assign:
                 return end + int(end < len(tokens) and tokens[end].value == ";")
-        self.argument(assign + 1, len(tokens), False)
+        if tokens[assign].value == ":=":
+            self.argument(assign + 1, len(tokens), False)
         return i + 1
 
     def _proof_end(self, start: int, rhs: int) -> int:
@@ -172,6 +177,8 @@ class Nested:
         for j in outer_indices(head):
             if head[j].value == ":":
                 return self.scope_at(i).proposition(head[j + 1 :], self.binders)
+        if self.tokens[assign].value == "|":
+            return False
         if proof_value(rhs) or contains(self.native, rhs[0].start):
             return True
         if self.tokens[i].value == "let" or rhs[0].value not in {"by", "sorry", "admit"}:

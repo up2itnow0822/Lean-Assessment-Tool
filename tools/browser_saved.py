@@ -140,6 +140,16 @@ class SavedReportTests(BrowserSession):
         p.keyboard.press("Escape")
         self.assertEqual(self.requests, [])
 
+    def test_same_check_cannot_have_two_failure_observations(self):
+        result = cli("-", "-f", "json", "--trusted-lean", text="#guard false\n#guard false")
+        report = json.loads(result.stdout)
+        self.open_report(result.stdout.encode())
+        expect(self.p.locator("#level")).to_have_text("2 errors")
+        report["findings"][1]["line"] = 1
+        self.press("Open report")
+        self.file.set_input_files(payload(encoded(report)))
+        expect(self.p.get_by_role("alert")).to_contain_text("disagree")
+
     def test_check_scope_and_errors_without_program_declarations(self):
         p = self.p
         p.set_viewport_size({"width": 320, "height": 780})

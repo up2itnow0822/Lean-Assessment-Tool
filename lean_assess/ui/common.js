@@ -234,10 +234,10 @@ function scoreStatus(r) {
   if (!r.gate.passed) return ["critical", "Gate failed"];
   const { error, warning, info } = r.score.severity;
   if (error) return ["critical", count(error, "error")];
-  if (r.summary.unconfirmed_checks) return ["warning", "Check evaluation unconfirmed"];
-  if (r.score.overall === null) return ["neutral", r.summary.checks ? "Checks only" : "No program code"];
   if (warning) return ["warning", count(warning, "warning")];
   if (info) return ["neutral", count(info, "info item")];
+  if (r.summary.unconfirmed_checks) return ["warning", "Check evaluation unconfirmed"];
+  if (r.score.overall === null) return ["neutral", r.summary.checks ? "Checks only" : "No program code"];
   return ["clear", "No findings"];
 }
 

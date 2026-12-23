@@ -224,6 +224,7 @@ function checkAssertions(f, observations, mode) {
   if (!failures.length && !positions.length) return;
   matching(mode === "trusted" && failures.every((d) => d.evidence === "compiler"));
   const unique = new Set(failures.map((d) => `${d.line}:${d.column}`));
+  matching(unique.size === failures.length);
   let priorLine = 0,
     priorColumn = 0;
   for (const [line, column] of positions) {

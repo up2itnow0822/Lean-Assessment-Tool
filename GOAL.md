@@ -389,3 +389,10 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   false. Lean's evaluator skips a term when unassigned metavariables
   remain. Its term information exposed the unresolved local declaration.
   Add the evidence limit to this version without inventing a failure.
+
+- 2026-12-23 — Review of `a37f32f` found the same skipped evaluation
+  in `do` and data-producing `by`. The wrapper is generated, but the
+  recursive declaration's name has an original source range. Its own
+  placeholder type distinguishes data from a proof even when the local
+  proof uses equations. Test mixed recursive groups, reject duplicate
+  failure locations and keep finding counts visible alongside notices.

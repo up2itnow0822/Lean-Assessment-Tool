@@ -40,6 +40,23 @@ def tactic (ctx : ContextInfo) (ti : TacticInfo) : IO (Option Span) := do
   if wrapper then return spanOf "dataTactic" ti.stx
   return none
 
+/-- Lean.Elab.Term.elabLetRec applies a lambda to one placeholder per lifted
+declaration. Inspect those arguments alone. A tactic continuation also has
+open goals and a helper returning a proposition is a proof. -/
+private def pendingDataHelper (ctx : ContextInfo) (ti : TermInfo) : IO (Option Span) :=
+  ti.runMetaM ctx do
+    let e ← instantiateMVars ti.expr
+    let args := e.consumeMData.getAppArgs
+    let decls := ti.stx[1][0].getSepArgs
+    unless args.size == decls.size do return none
+    for arg in args, decl in decls do
+      if arg.isMVar && !(← Meta.isProof arg) then
+        -- Use the original declaration identifier even in a synthetic
+        -- wrapper, including when a proof precedes it in a mutual group.
+        let id := decl[2][0][0][0]
+        if id.isIdent then return spanOf "unresolvedRecursion" id
+    return none
+
 def classify (ctx : ContextInfo) (env : Environment) (info : Info) :
     IO (Option Span) := do
   match info with
@@ -52,22 +69,18 @@ def classify (ctx : ContextInfo) (env : Environment) (info : Info) :
   | .ofCustomInfo ci => declaration ctx env ci.value
   | .ofTacticInfo ti => tactic ctx ti
   | .ofTermInfo ti =>
-    let .original .. := ti.stx.getHeadInfo | return none
+    -- Both do notation and tactics expand into synthetic letrec terms.
+    let localRec := ti.stx.isOfKind ``Lean.Parser.Term.letrec && ti.expr.hasExprMVar
+    let original := ti.stx.getHeadInfo matches .original ..
+    unless original || localRec do return none
     let proof ← ti.runMetaM ctx do
       if let some expected := ti.expectedType? then
         let target ← instantiateMVars expected
         if !target.isMVar then return ← Meta.isProp target
       Meta.isProof ti.expr
-    if proof then
-      return spanOf "term" ti.stx
-    -- The built-in #guard skips evaluation with pending metavariables.
-    -- A local recursive definition can leave one without a diagnostic.
-    -- Project this evidence onto data tokens inside checks only.
-    if ti.stx.isOfKind ``Lean.Parser.Term.letrec && ti.expr.hasExprMVar then
-      let pending ← ti.runMetaM ctx do
-        let value ← instantiateMVars ti.expr
-        return !(← Meta.getMVars value).isEmpty
-      if pending then return spanOf "unresolvedRecursion" ti.stx
+    if proof then return if original then spanOf "term" ti.stx else none
+    -- #guard skips evaluation with pending metavariables.
+    if localRec then return ← pendingDataHelper ctx ti
     return none
   | _ => return none
 

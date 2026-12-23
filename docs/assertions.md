@@ -94,6 +94,14 @@ but the following command gives no diagnostic.
 The trusted report marks the evaluation as **unconfirmed**. Open
 **Scope** to see the line and column. A notice by itself has no effect
 on scores or gates. It represents a limit on what Lean established.
+If the report also contains findings, the score panel still shows the
+gate failure or highest severity count. The notice appears separately.
+
+In a term, a `do` block or a data-producing `by` block, the bridge
+checks the placeholders Lean created for each recursive declaration.
+It uses the helper's own type and source position. A function returning
+a proof is excluded, including when its body uses pattern matching or
+the group contains a second helper that returns data.
 
 Move the helper to its own definition and run the trusted review again.
 

@@ -7,17 +7,29 @@ from playwright.sync_api import expect
 from lean_assess.engine import assess
 from lean_assess.policy import Policy
 from lean_assess.web import page
+from tests.test_assertions import evaluate
+from tests.test_guard_evidence import LOCAL
 from tests.test_module_header import DATA, PROOF, STUDY
 from tests.test_source_roots import EXAMPLE, MODEL, ROOTS, USES
 from tools.browser_support import BrowserSession
 
 
 class LayoutReports(BrowserSession):
-    def open_report(self, report):
+    def open_report(self, report, title="Project assessment"):
         self.p.context.set_offline(True)
         self.p.set_content(page(report))
         expect(self.p.locator("#start")).to_be_hidden()
-        expect(self.p.locator("#name")).to_have_text("Project assessment")
+        expect(self.p.locator("#name")).to_have_text(title)
+
+    def test_notice_does_not_displace_a_finding_count(self):
+        warning = "/-- Read the first value. -/\ndef pick (xs : List Nat) : Nat := xs.head!\n"
+        for code, status in [(warning, "1 warning"), ("def pick : Nat := 1\n", "1 info item")]:
+            with self.subTest(status=status):
+                report = evaluate(code + LOCAL)
+                self.open_report(report, "Readings.lean")
+                expect(self.p.locator("#level")).to_have_text(status)
+                expect(self.p.locator("#notices")).to_contain_text("Evaluation unconfirmed")
+                self.p.goto("about:blank")
 
     def test_module_metadata_cannot_change_active_program_files(self):
         p = self.p
