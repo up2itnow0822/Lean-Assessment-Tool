@@ -25,6 +25,20 @@ LIBRARY = (
 )
 
 
+EXTENDED = (
+    "Init/Data/Option/Basic.lean",
+    "Init/Data/Fin/Basic.lean",
+    "Init/Data/Subtype/Basic.lean",
+    "Init/Data/Array/Basic.lean",
+    "Std/Net/Addr.lean",
+    "Std/Time/Date/Basic.lean",
+    "Init/Data/ByteArray/Basic.lean",
+    "Init/Data/Vector/Basic.lean",
+    "Init/Data/UInt/Basic.lean",
+    "Init/Control/Option.lean",
+)
+
+
 def compare_one(root: Path, label: str) -> dict:
     src = decode(label, read_bytes(root / "src" / label, MAX_FILE))
     source = project(src)
@@ -58,8 +72,12 @@ def main() -> int:
         type=Path,
         help="Lean v4.38.0-rc2 checkout. Elaboration may execute code.",
     )
+    parser.add_argument(
+        "--extended", action="store_true", help="Include ten further program-heavy modules"
+    )
     args = parser.parse_args()
-    rows = [compare_one(args.trusted_reference, label) for label in LIBRARY]
+    labels = LIBRARY + EXTENDED if args.extended else LIBRARY
+    rows = [compare_one(args.trusted_reference, label) for label in labels]
     totals = {
         key: sum(row[key] for row in rows)
         for key in ("programs", "proofs", "compiler_errors", "failed_metadata")

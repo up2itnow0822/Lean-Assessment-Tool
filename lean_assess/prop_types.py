@@ -76,7 +76,7 @@ def _outer(tokens: list[Token], pairs: dict[int, int], start: int, end: int) -> 
     return indices
 
 
-def codomain(tokens: list[Token]) -> list[str]:
+def _result_indices(tokens: list[Token]) -> tuple[list[int], int]:
     """Peel outer grouping and take the result after arrows and universal binders."""
     pairs = matching_pairs(tokens)
     start, end = 0, len(tokens)
@@ -87,8 +87,13 @@ def codomain(tokens: list[Token]) -> list[str]:
         indices = _outer(tokens, pairs, start, end)
         cut = start
         binder = False
-        for i in indices:
+        for j, i in enumerate(indices):
             value = tokens[i].value
+            if value in {"fun", "λ", "if", "match"} and not binder:
+                # The rest belongs to a low-precedence term. A bounds test in a
+                # GetElem argument, for example, does not classify the instance.
+                indices = indices[: j + 1]
+                break
             if value in {"∀", "forall"}:
                 binder = True
             elif binder and value == ",":
@@ -96,9 +101,30 @@ def codomain(tokens: list[Token]) -> list[str]:
             elif not binder and value in ARROWS:
                 cut = i + 1
         if cut == start:
-            return [tokens[i].value for i in indices]
+            return indices, end
         start = cut
-    return []
+    return [], 0
+
+
+def codomain(tokens: list[Token]) -> list[str]:
+    indices, _ = _result_indices(tokens)
+    return [tokens[i].value for i in indices]
+
+
+def _branches(tokens: list[Token]) -> tuple[list[Token], list[Token]] | None:
+    nesting = 0
+    first = 0
+    for i in _outer(tokens, matching_pairs(tokens), 0, len(tokens)):
+        word = tokens[i].value
+        if word == "if":
+            nesting += 1
+        elif word == "then" and nesting == 1:
+            first = i + 1
+        elif word == "else":
+            nesting -= 1
+            if not nesting and first:
+                return tokens[first:i], tokens[i + 1 :]
+    return None
 
 
 def is_predicate_type(typ: list[Token]) -> bool:
@@ -246,10 +272,18 @@ class PropNames:
             return root
         return any(self._lookup(ns + "." + name) is True for ns in self.opened)
 
-    def proposition(self, tokens: list[Token], binders: dict[str, bool] | None = None) -> bool:
-        tail = codomain(tokens)
+    def proposition(
+        self, tokens: list[Token], binders: dict[str, bool] | None = None, *, depth: int = 0
+    ) -> bool:
+        indices, end = _result_indices(tokens)
+        tail = [tokens[i].value for i in indices]
         if not tail or tail == ["Prop"]:
             return False
+        if tail == ["if"] and depth < 16:
+            branches = _branches(tokens[indices[0] : end])
+            return bool(branches) and all(
+                self.proposition(branch, binders, depth=depth + 1) for branch in branches or ()
+            )
         if RELATIONS.intersection(tail):
             return True
         if binders and tail[0] in binders:

@@ -79,12 +79,38 @@ def bad? (enabled : Bool) : Option (Fin 3) := do
 """
 
 
+INDEX = """structure Pixels where
+  data : Array Nat
+
+instance : GetElem Pixels Nat Nat fun p i => i < p.data.size where
+  getElem p i h := p.data[i]
+
+structure Other where
+  data : Array Nat
+
+instance : GetElem Other Nat Nat fun p i => i < p.data.size where
+  getElem _ _ _ := sorry
+
+def conditional (i n : Nat) : if i < n then Nat else Nat := by
+  split <;> exact sorry
+
+def same : (1 < 3) → True := by sorry
+def bounded : 1 < 3 := sorry
+def yes (i n : Nat) : if i < n then (i < n) else (n ≤ i) := by sorry
+def no (i n : Nat) : if i = n then Nat else UInt8 := sorry
+"""
+
+
 def holes(r: dict) -> list[int]:
     return [d["line"] for d in r["findings"] if d["rule"] == "COR001"]
 
 
 class ArgumentTests(unittest.TestCase):
     def assert_roles(self, review):
+        indices = review(INDEX)
+        self.assertEqual(holes(indices), [11, 14, 19])
+        self.assertEqual(indices["summary"]["proofs_excluded"], 3)
+        self.assertNotIn("COR006", [d["rule"] for d in indices["findings"]])
         r = review(PREDICATES)
         self.assertEqual(holes(r), [4, 5, 10, 15])
         self.assertEqual(r["summary"]["proofs_excluded"], 7)
