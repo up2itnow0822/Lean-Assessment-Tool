@@ -1,0 +1,121 @@
+{
+  "version": "1.1.0",
+  "modules": [
+    {
+      "module": "Init/Data/Option/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 38,
+      "programs": 48,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Fin/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 20,
+      "programs": 40,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Subtype/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 2,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Array/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 33,
+      "programs": 133,
+      "mismatches": [
+        {
+          "line": 295,
+          "expected": "program"
+        }
+      ]
+    },
+    {
+      "module": "Std/Net/Addr.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 0,
+      "programs": 22,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Date/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 0,
+      "programs": 104,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/ByteArray/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 7,
+      "programs": 50,
+      "mismatches": [
+        {
+          "line": 84,
+          "expected": "program"
+        },
+        {
+          "line": 87,
+          "expected": "program"
+        }
+      ]
+    },
+    {
+      "module": "Init/Data/Vector/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 10,
+      "programs": 98,
+      "mismatches": [
+        {
+          "line": 116,
+          "expected": "program"
+        }
+      ]
+    },
+    {
+      "module": "Init/Data/UInt/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 2,
+      "programs": 182,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Control/Option.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 0,
+      "programs": 19,
+      "mismatches": []
+    }
+  ],
+  "totals": {
+    "programs": 696,
+    "proofs": 112,
+    "compiler_errors": 0,
+    "failed_metadata": 0,
+    "mismatches": 4
+  }
+}

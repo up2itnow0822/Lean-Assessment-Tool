@@ -45,3 +45,39 @@ Automatic rewrites and a new editor extension lacked operating evidence.
 comparison engine, distinguish absent files from repairs, improve the list
 guidance and correct the observed proof and command boundaries. Test both
 directions, including cases where the data field really is unfinished.
+
+## 2 · Seeing the edit and keeping the repair · 2026-12-23
+
+**Installed version** 1.1.0, `c839489`. The Anvil feedback queue was empty.
+Additional touch tests exercised 320 and 390 CSS pixel widths with a one-line
+definition and a second example with a multibyte character before `items.head!`.
+All four selections were correct. All four were invisible. The textarea's
+horizontal offset stayed at zero for 464–471 pixels of text inside a 252–322
+pixel field. Typing still replaced the unseen expression.
+
+A repaired caption function gained three points. The export menu offered JSON,
+interactive HTML and print. Neither report contained the repaired literal and a
+reload correctly cleared local state. This is desirable for report privacy, but
+the user still needed to recover a copy of the fixed program. A deliberate,
+separate working-copy download addresses that need without changing report
+privacy or writing to the original files.
+
+**Market and research** [Lean Web](https://github.com/leanprover-community/lean4web/blob/65748d8228a752e9773e5724c298d0efd81ee39d/client/src/utils/SaveToFile.tsx)
+supports single-file and project downloads. [CodeMirror](https://github.com/codemirror/view/blob/main/src/editorview.ts#L890-L914)
+(blob `63cbfaad`) distinguishes vertical and horizontal range visibility. Both
+address the issues observed here. Collaboration services, hosted elaboration
+and automatic storage failed the evidence test.
+
+The [additional compiler study](evidence/v1.1-extended.json) checked 808
+declaration positions in ten further files, including arrays, vectors, dates,
+network addresses and optional values. Of 696 programs and 112 proofs, four
+programs were incorrectly excluded. The [array implementation](https://github.com/leanprover/lean4/blob/f0762daa887268d43a6198ba4c4eed7f8e3ad59b/src/Init/Data/Array/Basic.lean#L295-L296)
+demonstrates why a predicate argument to GetElem does not make the instance a
+proof. A second paired program confirmed that an inequality in an if-condition
+could also hide a data hole. Lean identified both unfinished values at lines
+11 and 14. The source engine reported neither.
+
+**Decision** Build v1.2 with visible selections, an explicit way to save working
+copies, and better recognition of data types containing predicates. Keep the
+source and report actions visibly separate. Repeat the additional study and the
+earlier suite. This is regression evidence, without a population accuracy claim.

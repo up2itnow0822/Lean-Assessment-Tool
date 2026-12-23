@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.1
+**Phase:** build
+**Current version:** v1.2
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -75,12 +75,24 @@ revisions listed in [the verification record](docs/verification.md).
 - [x] Changed file sets — a v1.0 baseline showed +3, one retained and one resolved for the same pair. Omitting Queue.lean changed the comparison to one out of scope, one resolved and no score delta.
 - [x] Release audit — matched 37 package files, 78 automated tests, eight browser tests, 12/12 UAT checks across 15 requirements, 6/6 preflight checks and a clean-room compiler smoke run. Separate v1.0 rollback reproduced the original example JSON.
 
+### v1.2 — See, assess and keep the corrected program (live: not yet)
+
+- [ ] Keep selections visible at 320 and 390 pixels under ASCII, Unicode and multiline input. Check focused text and actual scroll positions.
+- [ ] Save a working copy on explicit request without storing source in reports or changing original files. Check single and multi-file round trips and archive safety.
+- [ ] Keep program implementations whose type includes a predicate argument or condition. Confirm the 808-position extension, original compiler sample and paired regressions.
+- [ ] Repeat quality, security, browser and installed acceptance checks on the same revision and test the downgrade path.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
   holes, an editing dead end and a misleading score improvement on missing files.
   The VS Code, lean-fmt and lean-metrics review supported a focused revision
   workflow. Accepted all five v1.1 criteria. Reset the empty count to zero.
+
+- 2026-12-23 — [Round 2](docs/rounds.md) reproduced four invisible selections,
+  a missing save path for edits and four missed GetElem implementations among
+  808 additional typed positions. Lean Web, CodeMirror and the standard library
+  informed v1.2. Anvil had no open feedback. Reset the empty count to zero.
 
 ## Blockers
 

@@ -1,4 +1,4 @@
-# Lean Code Assesser v1.1 specification
+# Lean Code Assesser v1.2 specification
 
 ## User-visible requirements
 
@@ -17,6 +17,9 @@
 - REQ-013 When the active assessment was submitted locally, a programmer shall be able to revise any file, jump to a finding and compare a new assessment against the previous submission without losing unchanged files or storing code persistently.
 - REQ-014 When baseline file sets change, the tool shall distinguish out-of-scope findings from resolutions, withhold the score delta and identify added and missing files.
 - REQ-015 When recognizable typed constructors, predicate arguments and checked lookups mix data with proof obligations, the tool shall suppress the proof positions and retain errors in data positions.
+- REQ-016 When an edit target is beyond the visible source field, the workbench shall reveal the target horizontally and vertically and select the right Unicode text.
+- REQ-017 When explicitly requested, the workbench shall download a separate copy of the last submitted Lean files, preserving their contents and keeping full source out of assessment exports and storage.
+- REQ-018 When a program type includes a function-valued predicate argument or a data-valued conditional, the source engine shall retain its implementation and its program findings.
 
 ## Architecture and acceptance
 
