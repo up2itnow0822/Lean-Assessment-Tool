@@ -193,13 +193,16 @@ class PropNames:
         root = self._lookup(name)
         if qualified and root is not None:
             return root
-        possible = {root}
+        return self._opened_result(name, root, qualified)
+
+    def _opened_result(self, name: str, root: Declaration | None, qualified: bool) -> Declaration:
+        possible = {root} if root else set()
         for label, selected in self.opened.candidates(name):
-            possible.add(self._lookup(label, qualified or selected))
-        possible.discard(None)
+            if decl := self._lookup(label, qualified or selected):
+                possible.add(decl)
         if len(possible) == 1:
-            return possible.pop() or Declaration(False)
-        return Declaration(all(d and d.predicate for d in possible) and bool(possible))
+            return possible.pop()
+        return Declaration(bool(possible) and all(d.predicate for d in possible))
 
     def resolves(self, name: str) -> bool:
         return self._resolve(canonical(name)).predicate
@@ -263,6 +266,9 @@ class PropNames:
             return decision
         if relations or tail[-2:] in ([":", "Bool"], [":", "Prop"]):
             return True
+        return self._application(section, tail, binders)
+
+    def _application(self, section: list[Token], tail: list[str], binders: Exports | None) -> bool:
         name = canonical(tail[1] if tail[0] == "@" and len(tail) > 1 else tail[0])
         decl = binders[name] if binders and name in binders else self._resolve(name)
         return decl.predicate or (

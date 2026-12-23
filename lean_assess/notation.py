@@ -182,6 +182,9 @@ class Judgments:
             self._close(depth)
         if cmd.kind not in OPERATORS or len(cmd.tokens) > 64:
             return
+        self._register(cmd, depth, known)
+
+    def _register(self, cmd: Command, depth: int, known: Callable[[str], bool]) -> None:
         rest = cmd.rest
         split = next((i for i, t in enumerate(rest) if t.value == "=>"), None)
         if split is None:

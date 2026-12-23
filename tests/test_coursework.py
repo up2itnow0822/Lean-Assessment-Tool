@@ -44,6 +44,9 @@ example : let width := 5; Fin width := sorry
 def stored : let result := 2 = 2; Decidable result := sorry
 def evaluate : let n := 2; if n == 1 then String else Bool := sorry
 def next : permit := §
+def dependentPair : Σ' m : Nat, m = 1 := sorry
+example : letI := (inferInstance : Inhabited Nat); default (α := Nat) = 0 := §
+example : letI := (inferInstance : Inhabited Nat); Nat := sorry
 """
 
 NOTATION = """def ExactFit (used limit : Nat) := ∃ extra, used + extra = limit

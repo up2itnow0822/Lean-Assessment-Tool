@@ -112,31 +112,42 @@ class Command:
     def signature(self) -> tuple[list[Token], int]:
         """Return explicit result type (if any) and first value index."""
         colon = None
-        matching_type = False
-        bindings = 0
         bar = None
-        for index in outer_indices(self.tokens, self.head + 1):
-            value = self.tokens[index].value
+        marker = len(self.tokens)
+        body = marker
+        for index, value in _signature_tokens(self.tokens, self.head + 1):
             if value == ":" and colon is None:
                 colon = index
-            elif value == "match" and colon is not None:
-                matching_type = True
-            elif value in LOCAL_BINDINGS and colon is not None:
-                bindings += 1
-            elif value in {":=", "←", "<-"} and bindings:
-                bindings -= 1
-            elif value == "|" and not matching_type and bar is None:
-                # A bar in a result type can name an infix relation. An
-                # equation needs a pattern arrow before the implementation.
+            elif value == "|" and bar is None:
+                # A bar may introduce a constructor, equation or infix
+                # relation. Only an equation needs a pattern arrow.
                 if self.kind in TYPES or colon is None:
-                    return (self.tokens[colon + 1 : index] if colon is not None else []), index
+                    marker = body = index
+                    break
                 bar = index
             elif value == "=>" and bar is not None:
-                return (self.tokens[colon + 1 : bar] if colon is not None else []), bar
+                marker = body = bar
+                break
             elif value in {":=", "where"}:
-                result = self.tokens[colon + 1 : index] if colon is not None else []
-                return result, index + 1
-        return (self.tokens[colon + 1 :] if colon is not None else []), len(self.tokens)
+                marker, body = index, index + 1
+                break
+        return (self.tokens[colon + 1 : marker] if colon is not None else []), body
+
+
+def _signature_tokens(tokens: list[Token], start: int) -> Iterator[tuple[int, str]]:
+    """Skip assignments in type-level bindings and bars in a result match."""
+    bindings = 0
+    matching = False
+    for i in outer_indices(tokens, start):
+        word = tokens[i].value
+        if word in LOCAL_BINDINGS:
+            bindings += 1
+        elif bindings and word in {":=", "←", "<-"}:
+            bindings -= 1
+        elif word == "match":
+            matching = True
+        elif word != "|" or not matching:
+            yield i, word
 
 
 def outer_indices(tokens: list[Token], start: int = 0) -> Iterator[int]:
