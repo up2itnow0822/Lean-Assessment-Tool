@@ -148,3 +148,9 @@ Verified on 2026-12-23 at `36a6965`, including the [independent cases](docs/veri
   Review of four new upstream observations found two valid grouped data
   tactics, leading to a projection fix and a guard against erased arguments
   that happen to leave empty parentheses.
+- 2026-12-23 — Replayed 33 independent cases at `d700bed`. Recovered eight
+  hidden values, matched 67 compiler errors in trusted review and preserved
+  scores and findings in both proof-only pairs. A separate review checked
+  77 masked excerpts per export and all 21 original fingerprint identities.
+  Documented all four new findings in Lean's tests and added a regression
+  for command recovery after a trailing decimal point.

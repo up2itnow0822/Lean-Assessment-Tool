@@ -171,6 +171,13 @@ def outside : Nat := true
 """
         self.assertEqual([i["line"] for i in conflicts(code)], [8, 13, 14, 15, 17])
 
+    def test_decimal_point_ends_the_value_before_the_next_command(self):
+        result = report("#eval 31.\n#eval 31.0\n#eval 123.\n#eval 123.E+3")
+        self.assertEqual(
+            [i["line"] for i in result["findings"] if i["rule"] == "SEC005"], [1, 2, 3, 4]
+        )
+        self.assertEqual(result["summary"]["units"], 4)
+
     def test_root_names_and_numeric_spellings(self):
         code = """def a : _root_.Nat := false
 def b : Nat := _root_.Bool.false

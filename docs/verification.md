@@ -124,3 +124,71 @@ the correctness of Lean proofs.
 The [repeat source scan](evidence/v1.2-corpus.json) covered 9,246 readable
 files. On Lean itself it retained 100,030 units and excluded 93,717 proof
 declarations. Both engines covered all 19 upstream proof-folding ranges.
+
+## v1.3 explicit primitive types and projection
+
+[Round 3](rounds.md) led to REQ-019. On the booking program, source review
+identified lines 2, 5, 8, 11 and 17 and the score moved from 100 to 88.
+Trusted mode produced five COR006 errors on the same lines, a score of 69
+and no redundant source warning. Fixing the five values produced 100 in both
+modes. Both accepted the implicit conversion to `Option String`. The excluded
+theorem did not contribute to either score.
+
+| Scope | Measurement |
+| --- | --- |
+| [Direct values](evidence/v1.3-literals.json) | 209 declarations across 19 independent batches. Lean reported 145 errors on 141 lines. Source review warned on those exact lines, once each, and left the other 68 clear |
+| [Library declarations](evidence/v1.3-compiler.json) | 869 program and 537 proof positions. No disagreements, compiler errors or missing metadata in this sample |
+| [Source corpus](evidence/v1.3-corpus.json) | 9,246 readable files in the original three trees, plus 145 files in the additional textbook tree. Both modes covered the 19 multiline proof ranges in the upstream fixtures |
+
+The numerical comparison runs 11 fixed values against each type. It checks
+the default prelude. Application-specific instances, arbitrary expressions,
+macros and whole-program correctness are outside that study.
+
+```sh
+python3 -m tools.literal_study
+python3 -m tools.acceptance literals
+```
+
+### Inspecting the differences
+
+The two new COR010 observations in the source corpus were intentional
+negative tests. One is an [expected missing instance](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/tests/elab/1163.lean#L23)
+and the other is a [string in a natural-number declaration](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/tests/lake/tests/leanExit/TypeError.lean#L1).
+The first trial also flagged lines 8 and 11 of the [hover fixture](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/tests/server_interactive/hoverTacticHoleSibling.lean#L8-L14).
+Projection had erased data tactics inside the parentheses. After the fix,
+all three examples retained their data and the file produced no findings.
+
+Two additional execution observations arose in
+[10488](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/tests/elab_fail/10488.lean#L6)
+and [scientific](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/tests/elab_fail/scientific.lean#L10).
+The earlier scanner parsed a trailing decimal point as punctuation connecting
+the next command. A regression test now distinguishes all four adjacent
+`#eval` commands without running them. They identify execution boundaries.
+A reviewer must decide whether the behavior is appropriate.
+
+The textbook run retained 1,971 programs and excluded 356 proofs with the same
+1,514 observations by rule and location. One fewer uncertain region was
+recorded in `DependentTypes/DB.lean` when a tactic producing a natural number
+was recognized as data. That affected five fingerprints on repeated evaluation
+commands. Compare releases with care when tokenization or classification changes.
+
+### Independent checks
+
+At `df493d2` a reviewer used the installed browser app at 320 and 1,260 pixels.
+The exact Unicode literal stayed selected after a proof reflow. Replacing it
+raised the score from 97 to 100 and resolved the warning. Seven JSON exports
+agreed with the CLI. Three disconnected HTML sessions made no requests.
+
+At `d700bed` a second reviewer replayed 33 inputs through both modes with
+separate Lean compilations. All 17 unfinished values were identified, including
+eight previously hidden by grouping. Trusted diagnostics matched 67 compiler
+error positions. The two proof-only pairs kept identical scores and findings
+in each mode. The cases included deliberately malformed programs and unresolved
+generic types. Source review does not predict every compiler error.
+
+A separate review identified exposure of numeric and Boolean tokens in
+excerpts. After the repair, 77 excerpts in each of the JSON and HTML outputs
+masked these values, including 58 other observations on the same lines.
+Turning COR010 off left those 58 masked. A ten-case check preserved all 21
+earlier ordered fingerprints. Identifiers, file paths and compiler messages
+can still disclose sensitive information.

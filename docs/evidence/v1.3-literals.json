@@ -1,0 +1,480 @@
+{
+  "version": "1.3.0",
+  "compiler": "Lean (version 4.38.0-rc2, x86_64-unknown-linux-gnu, commit f0762daa887268d43a6198ba4c4eed7f8e3ad59b, Release)",
+  "totals": {
+    "tested": 209,
+    "rejected": 141,
+    "accepted": 68,
+    "diagnostics": 145,
+    "warnings": 141,
+    "mismatching_types": []
+  },
+  "values_by_line": {
+    "1": "false",
+    "2": "Bool.true",
+    "3": "\"fresh\"",
+    "4": "r\"fresh\"",
+    "5": "'x'",
+    "6": "0",
+    "7": "1",
+    "8": "2",
+    "9": "-1",
+    "10": "1.5",
+    "11": "()"
+  },
+  "batches": [
+    {
+      "type": "Nat",
+      "compiler_diagnostics": 8,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        9,
+        10,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        9,
+        10,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "Int",
+      "compiler_diagnostics": 7,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "Bool",
+      "compiler_diagnostics": 10,
+      "rejected": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "source_warnings": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "String",
+      "compiler_diagnostics": 10,
+      "rejected": [
+        1,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "Char",
+      "compiler_diagnostics": 11,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "Unit",
+      "compiler_diagnostics": 11,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "match": true
+    },
+    {
+      "type": "Float",
+      "compiler_diagnostics": 6,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "Float32",
+      "compiler_diagnostics": 6,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "UInt8",
+      "compiler_diagnostics": 7,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "UInt16",
+      "compiler_diagnostics": 7,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "UInt32",
+      "compiler_diagnostics": 7,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "UInt64",
+      "compiler_diagnostics": 7,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "USize",
+      "compiler_diagnostics": 7,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "Int8",
+      "compiler_diagnostics": 7,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "Int16",
+      "compiler_diagnostics": 7,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "Int32",
+      "compiler_diagnostics": 7,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "Int64",
+      "compiler_diagnostics": 7,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "ISize",
+      "compiler_diagnostics": 7,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "match": true
+    },
+    {
+      "type": "Rat",
+      "compiler_diagnostics": 6,
+      "rejected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        11
+      ],
+      "source_warnings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        11
+      ],
+      "match": true
+    }
+  ]
+}

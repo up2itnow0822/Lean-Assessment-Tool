@@ -1,0 +1,165 @@
+{
+  "version": "1.3.0",
+  "totals": {
+    "programs": 869,
+    "proofs": 537,
+    "compiler_errors": 0,
+    "failed_metadata": 0,
+    "mismatches": 0
+  },
+  "modules": [
+    {
+      "module": "Init/Data/List/Count.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 76,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/List/FinRange.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 12,
+      "programs": 1,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/List/MinMax.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 65,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/List/Erase.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 93,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/List/Find.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 175,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/TreeMap/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 2,
+      "programs": 110,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/HashMap/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 2,
+      "programs": 62,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Option/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 38,
+      "programs": 48,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Fin/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 20,
+      "programs": 40,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Subtype/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 2,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Array/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 33,
+      "programs": 133,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Net/Addr.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 0,
+      "programs": 22,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Date/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 0,
+      "programs": 104,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/ByteArray/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 7,
+      "programs": 50,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Vector/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 10,
+      "programs": 98,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/UInt/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 2,
+      "programs": 182,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Control/Option.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 0,
+      "programs": 19,
+      "mismatches": []
+    }
+  ]
+}
