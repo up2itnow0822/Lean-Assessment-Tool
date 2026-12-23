@@ -35,11 +35,16 @@ def _changes(c: dict) -> list[str]:
         text += f" Score change {c['score_delta']:+d}."
     if c.get("missing_files") or c.get("added_files"):
         text += f" Scope changed. {c['out_of_scope']} out of scope. Score change unavailable."
-        for key, title in (("missing_files", "Missing files"), ("added_files", "Added files")):
-            if c[key]:
-                listed = ", ".join(c[key][:5])
-                text += f" {title}: {listed}" + (" …" if len(c[key]) > 5 else "") + "."
     return [text]
+
+
+def _scope_paths(c: dict | None) -> list[str]:
+    result = []
+    for key, title in (("missing_files", "Missing files"), ("added_files", "Added files")):
+        if c and c.get(key):
+            listed = ", ".join(c[key][:5])
+            result.append(f"{title}: {listed}" + (" …" if len(c[key]) > 5 else ""))
+    return result
 
 
 def _notes(r: dict) -> list[str]:
@@ -71,7 +76,9 @@ def _text(r: dict) -> str:
             f"  {k.capitalize():14s} {number(score['dimensions'][k]):>3}"
             f"    weight {r['policy']['weights'][k]}"
         )
-    lines.extend(["", *_notes(r), "", f"{len(r['findings'])} findings"])
+    lines.extend(
+        ["", *_notes(r), *_scope_paths(r["comparison"]), "", f"{len(r['findings'])} findings"]
+    )
     for d in r["findings"]:
         pos = f"{d['path']}:{d['line']}:{d['column']}"
         state = "" if d["state"] == "observed" else f" ({d['state']})"
@@ -103,9 +110,11 @@ def _markdown(r: dict) -> str:
         lines.append(
             f"| {k.capitalize()} | {number(s['dimensions'][k])} | {r['policy']['weights'][k]} |"
         )
-    lines.extend(
-        ["", *(_safe(n) for n in _notes(r)), "", f"## Findings ({len(r['findings'])})", ""]
-    )
+    lines.extend(["", *(_safe(n) for n in _notes(r)), ""])
+    # A file label can itself contain Markdown or an autolink. Keep it literal.
+    for note in _scope_paths(r["comparison"]):
+        lines.extend(["    " + visible(note), ""])
+    lines.extend([f"## Findings ({len(r['findings'])})", ""])
     for d in r["findings"]:
         where = _safe(f"{d['path']}:{d['line']}:{d['column']}")
         lines.extend(

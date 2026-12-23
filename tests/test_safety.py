@@ -83,7 +83,8 @@ class SafetyTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("markdown-it"), "optional Markdown renderer")
     def test_rendered_markdown_does_not_turn_untrusted_text_into_links(self):
         payload = "![image](https://example.invalid/) [a](https://example.invalid/) <b>text</b>"
-        data = assess({"File.lean": "def x : Nat := sorry"})
+        old = assess({"old" + payload + ".lean": "def y : Nat := sorry"})
+        data = assess({"new" + payload + ".lean": "def x : Nat := sorry"}, baseline=old)
         data["findings"][0]["message"] = payload
         data["findings"][0]["path"] = "x" + chr(96) + payload + ".lean"
         path = self.root / "review.md"
@@ -98,6 +99,8 @@ class SafetyTests(unittest.TestCase):
             text=True,
             capture_output=True,
         )
+        self.assertIn("Missing files: old![image]", result.stdout)
+        self.assertIn("Added files: new![image]", result.stdout)
         self.assertIn("![image]", result.stdout)
         for element in ("<img ", "<a ", "<b>"):
             self.assertNotIn(element, result.stdout)
