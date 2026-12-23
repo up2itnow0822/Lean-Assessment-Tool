@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.8
 **Empty review rounds:** 0
 **Next review:** none
@@ -141,7 +141,7 @@ boundary, name resolution and navigation findings.
 - [x] Real projects — compare both Verso revisions with an independent path lookup. Account for every edge and any change in exclusions. Repeat compiler and proof invariance checks.
 - [x] Release audit — verified `e790cc8` with 138 automated tests, 22 browser journeys, 19 Anvil checks covering 26 requirements, all six preflight checks, quality and security review, a fresh installation, the prior-release rollback and ten matching exports across Python 3.11, 3.12 and 3.13.
 
-### v1.8 — Keep proof exercises out of coursework assessments (live: not yet)
+### v1.8 — Keep proof exercises out of coursework assessments (live: 2026-12-23, local)
 
 At `d265dc5` the [course review](docs/evidence/v1.8-lab.json) excluded all
 23 selected examples. The original, single edit, reversion and full rewrite
@@ -153,7 +153,7 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] Recognize visible Boolean coercions in type position, including an explicitly specialized result, and separate assignments inside result-type `let` expressions from implementation bodies. Keep real data holes visible.
 - [x] Recognize direct local notation for known predicate heads, including the typing judgment, infix and congruence exercises. Avoid treating arbitrary punctuation, overloaded notation or unrelated data constructors as proofs.
 - [x] Comparison — [v1.8 evidence](docs/verification-continued.md) at `dc58fe7` covers 2,334 typed positions, 9,391 individual source files, 1,752 library files and 108 proof rewrites. All 11,609 SARIF locations matched. All 30 repeated reports were byte-identical.
-- [ ] Audit the installed release, including independent review, browser parity, all automated checks, rollback, isolated installs and exact-revision preflight.
+- [x] Release audit — verified `b0b9bcc` with 175 automated tests, 23 browser journeys, 21 Anvil checks covering 28 requirements, all six preflight checks, quality and security review, a fresh installation, the prior-release rollback and ten matching exports across Python 3.11, 3.12 and 3.13.
 
 ## Review log
 
@@ -424,3 +424,8 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   and all 60 exports excluded the markers. The compiler
   comparison matched 2,334 positions and the source replay matched
   every file from the preceding candidate. Recorded the local study data.
+
+- 2026-12-23 — Installed v1.8.0 at `b0b9bcc` and verified all 44 packaged files.
+  The wheel has SHA-256 `8760c88152c582f38de3434c873b3739b536ddfeb6e4fc69aaa69912352df804`.
+  Restoring v1.7 reproduced the sample exactly. Reinstalling v1.8 retained all
+  nine findings against that baseline. Archived the release, evidence and Git history.
