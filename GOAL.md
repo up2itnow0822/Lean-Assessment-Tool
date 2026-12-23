@@ -165,10 +165,10 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 
 ### v1.10 — Read a saved review without the sources (live: not yet)
 
-- [ ] Open a local JSON report from the workbench, including a real CLI comparison, trusted compiler result and unscored proof-only report. Use the browser with no network, source or installed compiler needed for the saved result.
-- [ ] Preserve the file list, locations, scores, thresholds, finding states and comparison. Label the imported data as read-only, keep editing and working copies separate and reproduce the original JSON values.
-- [ ] Validate the file and limit resource use. Reject hostile, malformed and oversized inputs with a clear message. Keep the active assessment and any working files usable after failure or cancellation.
-- [ ] Verify compatibility with the published v1 reports, mobile and desktop use, keyboard controls and offline handoff. Use a fresh installation with no source project present.
+- [x] At `0999ade`, reopened saved CLI comparisons, compiler results and proof-only assessments, including all ten previous releases. An isolated installation with no Lean, Lake or source project served the app. The viewer worked offline.
+- [x] Both reviewers confirmed score, location, filter and export behavior. The [score study](docs/evidence/v1.10-weights.json) accepted 384 results with varied weights and rejected 384 inconsistent copies. Saved views offered no editor or working copy.
+- [x] All twelve independent rejection cases kept the editor, original source, assessment and search text. Both widths accepted exactly 64 MiB, rejected one byte more and retained the active review on invalid input or cancellation.
+- [x] The [viewer study](docs/evidence/v1.10-reader.json) verified 30 identical downloads at two widths and 16 accessibility checks. Both independent reviewers cleared `0999ade`. The [source study](docs/verification-continued.md#v110-saved-reports) confirmed the earlier assessment results.
 - [ ] Repeat independent reviews, all tests and Anvil checks on the release. Test rollback, upgrade and Python compatibility.
 
 ## Review log
@@ -261,3 +261,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   Added the relevant consistency checks and navigation tests. The
   corrections retained the active source and search filter in every
   rejection case. All 2,304 complete earlier reports remained readable.
+
+- 2026-12-23 — Installed v1.10 candidate `0999ade` with 51 verified
+  package files. The code reviewer reopened 33 CLI reports and a browser
+  comparison. The security reviewer verified 24 byte-identical imports
+  and preservation of the working or saved review in all six prior
+  failure cases. Repeated compiler comparisons, the four source trees
+  and all 2,701 library module assessments. Kept three custom weight
+  cases for means exactly halfway between adjacent integer scores.

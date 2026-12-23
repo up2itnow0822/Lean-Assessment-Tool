@@ -1,0 +1,237 @@
+{
+  "prior_revision": "cd19487aeac54efababa8e578d2280db7dc3db3c",
+  "scan_revision": "8c6dceb39dc7824faf9bd2f0690d403d9c77a70d",
+  "scan_wheel_sha256": "d5792b37c3b5fe100c78aa055257e3cf1ffcbcdb50584f4067c0cb33b78465ac",
+  "scan_version": "1.10.0",
+  "independent_file_results": [
+    {
+      "source": "cslib-4.38.0-rc2",
+      "totals": {
+        "source_bytes": 2630567,
+        "files": 401,
+        "scored_files": 337,
+        "findings": 450,
+        "unknown_commands": 0,
+        "units": 2379,
+        "program_lines": 7490,
+        "proofs_excluded": 4653,
+        "embedded_excluded": 295,
+        "uncertain_regions": 259
+      },
+      "skipped_links": 0,
+      "invalid_utf8": 0
+    },
+    {
+      "source": "reference-manual-release-2025-03-28",
+      "totals": {
+        "source_bytes": 1995199,
+        "files": 158,
+        "scored_files": 37,
+        "findings": 999,
+        "unknown_commands": 123,
+        "units": 602,
+        "program_lines": 6021,
+        "proofs_excluded": 1,
+        "embedded_excluded": 5,
+        "uncertain_regions": 0
+      },
+      "skipped_links": 0,
+      "invalid_utf8": 0
+    },
+    {
+      "source": "lean4-4.38.0-rc2",
+      "totals": {
+        "source_bytes": 51803804,
+        "files": 8687,
+        "scored_files": 6739,
+        "findings": 112653,
+        "unknown_commands": 82,
+        "units": 98876,
+        "program_lines": 421115,
+        "proofs_excluded": 94948,
+        "embedded_excluded": 4492,
+        "uncertain_regions": 2137
+      },
+      "skipped_links": 3,
+      "invalid_utf8": 3
+    },
+    {
+      "source": "extra-fp-lean",
+      "totals": {
+        "source_bytes": 1501749,
+        "files": 145,
+        "scored_files": 65,
+        "findings": 1514,
+        "unknown_commands": 71,
+        "units": 1964,
+        "program_lines": 6560,
+        "proofs_excluded": 363,
+        "embedded_excluded": 63,
+        "uncertain_regions": 29
+      },
+      "skipped_links": 0,
+      "invalid_utf8": 0
+    }
+  ],
+  "unchanged_individual_results_except_timing_and_version": true,
+  "proof_folding": [
+    {
+      "fixture": "foldingRangeProofs.lean",
+      "mode": "source",
+      "expected_multiline": 16,
+      "covered": 16,
+      "excluded_declarations": 17,
+      "program_units": 5
+    },
+    {
+      "fixture": "foldingRangeProofs.lean",
+      "mode": "trusted",
+      "expected_multiline": 16,
+      "covered": 16,
+      "excluded_declarations": 17,
+      "program_units": 5
+    },
+    {
+      "fixture": "foldingRangeProofsModule.lean",
+      "mode": "source",
+      "expected_multiline": 3,
+      "covered": 3,
+      "excluded_declarations": 3,
+      "program_units": 1
+    },
+    {
+      "fixture": "foldingRangeProofsModule.lean",
+      "mode": "trusted",
+      "expected_multiline": 3,
+      "covered": 3,
+      "excluded_declarations": 3,
+      "program_units": 1
+    }
+  ],
+  "whole_project": {
+    "version": "Lean Code Assesser 1.10.0",
+    "source": "leanprover/lean4 v4.38.0-rc2",
+    "roots": [
+      "Init",
+      "Std",
+      "Lean",
+      "Init.lean",
+      "Std.lean",
+      "Lean.lean"
+    ],
+    "pythonhashseed": 415,
+    "elapsed_seconds": 53.833,
+    "peak_rss_kib": 439496,
+    "report_bytes": 46806134,
+    "sha256": "d39f314f7146e490e789d1201cbc72f5efde6d16edf0dcfc38184e68aad1bbd2",
+    "summary": {
+      "files": 2701,
+      "scored_files": 2090,
+      "findings": 32693,
+      "unknown_commands": 0,
+      "units": 40104,
+      "program_lines": 258106,
+      "proofs_excluded": 48381,
+      "embedded_excluded": 2571,
+      "uncertain_regions": 1540
+    },
+    "module_graph": {
+      "local_edges": 7077,
+      "cycle_groups": []
+    },
+    "rule_counts": {
+      "SEC003": 1495,
+      "SEC001": 358,
+      "SEC002": 96,
+      "COR003": 2434,
+      "COR002": 839,
+      "CLR003": 975,
+      "COR004": 1763,
+      "CON003": 83,
+      "SEC005": 869,
+      "COR009": 13,
+      "SEC008": 5,
+      "SEC004": 5,
+      "SEC007": 1,
+      "FMT003": 8313,
+      "CLR001": 11902,
+      "COH002": 217,
+      "CLR002": 1653,
+      "FMT004": 406,
+      "COH004": 149,
+      "CLR005": 264,
+      "CLR004": 405,
+      "CLR007": 15,
+      "CON005": 2,
+      "COH003": 130,
+      "FMT005": 293,
+      "CON004": 4,
+      "CON001": 2,
+      "FMT001": 2
+    },
+    "severity": {
+      "error": 0,
+      "warning": 8936,
+      "info": 23757
+    }
+  },
+  "whole_project_identical_except_version": true,
+  "studies": {
+    "headers": {
+      "version": "1.10.0",
+      "files": 2701,
+      "program_files": 2090,
+      "expected_imports": 11973,
+      "observed_imports": 11973,
+      "expected_edges": 7077,
+      "observed_edges": 7077,
+      "header_differences": [],
+      "graph_differences": [],
+      "fast_parser_differences": []
+    },
+    "library": {
+      "version": "1.10.0",
+      "source_files": 2701,
+      "records": 122136,
+      "sampled_files": 2333,
+      "counts": {
+        "other_spellings_or_generated": 35859,
+        "programs": 38005,
+        "proofs": 48272
+      },
+      "keywords": {
+        "abbrev": 1539,
+        "axiom": 16,
+        "class": 412,
+        "def": 28879,
+        "inductive": 709,
+        "instance": 5369,
+        "opaque": 710,
+        "structure": 2268,
+        "theorem": 46375
+      },
+      "compared": 86277,
+      "mismatches": []
+    },
+    "individual": {
+      "sampled_modules": 36,
+      "totals": {
+        "programs": 1001,
+        "proofs": 1333,
+        "compiler_errors": 0,
+        "failed_metadata": 0,
+        "mismatches": 0
+      }
+    },
+    "project": {
+      "sampled_modules": 68,
+      "totals": {
+        "programs": 2149,
+        "proofs": 13509,
+        "compiler_errors": 0,
+        "failed_metadata": 0,
+        "mismatches": 0
+      }
+    }
+  }
+}

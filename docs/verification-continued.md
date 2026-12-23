@@ -290,3 +290,84 @@ The [capacity study](evidence/v1.9-capacity.json) repeated the 20,000-file,
 the overall score from 99 to 69 and failed the comparison. Repair restored
 99. A file, token or byte beyond each limit stopped the scan with exit 2
 and left the requested new destination absent.
+
+## v1.10 saved reports
+
+The reader in `0999ade` lets someone with only a JSON report review it without
+repeating the assessment. See [how to open a report](saved-reports.md) and
+[the measured results](evidence/v1.10-reader.json). All measurements used
+local files on 2026-12-23. Earlier releases here are local builds.
+
+### Compatibility and limits
+
+Python's JSON Schema validator checked ten exports against each of the ten
+earlier schemas and the current one. All 110 combinations and 14 additional
+examples passed. A separate run of the packaged reader accepted all 2,304
+complete reports in the earlier test archive. It rejected one incomplete
+preview that lacked embedded proof ranges. The set contains repeats and
+synthetic tests. It is not a sample of independent users.
+
+An isolated wheel served the workbench from an empty directory with an
+empty executable search path. Lean and Lake were unavailable. After
+loading the page, Chromium operated offline. At both 320 and 1,366 pixels
+the viewer opened every historical example, two comparisons, one trusted
+compiler result and two large CLI assessments.
+
+| Original JSON | Size in bytes | Files | Findings | Matching downloads |
+| --- | ---: | ---: | ---: | ---: |
+| Lean source modules | 46,806,133 | 2,701 | 32,693 | 2/2 |
+| Generated project | 34,332,552 | 20,000 | 1,000 | 2/2 |
+| Whitespace-padded comparison | 67,108,864 | 2 | 8 | 2/2 |
+
+All 30 ordinary opens and both padded files re-exported the exact bytes.
+Two files one byte over the limit, two malformed files and two files
+exceeding the structure limit were rejected. An existing editor and its
+filter remained available. A repaired working copy with a resolved finding
+and one excluded theorem also made the round trip from the browser.
+
+The 16 states audited with axe-core 4.14.1 had no reported violations or
+page-width overflow. Computed contrast checks for the two score labels,
+decision, notice and badge ranged from 5.01 to 14.03. At both widths the
+navigation arrows exposed the names **Previous page** and **Next page**.
+Enter moved between 1–12 and 13–24. These checks address the incomplete
+automatic tests. They do not establish universal accessibility. Chromium
+policy blocked direct local HTML navigation. The independent offline HTML
+check loaded the same downloaded content in a fresh document, preserving
+the report's own script policy.
+
+### Independent review
+
+Reviewers found that the first reader accepted inconsistent file references,
+a negative implied previous score and a reversed declaration. It also
+offered **Review paths** for an unmatched directory absent from the saved
+policy, with no corresponding panel. Such reports could replace an active
+review. The corrected version rejected all twelve cases in the code review.
+The security reviewer repeated each of three discrepancies in both a
+working and a saved assessment. Every rejection kept the current data
+and filter. Both reviewers cleared the revision, including ordinary cycles,
+member removal, compiler results and earlier schemas.
+
+A [generated score check](evidence/v1.10-weights.json) used 384 real engine
+reports with varied weights, thresholds and findings. The inputs included
+288 comparisons, 12 unscored results and 23 half-integer weighted means.
+The reader accepted all 384. Changing one of the overall score, a penalty
+or the gate decision caused all 384 altered copies to be rejected.
+The test command `python3 -m unittest -v tools.browser_saved` includes both
+rounding directions, a gate failure at 100, clean and broken cycle membership,
+earlier shapes, read errors and cancellation. The reader checks internal
+arithmetic. It has no source with which to verify the evidence itself.
+
+### Programming analysis
+
+The [source comparison](evidence/v1.10-sources.json) used the installed
+`8c6dceb` candidate. The later corrections changed the viewer and web
+packaging. The analysis pipeline was unchanged. Every value except the
+tool version matched v1.9 in the 2,701-file project. All 11,973 header
+positions and 7,077 direct links matched. Replaying the four individual
+source trees yielded the same counts and rule results on 9,391 readable
+files, including 9,246 in the three main references. Both modes covered
+all 19 upstream multiline proof ranges. Comparison with Lean found no
+disagreements in the 86,277 selected library positions, 2,334 positions
+in 36 individual modules and 15,658 positions in 68 modules analyzed
+in context. These sets overlap. See the v1.9 study for selection limits
+and the remaining uncertainties in source-only assessment.

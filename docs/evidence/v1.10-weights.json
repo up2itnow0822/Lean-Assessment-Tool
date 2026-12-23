@@ -1,0 +1,58 @@
+{
+  "version": "1.10.0",
+  "cases": 384,
+  "seed": 9109,
+  "sha256": "c657433e3d4b5d41c4b59f6e5c091230d661bc2f6255b7014b1c3cc6392d9547",
+  "unscored": 12,
+  "failed": 359,
+  "max_gate_reasons": 8,
+  "passed": 25,
+  "comparisons": 288,
+  "half_integer_means": 23,
+  "accepted": 384,
+  "rejected": 384,
+  "candidate": "0999adee6065d4f69965b5ad7ae26457ec39520c",
+  "source_cases": [
+    "documented and undocumented functions",
+    "missing code",
+    "unsafe declaration",
+    "redundant Boolean branch",
+    "unchecked list access",
+    "inferred signatures",
+    "spacing and trailing whitespace",
+    "proof-only"
+  ],
+  "policy": {
+    "weights": "One third all 1, remaining values sampled from 1 through 1000",
+    "threshold_choices": [
+      0,
+      30,
+      80,
+      90,
+      100
+    ],
+    "overall_choices": [
+      0,
+      40,
+      78,
+      90,
+      100
+    ],
+    "severities": [
+      "info",
+      "error",
+      "warning",
+      "never"
+    ],
+    "file_scope": [
+      "unchanged",
+      "edited",
+      "additional file"
+    ]
+  },
+  "rejected_variations": {
+    "changed_overall": 128,
+    "changed_dimension_penalty": 128,
+    "inverted_gate": 128
+  }
+}

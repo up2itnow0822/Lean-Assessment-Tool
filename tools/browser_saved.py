@@ -8,6 +8,7 @@ from playwright.sync_api import FilePayload, expect
 
 from lean_assess.engine import assess
 from lean_assess.policy import Policy
+from lean_assess.rules import DIMENSIONS
 from lean_assess.scoring import gate
 from tests.test_cli import cli
 from tests.test_decisions import routes
@@ -230,6 +231,26 @@ class SavedReportTests(BrowserSession):
         expect(p.locator(".resolved").first).to_contain_text("src/A.lean")
         self.press("Close")
         self.assertEqual(json.loads(self.download("JSON report")), report)
+        self.assertEqual(self.requests, [])
+
+    def test_custom_weights_round_to_even_and_keep_the_gate(self):
+        # Four clarity penalty points divided over 16 total weight points.
+        # The exact means are 99.5, 98.5 and 97.5.
+        for weight, expected in ((2, 100), (6, 98), (10, 98)):
+            with self.subTest(weight=weight):
+                weights: dict[str, int] = dict.fromkeys(DIMENSIONS, 1)
+                weights.update(clarity=weight, cohesion=12 - weight)
+                report = assess({"Seats.lean": "def seats : Nat := 4"}, Policy(weights=weights))
+                report["gate"] = gate(report, minimum=100, thresholds={"clarity": 97})
+                self.assertEqual(report["score"]["overall"], expected)
+                raw = json.dumps(report, sort_keys=True).encode()
+                self.open_report(raw)
+                expect(self.p.locator("#total")).to_have_text(str(expected))
+                expect(self.p.locator("#level")).to_have_text("Gate failed")
+                self.press("Scoring")
+                expect(self.p.locator("#body")).to_contain_text(f"Weight {weight} · Penalty 4")
+                self.press("Close")
+                self.assertEqual(self.download("JSON report").encode(), raw)
         self.assertEqual(self.requests, [])
 
     def test_oversize_and_abandoned_read(self):
