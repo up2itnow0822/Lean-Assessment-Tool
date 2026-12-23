@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
@@ -26,6 +27,14 @@ def digest(parts: list) -> str:
 
 def excerpt(tokens: list[Token]) -> str:
     return visible(" ".join("…" if t.kind == "literal" else t.value for t in tokens)[:180])
+
+
+def context(unit: Unit | None, point: int) -> str:
+    """Ignore physical line breaks and all erased proof tokens in finding identity."""
+    if unit is None:
+        return ""
+    index = bisect_left(unit.tokens, point, key=lambda t: t.start)
+    return excerpt(unit.tokens[max(0, index - 3) : index + 4])
 
 
 @dataclass
@@ -62,7 +71,7 @@ class Emitter:
         label = unit.name if unit else "<module>"
         if line not in self.snippets:
             self.snippets[line] = excerpt(self.by_line.get(line, []))
-        key = digest([source.path, code, label, anchor or self.snippets[line]])
+        key = digest([source.path, code, label, anchor or context(unit, offset)])
         self.counts[key] += 1
         place = {
             "path": source.path,

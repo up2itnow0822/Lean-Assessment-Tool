@@ -79,14 +79,11 @@ class Unit:
     signature: bool = False
     excluded: list[Span] = field(default_factory=list)
     semantic: bool = False
+    lines: int = 0
 
     @property
     def body(self) -> list[Token]:
         return self.tokens[self.body_index :]
-
-    @property
-    def lines(self) -> int:
-        return len({token.line for token in self.tokens})
 
     @property
     def header(self) -> list[Token]:

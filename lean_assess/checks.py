@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from bisect import bisect_right
 
-from .evidence import Emitter
+from .evidence import Emitter, context
 from .lexer import CLOSE, OPEN
 from .model import Token, Unit, contains, merge_spans
 from .syntax import META
@@ -93,6 +93,17 @@ def _occurrence(t: Token, prev: str) -> str | None:
 
 def _body(out: Emitter, u: Unit) -> None:
     prev = ""
+    depth = 0
+    default = 0
+    for t in u.header:
+        depth += int(t.value in OPEN) - int(t.value in CLOSE)
+        if t.value == ":=" and depth > 0:
+            default = depth
+        elif depth < default:
+            default = 0
+        if default and (code := _occurrence(t, prev)):
+            out.add(code, t, f"Found {t.value} in a default argument.", u)
+        prev = t.value
     for t in u.body:
         if code := _occurrence(t, prev):
             out.add(code, t, f"Found {t.value} in the implementation.", u)
@@ -120,6 +131,19 @@ def _diagnostic_code(msg: dict) -> str | None:
     return "COR007"
 
 
+def _diagnostic_detail(msg: dict, unit: Unit) -> str:
+    text = msg["data"]
+    if unit.excluded:
+        # Compiler contexts can reprint erased hypotheses, including their names.
+        # Preserve the unsolved data target. Keep other mixed diagnostics concise.
+        if "⊢" in text:
+            targets = [s.strip() for s in text.splitlines() if s.lstrip().startswith("⊢")]
+            text = "Unsolved program goal. " + " ".join(targets)
+        else:
+            text = text.split("\n", 1)[0]
+    return " ".join(text.split())
+
+
 def _diagnostics(out: Emitter) -> None:
     p = out.program
     excluded = merge_spans(p.proofs + p.embedded)
@@ -137,8 +161,12 @@ def _diagnostics(out: Emitter) -> None:
         if point > last.end and p.source.text[last.end : point].strip():
             continue
         if code := _diagnostic_code(msg):
-            detail = " ".join(msg["data"].split())
-            out.add(code, point, detail, unit, anchor=detail[:160])
+            # A variable used only in a proof changes Lean's unused-variable linter.
+            if code == "CLR006" and unit.excluded:
+                continue
+            detail = _diagnostic_detail(msg, unit)
+            identity = msg["kind"] + " " + context(unit, point)
+            out.add(code, point, detail, unit, anchor=identity)
 
 
 def check_safety(out: Emitter) -> None:

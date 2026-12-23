@@ -31,12 +31,14 @@ def declaration (ctx : ContextInfo) (env : Environment) (value : Dynamic) :
 
 def tactic (ctx : ContextInfo) (ti : TacticInfo) : IO (Option Span) := do
   let k := ti.stx.getKind
-  unless k == `Lean.Parser.Term.byTactic || k == `Lean.Parser.Term.byTactic' do
-    return none
+  let wrapper := k == `Lean.Parser.Term.byTactic || k == `Lean.Parser.Term.byTactic'
+  if !wrapper && (ti.stx.getRange? (canonicalOnly := true)).isNone then return none
   let some goal := ti.goalsBefore.head? | return none
   let proof ← { ctx with mctx := ti.mctxBefore }.runMetaM {} <| goal.withContext do
     Meta.isProp (← goal.getType)
-  return spanOf (if proof then "term" else "dataTactic") ti.stx
+  if proof then return spanOf "term" ti.stx
+  if wrapper then return spanOf "dataTactic" ti.stx
+  return none
 
 def classify (ctx : ContextInfo) (env : Environment) (info : Info) :
     IO (Option Span) := do

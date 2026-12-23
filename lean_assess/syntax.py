@@ -140,6 +140,13 @@ def _prefix(tokens: list[Token], i: int, pairs: dict[int, int]) -> int:
 
 
 def _candidate(tokens: list[Token], i: int, start: int) -> bool:
+    # These extensions are legal identifiers in ordinary Lean. A reference to
+    # a function named fact or lemma must not start a new command.
+    if tokens[i].value in PROOF_KINDS - {"theorem"}:
+        if i + 1 == len(tokens) or tokens[i + 1].kind != "ident":
+            return False
+        if start and tokens[start - 1].value in NAMED | {":=", "=>", "(", "exact"}:
+            return False
     if not start:
         return True
     prev = tokens[start - 1]
@@ -217,8 +224,12 @@ class Scope:
         if cmd.kind == "module":
             self.public = False
         elif cmd.kind in {"namespace", "section", "mutual"}:
+            if len(self.stack) >= 256:
+                raise ValueError("Scope nesting exceeds 256 levels")
             self.stack.append((self.namespace, self.public))
             if cmd.kind == "namespace" and cmd.rest:
+                if len(self.namespace) + len(cmd.rest[0].value) >= 1024:
+                    raise ValueError("Namespace exceeds 1,024 characters")
                 self.namespace += cmd.rest[0].value + "."
             if "public" in cmd.modifiers:
                 self.public = True
@@ -233,7 +244,7 @@ class Scope:
             target
             and self.stack
             and before != self.namespace
-            and before.endswith("." + target + ".")
+            and ("." + before).endswith("." + target + ".")
         ):
             if before == self.namespace + target + ".":
                 break
@@ -243,6 +254,8 @@ class Scope:
         name = cmd.local_name()
         if not name:
             return f"<{cmd.kind}>"
+        if len(name) + len(self.namespace) > 2048:
+            raise ValueError("Qualified identifier exceeds 2,048 characters")
         if name.startswith("_root_."):
             return name.removeprefix("_root_.")
         return self.namespace + name

@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from . import __version__
 from .checks import check_safety
 from .cohesion import check_cohesion, module_graph
-from .evidence import Emitter
+from .evidence import Emitter, visible
 from .formatting import check_layout
 from .model import Program, Source
 from .policy import Policy
@@ -28,10 +28,14 @@ def _file(program: Program, policy: Policy, findings: list[dict]) -> dict:
     graph = check_cohesion(out, rows)
     findings.extend(out.findings)
     src = program.source
+    shared = sum(
+        a.tokens[-1].line == b.tokens[0].line
+        for a, b in zip(program.units, program.units[1:], strict=False)
+    )
     return {
         "path": src.path,
         "units": len(rows),
-        "program_lines": len(out.by_line),
+        "program_lines": sum(u.lines for u in program.units) - shared,
         "proofs_excluded": len(program.proofs),
         "embedded_excluded": len(program.embedded),
         "proof_ranges": [[src.at(a)[0], src.at(b - 1)[0]] for a, b in program.proofs],
@@ -73,6 +77,17 @@ def _summary(files: list[dict], findings: list[dict], policy: Policy) -> dict:
     }
 
 
+def _prepare(files: list[dict], findings: list[dict]) -> None:
+    if len(findings) > 150000:
+        raise ValueError("Report exceeds 150,000 findings. Scan a smaller scope.")
+    for f in files:
+        for row in f["declarations"]:
+            row["name"] = visible(row["name"])
+            row["references"] = [visible(ref) for ref in row["references"]]
+        for imp in f["imports"]:
+            imp["name"] = visible(imp["name"])
+
+
 def assess_programs(
     programs: Iterable[Program], policy: Policy, baseline: dict | None = None
 ) -> dict:
@@ -87,6 +102,7 @@ def assess_programs(
     if len({f["path"] for f in files}) != len(files):
         raise ValueError("Input paths must be unique")
     modules = module_graph(files, findings, policy.ignore)
+    _prepare(files, findings)
     findings.sort(
         key=lambda d: (
             SEVERITIES.index(d["severity"]),
