@@ -221,3 +221,9 @@ was repeated after correcting the empty-root case. All results matched.
   failing controls, aligned the score buttons with the dimension menu and
   rechecked all 16 browser cases. Manual contrast and pagination checks
   supplemented the axe scans at 320 and 1,366 pixels.
+
+- 2026-12-23 — Both installed 100-file journeys produced 100 matching working
+  copies and three matching assessment exports. Repeated the 14 accessibility
+  checks. Independent review compared 47 cases across both releases and
+  checked 94 rendered views. The separate file and comparison filter replay
+  passed at `b44cb01`.

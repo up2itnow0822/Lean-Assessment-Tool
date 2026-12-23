@@ -248,3 +248,54 @@ per-rule counts, scope totals, skips and proof-range results on 9,246
 readable files in the three original trees and 145 extra textbook files.
 The single-file corpus cannot exercise cross-module imports. The separate
 compiled module fixtures above test that boundary.
+
+## v1.5 decisions and keyboard controls
+
+[Round 6](rounds.md) led to REQ-021 and REQ-022. The installed build at
+`b44cb01` produced the [recorded outcomes](evidence/v1.5-decisions.json).
+
+| Review | Overall | Outcome beside the score |
+| --- | ---: | --- |
+| 80 partial accesses, correctness 52 below a floor of 80 | 86 | Gate failed |
+| One warning at a warning gate in 36 units | 100 | Gate failed |
+| Only proofs with a positive minimum | N/A | Gate failed |
+| One documented, clean definition | 100 | No findings |
+| One unfinished value with no gate | 69 | 1 error |
+| One undocumented declaration with no gate | 99 | 1 info item |
+
+Independent review at `3084f9a` compared 47 cases per version between 1.4 and
+1.5. The 35 source cases and 12 trusted cases yielded 29 passes and 18
+expected gate failures each. All scores, exit decisions, 79 finding instances
+including fingerprints and 22 comparisons agreed. JSON differed only in
+version and reason wording. The 27 reasons matched stderr, text, Markdown,
+JSON and HTML. SARIF preserves findings and their comparison state. Use the
+process exit code or JSON for the gate decision.
+
+At 320 and 1,366 pixels, all 94 disconnected views of the 47 v1.5 exports
+showed the expected counts and decisions. No page errors or requests were
+observed. These tests supplied the exported HTML directly to Chromium.
+
+**Input and filters.** At each width, the installed workbench kept all 100
+files after a rejected 101-file replacement. A correction to the final file
+retained 79 warnings and resolved one with the overall score unchanged.
+All 100 ZIP members matched the submitted text. Original, revised and
+offline JSON matched the CLI results. The only live requests were to the
+local page, two assessments, the working ZIP and the HTML export.
+
+An independent review found that pressing a score button reset the other
+filters. After the fix at `b44cb01`, Enter, Space and touch retained the
+selected warning and file. Clearing the file filter alone kept the search,
+severity, change status and dimension. Tests exercised 320 and 1,280 pixels.
+
+**Accessibility.** axe-core 4.14.1 examined seven views at 320 and 1,366
+pixels. No automated violations remained. The tool marked dial contrast
+and pagination symbols for more review. Against the navy panel, the measured
+ratios for the number and caption were 14.03 and 9.05 to 1. The amber status
+measured 10.49 to 1. The arrow controls exposed “Next page” and “Previous
+page” and moved from rows 1–12 to 13–24 and back by keyboard. These tests
+are a limited check of this browser, not a conformance certification.
+
+```sh
+python3 -m tools.acceptance decisions
+python3 -m unittest tests.test_decisions tools.browser_test -v
+```

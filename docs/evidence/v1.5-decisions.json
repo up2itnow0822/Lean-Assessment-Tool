@@ -1,0 +1,375 @@
+{
+  "installed_revision": "b44cb01a1ef9f5e6ff9e3cf28e1488b6a53a64e8",
+  "gates": [
+    {
+      "name": "threshold",
+      "version": "1.5.0",
+      "score": 86,
+      "counts": {
+        "error": 0,
+        "warning": 80,
+        "info": 0
+      },
+      "label": "Gate failed",
+      "reasons": [
+        "correctness is 52, minimum 80"
+      ],
+      "notice": "Gate failed · correctness is 52, minimum 80",
+      "exit": 1,
+      "old_label": "Good"
+    },
+    {
+      "name": "warning",
+      "version": "1.5.0",
+      "score": 100,
+      "counts": {
+        "error": 0,
+        "warning": 1,
+        "info": 1
+      },
+      "label": "Gate failed",
+      "reasons": [
+        "1 finding at warning or higher"
+      ],
+      "notice": "Gate failed · 1 finding at warning or higher",
+      "exit": 1,
+      "old_label": "Strong"
+    },
+    {
+      "name": "only",
+      "version": "1.5.0",
+      "score": null,
+      "counts": {
+        "error": 0,
+        "warning": 0,
+        "info": 0
+      },
+      "label": "Gate failed",
+      "reasons": [
+        "overall is unscored, minimum 80"
+      ],
+      "notice": "Gate failed · overall is unscored, minimum 80",
+      "exit": 1,
+      "old_label": "No program code"
+    },
+    {
+      "name": "clean",
+      "version": "1.5.0",
+      "score": 100,
+      "counts": {
+        "error": 0,
+        "warning": 0,
+        "info": 0
+      },
+      "label": "No findings",
+      "reasons": [],
+      "notice": "",
+      "exit": 0,
+      "old_label": "No findings"
+    },
+    {
+      "name": "data",
+      "version": "1.5.0",
+      "score": 69,
+      "counts": {
+        "error": 1,
+        "warning": 0,
+        "info": 0
+      },
+      "label": "1 error",
+      "reasons": [],
+      "notice": "",
+      "exit": 0,
+      "old_label": "Needs attention"
+    },
+    {
+      "name": "info",
+      "version": "1.5.0",
+      "score": 99,
+      "counts": {
+        "error": 0,
+        "warning": 0,
+        "info": 1
+      },
+      "label": "1 info item",
+      "reasons": [],
+      "notice": "",
+      "exit": 0,
+      "old_label": "Strong"
+    }
+  ],
+  "browser": [
+    {
+      "version": "1.5.0",
+      "chromium": "156.0.8078.79",
+      "width": 320,
+      "files": 100,
+      "retained": 79,
+      "resolved": 1,
+      "excluded": 100,
+      "matched_json": 3,
+      "zip_matches": 100,
+      "oversized_file_count_rejected": true,
+      "requests": [
+        "",
+        "assess",
+        "assess",
+        "source.zip",
+        "report"
+      ],
+      "offline_requests": [],
+      "errors": [],
+      "roundtrip_seconds": 0.661
+    },
+    {
+      "version": "1.5.0",
+      "chromium": "156.0.8078.79",
+      "width": 1366,
+      "files": 100,
+      "retained": 79,
+      "resolved": 1,
+      "excluded": 100,
+      "matched_json": 3,
+      "zip_matches": 100,
+      "oversized_file_count_rejected": true,
+      "requests": [
+        "",
+        "assess",
+        "assess",
+        "source.zip",
+        "report"
+      ],
+      "offline_requests": [],
+      "errors": [],
+      "roundtrip_seconds": 1.356
+    }
+  ],
+  "accessibility": [
+    {
+      "view": "Export-1366",
+      "engine": "axe-core 4.14.1",
+      "previous_nodes": 0,
+      "violations": 0,
+      "checks_passed": 16,
+      "manual_review": []
+    },
+    {
+      "view": "Export-320",
+      "engine": "axe-core 4.14.1",
+      "previous_nodes": 0,
+      "violations": 0,
+      "checks_passed": 16,
+      "manual_review": []
+    },
+    {
+      "view": "New-1366",
+      "engine": "axe-core 4.14.1",
+      "previous_nodes": 0,
+      "violations": 0,
+      "checks_passed": 24,
+      "manual_review": []
+    },
+    {
+      "view": "New-320",
+      "engine": "axe-core 4.14.1",
+      "previous_nodes": 0,
+      "violations": 0,
+      "checks_passed": 24,
+      "manual_review": []
+    },
+    {
+      "view": "Rulebook-1366",
+      "engine": "axe-core 4.14.1",
+      "previous_nodes": 0,
+      "violations": 0,
+      "checks_passed": 20,
+      "manual_review": []
+    },
+    {
+      "view": "Rulebook-320",
+      "engine": "axe-core 4.14.1",
+      "previous_nodes": 0,
+      "violations": 0,
+      "checks_passed": 20,
+      "manual_review": []
+    },
+    {
+      "view": "Scoring-1366",
+      "engine": "axe-core 4.14.1",
+      "previous_nodes": 0,
+      "violations": 0,
+      "checks_passed": 16,
+      "manual_review": []
+    },
+    {
+      "view": "Scoring-320",
+      "engine": "axe-core 4.14.1",
+      "previous_nodes": 0,
+      "violations": 0,
+      "checks_passed": 17,
+      "manual_review": []
+    },
+    {
+      "view": "files-1366",
+      "engine": "axe-core 4.14.1",
+      "previous_nodes": 6,
+      "violations": 0,
+      "checks_passed": 37,
+      "manual_review": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "view": "files-320",
+      "engine": "axe-core 4.14.1",
+      "previous_nodes": 6,
+      "violations": 0,
+      "checks_passed": 37,
+      "manual_review": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "view": "main-1366",
+      "engine": "axe-core 4.14.1",
+      "previous_nodes": 6,
+      "violations": 0,
+      "checks_passed": 36,
+      "manual_review": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "view": "main-320",
+      "engine": "axe-core 4.14.1",
+      "previous_nodes": 6,
+      "violations": 0,
+      "checks_passed": 36,
+      "manual_review": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "view": "scope-1366",
+      "engine": "axe-core 4.14.1",
+      "previous_nodes": 6,
+      "violations": 0,
+      "checks_passed": 36,
+      "manual_review": [
+        "color-contrast"
+      ]
+    },
+    {
+      "view": "scope-320",
+      "engine": "axe-core 4.14.1",
+      "previous_nodes": 6,
+      "violations": 0,
+      "checks_passed": 36,
+      "manual_review": [
+        "color-contrast"
+      ]
+    }
+  ],
+  "targeted_followup": [
+    {
+      "width": 320,
+      "selector": "#total",
+      "foreground": "rgb(255, 255, 255)",
+      "background": "rgb(23, 46, 62)",
+      "ratio": 14.03
+    },
+    {
+      "width": 320,
+      "selector": ".dial small",
+      "foreground": "rgb(195, 210, 217)",
+      "background": "rgb(23, 46, 62)",
+      "ratio": 9.05
+    },
+    {
+      "width": 320,
+      "selector": "#level",
+      "foreground": "rgb(255, 218, 147)",
+      "background": "rgb(23, 46, 62)",
+      "ratio": 10.49
+    },
+    {
+      "width": 320,
+      "selector": "#next",
+      "symbol": "›",
+      "accessible_name": "Next page",
+      "range": "13–24"
+    },
+    {
+      "width": 320,
+      "selector": "#prev",
+      "symbol": "‹",
+      "accessible_name": "Previous page",
+      "range": "1–12"
+    },
+    {
+      "width": 1366,
+      "selector": "#total",
+      "foreground": "rgb(255, 255, 255)",
+      "background": "rgb(23, 46, 62)",
+      "ratio": 14.03
+    },
+    {
+      "width": 1366,
+      "selector": ".dial small",
+      "foreground": "rgb(195, 210, 217)",
+      "background": "rgb(23, 46, 62)",
+      "ratio": 9.05
+    },
+    {
+      "width": 1366,
+      "selector": "#level",
+      "foreground": "rgb(255, 218, 147)",
+      "background": "rgb(23, 46, 62)",
+      "ratio": 10.49
+    },
+    {
+      "width": 1366,
+      "selector": "#next",
+      "symbol": "›",
+      "accessible_name": "Next page",
+      "range": "13–24"
+    },
+    {
+      "width": 1366,
+      "selector": "#prev",
+      "symbol": "‹",
+      "accessible_name": "Previous page",
+      "range": "1–12"
+    }
+  ],
+  "independent_rendering": {
+    "revision": "3084f9ac0c7cf61631fd2c49d5259e5c0d1c91f2",
+    "views": 94,
+    "issues": [],
+    "errors": [],
+    "external_requests": [],
+    "keyboardChecks": 36
+  },
+  "independent_filters": {
+    "1280-before": [
+      "Clear file filter",
+      "Partial data access\nNew\nCOR003 · Track073.lean:3\nWarning\nCorrectness"
+    ],
+    "1280-after": [
+      "Clear file filter",
+      "Partial data access\nNew\nCOR003 · Track073.lean:3\nWarning\nCorrectness"
+    ],
+    "320-before": [
+      "Clear file filter",
+      "Partial data access\nNew\nCOR003 · Track073.lean:3\nWarning"
+    ],
+    "320-after": [
+      "Clear file filter",
+      "Partial data access\nNew\nCOR003 · Track073.lean:3\nWarning"
+    ]
+  }
+}
