@@ -23,8 +23,10 @@ finding for the suggested change, then use **Scope** to check the exclusions.
 Select **Edit at line** to try a fix. **Compare revision** keeps the other files in
 scope and shows the change in score, new, retained and resolved findings. Review
 previous locations under **Review changes**. Revisions live only in this tab.
-The app leaves original files on disk unchanged. Export a self-contained HTML
-report or JSON. Stop the server with Ctrl+C.
+The app leaves original files on disk unchanged. To keep your edits, choose
+**Export** and use **Working copy** after assessing them. It downloads one Lean
+file or a ZIP of your files, including proofs and comments. The separate HTML
+and JSON reports contain excerpts and results. Stop the server with Ctrl+C.
 
 To install the command into a virtual environment, use the distribution wheel.
 

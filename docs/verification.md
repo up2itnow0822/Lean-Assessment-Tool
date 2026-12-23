@@ -98,3 +98,29 @@ for named type arguments on checked getters and for a value returned inside an
 Option computation. The extended `tests/test_arguments.py` checks the data and
 proof positions with the source engine and Lean. The installed resource check
 uses the same script inventory as the browser page builder.
+
+## v1.2 visible edits, downloads and program types
+
+The [second operating review](rounds.md) supplied three further requirements.
+
+| Requirement | Evidence |
+| --- | --- |
+| REQ-016 | Four earlier offscreen selections became visible with the correct replacement range. The 320 and 390 pixel touch tests recorded horizontal offsets 219 and 149 for ASCII and 212 and 142 for Unicode. Two longer examples also scrolled vertically |
+| REQ-017 | The installed working-copy downloads reproduced the exact submitted single file and both ZIP entries, including proofs. The original files were unchanged. Both report formats omitted six private test markers. Tests cover aliases, unsafe components, reserved devices, flat member names and file modes |
+| REQ-018 | The [extended comparison](evidence/v1.2-compiler.json) matched all 869 program and 537 proof declarations at the tested positions. It included the four GetElem misses from v1.1. Separate cases cover an unfinished data branch, a proof conditional, a match returning a proposition and a shared Fin constructor in both arms |
+
+```sh
+python3 -m tools.semantic_oracle --trusted-reference /path/to/lean4 --extended
+python3 -m tools.acceptance conditional
+```
+
+Both commands elaborate trusted programs. These tests check declaration positions
+plus selected argument cases. At `b30a797` the independent replay of thirteen
+examples yielded 26 CLI reports. Both engines identified all fifteen data holes
+and excluded twenty-two proof placeholders. These figures describe selected
+regression examples. They cannot establish the accuracy of a full parser or
+the correctness of Lean proofs.
+
+The [repeat source scan](evidence/v1.2-corpus.json) covered 9,246 readable
+files. On Lean itself it retained 100,030 units and excluded 93,717 proof
+declarations. Both engines covered all 19 upstream proof-folding ranges.

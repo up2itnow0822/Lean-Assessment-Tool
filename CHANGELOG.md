@@ -1,5 +1,16 @@
 # Change log
 
+## 1.2.0 — 2026-12-23
+
+- Reveal the selected source horizontally and vertically, including on small
+  screens with non-ASCII text and tab stops.
+- Save assessed Lean text separately from the report. Download one working
+  file or an in-memory ZIP with portable filenames. Originals stay unchanged.
+- Retain program instances that accept predicate functions. Classify conditional
+  and match result branches separately. Preserve data and proof positions when
+  branches have a common constructor.
+- Extend the Lean comparison to 17 library modules with 1,406 typed positions.
+
 ## 1.1.0 — 2026-12-23
 
 - Revise a finding in the browser, edit across files and compare with the

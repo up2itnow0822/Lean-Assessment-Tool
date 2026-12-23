@@ -119,3 +119,8 @@ revisions listed in [the verification record](docs/verification.md).
 - 2026-12-23 — Installed v1.1.0 at `c839489`. Preserved checks, the ledger, an
   isolated rollback test, wheel, source archive, bundle and example outputs.
   Anvil security, quality and market checks passed on the same revision.
+- 2026-12-23 — The installed v1.2 candidate passed all six touch checks and both
+  source download journeys. The extended compiler comparison matched 1,406
+  positions. Independent review led to two more archive name exclusions and
+  explicit coverage for `match` results and shared conditional constructor shapes.
+  Both modes retained the unfinished data argument in a Fin branch.

@@ -35,7 +35,8 @@ Remove the flag to test just source mode. The compiler check builds a small
 two-module Lake package created by the test.
 
 After installing a candidate, run `python3 -m tools.acceptance reports`.
-Other journeys include `compare`, `graph`, `safety`, `trusted`, `scope` and `arguments`. Each
+Other journeys include `compare`, `graph`, `safety`, `trusted`, `scope`, `arguments`
+and `conditional`. The last two use the installed tool with trusted fixtures. Each
 exercises the installed executable. Record real results in an Anvil UAT ledger
 for the current commit with coverage for every ID in [SPEC.md](SPEC.md).
 

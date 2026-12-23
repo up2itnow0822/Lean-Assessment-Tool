@@ -23,6 +23,13 @@ mode only when you would build the entire project and its dependencies on that m
 A subprocess timeout is not a sandbox. Do not enable it for an untrusted pull request.
 Review findings about unsafe constructs, external calls and control characters in context.
 
+A working-copy download is an explicit source export. It can include secrets in
+proofs, comments and literals. Multi-file exports send the submitted text to the
+same loopback server, which writes a flat ZIP in memory and retains no files.
+Entries have regular-file permissions and portable, unique names. Report exports
+do not include that archive. Review identifiers, snippets and messages for
+sensitive information before sharing any report.
+
 ## Reporting
 
 Report unexpected execution, unintended file access or report injection privately to the

@@ -37,10 +37,22 @@ and line numbers. The next comparison uses the latest successful result.
 A separate new assessment starts with a blank editor and clears the comparison
 on submission. Escape closes a dialog without submitting.
 
-The working copy is kept in tab memory. Copy any desired edits to your own
-project before closing or reloading the page. Exported HTML and JSON contain
-the assessment, projected excerpts and comparison. They do not contain a
-restorable working copy. Open an exported HTML file to inspect it offline.
+The working copy is kept in tab memory. Before closing or reloading the page,
+submit your edits with **Compare revision**, then use **Export**. Under
+**Working copy**, download `LeanWorkingCopy.lean` for one file or
+`LeanWorkingCopy.zip` for several. This explicit download includes all submitted
+text, even proofs, comments and literals. It can contain secrets. Move files
+into your own project only after reviewing them.
+
+Multi-file downloads are flat ZIPs with the submitted labels. Use distinct
+portable filenames. The app rejects folder components, case or Unicode aliases,
+device names, hidden names, invalid Windows characters, leading hyphens and
+filenames longer than 255 UTF-8 bytes in ZIPs. Edited lines are saved as UTF-8
+text from the browser editor. It can normalize line endings and omit the BOM.
+
+Exported HTML and JSON contain the assessment, projected excerpts and comparison.
+They do not contain a restorable working copy. Open an exported HTML file to
+inspect it offline. It has no working-copy download or connection to the app.
 
 ## What counts
 
@@ -83,6 +95,12 @@ Source mode recognizes simple records with explicit field types in the same
 file. Constructor order and field visibility can differ for inherited structures,
 custom constructors, parameterized fields or extensions. Method detection is
 limited to selected standard types and explicit receiver annotations.
+An unparenthesized lambda used as a predicate argument, for example in a
+`GetElem` instance, does not by itself turn an implementation into a proof.
+For simple conditional and match result types, every branch must be recognized
+as propositional for the definition to be excluded. Compatible constructor
+shapes across the arms retain separate value and evidence positions.
+
 The grammar is extensible. Heuristics can miss aliases, inferred propositions,
 complex tactic sequences, generated declarations, qualified projections,
 transitive re-exports and syntax defined in other packages. An ambiguous nested
