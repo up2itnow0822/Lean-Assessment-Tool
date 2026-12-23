@@ -46,6 +46,12 @@ def _parser() -> argparse.ArgumentParser:
     subs = p.add_subparsers(dest="action", required=True)
     scan = subs.add_parser("scan", help="review files (default command)", allow_abbrev=False)
     scan.add_argument("paths", nargs="*", default=["."], help="files, directories, or - for stdin")
+    scan.add_argument(
+        "--project-root",
+        type=Path,
+        metavar="DIR",
+        help="anchor paths, exclusions and finding IDs to this directory without adding files",
+    )
     scan.add_argument("--config", type=Path, help="explicit TOML policy")
     scan.add_argument("--baseline", type=Path, help="compare with a previous JSON report")
     scan.add_argument("--format", "-f", choices=FORMATS, default="text")
@@ -128,7 +134,7 @@ def _catalog(args: argparse.Namespace) -> int:
 
 
 def _programs(args, policy):
-    sources = read_sources(args.paths, policy.exclude)
+    sources = read_sources(args.paths, policy.exclude, args.project_root)
     if args.trusted_lean or args.trusted_lake:
         from .compiler import elaborate
 

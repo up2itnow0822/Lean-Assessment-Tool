@@ -1,5 +1,13 @@
 # Change log
 
+## 1.4.0 — 2026-12-23
+
+- Anchor selected files to an explicit project directory with `--project-root`.
+  Keep paths and identities consistent in whole-project and targeted scans.
+  The default stays relative to the common input directory.
+- Reject outside inputs, symlink anchors and ambiguous use with stdin. Apply
+  exclusion patterns to root-relative paths and keep SARIF locations portable.
+
 ## 1.3.0 — 2026-12-23
 
 - Warn about likely mismatches between direct values and 19 explicitly

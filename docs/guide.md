@@ -245,6 +245,39 @@ SARIF comparison objects include the complete lists. Earlier v1 reports remain
 valid baselines. Keep the engine version fixed when measuring changes to code,
 since rules and classification can change between releases.
 
+## Repository paths
+
+By default the CLI labels files relative to the common input directory. If
+the only input is `Parcel/Queue.lean`, the report uses `Queue.lean`. This
+keeps one-off reports portable. For a stable baseline, code scanning or a
+review of just the changed files, choose `--project-root DIR`. A scan from the
+checkout root can use the following commands.
+
+```sh
+lean-assess . --project-root . -f json -o base.json
+lean-assess Parcel/Queue.lean --project-root . --baseline base.json --fail-on warning -f sarif -o queue.sarif
+```
+
+The second command labels the file `Parcel/Queue.lean`. SARIF stores a
+percent-encoded URI relative to the checkout. JSON, HTML, Markdown and text
+refer to the same project-relative file. Use the checkout as the base for
+opening the results. The command does not upload them.
+
+- The root must be an existing directory containing every file and input
+  directory. File arguments remain relative to the working directory. From
+  inside `Parcel` use `lean-assess Queue.lean --project-root ..`.
+- The flag anchors labels, exclusion patterns and fingerprints. It never
+  adds sibling files.
+  With no paths, the usual scan of the current directory applies. An input
+  outside the root, a symlink root or stdin with this flag returns exit 2.
+- Use exclusions relative to the same root, such as
+  `exclude = ["Parcel/Generated/*"]`. Keep the policy, mode and engine version
+  fixed. Only selected modules contribute to import and predicate discovery.
+- A partial review can omit dependencies, disagreements between files or
+  import cycles. Review the full project for release decisions. A partial
+  comparison suppresses the score delta when the path set differs and marks
+  missing files as outside the current assessment.
+
 ## Files, privacy and limits
 
 - CLI input is UTF-8 with optional BOM. Use a single dash for stdin.

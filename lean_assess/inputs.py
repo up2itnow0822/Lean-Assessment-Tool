@@ -39,11 +39,34 @@ def _walk(root: Path) -> Iterator[Path]:
                 yield path
 
 
-def discover(paths: list[str], exclude: tuple[str, ...]) -> list[tuple[str, Path]]:
-    roots = [Path(os.path.abspath(path)) for path in paths]
-    for root in roots:
-        check_path(root)
-    common = Path(os.path.commonpath([p if p.is_dir() else p.parent for p in roots]))
+def _input_path(path: Path) -> Path:
+    # Reject a symlink even when a following ".." would remove it lexically.
+    raw = path.absolute()
+    check_path(raw)
+    normalized = Path(os.path.abspath(raw))
+    if normalized != raw:
+        check_path(normalized)
+    return normalized
+
+
+def _report_root(roots: list[Path], project_root: Path | None) -> Path:
+    """An explicit root changes labels, never the files eligible for traversal."""
+    if project_root is None:
+        return Path(os.path.commonpath([p if p.is_dir() else p.parent for p in roots]))
+    anchor = _input_path(project_root)
+    if not project_root.is_dir():
+        raise ValueError("--project-root requires an existing directory")
+    for path in roots:
+        if not path.is_relative_to(anchor):
+            raise ValueError(f"Input is outside --project-root: {path}")
+    return anchor
+
+
+def discover(
+    paths: list[str], exclude: tuple[str, ...], project_root: Path | None = None
+) -> list[tuple[str, Path]]:
+    roots = [_input_path(Path(path)) for path in paths]
+    common = _report_root(roots, project_root)
     found = {}
     for root in roots:
         for path in _walk(root):
@@ -70,14 +93,18 @@ def decode(path: str, data: bytes) -> Source:
         raise ValueError(f"{path} is not valid UTF-8 at byte {exc.start}") from exc
 
 
-def read_sources(paths: list[str], exclude: tuple[str, ...]) -> Iterator[Source]:
+def read_sources(
+    paths: list[str], exclude: tuple[str, ...], project_root: Path | None = None
+) -> Iterator[Source]:
     if paths == ["-"]:
+        if project_root is not None:
+            raise ValueError("--project-root requires file inputs. Omit it for stdin.")
         yield decode("Stdin.lean", sys.stdin.buffer.read(MAX_FILE + 1))
         return
     if "-" in paths:
         raise ValueError("Use stdin (-) by itself")
     total = 0
-    for name, path in discover(paths, exclude):
+    for name, path in discover(paths, exclude, project_root):
         data = read_bytes(path, MAX_FILE)
         total += len(data)
         if total > MAX_BYTES:

@@ -180,6 +180,36 @@ theorem excluded : True := by exact 7
     print("Five mismatches. The Option conversion and broken theorem stayed out of the results.")
 
 
+def repository(wd: Path) -> None:
+    module = wd / "Parcel"
+    module.mkdir()
+    path = module / "Queue.lean"
+    path.write_text("def nextRef (xs : List Nat) : Nat := xs.head!\n")
+    (wd / "Other.lean").write_text("def missing : Nat := sorry\n")
+    run(wd, ".", "-f", "json", "-o", "before.json")
+    args = ["--project-root", ".", "--baseline", "before.json", "--fail-on", "warning"]
+    run(wd, "Parcel/Queue.lean", *args, "--bundle", "selected")
+    result = json.loads((wd / "selected/report.json").read_text())
+    c = result["comparison"]
+    expect(
+        [c["new"], c["retained"], c["resolved"], c["out_of_scope"]] == [0, 2, 0, 2],
+        "Unexpected change counts",
+    )
+    expect(c["score_delta"] is None and c["missing_files"] == ["Other.lean"], "Scope mismatch")
+    sarif = json.loads((wd / "selected/report.sarif").read_text())
+    rows = sarif["runs"][0]["results"]
+    expect(len(rows) == 2, "Missing SARIF results")
+    for row in rows:
+        uri = row["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+        expect(wd / uri == path and row["baselineState"] == "unchanged", "Mislocated SARIF result")
+    path.write_text("def nextRef (xs : List Nat) : Nat := sorry\n")
+    run(wd, "Parcel", *args, expected=1)
+    run(wd, "Other.lean", "--project-root", "Parcel", expected=2)
+    print(
+        "Retained two anchored results, excluded two out of scope. Real change exited 1, outside input exited 2."
+    )
+
+
 def graph(wd: Path) -> None:
     (wd / "A.lean").write_text("import B\ndef seed : Nat := 1\ndef f : Nat := seed+1")
     (wd / "B.lean").write_text("import A\ndef count : Nat := 2\ntheorem t : True := sorry")
@@ -194,6 +224,7 @@ def graph(wd: Path) -> None:
 
 JOURNEYS = {
     "reports": reports,
+    "repository": repository,
     "literals": literals,
     "compare": compare,
     "scope": scope,

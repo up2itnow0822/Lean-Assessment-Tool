@@ -64,6 +64,20 @@ file set suppresses the score delta and reports missing files separately.
 | 1 | A configured gate failed. The report is still available |
 | 2 | Input, configuration or execution failed |
 
+## Scan part of a repository
+
+Run from the checkout root. Keep `--project-root .` on both scans so a file
+keeps its full relative path in the baseline and in every SARIF location.
+
+```sh
+lean-assess examples --project-root . -f json -o before.json
+lean-assess examples/Dispatch/Review.lean --project-root . --baseline before.json --fail-on warning --bundle targeted
+```
+
+The second command reviews just the requested file. The other file is out of
+scope. [Repository scans](docs/guide.md#repository-paths) explains anchoring
+relative to a different working directory and the limits of partial reviews.
+
 ## Compiler evidence
 
 Source mode reads text without running Lean, Lake, project scripts or macros.
