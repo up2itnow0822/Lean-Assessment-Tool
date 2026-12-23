@@ -1,0 +1,169 @@
+"""Bounded argument parsing for applications of explicitly typed functions."""
+
+from __future__ import annotations
+
+from .local_scopes import LocalScopes
+from .records import Projection
+from .recursive_layout import Scope
+
+# A name passed to a function is not an application head. In "map f xs",
+# for example, xs belongs to map even if the parameter f expects a proof.
+HEAD = {"(", "⟨", "[", ",", ";", ":=", "=>", "return", "exact", "then", "else", "<|", "←"}
+HEAD |= {"+", "-", "*", "/", "%", "++", "==", "!=", "&&", "||", ">", "<", "≥", "≤"}
+HEAD |= {"if", "bif", "unless", "match", "match?", "from", "while", "in", "do", "refine"}
+HEAD |= {"<-", "|>", "$", "!", "¬", "=", "≠", ">=", "<=", "∧", "∨", "∈", "::"}
+STOP = {"by", "do", "if", "then", "else", "fun", "λ", "match", "with", "let", "have"}
+Slots = tuple[bool | None, ...]
+
+
+BOUNDARY = {
+    ":=",
+    "=>",
+    "←",
+    "<-",
+    "<|",
+    "$",
+    "then",
+    "else",
+    "match",
+    "if",
+    "unless",
+    "while",
+    "in",
+    "from",
+    "do",
+    "return",
+    "exact",
+    "(",
+    "[",
+    "⟨",
+    ",",
+    ";",
+    "|",
+    ":",
+}
+
+
+class Applications(LocalScopes):
+    def __init__(self, projection: Projection):
+        super().__init__(projection)
+        self.continuations: set[int] = set()
+        self.openers: dict[int, int] = {}
+
+    def _limit(self, first: int, end: int) -> int:
+        if first >= end or self.t[first].value in STOP:
+            return first
+        if first in self.n.pairs:
+            if self._word(first + 2) == ":=":  # named argument
+                return first
+            close = self.n.pairs[first]
+            return self._postfix(close + 1, end) if close < end else first
+        if self.t[first].kind in {"ident", "literal", "number"}:
+            return self._postfix(first + 1, end)
+        if self.t[first].value == "." and first + 1 < end and self.t[first + 1].kind == "ident":
+            return self._postfix(first + 2, end)
+        return first
+
+    def _postfix(self, stop: int, end: int) -> int:
+        """A projection or subscript completes the current argument."""
+        while stop < end and self.t[stop].start == self.t[stop - 1].end:
+            if (
+                self._word(stop) == "."
+                and stop + 1 < end
+                and self.t[stop + 1].kind in {"ident", "number"}
+            ):
+                stop += 2
+            elif self._word(stop) == "[" and self.n.pairs.get(stop, end) < end:
+                stop = self.n.pairs[stop] + 1
+                if stop < end and self._word(stop) in {"?", "!"}:
+                    stop += 1
+            else:
+                break
+        return stop
+
+    def _head(self, first: int, i: int) -> bool:
+        if i > first and self._word(i - 1) == "@":
+            i -= 1
+        if i == first or i in self.continuations or self._word(i - 1) in HEAD:
+            return True
+        # "if h : cond" and "match h : discr" introduce a label.
+        return self._word(i - 1) == ":" and self._word(i - 3) in {
+            "if",
+            "match",
+            "while",
+            "unless",
+            ",",
+        }
+
+    def _unwrap(self, first: int, left: int, i: int) -> tuple[int, int]:
+        # In "(f p) x", x belongs to f. In "use (f p) x" it belongs
+        # to use. Only unwrap an expression in a function position.
+        while left > first and self.n.pairs.get(left - 1) == i and self._word(left - 1) == "(":
+            left -= 1
+            i += 1
+            if not self._head(first, left):
+                return left, len(self.t)
+        return left, i
+
+    def _operand(self, first: int, end: int, indent: int) -> int:
+        """A right pipe takes one full term, stopping at the parent's delimiter."""
+        scope = Scope(indent + 1)
+        i = first
+        while i < end:
+            self.remaining -= 1
+            if self.remaining < 0:
+                return first
+            t = self.t[i]
+            if t.value in {"with", "do"} and not (scope.next_arm or scope.pattern) and i > first:
+                break
+            if scope.ended(t, self._word(i - 1)):
+                break
+            i = self.n.pairs.get(i, i) + 1
+        return i
+
+    def _left_operand(self, first: int, pipe: int) -> int:
+        """Include preceding applications in a left-associative pipeline."""
+        if not self.openers and self.n.pairs:
+            self.openers = {stop: start for start, stop in self.n.pairs.items()}
+        i = pipe
+        while i > first:
+            self.remaining -= 1
+            if self.remaining < 0:
+                return pipe
+            if i != pipe and i in self.continuations:
+                break
+            if self._word(i - 1) in BOUNDARY:
+                break
+            i = self.openers.get(i - 1, i - 1)
+        return max(first, i)
+
+    def _forwarded(self, first: int, left: int, proof: bool | None) -> None:
+        pipe = left - 1
+        if pipe > first and proof is not None and self._word(pipe) == "|>":
+            self.n.argument(self._left_operand(first, pipe), pipe, proof)
+
+    def _new_line(self, i: int, line: int, indent: int) -> bool:
+        t = self.t[i]
+        return t.line > line and (i in self.continuations or t.column <= indent)
+
+    def _apply(self, first: int, name: int, end: int, slots: Slots) -> None:
+        head = self.t[name]
+        indent = self._indent(name)
+        if head.column == indent:
+            indent -= 1
+        i = name + 1
+        left = name - int(name > first and self._word(name - 1) == "@")
+        for proof in slots:
+            left, i = self._unwrap(first, left, i)
+            pipe = self._word(i) in {"<|", "$"}
+            i += int(pipe)
+            last = pipe or self._word(i) == "do"
+            stop = self._operand(i, end, indent) if last else self._limit(i, end)
+            if i == stop or self._new_line(i, head.line, indent):
+                self._forwarded(first, left, proof)
+                return
+            if proof is not None:
+                self.n.argument(i, stop, proof)
+            if last:
+                return
+            i = stop

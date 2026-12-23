@@ -47,6 +47,7 @@ class RecursiveGroups(LocalScopes):
     def __init__(self, projection: Projection, semantic: Semantic):
         super().__init__(projection)
         self.sem = semantic
+        self.groups: dict[int, list[Member]] = {}
         self.commas: set[int] = set()
         self.parameters: dict[int, tuple[set[str], int]] = {}
 
@@ -134,24 +135,24 @@ class RecursiveGroups(LocalScopes):
                 return
         self.n.hide(i, i + 1)
 
-    def _parameters(self, member: Member, end: int) -> set[str]:
-        """Sibling proof names are shadowed by the data function's own binders."""
+    def index_parameters(self, name: int, separator: int, stop: int) -> None:
+        """Index the local function's binders for queries from outer scopes."""
         parameters = set()
-        j = member.name + 1
-        while j < end and self.t[j].value != ":":
+        j = name + 1
+        while j < separator and self.t[j].value != ":":
             if j in self.n.pairs:
-                stop = min(end, self.n.pairs[j])
-                for t in self.t[j + 1 : stop]:
+                limit = min(separator, self.n.pairs[j])
+                for t in self.t[j + 1 : limit]:
                     if t.value in {":", ":="}:
                         break
                     parameters.add(canonical(t.value))
-                j = stop + 1
+                j = limit + 1
             else:
                 parameters.add(canonical(self.t[j].value))
                 j += 1
-        return parameters
+        self.parameters[name] = parameters, stop
 
-    def _nested_parameters(self, j: int, names: set[str], shadowed: dict[str, int]) -> None:
+    def nested_parameters(self, j: int, names: set[str], shadowed: dict[str, int]) -> None:
         """A nested helper can reuse a proof name as a data parameter."""
         if entry := self.parameters.get(j):
             params, stop = entry
@@ -171,7 +172,7 @@ class RecursiveGroups(LocalScopes):
             if not depth and scope and j not in self.commas and scope.ended(t, self._word(j - 1)):
                 return
             shadowed.advance(j)
-            self._nested_parameters(j, names, shadowed.active)
+            self.nested_parameters(j, names, shadowed.active)
             depth += int(j in self.n.pairs) - int(t.value in CLOSE)
             name = canonical(t.value)
             if name not in names or j < shadowed.active.get(name, 0):
@@ -229,20 +230,19 @@ class RecursiveGroups(LocalScopes):
         self.commas.update(m.end for m in group[:-1])
         for m in group:
             if m.separator is not None and not m.proof:
-                self.parameters[m.name] = (self._parameters(m, m.separator), m.end)
+                self.index_parameters(m.name, m.separator, m.end)
 
     def project(self) -> set[int]:
         """Identify groups already handled before ordinary let bindings."""
-        groups = {}
         for i, token in enumerate(self.t):
             if token.value != "rec" or not i or self.t[i - 1].value != "let":
                 continue
             if group := self._group(i - 1):
-                groups[i - 1] = group
+                self.groups[i - 1] = group
                 self._index(group)
-        for start, group in groups.items():
+        for start, group in self.groups.items():
             self._erase(start, group)
             # A rejected declaration can lack typed ranges.
             if any(m.proof and m.separator is not None for m in group):
                 self._source_uses(start, group)
-        return set(groups)
+        return set(self.groups)

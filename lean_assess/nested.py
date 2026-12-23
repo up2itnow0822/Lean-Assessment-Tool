@@ -290,9 +290,10 @@ class Nested:
                 if t.kind == "html_splice":
                     self._html_term(i)
             Arguments(self, _end).classify(typ, tail)
-            Callbacks(self).project()
         bindings = RecursiveGroups(self, self.program.semantic)
         self.recursive = bindings.project()
+        if not self.program.semantic.version:
+            Callbacks(self, bindings).project()
         initial = merge_spans(self.spans)
         i = 0
         while i < len(self.tokens):

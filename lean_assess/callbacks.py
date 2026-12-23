@@ -2,23 +2,16 @@
 
 from __future__ import annotations
 
+from .applications import Applications, Slots
 from .identifiers import canonical
 from .lexer import CLOSE
-from .local_scopes import ASSIGNMENTS, LocalScopes, Shadows
+from .local_scopes import ASSIGNMENTS, Shadows
 from .model import Token
 from .records import Projection
+from .recursion import RecursiveGroups
 from .resolution import DATA
 from .syntax import LOCAL_BINDINGS, outer_indices
 from .type_terms import ARROWS, codomain, matching_pairs, typed_binders
-
-# A name passed to a function is not an application head. In "map f xs",
-# for example, xs belongs to map even if the parameter f expects a proof.
-HEAD = {"(", "⟨", "[", ",", ";", ":=", "=>", "return", "exact", "then", "else", "<|", "←"}
-HEAD |= {"+", "-", "*", "/", "%", "++", "==", "!=", "&&", "||", ">", "<", "≥", "≤"}
-HEAD |= {"if", "bif", "unless", "match", "match?", "from", "while", "in", "do", "refine"}
-HEAD |= {"<-", "|>", "$", "!", "¬", "=", "≠", ">=", "<=", "∧", "∨", "∈", "::"}
-STOP = {"by", "do", "if", "then", "else", "fun", "λ", "match", "with", "let", "have"}
-Slots = tuple[bool | None, ...]
 
 
 def domains(typ: list[Token]) -> list[list[Token]]:
@@ -45,10 +38,31 @@ def domains(typ: list[Token]) -> list[list[Token]]:
     return fields
 
 
-class Callbacks(LocalScopes):
-    def __init__(self, projection: Projection):
+def explicit_domains(head: list[Token]) -> list[list[Token]]:
+    """Only count positions whose order follows from the written signature."""
+    if len(head) > 96 or any(t.value == ":=" for t in head):
+        return []
+    fields = []
+    pairs = matching_pairs(head)
+    i = 0
+    while i < len(head):
+        if head[i].value == ":":
+            return fields + domains(head[i + 1 :])
+        if head[i].value != "(" or i not in pairs:
+            return []
+        stop = pairs[i] + 1
+        group = [typ for _, typ in typed_binders(head[i:stop])]
+        if not group:
+            return []
+        fields.extend(group)
+        i = stop
+    return fields
+
+
+class Callbacks(Applications):
+    def __init__(self, projection: Projection, bindings: RecursiveGroups):
         super().__init__(projection)
-        self.continuations: set[int] = set()
+        self.bindings = bindings
 
     def _role(self, domain: list[Token], at: int) -> bool | None:
         if self.n.scope_at(at).proposition(domain, self.n.binders):
@@ -75,91 +89,17 @@ class Callbacks(LocalScopes):
                 callbacks.pop(canonical(name), None)
         return callbacks
 
-    def _limit(self, first: int, end: int) -> int:
-        if first >= end or self.t[first].value in STOP:
-            return first
-        if first in self.n.pairs:
-            if self._word(first + 2) == ":=":  # named argument
-                return first
-            close = self.n.pairs[first]
-            return self._postfix(close + 1, end) if close < end else first
-        if self.t[first].kind in {"ident", "literal", "number"}:
-            return self._postfix(first + 1, end)
-        if self.t[first].value == "." and first + 1 < end and self.t[first + 1].kind == "ident":
-            return self._postfix(first + 2, end)
-        return first
-
-    def _postfix(self, stop: int, end: int) -> int:
-        """A projection or subscript completes the current argument."""
-        while stop < end and self.t[stop].start == self.t[stop - 1].end:
-            if (
-                self._word(stop) == "."
-                and stop + 1 < end
-                and self.t[stop + 1].kind in {"ident", "number"}
-            ):
-                stop += 2
-            elif self._word(stop) == "[" and self.n.pairs.get(stop, end) < end:
-                stop = self.n.pairs[stop] + 1
-                if stop < end and self._word(stop) in {"?", "!"}:
-                    stop += 1
-            else:
-                break
-        return stop
-
-    def _head(self, first: int, i: int) -> bool:
-        if i > first and self._word(i - 1) == "@":
-            i -= 1
-        if i == first or i in self.continuations or self._word(i - 1) in HEAD:
-            return True
-        # "if h : cond" and "match h : discr" introduce a label.
-        return self._word(i - 1) == ":" and self._word(i - 3) in {
-            "if",
-            "match",
-            "while",
-            "unless",
-            ",",
-        }
-
-    def _unwrap(self, first: int, left: int, i: int) -> tuple[int, int]:
-        # In "(f p) x", x belongs to f. In "use (f p) x" it belongs
-        # to use. Only unwrap an expression in a function position.
-        while left > first and self.n.pairs.get(left - 1) == i and self._word(left - 1) == "(":
-            left -= 1
-            i += 1
-            if not self._head(first, left):
-                return left, len(self.t)
-        return left, i
-
-    def _apply(self, first: int, name: int, end: int, slots: Slots) -> None:
-        head = self.t[name]
-        indent = self._indent(name)
-        i = name + 1
-        left = name - int(name > first and self._word(name - 1) == "@")
-        for proof in slots:
-            left, i = self._unwrap(first, left, i)
-            last = self._word(i) in {"<|", "$"}
-            i += int(last)
-            stop = self._limit(i, end)
-            if i == stop:
-                return
-            t = self.t[i]
-            if t.line > head.line and (i in self.continuations or t.column <= indent):
-                return
-            if proof is not None:
-                self.n.argument(i, stop, proof)
-            if last:
-                return
-            i = stop
-
     def _calls(self, first: int, end: int, shapes: dict[str, Slots]) -> None:
         if not shapes:
             return
         shadowed = Shadows()
+        names = set(shapes)
         for i in range(first, end):
             self.remaining -= 1
             if self.remaining < 0:
                 return
             shadowed.advance(i)
+            self.bindings.nested_parameters(i, names, shadowed.active)
             name = canonical(self.t[i].value)
             if name not in shapes or i < shadowed.active.get(name, 0):
                 continue
@@ -194,24 +134,84 @@ class Callbacks(LocalScopes):
             end = self._shadow_end(start, arrow, len(self.t))
             self._calls(arrow + 1, end, signatures)
 
-    def _helper(self, start: int) -> None:
-        head = self.t[start + 1 : start + 97]
+    def _recursive(self, start: int) -> None:
+        """All members may introduce their own typed callback parameters."""
+        group = self.bindings.groups[start]
+        self.continuations.add(group[-1].end)
+        helpers = {}
+        for member in group:
+            sep = member.separator
+            if sep is not None and not member.proof:
+                shapes = self._signatures(self.t[member.name + 1 : sep], member.name)
+                self._calls(sep, member.end, shapes)
+                helpers.update(self._named(member.name, sep))
+        if helpers:
+            for member in group:
+                if member.separator is not None and not member.proof:
+                    params = self.bindings.parameters[member.name][0]
+                    visible = {k: v for k, v in helpers.items() if k not in params}
+                    self._calls(member.separator, member.end, visible)
+            self._following(start, group[-1].end, helpers)
+
+    def _named(self, name: int, sep: int) -> dict[str, Slots]:
+        """An annotated local function can also be called directly."""
+        if name >= sep or self.t[name].kind != "ident" or self._word(name) in {"_", "mut", "rec"}:
+            return {}
+        fields = explicit_domains(self.t[name + 1 : sep])
+        slots = tuple(self._role(typ, name) for typ in fields)
+        if not any(slots):
+            return {}
+        return {canonical(self.t[name].value): slots}
+
+    def _following(self, start: int, stop: int, helpers: dict[str, Slots]) -> None:
+        if helpers:
+            first, end = self.continuation(start, stop, len(self.t))
+            self._calls(first, end, helpers)
+
+    def _separator(self, name: int) -> int | None:
+        head = self.t[name : name + 96]
         for j in outer_indices(head):
             word = head[j].value
-            if word in LOCAL_BINDINGS or word in {";", "|", "=>"}:
-                return
-            if word not in ASSIGNMENTS:
-                continue
-            assign = start + j + 1
-            if (end := self.body_end(start, assign)) is not None:
-                self.continuations.add(end)
-                self.initializers[start] = end
-                self._calls(assign + 1, end, self._signatures(head[:j], start))
+            if word in LOCAL_BINDINGS or word in {";", "=>", "where"}:
+                break
+            if word in ASSIGNMENTS or word == "|":
+                return name + j
+        return None
+
+    def _where(self, name: int) -> None:
+        """A where block has successive local definitions at the same indent."""
+        if name >= len(self.t):
             return
+        indent = self.t[name].column
+        helpers = {}
+        while name < len(self.t) and self.t[name].column == indent and self.t[name].kind == "ident":
+            sep = self._separator(name)
+            if sep is None:
+                return
+            stop = self.body_end(name, sep)
+            if stop is None or stop <= sep:
+                return
+            self.bindings.index_parameters(name, sep, stop)
+            self._calls(sep, stop, self._signatures(self.t[name + 1 : sep], name))
+            helpers.update(self._named(name, sep))
+            name = stop
+        self._calls(self.n.body, name, helpers)
+
+    def _helper(self, start: int) -> None:
+        if start in self.bindings.groups:
+            self._recursive(start)
+            return
+        assign = self._separator(start + 1)
+        if assign is not None and (end := self.body_end(start, assign)) is not None:
+            self.continuations.add(end)
+            self.initializers[start] = end
+            self._calls(assign, end, self._signatures(self.t[start + 1 : assign], start))
+            if self.t[assign].value in {":=", "|"}:
+                self._following(start, end, self._named(start + 1, assign))
 
     def project(self) -> None:
         """Classify uses within an explicitly typed callback's own scope."""
-        if not any(t.value in ARROWS for t in self.t):
+        if not any(t.value in ARROWS or t.value in {"let", "have", "where"} for t in self.t):
             return
         base = self.n.body
         self._statements(base)
@@ -224,4 +224,8 @@ class Callbacks(LocalScopes):
                 self._lambda(i)
             elif self.t[i].value in LOCAL_BINDINGS:
                 self._helper(i)
+            elif self.t[i].value == "where":
+                self._where(i + 1)
+        if self._word(base - 1) == "where":
+            self._where(base)
         self._calls(base, len(self.t), self._signatures(self.t[:base], base))

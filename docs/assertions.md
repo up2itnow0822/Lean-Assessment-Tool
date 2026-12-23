@@ -170,6 +170,22 @@ arguments. Parentheses around a type leave its argument order unchanged.
 In `let step := step sorry`, the right side uses the incoming function.
 The new local name takes effect after the assignment.
 
+The same distinction applies to ordinary piped calls. In this program,
+`confirm` receives a proof. The placeholder in `certify sorry` is part
+of that proof. The final `sorry` still stands for a number.
+
+```lean
+def readCount (confirm : True → Nat) (certify : Nat → True) : Nat :=
+  let count := confirm <| certify sorry
+  count + sorry
+```
+
+`certify sorry |> confirm` passes the same proof from the left. A local
+function with explicit argument types can take proof and value arguments
+in either order. Each member of a `let rec` or `where` group can
+introduce different callbacks, even with the same name. Group a compound
+argument such as `(xs[0]'bound)` so its parts stay together.
+
 Parameter names in a declaration are part of the caller interface.
 Lean can accept a named argument such as `(valid := by decide)`.
 Changing a public parameter name can break such a call. A finding on

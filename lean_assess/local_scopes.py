@@ -133,11 +133,15 @@ class LocalScopes:
         first = self._after_initializer(binder, i, end)
         if first <= i:
             return i, self._shadow_end(binder, i, end)
+        first, stop = self.continuation(binder, first, end)
+        return (i if self._word(binder + 1) == "rec" else first), stop
+
+    def continuation(self, binder: int, first: int, end: int) -> tuple[int, int]:
         first += int(self._word(first) == ";")
         indent = self._indent(binder)
         scope = Scope(indent + int(self.t[binder].column > indent), block=self._statement(binder))
         stop = self._scope_end(first, first - 1, end, scope)
-        return (i if self._word(binder + 1) == "rec" else first), stop
+        return first, stop
 
     def _shadow_end(self, binder: int, i: int, end: int) -> int:
         """A lambda owns indented lines and nested let continuations."""
