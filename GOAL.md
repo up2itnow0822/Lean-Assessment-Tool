@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.11
 **Empty review rounds:** 0
 **Next review:** none
@@ -171,12 +171,12 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] The [viewer study](docs/evidence/v1.10-reader.json) verified 30 identical downloads at two widths and 16 accessibility checks. Both independent reviewers cleared `0999ade`. The [source study](docs/verification-continued.md#v110-saved-reports) confirmed the earlier assessment results.
 - [x] [Release audit](docs/evidence/v1.10-release.json) at `34f582b` passed 232 automated tests, 32 browser journeys, 24 Anvil acceptance checks for 32 requirements and six local release gates. Rollback, upgrade and all 15 report comparisons succeeded across Python 3.11–3.13.
 
-### v1.11 — Print the part of the assessment under review
+### v1.11 — Print the part of the assessment under review (live: 2026-12-23, local)
 
 - [x] Reopened the 130-file comparison at `0cb05a0`. The printed view correctly identified rows 13–18 of 18 matching observations, 146 total, a single file with four filters and a search with no matches. Scores, decision and version remained visible.
 - [x] Checked the limit of 100 files, 100 declaration summaries, expanded proof exclusions, active searches and an unsaved draft. Both paper sizes excluded the private markers, controls and queries.
 - [x] The [print study](docs/verification-continued.md#v111-printed-selections) verified 60 documents covering 146 pages, 54 complete paths and 20 accessibility checks. Nine original saved exports, four JSON results and two working copies matched. No network requests occurred during the offline exercises.
-- [ ] Repeat independent review, automated and browser tests, Anvil acceptance and release gates. Verify packaged files, clean install, rollback, upgrade and cross-version output.
+- [x] [Release audit](docs/evidence/v1.11-release.json) at `b1209f6` passed both independent reviews of the identical code at `0cb05a0`, all 232 automated cases, 37 Chromium journeys, 25 Anvil acceptance checks spanning 34 requirements and six local release gates. Verified clean installation, rollback, upgrade and 15 cross-version report comparisons.
 
 ## Review log
 
@@ -309,3 +309,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   The security review passed 24 documents across 46 pages, including
   switching away from a saved review with a 2,076-character path.
   Both reviews matched all 51 installed package files.
+
+- 2026-12-23 — Installed v1.11.0 from `b1209f6` with SHA-256
+  `54c1ab7cb926710abdfeafe259e5d92b7d5721598e48e6a923ea73336ea8281d`.
+  All 58 wheel members matched the reviewed candidate. Repeating the
+  print study from this installation produced the same results. The
+  GitHub query matched the live schema but the repository was unavailable.
+  The read-only gate declined to clear a merge. Begin operating review with
+  a fresh local Lake application spread across three libraries.
