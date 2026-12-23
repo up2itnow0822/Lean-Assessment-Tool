@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
-
 from .layout import ModuleIndex
 from .lexer import lex
 from .model import Source
+from .names import Declaration, Exports, ImportIndex, canonical
 from .prop_types import is_predicate_type
 from .syntax import TYPES, VALUES, Scope, commands
 
@@ -29,27 +28,28 @@ def module_key(name: str) -> str:
     return "" if quoted else "".join(key)
 
 
-def _exported(source: Source) -> set[str]:
-    names = set()
+def _exported(source: Source) -> Exports:
+    names = {}
     scope = Scope()
     for cmd in commands(lex(source)):
         scope.update(cmd)
         if cmd.kind not in TYPES | VALUES or not scope.exposed(cmd):
             continue
         typ, _ = cmd.signature()
-        if is_predicate_type(typ):
-            names.add(scope.name(cmd))
+        names[canonical(scope.name(cmd))] = Declaration(
+            is_predicate_type(typ), "protected" in cmd.modifiers
+        )
     return names
 
 
-def predicate_index(texts: dict[str, str], roots: tuple[str, ...] = ()) -> dict[str, set[str]]:
-    """Index public predicates with explicit signatures from directly imported modules."""
-    exports = {}
-    for path, text in texts.items():
-        if "Prop" in text:
-            exports[path] = _exported(Source(path, text))
-    index: dict[str, set[str]] = defaultdict(set)
+def declaration_index(texts: dict[str, str], roots: tuple[str, ...] = ()) -> ImportIndex:
+    """An imported data type can shadow a predicate from a wider namespace."""
+    if not any("import" in s for s in texts.values()):
+        return {}
+    cache: dict[str, Exports] = {}
+    index = {}
     for module, path in ModuleIndex(texts, roots).names.items():
-        for name in exports.get(path, ()):
-            index[name].add(module)
+        if path not in cache:
+            cache[path] = _exported(Source(path, texts[path]))
+        index[module] = cache[path]
     return index

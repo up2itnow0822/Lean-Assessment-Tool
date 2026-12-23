@@ -5,10 +5,11 @@ from __future__ import annotations
 from bisect import bisect_left
 from collections.abc import Iterable, Iterator
 
-from .catalog import module_key, predicate_index
+from .catalog import declaration_index, module_key
 from .lexer import lex
 from .literals import LiteralScope
 from .model import Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
+from .names import Declaration, ImportIndex, canonical
 from .nested import Nested
 from .prop_types import PropNames, is_predicate_type, proof_value, prop_binders
 from .records import register
@@ -77,9 +78,9 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
     semantic = _semantic_declaration(program.semantic, cmd, body)
     proof = _is_proof(cmd, typ, body, props) if semantic is None else semantic
     if cmd.local_name():
-        props.declarations.add(scope.name(cmd))
-        if is_predicate_type(typ):
-            props.known.add(scope.name(cmd))
+        props.declarations[canonical(scope.name(cmd))] = Declaration(
+            is_predicate_type(typ), "protected" in cmd.modifiers
+        )
     if cmd.kind in PROOF_KINDS or proof:
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
         return None
@@ -114,7 +115,7 @@ def _imports(cmd: Command, program: Program, props: PropNames) -> None:
     for t in cmd.rest:
         if t.kind == "ident" and t.value != "all":
             program.imports.append(t)
-            props.imports.add(module_key(t.value))
+            props.import_module(module_key(t.value))
             program.import_forms[t.start] = form
 
 
@@ -137,13 +138,13 @@ def project_sources(
         if source.path in texts:
             raise ValueError("Input paths must be unique")
         texts[source.path] = source.text
-    index = predicate_index(texts, source_roots) if len(texts) > 1 else {}
+    index = declaration_index(texts, source_roots) if len(texts) > 1 else {}
     for path in sorted(texts):
         yield project(Source(path, texts.pop(path)), index=index)
 
 
 def project(
-    source: Source, semantic: Semantic | None = None, *, index: dict[str, set[str]] | None = None
+    source: Source, semantic: Semantic | None = None, *, index: ImportIndex | None = None
 ) -> Program:
     lexed = lex(source)
     program = Program(source, semantic=semantic or Semantic())

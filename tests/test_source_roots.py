@@ -105,17 +105,17 @@ class SourceRoots(unittest.TestCase):
             self.assertEqual(r["modules"]["local_edges"], 0)
 
     def test_cross_file_cycle_counts_toward_the_file_limit(self):
-        from unittest.mock import patch
-
-        f = {"libs/A.lean": "import B\ndef q : Nat := sorry", "libs/B.lean": "def x := 1"}
-        p = Policy(source_roots=("libs",))
-        n = assess(f, p)["files"][0]["finding_count"]
-        self.assertGreater(n, 0)
-        with patch("lean_assess.evidence.MAX_FILE_FINDINGS", n):
-            self.assertEqual(assess(f, p)["files"][0]["finding_count"], n)
-            f["libs/B.lean"] = "import A\ndef x := 1"
-            with self.assertRaisesRegex(ValueError, "Too many findings in libs/A.lean"):
-                assess(f, p)
+        # 20,000 actual program holes. The last observation arrives through the module graph.
+        row = ", ".join(["sorry"] * 10)
+        holes = ",\n  ".join([row] * 2000)
+        code = f"import B\n/-- Batch review. -/\ndef missing : List Nat := [\n  {holes}]"
+        files = {"libs/A.lean": code, "libs/B.lean": "def count := 1"}
+        policy = Policy(source_roots=("libs",), declaration_lines=3000)
+        report = assess(files, policy)
+        self.assertEqual(report["files"][0]["finding_count"], 20_000)
+        files["libs/B.lean"] = "import A\ndef count := 1"
+        with self.assertRaisesRegex(ValueError, "Too many findings in libs/A.lean"):
+            assess(files, policy)
 
     def test_cycles_cross_roots_without_renaming_quoted_dots(self):
         a = "α team/sources/Routes/Day.One.lean"

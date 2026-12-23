@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .lexer import CLOSE, OPEN
 from .model import Token
+from .names import Declaration, Exports, ImportIndex, OpenNames, canonical
 from .syntax import Command, Scope
 
 RELATIONS = {"<=", ">=", "=", "≠", "≤", "≥", "<", ">", "∈", "∉", "⊆", "∧", "∨", "↔", "∣", "∼", "≃ₚ"}
@@ -267,13 +268,12 @@ BUILTINS = {
 class PropNames:
     """Declared predicates persist by qualified name. Section variables are scoped."""
 
-    known: set[str] = field(default_factory=set)
-    declarations: set[str] = field(default_factory=set)
+    declarations: Exports = field(default_factory=dict)
     variables: dict[str, list[tuple[int, bool]]] = field(default_factory=dict)
     namespace: str = ""
-    index: dict[str, set[str]] = field(default_factory=dict)
-    imports: set[str] = field(default_factory=set)
-    opened: dict[str, int] = field(default_factory=dict)
+    index: ImportIndex = field(default_factory=dict)
+    imported: set[str] = field(default_factory=set)
+    opened: OpenNames = field(default_factory=OpenNames)
     records: dict[str, Shape] = field(default_factory=dict)
 
     def shape(self, name: str) -> Shape | None:
@@ -285,55 +285,60 @@ class PropNames:
                 if prefix + name in self.records:
                     return self.records[prefix + name]
                 prefix = prefix[: prefix.rfind(".", 0, -1) + 1]
-        if name in self.declarations:
+        if canonical(name) in self.declarations:
             return self.records.get(name)
         return BUILTINS.get(name)
 
     def update(self, cmd: Command, scope: Scope) -> None:
         self.namespace = scope.namespace
         depth = len(scope.stack)
+        self.opened.update(cmd, depth)
         if cmd.kind == "variable":
             for name, predicate in prop_binders(cmd.rest).items():
                 self.variables.setdefault(name, []).append((depth, predicate))
-        if cmd.kind == "open":
-            self._open(cmd.rest, depth)
         if cmd.kind == "end":
-            self.opened = {k: v for k, v in self.opened.items() if v <= depth}
             for bindings in self.variables.values():
                 while bindings and bindings[-1][0] > depth:
                     bindings.pop()
             self.variables = {k: v for k, v in self.variables.items() if v}
 
-    def _open(self, tokens: list[Token], depth: int) -> None:
-        if not all(t.kind == "ident" for t in tokens):
+    def import_module(self, module: str) -> None:
+        if module in self.imported:
             return
-        if {"scoped", "in", "hiding"}.intersection(t.value for t in tokens):
-            return
-        for t in tokens:
-            if len(self.opened) < 128:
-                self.opened.setdefault(t.value, depth)
+        self.imported.add(module)
+        for name, decl in self.index.get(module, {}).items():
+            previous = self.declarations.setdefault(name, decl)
+            if previous != decl:
+                # Conflicting exports cannot establish a proof, regardless of import order.
+                self.declarations[name] = Declaration(False, False)
 
-    def _lookup(self, label: str) -> bool | None:
-        if label in self.declarations:
-            return label in self.known
-        if label in PROPS or not self.imports.isdisjoint(self.index.get(label, ())):
+    def _lookup(self, label: str, protected: bool = True) -> bool | None:
+        if decl := self.declarations.get(label):
+            return decl.predicate if protected or not decl.protected else None
+        if label in PROPS:
             return True
-        return None
+        return False if label in DATA else None
 
     def resolves(self, name: str) -> bool:
         if name in self.variables:
             return self.variables[name][-1][1]
+        name = canonical(name)
         if name.startswith("_root_."):
             return self._lookup(name[7:]) is True
-        prefix = self.namespace
+        qualified = "." in name
+        prefix = canonical(self.namespace)
         while prefix:
-            decision = self._lookup(prefix + name)
+            decision = self._lookup(prefix + name, qualified)
             if decision is not None:
                 return decision
             prefix = prefix[: prefix.rfind(".", 0, -1) + 1]
-        if (root := self._lookup(name)) is not None:
+        root = self._lookup(name)
+        if qualified and root is not None:
             return root
-        return any(self._lookup(ns + "." + name) is True for ns in self.opened)
+        possible = {root}
+        for label, selected in self.opened.candidates(name):
+            possible.add(self._lookup(label, qualified or selected))
+        return True in possible and False not in possible
 
     def proposition(self, tokens: list[Token], binders: dict[str, bool] | None = None) -> bool:
         return all(self._proposition_result(tail, binders) for _, tail in result_forms(tokens))

@@ -1,0 +1,109 @@
+"""Names used for source-only proof resolution. Keep the source spelling in reports."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+
+from .model import Token
+from .syntax import Command
+
+_PLAIN_COMPONENT = re.compile(r"«([^«».]+)»")
+
+
+def canonical(name: str) -> str:
+    """Equivalent quoting is optional. A literal dot inside a component stays quoted."""
+    return _PLAIN_COMPONENT.sub(r"\1", name) if "«" in name else name
+
+
+@dataclass(frozen=True, slots=True)
+class Declaration:
+    predicate: bool
+    protected: bool
+
+
+Exports = dict[str, Declaration]
+ImportIndex = dict[str, Exports]
+
+
+@dataclass
+class Opening:
+    prefix: str
+    depth: int
+    hidden: frozenset[str] = frozenset()
+    selected: dict[str, str] | None = None
+
+    def target(self, name: str) -> str | None:
+        if self.selected is not None:
+            if name in self.selected:
+                return self.prefix + self.selected[name]
+            segment, dot, rest = name.partition(".")
+            original = self.selected.get(segment)
+            return self.prefix + original + dot + rest if original else None
+        return None if name in self.hidden else self.prefix + name
+
+
+def _rename(tokens: list[Token]) -> dict[str, str]:
+    names = {}
+    for i in range(0, len(tokens), 4):
+        group = tokens[i : i + 4]
+        if len(group) < 3 or group[1].value not in {"→", "->"}:
+            return {}
+        if len(group) == 4 and group[3].value != ",":
+            return {}
+        names[canonical(group[2].value)] = canonical(group[0].value)
+    return names
+
+
+def _unrestricted(tokens: list[Token], depth: int) -> Iterator[Opening]:
+    if all(t.kind == "ident" for t in tokens):
+        for t in tokens:
+            yield Opening(canonical(t.value).removeprefix("_root_.") + ".", depth)
+
+
+def _openings(tokens: list[Token], depth: int) -> Iterator[Opening]:
+    if not tokens or tokens[0].kind != "ident" or tokens[0].value == "scoped":
+        return
+    prefix = canonical(tokens[0].value).removeprefix("_root_.") + "."
+    mode = tokens[1].value if len(tokens) > 1 else ""
+    if mode == "(" and tokens[-1].value == ")":
+        yield Opening(
+            prefix, depth, selected={canonical(t.value): canonical(t.value) for t in tokens[2:-1]}
+        )
+    elif mode == "hiding":
+        yield Opening(prefix, depth, hidden=frozenset(canonical(t.value) for t in tokens[2:]))
+    elif mode == "renaming":
+        yield Opening(prefix, depth, selected=_rename(tokens[2:]))
+    else:
+        yield from _unrestricted(tokens, depth)
+
+
+@dataclass
+class OpenNames:
+    active: list[Opening] = field(default_factory=list)
+    current: list[Opening] = field(default_factory=list)
+    pending: list[Opening] = field(default_factory=list)
+
+    def update(self, cmd: Command, depth: int) -> None:
+        """An 'open … in' applies to just the following command, including chained opens."""
+        self.current, self.pending = self.pending, []
+        if cmd.kind == "end":
+            self.active = [o for o in self.active if o.depth <= depth]
+        if cmd.kind != "open":
+            return
+        tokens = cmd.rest
+        temporary = bool(tokens and tokens[-1].value == "in")
+        if temporary:
+            tokens.pop()
+            self.pending = self.current
+        dest = self.pending if temporary else self.active
+        for entry in _openings(tokens, depth):
+            if len(dest) >= 128:
+                break
+            dest.append(entry)
+
+    def candidates(self, name: str) -> Iterator[tuple[str, bool]]:
+        for o in (*self.active, *self.current):
+            if label := o.target(name):
+                yield label, o.selected is not None

@@ -194,7 +194,7 @@ def module_graph(
         edges[path] = set()
         for imp in f["imports"]:
             target = lookup.resolve(module_key(imp["name"]), path)
-            if path in programs and target in programs:
+            if target is not None and path in programs and target in programs:
                 edges[path].add(target)
                 locations[path, target] = imp
         f["local_imports"] = sorted(edges[path])

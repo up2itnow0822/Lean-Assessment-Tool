@@ -13,7 +13,7 @@ from lean_assess.inputs import MAX_FILE
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def cli(*args, text=None, cwd=ROOT):
+def cli(*args, text=None, cwd=ROOT, env=None):
     return subprocess.run(
         [sys.executable, "-m", "lean_assess", *args],
         capture_output=True,
@@ -22,7 +22,7 @@ def cli(*args, text=None, cwd=ROOT):
         cwd=cwd,
         timeout=45,
         check=False,
-        env={**os.environ, "PYTHONPATH": str(ROOT)},
+        env={**os.environ, **(env or {}), "PYTHONPATH": str(ROOT)},
     )
 
 

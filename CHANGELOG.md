@@ -9,6 +9,10 @@
   selected files in all report formats. Review paths by keyboard in HTML.
 - Preserve anchored file names, refuse mismatched layout baselines and
   leave project scripts untouched during source review.
+- Keep nearer imported data types visible when an outer predicate shares
+  a name. Respect selective, renamed and quoted predicates in source review.
+- Apply the per-file finding limit after cycle detection too. Include
+  import-only files in path advice without assigning them a program score.
 
 ## 1.6.0 — 2026-12-23
 

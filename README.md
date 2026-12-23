@@ -97,7 +97,8 @@ include the directory above `Transit`. Repeat for each library.
 lean-assess . --project-root . --source-root packages/domain --source-root apps/mobile/logic --bundle campus
 ```
 
-In the HTML report, choose **Review paths** to inspect the module mapping.
+In HTML, open **Scope** to inspect the module mapping. When there are
+unresolved paths, **Review paths** jumps to the relevant section.
 Explicit directories replace the default search under `.`, `src` and `lib`.
 Include `--source-root .` for modules at the repository root. Read
 [Source directories](docs/guide.md#source-directories) before comparing

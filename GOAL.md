@@ -304,3 +304,10 @@ coordinates. The compiler sample matched 1,406 of 1,406 positions.
   keyboard access in offline reports. Focused checks passed on path scope,
   escaping, CLI policies and four browser journeys. Anvil quality and
   security passed before candidate installation.
+
+- 2026-12-23 — Independent review at `be15d61` caught an excluded data
+  hole, two false proof regressions, missing hints for project roots
+  and import-only files, offscreen headings on long mobile lists and
+  a cycle finding beyond the 20,000 limit. Added coverage for each.
+  All 15 layout and browser checks passed. A new two-module sample
+  agreed with the compiler on eight proofs and three real data holes.

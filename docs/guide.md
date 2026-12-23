@@ -111,7 +111,16 @@ scope. Local module paths and unambiguous paths under `src/` and `lib/` are
 matched. Quoting a module component preserves its punctuation. For example,
 `import «A.B»` looks up `A.B.lean` and `import A.B` looks up `A/B.lean`.
 Reports retain each import's original spelling and position. The engine
-does not fetch or load external dependencies.
+does not fetch or load external dependencies. Supply
+[source directories](#source-directories) for other library layouts.
+
+The lookup considers directly imported data declarations as well as
+predicates. For example a nearer `Runner.Available : Nat → Type` can
+shadow a predicate `Available : Nat → Prop`. Ordinary `open`, selective
+lists, `hiding`, `renaming` and a single declaration under `open … in` are
+recognized for matching names. Optional quoting of a component is preserved
+in the original source. Relative namespace aliases, nested directives and
+complex scope extensions can still require trusted compiler review.
 
 Source mode recognizes simple records with explicit field types in the same
 file. Constructor order and field visibility can differ for inherited structures,
