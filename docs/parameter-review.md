@@ -40,6 +40,13 @@ labels can have the same text. It follows implicit uses and inspects local
 recursive helpers before counting compiler-generated captures. It skips
 terms and local bindings that establish propositions.
 
+When a program uses `match`, `cases` or `induction` on a proof, Lean may
+insert extra arguments that name inputs just to describe that proof. The
+bridge follows the resulting computation, including the branch bodies,
+the result type and later arguments. For example, a branch returning the
+input counts as a use. A branch returning a constant after an induction
+on a proof about the input need not use the input at all.
+
 An input can also be used in a later parameter type, a default argument or
 the result type. For example, `(x : Nat) (y : Nat := ‹Nat›)` uses `x` in
 the stored default. A tactic default `(y : Nat := by assumption)` runs at
@@ -71,3 +78,9 @@ placeholder in a proof obligation stays excluded. A callback parameter
 such as `(send : limit = limit → Nat)` still depends on `limit` because
 the proposition is part of its type. Inspecting that type does not assess
 the proof passed to the callback.
+
+Lean stores an ordinary field default as a separate definition. The
+assessor checks those definitions for structures and classes, even if
+there are no uses of the structure yet. It attributes an overridden
+default to the child and an inherited default to its original declaration.
+Call-site tactics are checked only when Lean elaborates their result.

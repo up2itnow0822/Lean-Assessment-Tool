@@ -346,3 +346,69 @@ def explicitHole (spare : Nat) : Nat := sorry
         for hole in holes[:-1]:
             self.assertEqual((hole["column"], hole["evidence"]), (1, "compiler"))
         self.assertEqual((holes[-1]["column"], holes[-1]["evidence"]), (41, "source"))
+
+    def test_proof_induction_recursors_and_data_premises(self):
+        text = """set_option linter.unusedVariables false
+def charge (key : Nat) : Nat := by
+  have h : key = key ∧ True := ⟨rfl, trivial⟩
+  induction h
+  exact 4
+def supplied (key : Nat) : Nat := by
+  have h : key = key ∧ True := ⟨rfl, trivial⟩
+  induction h
+  assumption
+def viaEq (key : Nat) : Nat := Eq.rec (motive := fun _ _ => Nat) 3 (show key = key from rfl)
+def viaND (key : Nat) : Nat := Eq.ndrec (motive := fun _ => Nat) 3 (show key = key from rfl)
+def needData (key : Nat) : Nat := Eq.rec (motive := fun _ _ => Nat) key (show key = key from rfl)
+def applyTail (key : Nat) : Nat :=
+  Eq.rec (motive := fun _ _ => Nat → Nat) id (show key = key from rfl) key
+def dataHole (key : Nat) : Nat := Eq.rec (motive := fun _ _ => Nat) sorry (show key = key from rfl)
+def proofHole (key : Nat) : Nat := Eq.rec (motive := fun _ _ => Nat) 3 (show key = key from by sorry)
+def viaOn (key : Nat) : Nat := Eq.ndrecOn (motive := fun _ => Nat) (show key = key from rfl) 3
+"""
+        first = trusted(text)
+        changed = trusted(text.replace("key = key", "0 = 0"), first)
+        for report in (first, changed):
+            self.assertEqual(rows(report, "COR006"), [])
+            self.assertEqual([v[0] for v in unused(report)], [2, 10, 11, 16, 17])
+            self.assertEqual([v[0] for v in rows(report, "COR001")], [15])
+            self.assertEqual(report["files"][0]["compiler"]["unclassified"], 0)
+        self.assertEqual(first["score"], changed["score"])
+        self.assertEqual(changed["comparison"]["new"], 0)
+        self.assertEqual(changed["comparison"]["resolved"], 0)
+
+    def test_only_data_field_defaults_affect_unused_structures(self):
+        text = """import Lean
+open Lean Elab Term
+elab "gapReading" : term <= expected => Lean.Meta.mkSorry expected false
+set_option warningAsError true
+structure Gauge where
+  units : Nat := gapReading
+structure Confirm where
+  units : Nat := 1
+  cert : True := gapReading
+structure Inner where
+  units : Fin 8 := ⟨1, gapReading⟩
+structure Meter where
+  units : Fin 8 := ⟨gapReading, gapReading⟩
+class Tick (α : Type) where
+  read : α → Nat := fun _ => gapReading
+structure Derived extends Gauge where
+  label : String := "s"
+structure Curve extends Confirm where
+  units := gapReading
+structure Direct where
+  units : Nat := sorry
+structure Cert : Prop where
+  ok : True := gapReading
+def seen (unused : Nat) := 3
+"""
+        for option in ("true", "false"):
+            result = trusted(text.replace("warningAsError true", f"warningAsError {option}"))
+            self.assertEqual(rows(result, "COR006"), [])
+            self.assertEqual(result["files"][0]["compiler"]["unclassified"], 0)
+            self.assertEqual([v[0] for v in unused(result)], [24])
+            holes = [item for item in result["findings"] if item["rule"] == "COR001"]
+            self.assertEqual([v["line"] for v in holes], [5, 12, 14, 18, 21])
+            self.assertEqual([v["evidence"] for v in holes], ["compiler"] * 4 + ["source"])
+            self.assertEqual([v["column"] for v in holes], [1, 1, 1, 1, 18])

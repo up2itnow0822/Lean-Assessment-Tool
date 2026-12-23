@@ -70,6 +70,31 @@ structure Uses extends DataRefs where
 
 private abbrev UsageM := StateRefT Uses MetaM
 
+/-- A proof eliminator receives implicit parameters, indices and a motive.
+These can mention data solely to type the proof. Keep the result type after
+applying the motive, the computational branches and any further applications. -/
+private def proofElimination? (e : Expr) : MetaM (Option (Array Expr)) := do
+  unless e.isApp do return none
+  let .const name _ := e.getAppFn | return none
+  let env ← getEnv
+  if let some m ← Meta.matchMatcherApp? e (alsoCasesOn := true) then
+    unless ← m.discrs.anyM Meta.isProof do return none
+    let discrs := if isCasesOnRecursor env name then #[] else m.discrs
+    return some (#[(← Meta.inferType e).headBeta] ++ discrs ++ m.alts ++ m.remaining)
+  if let some (.recInfo r) := env.find? name then
+    let args := e.getAppArgs
+    let some major := args[r.getMajorIdx]? | return none
+    unless ← Meta.isProof major do return none
+    let minors := args.extract r.getFirstMinorIdx r.getFirstIndexIdx
+    return some (#[(← Meta.inferType e).headBeta] ++ minors ++ args.extract (r.getMajorIdx + 1))
+  -- Lean's non-dependent equality recursors and recOn wrappers lower to
+  -- primitive recursors with the arguments in a different order.
+  if isRecOnRecursor env name || (isAuxRecursor env name && name.getPrefix == ``Eq) ||
+      [``HEq.ndrec, ``HEq.ndrecOn, ``HEq.homo_ndrec, ``HEq.homo_ndrec_symm, ``HEq.elim].contains name then
+    if let some value ← Meta.unfoldDefinition? e (ignoreTransparency := true) then
+      return some #[value]
+  return none
+
 private partial def observe (e : Expr) (checkHoles : Bool) (helpers : Helpers := {}) :
     UsageM Unit := Meta.withIncRecDepth do
   if (← get).incomplete || (!checkHoles && !e.hasFVar) || (← get).seen.contains e then return
@@ -87,16 +112,9 @@ private partial def observe (e : Expr) (checkHoles : Bool) (helpers : Helpers :=
         modify fun s => { s with toDataRefs := { refs with ids := s.ids.union refs.ids } }
         return
   let walk := fun x => observe x checkHoles helpers
-  if let some m ← Meta.matchMatcherApp? e (alsoCasesOn := true) then
-    if ← (m.discrs.anyM Meta.isProof : MetaM Bool) then
-      -- Proof discrimination captures its type parameters. Retain the result,
-      -- computational scrutinees and branches, without the generated captures.
-      walk (← Meta.inferType e)
-      if !(isCasesOnRecursor (← getEnv) m.matcherName) then
-        for d in m.discrs do walk d
-      for alt in m.alts do walk alt
-      for arg in m.remaining do walk arg
-      return
+  if let some parts ← proofElimination? e then
+    for part in parts do walk part
+    return
   match e with
   | .fvar id => modify fun s => { s with ids := s.ids.insert id }
   | .app f a => walk f; walk a
@@ -296,10 +314,27 @@ def diagnostic? (msg : Message) : IO (Option Json) := do
   let detail := "Unsolved program goal.\n" ++ String.intercalate "\n" targets.toList
   return some ((← msg.toJson).setObjVal! "data" (toJson detail))
 
+/-- The elaborator stores a field default as a separate definition, even when
+no constructor in this module uses it. Exclude inherited and proof defaults. -/
+private def defaultHole (ctx : ContextInfo) (name : Name) : IO Bool := do
+  for field in getStructureFieldsFlattened ctx.env name do
+    let some fn := getDefaultFnForField? ctx.env name field | continue
+    let some decl := ctx.env.find? fn | continue
+    let some value := decl.value? | continue
+    unless value.hasSorry do continue
+    let found ← ctx.runMetaM {} do
+      let (_, refs) ← (observe value true).run {}
+      return refs.placeholder
+    if found then return true
+  return false
+
 /-- Structures and inductive declarations have no DeclValueInfo body. Inspect the
 kernel result sort at the source name, restricted to this module's declarations. -/
-def inductives (env : Environment) (file : FileMap) : Array Span := Id.run do
+def inductives (env : Environment) (file : FileMap) : IO (Array Span × Nat) := do
+  let ctx : ContextInfo := {
+    env, mctx := {}, options := {}, fileMap := file, ngen := {}, parentDecl? := none }
   let mut spans := #[]
+  let mut missing := 0
   for (name, info) in env.constants.map₂ do
     let .inductInfo _ := info | continue
     let some ranges := declRangeExt.find? env name | continue
@@ -309,7 +344,12 @@ def inductives (env : Environment) (file : FileMap) : Array Span := Id.run do
     if first < stop then
       let kind := if info.type.getForallBody.isProp then "proof" else "program"
       spans := spans.push ⟨kind, first, stop⟩
-  return spans
+      if kind == "program" && isStructure env name then
+        try
+          if ← defaultHole ctx name then spans := spans.push ⟨"programHole", first, stop⟩
+        catch _ =>
+          missing := missing + 1
+  return (spans, missing)
 
 def analyze (input fileName moduleName : String) : IO Json := do
   let ctx := Parser.mkInputContext input fileName
@@ -324,8 +364,9 @@ def analyze (input fileName moduleName : String) : IO Json := do
     let state ← IO.processCommands ctx parser (Command.mkState env log opts)
     messages := state.commandState.messages
     let (ranges, count) ← inspect state.commandState
-    spans := ranges ++ inductives state.commandState.env ctx.fileMap
-    missing := count
+    let (types, missed) ← inductives state.commandState.env ctx.fileMap
+    spans := ranges ++ types
+    missing := count + missed
   let mut diagnostics := #[]
   for msg in messages.toList do
     if msg.severity != .information then

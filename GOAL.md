@@ -355,3 +355,12 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   signature. Added coverage for each case and a custom Lean term generating
   placeholders in data, defaults and proofs. Keep the release on hold for
   another independent review and fresh checks.
+
+- 2026-12-23 — Both reviewers confirmed the fixes at `8e5adf5`. They
+  reproduced two further cases. An induction on a proof changed an
+  otherwise identical score from 99 to 100. A generated placeholder in
+  an unused structure's data default did not produce a finding. Inspected
+  Lean's recursors and separate field definitions. The revised bridge
+  returns 99 for both induction variants and reports the unconstructed
+  structure's default at its declaration, with no finding on the proof
+  field. Added regression cases and kept the release on hold for review.
