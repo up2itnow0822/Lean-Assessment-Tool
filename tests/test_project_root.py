@@ -26,7 +26,12 @@ class ProjectRootTests(unittest.TestCase):
         previous = self.base / "full.json"
         p = cli(".", "-f", "json", "-o", str(previous), cwd=self.project)
         self.assertEqual(p.returncode, 0, p.stderr)
-        for target in ("Parcel", "Parcel/Queue.lean", str(self.queue)):
+        for target in (
+            "Parcel",
+            "Parcel/Queue.lean",
+            "Parcel/../Parcel/Queue.lean",
+            str(self.queue),
+        ):
             with self.subTest(target=target):
                 r = cli(
                     target,
@@ -158,6 +163,10 @@ class ProjectRootTests(unittest.TestCase):
             ("Other.lean", "../linked/.."),
             ("../linked/../Checkout/Other.lean", "."),
             ("Other.lean", "missing/.."),
+            ("missing/../Parcel/Queue.lean", "."),
+            ("Other.lean/../Parcel/Queue.lean", "."),
+            ("Parcel/Queue.lean/", "."),
+            ("", "."),
         ]
         for target, root in cases:
             with self.subTest(target=target, root=root):

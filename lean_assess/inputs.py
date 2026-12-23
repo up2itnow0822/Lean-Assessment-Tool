@@ -39,10 +39,13 @@ def _walk(root: Path) -> Iterator[Path]:
                 yield path
 
 
-def _input_path(path: Path) -> Path:
+def _input_path(path: str | Path) -> Path:
     # Reject a symlink even when a following ".." would remove it lexically.
-    raw = path.absolute()
+    raw = Path(path).absolute()
     check_path(raw)
+    # Ask the OS about the exact supplied spelling before collapsing missing,
+    # non-directory or trailing-slash components into a different valid file.
+    os.stat(path, follow_symlinks=False)
     normalized = Path(os.path.abspath(raw))
     if normalized != raw:
         check_path(normalized)
@@ -65,7 +68,7 @@ def _report_root(roots: list[Path], project_root: Path | None) -> Path:
 def discover(
     paths: list[str], exclude: tuple[str, ...], project_root: Path | None = None
 ) -> list[tuple[str, Path]]:
-    roots = [_input_path(Path(path)) for path in paths]
+    roots = [_input_path(path) for path in paths]
     common = _report_root(roots, project_root)
     found = {}
     for root in roots:
