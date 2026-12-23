@@ -1,0 +1,13 @@
+Always review the stated /goal-bill GOAL in GOAL.md first, before planning,
+editing, testing or resuming. Read its objective, evidence, open criteria,
+blockers and latest review. Keep working until the Ultimate Expression of
+that GOAL has been achieved. Respect later user directions and safety limits.
+
+Prove the criteria by running the product and recording current evidence.
+Each review needs fresh operating evidence and a market check. Implement
+every evidence-backed improvement, retest and reset the empty-round count.
+Only three consecutive independently evidenced empty rounds after a proven,
+operating version justify Ultimate Expression. A dependency or an evidence
+gap stays visible in GOAL.md. Never mark a blocked item complete. Preserve
+old work by archiving it. Require every check green and every review comment
+resolved on the exact proposed GitHub revision before any merge.

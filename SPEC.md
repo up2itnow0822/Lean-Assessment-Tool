@@ -1,0 +1,28 @@
+# Lean Code Assesser v1.0 specification
+
+## User-visible requirements
+
+- REQ-001 When a file, directory or UTF-8 stdin is supplied, the CLI shall produce deterministic programming-only results with six dimension scores, weights and locations.
+- REQ-002 When input contains proof declarations, embedded proofs or proof-only files, assessment shall exclude recognized proofs before all scoring and report exclusions. Empty scope shall have null scores.
+- REQ-003 When the user explicitly requests trusted Lean, the tool shall use compiler diagnostics and proof metadata, keep data definitions with tactic bodies, and surface unavailable compiler evidence.
+- REQ-004 When a reviewer opens a finding, the report shall give a stable rule, severity, dimension, location, supporting observation, confidence and repair guidance.
+- REQ-005 When requested, the CLI shall produce portable text, JSON, SARIF, Markdown and interactive offline HTML. Each format shall derive from the same assessment.
+- REQ-006 When given a previous JSON assessment, the CLI shall classify new, retained and resolved findings without letting line shifts alone create regressions.
+- REQ-007 When a policy gate fails, the CLI shall return 1. Invalid input or unavailable required tools shall return 2. An ordinary successful review shall return 0.
+- REQ-008 When input is untrusted, default analysis shall avoid executing source, loading project plugins, following symlinks or interpreting source as active report markup.
+- REQ-009 When a programmer uses the local browser app, the app shall accept pasted and uploaded programs, show filterable diagnostics, and export results without an external service.
+- REQ-010 When installed into a clean environment, the command shall provide help, rule documentation and a doctor check without a Lean dependency for source review.
+- REQ-011 When files import local modules or definitions share references, the tool shall derive cohesion observations from program relationships while leaving proof-only units out of score denominators.
+- REQ-012 When a proposed merge is evaluated, the project policy shall require all checks green, all comments resolved and a matching reviewed head.
+
+## Architecture and acceptance
+
+Parse first, project to program regions, apply declaration and graph rules, aggregate once
+and render multiple views. A trusted Lean 4.38 bridge supplies semantic spans and messages.
+The local app calls the same static engine. Reports declare the schema and engine used.
+Minor versions preserve v1 report fields. Incompatible changes require a new schema and
+migration instructions. Roll back by installing a retained wheel in a separate environment.
+No database or online service is required. See SECURITY.md for boundaries and abuse cases.
+
+Test with paired programs, real Lean, the unbuilt source corpus, generated machine reports,
+local browser sessions and clean-room installations. Record verification in GOAL.md.

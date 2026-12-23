@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv*/
+build/
+dist/
+*.egg-info/
+.coverage*
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.lean-assess/
+.lake/
+uat/
+*.olean
+*.ilean
