@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.3
+**Phase:** build
+**Current version:** v1.4
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -93,6 +93,13 @@ Verified at `96780b5` on 2026-12-23. See [study details](docs/verification.md).
 - [x] Proof boundary and evidence — trusted review matched 67 error positions with no duplicate literal warnings. The paired edits preserved scores and findings. The privacy recheck covered 77 masked excerpts. Reviewed the four new findings in 9,246 upstream files and compared 145 additional textbook files.
 - [x] Release audit — 38 installed assets matched. All 94 automated tests, 10 Chromium journeys, 15 UAT checks covering 19 requirements, six preflight checks and a clean compiler smoke passed. The previous version reinstalled in isolation and reproduced its saved report.
 
+### v1.4 — Keep targeted scans anchored to the repository
+
+- [ ] Locations — use an explicit project root to resolve every SARIF result of a file or subdirectory scan to the intended source. Preserve portable relative paths in all five outputs with no absolute machine paths.
+- [ ] Regression gates — retain the same ten observations from a full project when scanning just its unchanged queue module. Avoid resolving missing-file issues, claiming a score change or scanning unrequested siblings. Verify both modes and a real changed file.
+- [ ] Input boundary — reject an outside input, missing root, file root, symlink and stdin with an explicit root. Check anchored exclude patterns, spaces, Unicode, repeated inputs and paths with URI punctuation.
+- [ ] Release audit — verify the installed command, browser journeys, clean build, pinned Anvil checks, rollback and offline operation under the three tested Python versions.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -108,6 +115,11 @@ Verified at `96780b5` on 2026-12-23. See [study details](docs/verification.md).
 - 2026-12-23 — [Round 3](docs/rounds.md) exposed a perfect source score for
   five compiler-rejected literal values. Accepted a conservative warning scoped
   to explicit primitive types. The Anvil feedback list was empty. Reset the count.
+
+- 2026-12-23 — [Round 4](docs/rounds.md) reproduced a false gate failure and
+  zero resolvable SARIF locations on targeted scans. Accepted an explicit
+  project root for all formats and baselines. The feedback list was empty.
+  Reset the empty count to zero.
 
 ## Blockers
 
@@ -160,3 +172,8 @@ Verified at `96780b5` on 2026-12-23. See [study details](docs/verification.md).
 - 2026-12-23 — Verified and installed v1.3.0 at `96780b5`. Archived the complete
   release, CLI reports, Anvil ledger, test runs, source and Git history. The
   wheel SHA-256 is `93b0071698c50398e46a6b0ff39dc828ae68d0d58f8e5f00895ab300582b754f`.
+
+- 2026-12-23 — The v1.3 wheel produced byte-identical examples on Python 3.11,
+  3.12 and 3.13 without Lean on PATH. Four builds of a new three-file Lake
+  package demonstrated clean, regressed, proof-reflow and repaired states.
+  Targeted scans exposed a path issue. Opened v1.4.

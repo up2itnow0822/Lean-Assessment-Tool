@@ -118,3 +118,48 @@ standard instances. Check explicit declarations, preserve evidence boundaries,
 suppress known overrides and avoid duplicating trusted diagnostics. General
 inference, evaluating user syntax and a course authoring system lack supporting
 evidence or would compromise the default execution boundary.
+
+## 4 · Targeted reviews in a repository · 2026-12-23
+
+**Installed version** 1.3.0, `96780b5`. Three clean offline installations
+under CPython 3.11.18, 3.12.14 and 3.13.5 passed doctor with no Lean or Lake
+on PATH. Each of the five example reports was identical across all three
+interpreters, byte for byte.
+
+Four successive versions of a new three-file Parcel project built with Lake.
+Source and trusted Lake reviews used the same custom weights and a grouping
+threshold of four. Each assessment excluded two theorems. The regressed
+version had warnings about unchecked list access and an unsafe cast, with
+additional observations in each of the other four dimensions.
+
+| Project state | Source and trusted scores | Findings | Gate at warning |
+| --- | ---: | ---: | --- |
+| Initial version | 100 | 0 | Passed |
+| Regression | 87 | 10 new | Failed |
+| Proof reflow | 87 | 10 retained | Passed |
+| Repair | 100 | 10 resolved | Passed |
+
+**Targeted review.** All ten repository-wide SARIF paths resolved against the
+checkout. Repeating the default scan on `Parcel` or just `Parcel/Queue.lean`
+produced `Queue.lean`. Without the custom policy, none of nine reported
+locations could be opened from the checkout root in either run. Under the
+same custom policy as the full assessment, comparing the identical single
+file to the full report returned ten new, zero retained and ten out of scope.
+The gate failed with three new warnings. That is friction for review of a
+change that touches a small part of a repository.
+
+**External check.** The current [SonarQube overview](https://github.com/SonarSource/sonarqube)
+and [Lake documentation](https://github.com/leanprover/lean4/tree/master/src/lake)
+highlight quality gates and integration with project commands (README blobs
+`768eedad2` and `2bc9c7832`). The [SARIF SDK](https://github.com/microsoft/sarif-sdk)
+and [GitHub code scanning guidance](https://github.com/github/docs/blob/main/content/code-security/reference/code-scanning/sarif-files/sarif-support.md)
+cover interchange and alert continuity (blobs `cfed05c18` and `4955da703`).
+GitHub specifically requires consistent file paths across reports. The local
+test measures resolution and comparison. It does not claim successful upload
+to any external service.
+
+**Decision.** Give the CLI an explicit repository anchor while preserving the
+portable common-root default. Keep input selection separate. Support exclusions,
+local imports, trusted runs and comparisons against an earlier full report.
+Anvil returned no open feedback. Operating evidence supports the local path
+fix. There was no evidence for a hosted scanning service or automatic uploads.

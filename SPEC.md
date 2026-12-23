@@ -1,4 +1,4 @@
-# Lean Code Assesser v1.3 specification
+# Lean Code Assesser v1.4 specification
 
 ## User-visible requirements
 
@@ -21,6 +21,7 @@
 - REQ-017 When explicitly requested, the workbench shall download a separate copy of the last submitted Lean files, preserving their contents and keeping full source out of assessment exports and storage.
 - REQ-018 When a program type includes a function-valued predicate argument or a data-valued conditional, the source engine shall retain its implementation and its program findings.
 - REQ-019 When a direct literal conflicts with a supported explicit primitive result type in source review, the tool shall identify the literal and likely type conflict, avoid known local overrides and defer to the compiler in trusted review.
+- REQ-020 When the caller specifies an explicit project root, all input paths shall be checked against that directory and all labels, exclusion patterns, fingerprints and SARIF URIs shall use stable root-relative paths. The option shall not expand the input set.
 
 ## Architecture and acceptance
 
