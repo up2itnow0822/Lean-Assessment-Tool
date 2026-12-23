@@ -17,6 +17,8 @@ from .scoring import CONFIDENCE, COST
 
 UI = Path(__file__).with_name("ui")
 MAX_REQUEST = 2 * 1024 * 1024
+SCRIPTS = ("common", "table", "revision", "app")
+RESOURCES = ("index.html", "style.css", "demo.lean", *(f"{name}.js" for name in SCRIPTS))
 
 
 def _encoded(data: dict) -> str:
@@ -31,10 +33,7 @@ def _encoded(data: dict) -> str:
 def page(report: dict, *, interactive: bool = False) -> str:
     template = (UI / "index.html").read_text(encoding="utf-8")
     style = (UI / "style.css").read_text(encoding="utf-8")
-    scripts = [
-        (UI / f"{name}.js").read_text(encoding="utf-8")
-        for name in ("common", "table", "revision", "app")
-    ]
+    scripts = [(UI / f"{name}.js").read_text(encoding="utf-8") for name in SCRIPTS]
     js = "\n".join(scripts)
     digest = base64.b64encode(hashlib.sha256(js.encode()).digest()).decode("ascii")
     state = {

@@ -63,7 +63,19 @@ def c (xs : List Nat) : Nat := xs.head sorry
 def d (xs : List Nat) : Nat := xs.getLast sorry
 def e (xs : List Nat) : Nat := List.head xs sorry
 def f (xs : List Nat) : Nat := xs.get sorry
-def g (xs : Array Nat) : Nat := xs.get sorry
+def g (xs : List Nat) : Nat := List.get xs sorry
+def h (o : Option Nat) : Nat := Option.get (α := Nat) o sorry
+def i (xs : List Nat) : Nat := List.head (α := Nat) xs sorry
+def j (xs : List Nat) : Nat := List.getLast (α := Nat) xs sorry
+def k : Nat := Option.get (α := Nat) sorry (by sorry)
+def l : Nat := List.head (α := Nat) sorry (by sorry)
+def m : Nat := @List.head Nat sorry (by sorry)
+def read? (enabled : Bool) : Option (Fin 3) := do
+  guard enabled
+  return ⟨1, sorry⟩
+def bad? (enabled : Bool) : Option (Fin 3) := do
+  guard enabled
+  return ⟨by exact sorry, by sorry⟩
 """
 
 
@@ -83,7 +95,9 @@ class ArgumentTests(unittest.TestCase):
         self.assertNotIn("CLR006", codes)
         self.assertNotIn("COR006", codes)
         self.assertEqual(holes(review(RECORDS)), [12, 14])
-        self.assertEqual(holes(review(GETTERS)), [6, 7])
+        getters = review(GETTERS)
+        self.assertEqual(holes(getters), [6, 7, 11, 12, 13, 19])
+        self.assertNotIn("COR006", [d["rule"] for d in getters["findings"]])
 
     def test_static(self):
         self.assert_roles(report)

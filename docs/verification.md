@@ -92,3 +92,9 @@ Run `python3 -m tools.acceptance scope` and
 `python3 -m tools.acceptance arguments` with the installed command. The second
 journey elaborates the included trusted fixtures. To run the automated browser
 checks, use `python3 -m unittest tools.browser_test -v` with the pinned dev tools.
+
+Three adjacent cases from the independent review exposed mistaken positions
+for named type arguments on checked getters and for a value returned inside an
+Option computation. The extended `tests/test_arguments.py` checks the data and
+proof positions with the source engine and Lean. The installed resource check
+uses the same script inventory as the browser page builder.

@@ -11,7 +11,12 @@ from .records import Projection, entries
 from .syntax import outer_indices
 
 CHECKED = {"Option": {"get"}, "List": {"head", "getLast"}, "Array": {"back"}}
-FUNCTIONS = {f"{key}.{method}" for key, methods in CHECKED.items() for method in methods}
+RECEIVER = {"Option": "o", "List": "as", "Array": "xs"}
+FUNCTIONS = {
+    f"{key}.{method}": Shape(((RECEIVER[key], False), ("h", True)), 1)
+    for key, methods in CHECKED.items()
+    for method in methods
+}
 BRANCH = {"=>", "then", "else", "exact", "refine", "return"}
 
 
@@ -102,14 +107,9 @@ class Arguments:
     def _getter(self, i: int, name: str) -> None:
         receiver, _, field = name.rpartition(".")
         if name in FUNCTIONS:
-            if self._word(i - 1) == "@":
-                i = self._limit(i + 1) - 1
-            first = self._limit(i + 1)
+            self._apply(i + 1, FUNCTIONS[name], self._word(i - 1) == "@")
         elif field in CHECKED.get(self.receivers.get(receiver, ""), ()):
-            first = i + 1
-        else:
-            return
-        self.n.argument(first, self._limit(first), True)
+            self._apply(i + 1, Shape((("h", True),)), False)
 
     def _known(self, i: int, name: str) -> None:
         if name == "'" and self._word(i - 1) == "]":
@@ -122,7 +122,9 @@ class Arguments:
             self._getter(i, name)
 
     def _expected(self, i: int, shape: Shape | None, optional: bool) -> None:
-        if optional:
+        if optional and self._word(i - 1) == "return":
+            self.n.argument(i, self._limit(i), False)
+        elif optional:
             if self._word(i) == ".":
                 i += 1
             if self._word(i) not in {"some", "Option.some"}:

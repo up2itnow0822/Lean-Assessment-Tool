@@ -91,6 +91,8 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _doctor() -> int:
+    from .web import RESOURCES
+
     sample = assess({"Test.lean": "def inc (n : Nat) : Nat := n + 1\ntheorem t : True := sorry"})
     if sample["summary"]["units"] != 1 or sample["summary"]["proofs_excluded"] != 1:
         raise ValueError("Source projection self-test failed")
@@ -98,12 +100,8 @@ def _doctor() -> int:
     for path in (
         "Bridge.lean",
         "report-v1.schema.json",
-        "ui/common.js",
-        "ui/table.js",
-        "ui/index.html",
-        "ui/style.css",
-        "ui/app.js",
-        "ui/demo.lean",
+        "std-predicates.txt",
+        *(f"ui/{name}" for name in RESOURCES),
     ):
         if not (root / path).is_file():
             raise ValueError(f"Missing installation resource: {path}")
