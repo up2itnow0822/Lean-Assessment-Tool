@@ -6,9 +6,9 @@ from collections.abc import Iterator
 
 from .catalog import module_key
 from .evidence import Emitter, digest, observation, visible
+from .identifiers import KEYWORDS, canonical, first_component, parent_name
 from .layout import ModuleIndex
 from .model import Unit
-from .names import KEYWORDS, canonical, first_component, parent_name
 from .syntax import outer_indices
 
 Graph = dict[str, set[str]]

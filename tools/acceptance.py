@@ -385,7 +385,30 @@ def records(wd: Path) -> None:
         print(name, "retained two data errors and excluded the proof across all five reports")
 
 
+def headers(wd: Path) -> None:
+    text = """import«Std»def broken : Nat := sorry
+theorem hidden : True := by
+  have proofLabel983 : True := trivial
+  exact proofLabel983
+def visit : Nat := 7"""
+    for name, flags in (("source", []), ("trusted", ["--trusted-lean"])):
+        run(wd, "-", *flags, "--fail-on", "error", "--bundle", name, stdin=text, expected=1)
+        files = list((wd / name).glob("report.*"))
+        expect(len(files) == 5, "Missing report")
+        for file in files:
+            output = file.read_text(encoding="utf-8")
+            expect("COR001" in output and "proofLabel983" not in output, "Wrong code scope")
+        r = json.loads((wd / name / "report.json").read_text(encoding="utf-8"))
+        row = r["files"][0]
+        expect(row["imports"] == [{"name": "«Std»", "column": 7, "line": 1}], "Wrong import span")
+        expect(row["units"] == 2 and row["proofs_excluded"] == 1, "Wrong declaration count")
+        errors = [d["declaration"] for d in r["findings"] if d["severity"] == "error"]
+        expect(errors == ["broken"], "Hidden data error after quoted import")
+        print(name, "reported the adjacent data hole and excluded the proof in all five reports")
+
+
 JOURNEYS = {
+    "headers": headers,
     "records": records,
     "coursework": coursework,
     "markup": markup,

@@ -6,8 +6,9 @@ from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from typing import Protocol
 
+from .identifiers import canonical
 from .model import Token
-from .names import Declaration, Exports, Record, Shape, canonical
+from .names import Declaration, Exports, Record, Shape
 from .prop_types import PropNames
 from .syntax import Command, Scope, outer_indices, signature_tokens
 from .type_terms import typed_binders

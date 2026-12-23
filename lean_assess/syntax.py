@@ -6,6 +6,7 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
+from .headers import header_parts
 from .lexer import CLOSE, OPEN
 from .model import Lexed, Token
 
@@ -36,6 +37,8 @@ DIRECTIVES = {
     "module",
     "prelude",
     "import",
+    "deprecated_module",
+    "grind_annotated",
     "open",
     "export",
     "set_option",
@@ -77,6 +80,7 @@ class Command:
     tokens: list[Token]
     head: int
     documented: bool
+    imported: Token | None = None
 
     @property
     def kind(self) -> str:
@@ -247,7 +251,12 @@ def _command_ranges(tokens: list[Token]) -> list[tuple[int, int]]:
 
 def commands(lexed: Lexed) -> Iterator[Command]:
     tokens = lexed.tokens
-    bounds = _command_ranges(tokens)
+    body = 0
+    for part in header_parts(tokens):
+        yield Command(tokens[part.start : part.end], part.head - part.start, False, part.name)
+        body = part.end
+    # Reset command boundaries at the first body token, even on the same line.
+    bounds = [(body + i, body + head) for i, head in _command_ranges(tokens[body:])]
     for j, (start, head) in enumerate(bounds):
         end = bounds[j + 1][0] if j + 1 < len(bounds) else len(tokens)
         if head >= end:

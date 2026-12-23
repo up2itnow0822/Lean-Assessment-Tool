@@ -5,10 +5,10 @@ from __future__ import annotations
 from bisect import bisect_right
 
 from .evidence import Emitter, context
+from .identifiers import canonical
 from .lexer import CLOSE, OPEN
 from .literals import check_literals
 from .model import Token, Unit, contains, merge_spans
-from .names import canonical
 from .notation import Notation
 from .syntax import ACTIONS, META
 

@@ -6,8 +6,8 @@ from collections.abc import Iterator
 
 from .catalog import module_key
 from .evidence import Emitter, digest
+from .identifiers import canonical, first_component
 from .model import Token, Unit
-from .names import canonical, first_component
 from .syntax import META, TYPES, outer_indices
 
 

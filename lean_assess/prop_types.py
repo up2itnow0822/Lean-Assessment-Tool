@@ -5,20 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from .identifiers import canonical, first_component, parent_name
 from .lexer import BOOL_LITERALS
 from .model import Token
-from .names import (
-    Declaration,
-    Exports,
-    ImportIndex,
-    OpenNames,
-    Record,
-    Shape,
-    TypeParameter,
-    canonical,
-    first_component,
-    parent_name,
-)
+from .names import Declaration, Exports, ImportIndex, OpenNames, Record, Shape, TypeParameter
 from .notation import Judgments
 from .specialization import declared_result, specialized, type_argument
 from .syntax import LOCAL_BINDINGS, VALUES, Command, Scope, outer_indices

@@ -12,6 +12,9 @@ Keep an evidence gap or an external blocker visible. Preserve previous versions.
   through the web app or let a scanned project enable it.
 - Exclude proofs before computing any metric, location, score, fingerprint or snippet.
   Prefer explicit uncertainty to reporting a proof as broken code.
+- Read imports only from the module header. Use the same names in the scope,
+  duplicate checks and graph. Keep quoted identifier components separate from
+  following commands. Compare generated locations with tools/HeaderOracle.lean.
 - Findings need stable identifiers, one-based Unicode source locations, actionable
   guidance and an evidence class. Exercise real CLI and browser flows.
 - tests/ holds regression tests. examples/ contains original Lean programs.

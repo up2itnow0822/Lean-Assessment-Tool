@@ -2,37 +2,12 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from pathlib import Path
 
+from .identifiers import canonical, first_component
 from .model import Token
 from .syntax import Command
-
-# Only a bare unquoted occurrence is a token. Its spelling in a qualified name can be legal.
-KEYWORDS = frozenset(
-    Path(__file__).with_name("keywords.txt").read_text(encoding="utf-8").splitlines()
-)
-_PLAIN_COMPONENT = re.compile(r"«([^«».]+)»")
-
-
-def canonical(name: str) -> str:
-    """Equivalent quoting is optional. A literal dot inside a component stays quoted."""
-    return _PLAIN_COMPONENT.sub(r"\1", name) if "«" in name else name
-
-
-def first_component(name: str) -> str:
-    """Unqualified receiver or identifier, retaining literal quoted periods."""
-    if name.startswith("«") and (end := name.find("»")) >= 0:
-        return name[: end + 1]
-    return name.partition(".")[0]
-
-
-def parent_name(name: str) -> str:
-    if name.endswith("»") and "«" in name:
-        name = name[: name.rfind("«")]
-    return name.rpartition(".")[0]
 
 
 @dataclass(frozen=True, slots=True)

@@ -6,8 +6,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from itertools import chain
 
+from .identifiers import canonical
 from .model import Token
-from .names import Declaration, TypeParameter, canonical
+from .names import Declaration, TypeParameter
 from .syntax import LOCAL_BINDINGS
 from .type_terms import (
     ARROWS,

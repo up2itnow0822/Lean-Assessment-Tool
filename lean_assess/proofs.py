@@ -107,14 +107,16 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
 
 
 def _imports(cmd: Command, program: Program, props: PropNames) -> None:
+    t = cmd.imported
+    if t is None:
+        program.unknown.append(cmd.keyword.line)
+        return
     form = " ".join(sorted(cmd.modifiers))
-    if cmd.rest and cmd.rest[0].value == "all":
+    if cmd.rest[0].value == "all":
         form += " all"
-    for t in cmd.rest:
-        if t.kind == "ident" and t.value != "all":
-            program.imports.append(t)
-            props.import_module(module_key(t.value))
-            program.import_forms[t.start] = form
+    program.imports.append(t)
+    props.import_module(module_key(t.value))
+    program.import_forms[t.start] = form
 
 
 def _record(

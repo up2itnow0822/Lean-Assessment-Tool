@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import re
-import unicodedata
 from dataclasses import replace
+from functools import cached_property
 
+from .headers import header_parts
+from .identifiers import canonical, identifier_continue, identifier_start
 from .model import Lexed, Source, Token
 
 OPEN = {"(": ")", "[": "]", "{": "}", "⟨": "⟩", "⦃": "⦄", "⟪": "⟫"}
@@ -26,20 +28,11 @@ HTML_ATTRIBUTE = re.compile(r"""[^\s"'/>=]+""")
 COMMENT_MARK = re.compile(r"/-|-/")
 
 
-def identifier_start(c: str) -> bool:
-    return c.isalpha() or c in "_«" or "𝔸" <= c <= "𝟿"
-
-
-def identifier_continue(c: str) -> bool:
-    return c.isalnum() or c in "_'!?" or unicodedata.category(c) in {"Mn", "Mc", "Lm"}
-
-
 class Lexer:
     def __init__(self, source: Source):
         self.source = source
         self.s = source.text
         self.out = Lexed()
-        self.markup_imports: set[str] = set()
 
     def emit(self, i: int, end: int, kind: str = "symbol") -> int:
         if end > i:
@@ -102,33 +95,37 @@ class Lexer:
         return self.emit(start, len(self.s), "literal")
 
     def ident(self, i: int) -> int:
+        # Each dotted component is either one «escape» or one bare word.
+        # The next word may be a command immediately after the closing ».
         j = i + int(self.s[i] == "#")
-        while j < len(self.s):
+        while j < len(self.s) and identifier_start(self.s[j]):
             if self.s[j] == "«":
                 end = self.s.find("»", j + 1)
                 if end == -1:
                     self.out.errors.append((j, "Unclosed quoted identifier"))
-                    return self.emit(i, len(self.s), "ident")
+                    return self.emit(i, len(self.s), "broken")
                 j = end + 1
-            elif (
-                identifier_continue(self.s[j])
-                or identifier_start(self.s[j])
-                or self.s[j] == "."
-                and j + 1 < len(self.s)
-                and identifier_start(self.s[j + 1])
-            ):
-                j += 1
             else:
+                j += 1
+                while j < len(self.s) and identifier_continue(self.s[j]):
+                    j += 1
+            if j + 1 >= len(self.s) or self.s[j] != "." or not identifier_start(self.s[j + 1]):
                 break
-        if self.out.tokens and self.out.tokens[-1].value in {"import", "all"}:
-            self._markup_import(self.s[i:j])
+            j += 1
         return self.emit(i, j, "ident")
 
-    def _markup_import(self, name: str) -> None:
-        if name == "Lean.Data.Html" or name.startswith("Lean.Data.Html."):
-            self.markup_imports.add("html")
-        if name == "ProofWidgets" or name.startswith("ProofWidgets."):
-            self.markup_imports.add("jsx")
+    @cached_property
+    def markup_imports(self) -> set[str]:
+        # By the first markup expression the header is already complete.
+        known = {"Lean.Data.Html": "html", "ProofWidgets": "jsx"}
+        result = set()
+        for part in header_parts(self.out.tokens):
+            if part.name:
+                name = canonical(part.name.value)
+                for root, language in known.items():
+                    if name == root or name.startswith(root + "."):
+                        result.add(language)
+        return result
 
     def token(self, i: int, depth: int) -> int:
         c = self.s[i]

@@ -7,6 +7,7 @@ from playwright.sync_api import expect
 from lean_assess.engine import assess
 from lean_assess.policy import Policy
 from lean_assess.web import page
+from tests.test_module_header import DATA, PROOF, STUDY
 from tests.test_source_roots import EXAMPLE, MODEL, ROOTS, USES
 from tools.browser_support import BrowserSession
 
@@ -17,6 +18,45 @@ class LayoutReports(BrowserSession):
         self.p.set_content(page(report))
         expect(self.p.locator("#start")).to_be_hidden()
         expect(self.p.locator("#name")).to_have_text("Project assessment")
+
+    def test_module_metadata_cannot_change_active_program_files(self):
+        p = self.p
+        p.set_viewport_size({"width": 320, "height": 860})
+        p.goto(self.url)
+        self.press("New assessment")
+        files = {
+            "Study.lean": STUDY.replace("entries : Nat := 2", "entries : Nat := sorry"),
+            "Base.lean": PROOF,
+            "since.lean": DATA,
+        }
+        p.locator("input[type=file]").set_input_files(
+            [
+                {"name": name, "mimeType": "text/plain", "buffer": text.encode()}
+                for name, text in files.items()
+            ]
+        )
+        expect(p.get_by_label("Source file").locator("option")).to_have_count(3)
+        self.press("Assess code")
+        expect(p.locator("#detail")).to_contain_text("Unfinished program")
+        result = json.loads(self.download("JSON report"))
+        self.assertEqual(result, assess(files))
+        self.assertEqual(result["summary"]["proofs_excluded"], 1)
+        self.assertEqual(result["modules"]["local_edges"], 1)
+        errors = [d["declaration"] for d in result["findings"] if d["severity"] == "error"]
+        self.assertEqual(errors, ["entries"])
+        self.press("Edit at line 8")
+        editor = p.get_by_label("Lean source")
+        expect(p.get_by_label("Source file")).to_have_value("Study.lean")
+        self.assertEqual(
+            editor.evaluate("e=>e.value.slice(e.selectionStart,e.selectionEnd)"), "sorry"
+        )
+        p.keyboard.insert_text("2")
+        self.press("Compare revision")
+        expect(p.locator(".changes")).to_contain_text("1 resolved")
+        after = json.loads(self.download("JSON report"))
+        self.assertEqual(after["summary"]["proofs_excluded"], 1)
+        self.assertEqual(after["score"]["severity"]["error"], 0)
+        self.capture("header-repair")
 
     def fits(self):
         p = self.p

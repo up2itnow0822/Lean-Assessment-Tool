@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from itertools import islice
 
+from .identifiers import canonical, parent_name
 from .lexer import CLOSE, OPEN, lex
 from .model import Source, Token, Unit
-from .names import OpenNames, canonical, parent_name
+from .names import OpenNames
 from .syntax import Command, Scope
 from .type_terms import matching_pairs
 

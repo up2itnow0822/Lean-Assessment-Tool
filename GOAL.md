@@ -296,3 +296,8 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - 2026-12-23 — Checked 20,000 modules at once. Verified two independent
   parses of 2,701 headers and reproduced the module-name collision on five
   original fixtures. Preserved the observed scores and exit codes for v1.8.
+
+- 2026-12-23 — The first replay matched all 11,973 explicit imports and
+  7,173 links. In 95 additional compiler-accepted files, all names, locations
+  and duplicate warnings matched. Fixed a missed data hole after a quoted
+  import and identified a difference between Lean's own two parsers.

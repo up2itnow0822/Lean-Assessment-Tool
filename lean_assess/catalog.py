@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from .identifiers import canonical
 from .layout import ModuleIndex
 from .lexer import lex
 from .model import Source
-from .names import Exports, ImportIndex, canonical
+from .names import Exports, ImportIndex
 from .prop_types import PropNames
 from .records import register
 from .syntax import TYPES, VALUES, Scope, commands

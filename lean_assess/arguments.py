@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from .identifiers import canonical
 from .lexer import CLOSE
 from .model import Token
-from .names import Shape, canonical
+from .names import Shape
 from .records import Projection, entries
 from .syntax import outer_indices
 from .type_terms import result_forms, typed_binders

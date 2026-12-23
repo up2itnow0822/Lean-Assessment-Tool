@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+from .identifiers import canonical
 from .lexer import CLOSE, OPEN
 from .model import Token
-from .names import canonical
 from .syntax import LOCAL_BINDINGS
 
 ARROWS = {"→", "->"}

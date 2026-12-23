@@ -1,5 +1,16 @@
 # Change log
 
+## 1.9.0 — 2026-12-23
+
+- Recognize the module header before scanning declarations. Preserve
+  modifiers, quoted and Unicode names, several imports on a line and
+  the first definition immediately following a quoted module name.
+- Keep later commands out of the dependency graph and proof lookup.
+  A file named `since.lean` can no longer supply a type solely because
+  the module states a deprecation date.
+- Verify spelling and source positions against Lean's full header
+  parser. Report disagreement with its fast import scanner separately.
+
 ## 1.8.0 — 2026-12-23
 
 - Keep proof exercises out of programming grades when their types use
