@@ -31,6 +31,11 @@ function showFinding(d) {
     ),
     button(`View rule ${d.rule}`, () => view.ruleBook(d.rule), "link"),
   );
+  if (state.files) {
+    const edit = button(`Edit at line ${d.line}`, () => view.revise(d), "edit");
+    edit.prepend(icon("edit"));
+    side.append(edit);
+  }
 }
 
 function showFile(f) {
@@ -51,6 +56,7 @@ function showFile(f) {
     ),
     el("span", "label", "Declarations"),
   );
+  if (state.files) side.prepend(button("Edit file", () => view.revise(f), "edit file-edit"));
   const blocks = el("div");
   for (const u of f.declarations.slice(0, 100)) {
     const item = el("details", "entry");
@@ -189,6 +195,7 @@ function visibleItems() {
 function selectRow(i, selected, item) {
   for (const b of $("items").children) b.setAttribute("aria-pressed", String(b === selected));
   state.selected = i;
+  state.current = item;
   $("detail").replaceChildren();
   if (state.view === "files") showFile(item);
   else showFinding(item);
@@ -271,7 +278,10 @@ function drawList() {
   $("results").classList.toggle("single", !entries.length);
   $("detail").hidden = !entries.length;
   if (entries.length) selectRow(0, $("items").firstChild, entries[0]);
-  else noMatches(filtered);
+  else {
+    state.current = null;
+    noMatches(filtered);
+  }
   $("prev").disabled = start === 0;
   $("next").disabled = start + entries.length >= all.length;
   $("showing").textContent = entries.length

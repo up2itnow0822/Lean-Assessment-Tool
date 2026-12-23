@@ -1,7 +1,10 @@
-async function post(route, files) {
+async function post(route, files, previous = null) {
   if (!boot.interactive) throw new Error("This report is offline.");
-  const data = JSON.stringify({ files });
-  if (new Blob([data]).size > 2 * 1024 * 1024) throw new Error("Use the CLI for inputs above 2 MiB.");
+  const data = JSON.stringify(previous ? { files, previous } : { files });
+  if (new Blob([data]).size > 2 * 1024 * 1024)
+    throw new Error(
+      "This request exceeds 2 MiB including prior findings. Use the CLI for larger assessments.",
+    );
   const response = await fetch(route, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Lean-Assess": "source" },
@@ -53,7 +56,9 @@ function exportMenu() {
   });
   if (boot.interactive) {
     option("Interactive HTML report", async () => {
-      const response = state.files ? await post("/report", state.files) : await fetch("/sample");
+      const response = state.files
+        ? await post("/report", state.files, state.previous)
+        : await fetch("/sample");
       if (!response.ok) throw new Error("Could not export this report.");
       download(await response.blob(), "html");
     });
@@ -88,7 +93,10 @@ async function readFiles(list) {
     if (Array.from(file.name).length > 240) throw new Error("Use a filename of 240 characters or fewer.");
     if (file.name in files) throw new Error("Duplicate file name. Use the CLI for nested directories.");
     bytes += file.size;
-    if (bytes > 2 * 1024 * 1024) throw new Error("Use the CLI for inputs above 2 MiB.");
+    if (bytes > 2 * 1024 * 1024)
+      throw new Error(
+        "This request exceeds 2 MiB including prior findings. Use the CLI for larger assessments.",
+      );
     files[file.name] = await decodeSource(file);
   }
   return files;
@@ -111,56 +119,57 @@ function picker(input, load) {
 }
 
 class ReviewInput {
-  constructor(box) {
+  constructor(box, revising = false, finding = null) {
     this.box = box;
     this.generation = 0;
-    this.files = null;
-    this.code = el("textarea");
-    this.code.placeholder = "Paste Lean 4 code here…";
-    this.code.setAttribute("aria-label", "Lean source");
-    this.code.spellcheck = false;
+    this.revising = revising;
+    this.error = el("p", "problem");
+    this.error.setAttribute("role", "alert");
+    this.action = revising ? "Compare revision" : "Assess code";
+    this.submit = button(this.action, () => this.run(), "primary");
     this.input = el("input");
     this.input.type = "file";
     this.input.multiple = true;
     this.input.accept = ".lean";
     this.input.hidden = true;
-    this.notice = el("p", "hint", "Or paste a program");
-    this.error = el("p", "problem");
-    this.error.setAttribute("role", "alert");
-    this.submit = button("Assess code", () => this.run(), "primary");
-    const clear = button("Clear", () => this.clear(), "link");
     this.input.addEventListener("change", () => this.load(this.input.files));
     const buttons = el("div", "buttons");
-    buttons.append(clear, this.submit);
-    box.append(
-      el("p", "desc", "Code stays on this machine. Source review never executes your program."),
-      this.input,
-      picker(this.input, (list) => this.load(list)),
-      this.notice,
-      this.code,
-      this.error,
-      buttons,
-    );
-    this.code.focus();
+    const cancel = button("Cancel", () => $("modal").close(), "link");
+    buttons.append(revising ? cancel : button("Clear", () => this.clear(), "link"), this.submit);
+    if (revising) {
+      box.append(
+        el(
+          "p",
+          "desc",
+          "Compare all files with your last assessment. Edits stay in this tab and leave the originals on disk unchanged.",
+        ),
+      );
+    } else {
+      box.append(
+        el("p", "desc", "Code stays on this machine. Source review never executes your program."),
+        this.input,
+        picker(this.input, (list) => this.load(list)),
+      );
+    }
+    this.editor = new view.SourceEditor(box);
+    box.append(this.error, buttons);
+    if (revising) this.editor.populate(state.files, finding);
   }
 
   active(id) {
     return id === this.generation && this.box.contains(this.submit) && $("modal").open;
   }
 
-  busy(loading, label = "Assess code") {
-    this.code.readOnly = this.submit.disabled = loading;
+  busy(loading, label = this.action) {
+    this.editor.chooser.disabled = this.editor.code.readOnly = this.submit.disabled = loading;
     this.submit.textContent = label;
   }
 
   clear() {
     this.generation++;
     this.busy(false);
-    this.code.disabled = false;
-    this.code.value = this.input.value = this.error.textContent = "";
-    this.notice.textContent = "Or paste a program";
-    this.files = null;
-    this.code.focus();
+    this.input.value = this.error.textContent = "";
+    this.editor.populate(null);
   }
 
   async load(list) {
@@ -169,14 +178,10 @@ class ReviewInput {
     this.error.textContent = "";
     try {
       const selected = await readFiles(Array.from(list));
-      if (!this.active(id)) return;
-      this.files = selected;
-      this.code.disabled = Object.keys(selected).length !== 1;
-      this.code.value = this.code.disabled ? "" : Object.values(selected)[0];
-      this.notice.textContent = Object.keys(selected).join(", ");
+      if (this.active(id)) this.editor.populate(selected);
     } catch (e) {
       if (this.active(id))
-        this.error.textContent = e.message + (this.files ? " Previous selection kept." : "");
+        this.error.textContent = e.message + (this.editor.files ? " Previous selection kept." : "");
     } finally {
       if (this.active(id)) {
         this.input.value = "";
@@ -186,19 +191,17 @@ class ReviewInput {
   }
 
   async run() {
-    if (!this.code.disabled && !this.code.value.trim()) {
-      this.error.textContent = "Paste a Lean program or choose at least one file.";
-      return;
-    }
     const id = ++this.generation;
-    const batch = this.files ? { ...this.files } : { "Input.lean": this.code.value };
-    if (!this.code.disabled) batch[Object.keys(batch)[0]] = this.code.value;
-    this.busy(true, "Assessing…");
+    this.error.textContent = "";
     try {
-      const response = await post("/assess", batch);
+      const batch = this.editor.batch();
+      const previous = this.revising ? view.previousReview(state.report) : null;
+      this.busy(true, "Assessing…");
+      const response = await post("/assess", batch, previous);
       const report = await response.json();
       if (!this.active(id)) return;
       state.files = batch;
+      state.previous = previous;
       state.report = report;
       $("modal").close();
       view.overview();
@@ -215,6 +218,11 @@ class ReviewInput {
 function newReview() {
   return new ReviewInput(dialog("New assessment"));
 }
+
+view.revise = (finding = null) => {
+  if (boot.interactive && state.files) return new ReviewInput(dialog("Revise code"), true, finding);
+};
+$("revise").onclick = () => view.revise(state.current);
 
 $("close").onclick = () => $("modal").close();
 $("modal").addEventListener("keydown", (e) => {

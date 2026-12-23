@@ -66,7 +66,7 @@ class BrowserTests(unittest.TestCase):
         expect(p.locator(".row")).to_have_count(2)
         p.locator("#items button").nth(1).click()
         expect(p.locator("#detail")).to_contain_text("unsafeCast")
-        p.locator("#detail button").click()
+        p.locator("#detail button", has_text="View rule ").click()
         expect(p.locator("#body .entry")).to_have_count(1)
         p.keyboard.press("Escape")
         self.press("Scoring")
@@ -124,7 +124,7 @@ class BrowserTests(unittest.TestCase):
         p.locator("[data-view=files]").click()
         expect(p.locator(".row")).to_have_count(2)
         p.locator(".row").last.click()
-        p.locator("#detail button").click()
+        p.locator("#detail button", has_text="Review ").click()
         expect(p.locator("#reset")).to_have_text("Clear file filter")
         self.assertNotIn("Queue.lean", p.locator("#items").inner_text())
 
@@ -173,3 +173,104 @@ class BrowserTests(unittest.TestCase):
         self.press("Assess code")
         expect(p.locator("#name")).to_have_text(filename)
         self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), 320)
+
+    def download(self, label):
+        self.press("Export")
+        with self.p.expect_download() as transfer:
+            self.press(label)
+        return transfer.value.path().read_text()
+
+    def test_revise_project_compare_and_export(self):
+        p = self.p
+        p.goto(self.url)
+        self.press("New assessment")
+        before = {
+            "Queue.lean": 'def fallback : String := "unknown"\ntheorem ProofOnly : True := by sorry',
+            "Review.lean": "import Queue\n/-- Next label. -/\ndef choose (items : List String) : String :=\n  items.head!",
+        }
+        p.locator("input[type=file]").set_input_files(
+            [
+                {"name": path, "mimeType": "text/plain", "buffer": text.encode()}
+                for path, text in before.items()
+            ]
+        )
+        source = p.get_by_label("Lean source")
+        chooser = p.get_by_label("Source file")
+        expect(chooser).to_be_visible()
+        expect(source).to_have_value(before["Queue.lean"])
+        self.press("Assess code")
+        expect(p.locator("#total")).to_have_text("96")
+        self.press("Edit at line 4")
+        expect(chooser).to_have_value("Review.lean")
+        expect(source).to_have_value(before["Review.lean"])
+        self.assertEqual(
+            source.evaluate("t => t.value.slice(t.selectionStart,t.selectionEnd)"), "items.head!"
+        )
+        self.capture("revise")
+        fixed = before["Review.lean"].replace("items.head!", "items.headD fallback")
+        source.fill(fixed)
+        chooser.select_option("Queue.lean")
+        expect(source).to_have_value(before["Queue.lean"])
+        chooser.select_option("Review.lean")
+        expect(source).to_have_value(fixed)
+        self.press("Compare revision")
+        expect(p.locator(".changes")).to_contain_text("Score +3")
+        expect(p.locator(".changes")).to_contain_text("0 new · 1 retained · 1 resolved")
+        self.capture("comparison")
+        self.press("Review changes")
+        expect(p.locator(".resolved")).to_contain_text("Review.lean:4")
+        p.keyboard.press("Escape")
+        p.locator("#status").select_option("new")
+        expect(p.locator("#items")).to_contain_text("No matching results")
+        revised = json.loads(self.download("JSON report"))
+        expected = assess({**before, "Review.lean": fixed}, baseline=assess(before))
+        self.assertEqual(revised, expected)
+        offline = self.download("Interactive HTML report")
+        self.assertNotIn("ProofOnly", offline)
+        offline_requests = len(self.requests)
+        p.context.set_offline(True)
+        p.set_content(offline)
+        expect(p.locator("#revise")).to_be_hidden()
+        expect(p.locator(".changes")).to_contain_text("Score +3")
+        self.press("Review changes")
+        expect(p.locator(".resolved")).to_contain_text("Review.lean:4")
+        p.keyboard.press("Escape")
+        self.assertEqual(json.loads(self.download("JSON report")), expected)
+        self.assertEqual(len(self.requests), offline_requests)
+
+    def test_cancel_proof_only_revision_and_reset(self):
+        p = self.p
+        p.set_viewport_size({"width": 320, "height": 740})
+        p.goto(self.url)
+        expect(p.locator("#revise")).to_be_hidden()
+        self.press("New assessment")
+        source = p.get_by_label("Lean source")
+        original = "theorem test : True := by sorry\ndef f : Nat := sorry"
+        source.fill(original)
+        self.press("Assess code")
+        self.press("Revise code")
+        source.fill("def replacement := 456")
+        self.press("Cancel")
+        self.press("Revise code")
+        expect(source).to_have_value(original)
+        source.fill(original.replace("by sorry", "by\n  trivial"))
+        self.press("Compare revision")
+        expect(p.locator(".changes")).to_contain_text("Score unchanged")
+        expect(p.locator(".changes")).to_contain_text("0 new · 2 retained · 0 resolved")
+        self.capture("mobile-revision")
+        self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), 320)
+        self.press("Revise code")
+        source.fill("/-- Returns two. -/\ndef f : Nat := 2")
+        self.press("Compare revision")
+        expect(p.locator(".changes")).to_contain_text("2 resolved")
+        self.press("Revise code")
+        source.fill("/-- Returns two. -/\ndef f : Nat := sorry")
+        self.press("Compare revision")
+        expect(p.locator(".changes")).to_contain_text("1 new")
+        self.press("New assessment")
+        expect(source).to_have_value("")
+        source.fill("theorem x : True := by trivial")
+        self.press("Assess code")
+        expect(p.locator("#total")).to_have_text("N/A")
+        expect(p.locator("#status")).to_be_hidden()
+        expect(p.locator(".changes")).to_have_count(0)

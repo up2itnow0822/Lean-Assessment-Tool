@@ -72,3 +72,31 @@ class LocalAppTests(unittest.TestCase):
         # Check early refusal before transmitting a large request body.
         too_big = {**self.headers, "Content-Length": str(2**21 + 1)}
         self.assertEqual(self.fetch("/assess", {}, too_big)[0], 413)
+
+    def test_stateless_comparison(self):
+        submitted = {"files": {"A.lean": "def a : Nat := sorry"}}
+        first = json.loads(self.fetch("/assess", submitted)[1])
+        prior = {
+            "overall": first["score"]["overall"],
+            "observations": {
+                "A.lean": [[d["fingerprint"], d["rule"], d["line"]] for d in first["findings"]]
+            },
+        }
+        revised = {"files": {"A.lean": "def a : Nat := 2"}, "previous": prior}
+        status, response = self.fetch("/assess", revised)
+        self.assertEqual(status, 200)
+        report = json.loads(response)
+        self.assertEqual(report["comparison"]["resolved"], 1)
+        self.assertEqual(report["comparison"]["retained"], 1)
+        self.assertEqual(self.fetch("/report", revised)[0], 200)
+        self.assertIsNone(json.loads(self.fetch("/assess", submitted)[1])["comparison"])
+        for bad in (
+            None,
+            {},
+            {**prior, "trusted": True},
+            {**prior, "overall": True},
+            {**prior, "observations": {}},
+            {**prior, "observations": {"A.lean": [["bad", "COR001", 1]]}},
+            {**prior, "observations": {"A.lean": ["payload"]}},
+        ):
+            self.assertEqual(self.fetch("/assess", {**revised, "previous": bad})[0], 400)

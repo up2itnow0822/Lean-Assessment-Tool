@@ -9,8 +9,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from . import __version__
-from .engine import assess
+from .engine import SCHEMA, assess
 from .evidence import visible
+from .policy import Policy
 from .rules import CATALOG
 from .scoring import CONFIDENCE, COST
 
@@ -31,7 +32,8 @@ def page(report: dict, *, interactive: bool = False) -> str:
     template = (UI / "index.html").read_text(encoding="utf-8")
     style = (UI / "style.css").read_text(encoding="utf-8")
     scripts = [
-        (UI / f"{name}.js").read_text(encoding="utf-8") for name in ("common", "table", "app")
+        (UI / f"{name}.js").read_text(encoding="utf-8")
+        for name in ("common", "table", "revision", "app")
     ]
     js = "\n".join(scripts)
     digest = base64.b64encode(hashlib.sha256(js.encode()).digest()).decode("ascii")
@@ -54,14 +56,46 @@ def page(report: dict, *, interactive: bool = False) -> str:
 
 
 def _inputs(payload: dict) -> dict[str, str]:
-    if not isinstance(payload, dict) or set(payload) != {"files"}:
-        raise ValueError("Supply only a files object")
+    if not isinstance(payload, dict) or set(payload) not in ({"files"}, {"files", "previous"}):
+        raise ValueError("Supply files and optionally a previous assessment summary")
     files = payload["files"]
     if not isinstance(files, dict) or not 1 <= len(files) <= 100:
         raise ValueError("Select between 1 and 100 files")
     for name, text in files.items():
         _validate_file(name, text)
     return files
+
+
+def _previous(previous: dict, files: dict[str, str]) -> dict:
+    """Only accept prior locations on this same set of files. No configuration or source."""
+    if not isinstance(previous, dict) or set(previous) != {"overall", "observations"}:
+        raise ValueError("Expected the previous score and observations")
+    observations = previous["observations"]
+    if not isinstance(observations, dict) or observations.keys() != files.keys():
+        raise ValueError("Revise the same set of files or start a new assessment")
+    findings = []
+    for name, rows in observations.items():
+        if not isinstance(rows, list) or len(rows) > 20000:
+            raise ValueError("Malformed revision summary")
+        for row in rows:
+            if not isinstance(row, list) or len(row) != 3:
+                raise ValueError("Malformed prior observation")
+            fp, rule, line = row
+            findings.append({"path": name, "fingerprint": fp, "rule": rule, "line": line})
+    return {
+        "schema": SCHEMA,
+        "mode": "source",
+        "policy": Policy().describe(),
+        "score": {"overall": previous["overall"]},
+        "files": [{"path": name} for name in files],
+        "findings": findings,
+    }
+
+
+def _review(payload: dict) -> dict:
+    files = _inputs(payload)
+    prior = _previous(payload["previous"], files) if "previous" in payload else None
+    return assess(files, baseline=prior)
 
 
 def _validate_file(name: str, text: str) -> None:
@@ -148,7 +182,7 @@ class Handler(BaseHTTPRequestHandler):
             self._reply(413, "Use the CLI for requests above 2 MiB")
             return
         try:
-            result = assess(_inputs(json.loads(self.rfile.read(length).decode("utf-8"))))
+            result = _review(json.loads(self.rfile.read(length).decode("utf-8")))
             if self.path == "/report":
                 self._reply(200, page(result), "text/html")
             else:

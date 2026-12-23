@@ -2,7 +2,16 @@ const view = {};
 const $ = (id) => document.getElementById(id);
 const boot = JSON.parse($("boot").textContent);
 const dims = Object.keys(boot.report.score.dimensions);
-const state = { report: boot.report, view: "findings", page: 0, selected: 0, files: null, path: "" };
+const state = {
+  report: boot.report,
+  view: "findings",
+  page: 0,
+  selected: 0,
+  files: null,
+  previous: null,
+  current: null,
+  path: "",
+};
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const count = (n, noun) => `${n.toLocaleString("en-US")} ${noun}${n === 1 ? "" : "s"}`;
 const num = (n) => (n === null ? "N/A" : String(n));
@@ -168,6 +177,8 @@ function fileHeading(r, s, trusted) {
   document.title = `${title} · Lean Code Assesser`;
   $("mode").textContent = trusted ? "Trusted Lean review" : "Source review";
   $("sample").hidden = !boot.interactive || state.files !== null;
+  $("revise").hidden = !boot.interactive || !state.files;
+  $("start").classList.toggle("primary", !state.files);
   $("privacy").textContent = boot.interactive ? "Local only" : "Offline report";
   $("summary").textContent = [
     count(s.files, "file"),
@@ -218,10 +229,7 @@ function messages(r, s) {
   const notices = $("notices");
   notices.replaceChildren();
   const c = r.comparison;
-  if (c)
-    notices.append(
-      el("p", "", `${c.new} new · ${c.retained} retained · ${c.resolved} resolved since baseline`),
-    );
+  if (c) notices.append(view.changeSummary(c));
   for (const reason of r.gate.reasons) notices.append(el("p", "", `Gate failed · ${reason}`));
   if (r.policy.ignore.length) notices.append(el("p", "", `Ignored rules · ${r.policy.ignore.join(", ")}`));
   if (s.unknown_commands)
