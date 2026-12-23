@@ -88,8 +88,11 @@ class SafetyTests(unittest.TestCase):
         data["findings"][0]["path"] = "x" + chr(96) + payload + ".lean"
         path = self.root / "review.md"
         path.write_text(render(data, "markdown"), encoding="utf-8")
+        executable = shutil.which("markdown-it")
+        if not executable:
+            self.skipTest("Markdown renderer unavailable")
         result = subprocess.run(
-            [shutil.which("markdown-it"), str(path)],
+            [executable, str(path)],
             timeout=5,
             check=True,
             text=True,

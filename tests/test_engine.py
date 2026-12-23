@@ -1,5 +1,6 @@
 import json
 import unittest
+from typing import Any
 
 from lean_assess.engine import assess
 from lean_assess.policy import Policy
@@ -112,12 +113,13 @@ end Arithmetic
         self.assertFalse(gate(new, minimum=85)["passed"])
 
     def test_policy_validation(self):
-        for invalid in (
+        cases: list[dict[str, Any]] = [
             {"weights": {}},
             {"ignore": ["XYZ"]},
             {"line_length": True},
             {"parameters": 0},
-        ):
+        ]
+        for invalid in cases:
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 Policy(**invalid)
         with self.assertRaisesRegex(ValueError, "policy"):

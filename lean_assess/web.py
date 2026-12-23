@@ -47,9 +47,9 @@ def page(report: dict, *, interactive: bool = False) -> str:
     return (
         template.replace("{{HASH}}", digest)
         .replace("{{CONNECT}}", connect)
-        .replace("{{STYLE}}", style)
-        .replace("{{SCRIPT}}", js)
-        .replace("{{STATE}}", _encoded(state))
+        .replace("/* BUNDLED_CSS */", style)
+        .replace("/* BUNDLED_JS */", js)
+        .replace('{"bundlePlaceholder":true}', _encoded(state))
     )
 
 
@@ -86,11 +86,13 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "LeanAssesser"
     sys_version = ""
 
-    def log_message(self, fmt, *args):
+    def log_message(self, format, *args):
         # Do not echo user-controlled URLs, request data or source.
         return
 
     def _valid_host(self) -> bool:
+        if not isinstance(self.server, ReviewServer):
+            return False
         port = self.server.server_port
         return self.headers.get_all("Host", []) in ([f"127.0.0.1:{port}"], [f"localhost:{port}"])
 

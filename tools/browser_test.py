@@ -148,3 +148,28 @@ class BrowserTests(unittest.TestCase):
         self.p.set_content(page(assess({"Empty.lean": "theorem t : True := sorry"})))
         expect(self.p.locator("#total")).to_have_text("N/A")
         expect(self.p.locator("#items")).to_contain_text("No program units")
+
+    def test_upload_is_atomic_and_readable_on_small_screens(self):
+        p = self.p
+        p.set_viewport_size({"width": 320, "height": 720})
+        p.goto(self.url)
+        self.press("New assessment")
+        picker = p.locator("input[type=file]")
+
+        def choose(name, buffer):
+            picker.set_input_files({"name": name, "mimeType": "text/plain", "buffer": buffer})
+
+        filename = "N" * 140 + ".lean"
+        choose(filename, b"def x := 2")
+        expect(p.locator("#modal .hint")).to_contain_text(filename)
+        dialog = p.locator("#modal")
+        self.assertTrue(dialog.evaluate("m => m.scrollWidth <= m.clientWidth"))
+        choose("Bad.txt", b"wrong")
+        expect(p.locator(".problem")).to_contain_text("Previous selection kept")
+        expect(p.locator("#modal .hint")).to_contain_text(filename)
+        expect(p.locator("textarea")).to_have_value("def x := 2")
+        choose("Bad.lean", b"\xff")
+        expect(p.locator(".problem")).to_contain_text("UTF-8")
+        self.press("Assess code")
+        expect(p.locator("#name")).to_have_text(filename)
+        self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), 320)

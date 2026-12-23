@@ -76,7 +76,7 @@ h2 {font-size:18px; line-height:1.35; font-weight:655; letter-spacing:-.45px}
 #inspect {color:var(--green); flex:none}
 #notices>p {background:#fff3dc; color:#865116; margin:0 0 15px; padding:9px 14px; border-radius:8px}
 .tabline {border-bottom:1px solid #cfd9df; gap:10px; flex-wrap:wrap}
-#tabs {gap:26px}
+#tabs {border:0; padding:0; margin:0; min-width:0; gap:26px}
 #tabs button {border-radius:0; border:none; border-bottom:2px solid transparent; padding:9px 0 13px; font-size:15px; font-weight:600; background:none; color:var(--muted); margin-bottom:-1px}
 #tabs button[aria-pressed=true] {color:var(--green); border-color:var(--green)}
 #tabs button[aria-pressed=true] span {background:#d9efe6; color:#11674a}
@@ -142,6 +142,7 @@ dialog::backdrop {background:#0c21355c; backdrop-filter:blur(3px)}
 #body .buttons {gap:10px; margin-top:15px; flex-wrap:wrap}
 .picker {border:1px dashed #9aafa7; color:var(--green); background:#f4fbf7; width:100%; min-height:64px; margin-top:14px}
 .picker.active {outline:2px solid var(--green)}
+.hint, .problem {overflow-wrap:anywhere}
 .problem {color:#a82f2f; margin-top:10px}
 .prose p + h3 {margin-top:17px}
 .entry .title-line {margin-bottom:5px}

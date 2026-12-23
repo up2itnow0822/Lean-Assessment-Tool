@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import unittest
+from importlib.util import find_spec
 from pathlib import Path
 
 from lean_assess.engine import assess
@@ -13,16 +14,15 @@ from lean_assess.render import sarif
 from .test_cli import cli
 from .test_semantics import trusted
 
-try:
-    import jsonschema
-except ImportError:
-    jsonschema = None
 
-
-@unittest.skipUnless(jsonschema, "JSON schema validation needs the optional jsonschema package")
+@unittest.skipUnless(
+    find_spec("jsonschema"), "JSON schema validation needs the optional jsonschema package"
+)
 class ContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        import jsonschema
+
         cls.schema = json.loads(cli("schema").stdout)
         jsonschema.Draft202012Validator.check_schema(cls.schema)
         cls.validator = jsonschema.Draft202012Validator(cls.schema)
@@ -54,6 +54,8 @@ class ContractTests(unittest.TestCase):
         os.environ.get("SARIF_SCHEMA"), "set SARIF_SCHEMA to the pinned local schema"
     )
     def test_published_sarif_schema(self):
+        import jsonschema
+
         raw = Path(os.environ["SARIF_SCHEMA"]).read_bytes()
         self.assertEqual(
             hashlib.sha256(raw).hexdigest(),

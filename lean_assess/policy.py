@@ -9,7 +9,7 @@ from pathlib import Path
 from .local_io import read_bytes
 from .rules import DIMENSIONS, RULES
 
-DEFAULT_WEIGHTS = dict(zip(DIMENSIONS, (30, 12, 10, 20, 16, 12), strict=True))
+DEFAULT_WEIGHTS: dict[str, int] = dict(zip(DIMENSIONS, (30, 12, 10, 20, 16, 12), strict=True))
 BOUNDS = {
     "line_length": (20, 1000),
     "declaration_lines": (1, 10000),

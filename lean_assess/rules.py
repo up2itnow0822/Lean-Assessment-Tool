@@ -3,7 +3,9 @@
 from dataclasses import asdict, dataclass
 
 DIMENSIONS = ("correctness", "conciseness", "formatting", "security", "clarity", "cohesion")
-PREFIXES = dict(zip(("COR", "CON", "FMT", "SEC", "CLR", "COH"), DIMENSIONS, strict=True))
+PREFIXES: dict[str, str] = dict(
+    zip(("COR", "CON", "FMT", "SEC", "CLR", "COH"), DIMENSIONS, strict=True)
+)
 SEVERITIES = ("error", "warning", "info")
 
 
