@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.11
+**Phase:** build
+**Current version:** v1.12
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -178,6 +178,13 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] The [print study](docs/verification-continued.md#v111-printed-selections) verified 60 documents covering 146 pages, 54 complete paths and 20 accessibility checks. Nine original saved exports, four JSON results and two working copies matched. No network requests occurred during the offline exercises.
 - [x] [Release audit](docs/evidence/v1.11-release.json) at `b1209f6` passed both independent reviews of the identical code at `0cb05a0`, all 232 automated cases, 37 Chromium journeys, 25 Anvil acceptance checks spanning 34 requirements and six local release gates. Verified clean installation, rollback, upgrade and 15 cross-version report comparisons.
 
+### v1.12 — Check parameter use in the program Lean elaborated
+
+- [ ] Use real Lean execution to confirm parameter-dependent results. Recognize implicit data use and distinguish shadowed binders. Keep the signature and source positions inspectable. Verify against the 12-declaration exercise and additional binding forms.
+- [ ] Keep parameter observations independent of proof edits. Defer unused-parameter advice on unfinished or rejected implementations. Preserve adjacent completed functions and all real program errors. Exercise named proof arguments, records, inline proofs and tactic code.
+- [ ] Replay the three-library application, full and targeted comparisons, source trees and compiler studies. Verify trusted and source roles, report interchange and diagnostic locations, including Unicode. Check resource bounds and conservative recovery.
+- [ ] Independently review, install, test all client surfaces and verify release gates, rollback and upgrade. Check all five formats and the unchanged offline behavior.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -248,6 +255,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   offline. The printed copy lost the active filters and page range and
   exposed a scope search term. Opened v1.11 and reset the count.
 
+- 2026-12-23 — [Round 15](docs/reviews.md) found advice to remove
+  parameters in unfinished code. Three parameters reported unused
+  actually changed the program output. A local variable concealed an
+  unused input. Opened v1.12 and reset the empty count.
+
 ## Blockers
 
 - GitHub's integration refused repository creation with HTTP 403. Local Git remains usable.
@@ -317,3 +329,9 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   GitHub query matched the live schema but the repository was unavailable.
   The read-only gate declined to clear a merge. Begin operating review with
   a fresh local Lake application spread across three libraries.
+
+- 2026-12-23 — Four Lake builds, 15 execution results and 14 installed
+  assessments exposed an unnecessary clarity penalty in an unfinished
+  program. A 12-function check reproduced three incorrect reports of
+  unused arguments and a shadowed binder. Recorded the comparison and
+  opened v1.12 to use compiler evidence for data parameters.

@@ -41,6 +41,9 @@
 - REQ-033 When printing the current browser review, identify the section and the range of rows shown, the number matching, the report total and any active filters. Show file selections, scope limits and the selected detail. Keep report-wide scores, gate reasons, excluded proof counts and the assessment version distinct from the selection.
 - REQ-034 When printing from the workbench, a saved assessment or standalone HTML, hide controls, search inputs and dialogs. Describe an active search without adding the query to the printout. Preserve long paths, visible declaration summaries and expanded scope evidence. Printing shall leave the review, exports and submitted sources unchanged and require no network.
 
+- REQ-035 In trusted mode, a program parameter used by an elaborated data expression shall not be marked unused, including implicit selection in tactic code. Shadowing with the same spelling shall not hide the absence of a reference. Report the original parameter location. Verify against executable examples, binding identity and intentionally unused parameters.
+- REQ-036 Unfinished or rejected program bodies shall not cause removal advice for their parameters. Proof terms, including admitted proofs, shall not supply or erase evidence of program use. Retain program errors and observations for complete neighboring declarations. Keep source mode free of compiler calls.
+
 ## Architecture and acceptance
 
 Parse first, project to program regions, apply declaration and graph rules, aggregate once

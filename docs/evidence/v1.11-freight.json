@@ -1,0 +1,239 @@
+{
+  "parameters": {
+    "declarations": 12,
+    "unused_flags": 12,
+    "unused_parameters": [
+      [
+        "reuse",
+        12
+      ],
+      [
+        "nearest",
+        14
+      ],
+      [
+        "nearest",
+        20
+      ],
+      [
+        "brackets",
+        15
+      ],
+      [
+        "unfinished",
+        17
+      ],
+      [
+        "unfinished",
+        19
+      ],
+      [
+        "unfinished",
+        21
+      ],
+      [
+        "incomplete",
+        17
+      ],
+      [
+        "known",
+        12
+      ],
+      [
+        "isolated",
+        15
+      ],
+      [
+        "isolatedOpen",
+        19
+      ],
+      [
+        "pending",
+        16
+      ]
+    ],
+    "oracle": [
+      [
+        1,
+        7,
+        1,
+        7
+      ],
+      [
+        5,
+        7,
+        5,
+        7
+      ],
+      [
+        5,
+        5,
+        3,
+        9
+      ],
+      [
+        3,
+        3,
+        3,
+        3
+      ]
+    ],
+    "proof_markers_found": false
+  },
+  "version": "1.11.0",
+  "date": "2026-12-23",
+  "study": "Three local Lean libraries, five reviewed modules, four built revisions and a three-module selection",
+  "programs": [
+    {
+      "revision": "original",
+      "build": true,
+      "hole_warning": false,
+      "answers": [
+        "\"Lane 6\"",
+        "\"Lane 1\"",
+        "\"Lane 0\"",
+        "\"Full\"",
+        "\"Full\""
+      ]
+    },
+    {
+      "revision": "proof",
+      "build": true,
+      "hole_warning": false,
+      "answers": [
+        "\"Lane 6\"",
+        "\"Lane 1\"",
+        "\"Lane 0\"",
+        "\"Full\"",
+        "\"Full\""
+      ]
+    },
+    {
+      "revision": "hole",
+      "build": true,
+      "hole_warning": true,
+      "answers": null
+    },
+    {
+      "revision": "repair",
+      "build": true,
+      "hole_warning": false,
+      "answers": [
+        "\"Lane 6\"",
+        "\"Lane 1\"",
+        "\"Lane 0\"",
+        "\"Full\"",
+        "\"Full\""
+      ]
+    }
+  ],
+  "comparisons": 7,
+  "reports": 14,
+  "formats_checked": 5,
+  "validated_json_sarif_pairs": 14,
+  "sarif_positions": 28,
+  "source_roots": [
+    "packages/store",
+    "packages/transport",
+    "apps/packing service"
+  ],
+  "market": [
+    {
+      "repo": "leanprover/lean4",
+      "path": "src/lake/README.md",
+      "sha": "2bc9c7832db61b10e78d33cd5e980449e4da13a0"
+    },
+    {
+      "repo": "leanprover/lean4",
+      "path": "src/lake/Lake/Config/LeanLibConfig.lean",
+      "sha": "4d2ce6b54268215e33817820118262e23fc89086"
+    },
+    {
+      "repo": "leanprover/lean-action",
+      "path": "README.md",
+      "sha": "a98aec6a48c976f6cb453691c62050aa4782f86f"
+    },
+    {
+      "repo": "AxiomMath/lean-metrics",
+      "path": "README.md",
+      "sha": "6ffdc5a21b36761e9dd7f2b1f529c3f7f5ade3aa"
+    },
+    {
+      "repo": "leanprover-community/import-graph",
+      "path": "README.md",
+      "sha": "7d4796edf08344f84862058c5c49124ae5f46430"
+    },
+    {
+      "repo": "leanprover/lean4",
+      "path": "src/Lean/Linter/DefProp.lean",
+      "sha": "200f0b092745759f4c387a6a7c119d511d41e35a"
+    },
+    {
+      "repo": "leanprover/lean4",
+      "path": "src/Lean/Linter/UnusedVariables.lean",
+      "sha": "5fffdbe0d2d380a83e0aa43656b54af7c56c7b8c"
+    },
+    {
+      "repo": "leanprover/lean4",
+      "path": "src/Lean/Linter/Extra/UnusedDecidableInType.lean",
+      "sha": "625798e951e4d989c6f7365ecaafced4cb940083"
+    },
+    {
+      "repo": "leanprover/lean4",
+      "path": "src/Lean/Elab/Term/TermElabM.lean",
+      "sha": "7e235f77725c3de9a47ff557ed0405e4fa930a5f"
+    },
+    {
+      "repo": "frenzymath/jixia",
+      "path": "README.md",
+      "sha": "d070f2cf5030cce5f0579954ab8ea8630a83f632"
+    }
+  ],
+  "feedback": 0,
+  "runs": [
+    ["source", "original", 5, 6, 1, 4, 99, 0, null, null, null, null, null],
+    ["source", "proof", 5, 6, 1, 4, 99, 0, 0, 2, 0, 0, 0],
+    ["source", "hole", 5, 6, 1, 4, 69, 1, 1, 2, 0, 0, -30],
+    ["source", "repair", 5, 6, 1, 4, 99, 0, 0, 2, 1, 0, 30],
+    ["source", "selected-proof", 3, 4, 1, 2, 99, 0, 0, 1, 0, 1, null],
+    ["source", "selected-hole", 3, 4, 1, 2, 69, 1, 1, 1, 0, 1, null],
+    ["source", "selected-repair", 3, 4, 1, 2, 99, 0, 0, 1, 1, 1, null],
+    ["trusted", "original", 5, 6, 1, 4, 99, 0, null, null, null, null, null],
+    ["trusted", "proof", 5, 6, 1, 4, 99, 0, 0, 2, 0, 0, 0],
+    ["trusted", "hole", 5, 6, 1, 4, 69, 1, 2, 2, 0, 0, -30],
+    ["trusted", "repair", 5, 6, 1, 4, 99, 0, 0, 2, 2, 0, 30],
+    ["trusted", "selected-proof", 3, 4, 1, 2, 99, 0, 0, 1, 0, 1, null],
+    ["trusted", "selected-hole", 3, 4, 1, 2, 69, 1, 2, 1, 0, 1, null],
+    ["trusted", "selected-repair", 3, 4, 1, 2, 99, 0, 0, 1, 2, 1, null]
+  ],
+  "input_files": {
+    "lakefile.toml": "a0372fe0a26ce41988f78e543b36c31a04c64e7894aadd568c10a3511b86141f",
+    "packages/store/Capacity/Model.lean": "57caa24b7b27c1d1d75cdeaaa5dd5267250f4d13d22eef94ba3dd41e76196379",
+    "packages/transport/Routing/API.lean": "46d41742e89a5ffe82ebd1eea59003f8520ecab6438bd1fe8d5c3d7cfdbbc4be",
+    "apps/packing service/Packing/Dispatch.lean": "fb750651aa221afe8135c6dce43975b746b4e6493728b14ccd97b17a0a5d4791",
+    "apps/packing service/Packing/Label.lean": "13c2a016047639283c8524ace0263ce76a27cf213d17d01db0a71d4731d195bf",
+    "apps/packing service/Packing/Quote.lean": "eb16629dc3e3f013d538bbb9265e5128e099579d5d3bdeffb95674f78b78435d",
+    "Driver.lean": "92d30eb354be6ec923dc148d3e9f8aa83eb1c2bd90bb6bbd122cc143c72e5411"
+  },
+  "revision_digests": [
+    "fb750651aa221afe8135c6dce43975b746b4e6493728b14ccd97b17a0a5d4791",
+    "b9194b4f43f3b98196af1bdfe73e69f47f94221ce9f9b31c8dfb2d6aa3bf4973",
+    "93ebfbcf247a0c1d5ef30d2c7ad9bfb119de3c774cdd4f544185d99bdc5daf34",
+    "b9194b4f43f3b98196af1bdfe73e69f47f94221ce9f9b31c8dfb2d6aa3bf4973"
+  ],
+  "run_columns": [
+    "mode",
+    "name",
+    "files",
+    "units",
+    "proofs",
+    "links",
+    "score",
+    "exit",
+    "new",
+    "retained",
+    "resolved",
+    "out_of_scope",
+    "score_delta"
+  ]
+}

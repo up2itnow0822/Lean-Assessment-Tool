@@ -202,3 +202,43 @@ report totals wherever filters or pagination can hide results. Preserve
 expanded evidence, omit control text and keep search input private.
 The successful offline transfer provided no reason to add cloud storage
 or a new interchange format. Reset the count for v1.11.
+
+## 15 · A Lake application and parameter use · 2026-12-23
+
+**Operating evidence.** A new [three-library booking exercise](evidence/v1.11-freight.json)
+put five modules in three source directories, one containing a space.
+Four separate Lake projects built, including one with a missing
+implementation that produced a warning. The original program, a proof
+rewrite and the repair gave the same five results. Each assessment mode
+scored these versions 99. Both dropped to 69 on the unfinished program
+and failed the error gate. Selecting just three files correctly put an
+older finding outside the comparison. All 14 bundles preserved the
+correct program locations across 28 SARIF results and omitted the private
+proof marker.
+
+The compiler-backed assessment also suggested removing an argument whose
+only use had just been replaced by `sorry`. A separate exercise with
+twelve definitions produced twelve unused-parameter observations. Three
+of those parameters changed the returned value on the exercised inputs.
+Five were in unfinished implementations. An earlier binder stayed hidden
+when a new local variable had the same name.
+
+For example, `def reuse (load : Nat) : Nat := by assumption` returned 1
+and 7 on inputs 1 and 7. The assessor suggested removing `load`.
+In `def shadow (load : Nat) : Nat := let load := 4; load + 1`, the result
+was always 5. Lean identified the unused parameter. The assessor missed it.
+
+**Market and research.** Checked [Lake library configuration](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/lake/Lake/Config/LeanLibConfig.lean),
+[lean-action](https://github.com/leanprover/lean-action),
+[lean-metrics](https://github.com/AxiomMath/lean-metrics),
+[importGraph](https://github.com/leanprover-community/import-graph) and
+[Jixia](https://github.com/frenzymath/jixia). Lean's
+[unused-variable linter](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Linter/UnusedVariables.lean#L393-L431)
+examines elaborated bodies and defers on errors or placeholders.
+Its [extra linter](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Linter/Extra/UnusedDecidableInType.lean#L180-L188)
+distinguishes free variables outside proofs. No open Anvil feedback.
+
+**Decision.** Use the compiler's parameter identity and data evidence.
+Do not recommend removing a parameter until the implementation exists.
+A placeholder in an excluded proof must not change a program decision.
+Keep the source-only path free of compiler calls. Reset the count for v1.12.
