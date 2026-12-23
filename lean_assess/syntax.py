@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 from .headers import header_parts
 from .identifiers import canonical, components
-from .lexer import CLOSE, OPEN
+from .lexer import CLOSE, GUARD_DIRECTIVES, OPEN
 from .model import Lexed, Token
 
 PROOF_KINDS = {"theorem", "lemma", "corollary", "proposition", "fact"}
@@ -31,7 +31,7 @@ META = {
 ACTIONS = {"initialize", "builtin_initialize", "run_cmd", "run_meta", "#eval", "#eval!", "#html"}
 NAMED = VALUES | TYPES | PROOF_KINDS
 PROGRAM_KINDS = VALUES | TYPES | META | ACTIONS
-CHECKS = {"#guard", "#guard_msgs", "#guard_expr"}
+CHECKS = {"#guard", *GUARD_DIRECTIVES}
 SAME_LINE = {
     "def",
     "theorem",
@@ -44,6 +44,9 @@ SAME_LINE = {
     "#html",
     *CHECKS,
 }
+# The result of #guard can be followed by another command on the same
+# line. Do not promote legal names such as 'constant' or 'fact' to keywords.
+AFTER_CHECK = (PROGRAM_KINDS - {"constant"}) | SAME_LINE
 DIRECTIVES = {
     *CHECKS,
     "end",
@@ -212,25 +215,32 @@ def _alias_allowed(tokens: list[Token], i: int, start: int) -> bool:
     return True
 
 
-def _candidate(tokens: list[Token], i: int, start: int) -> bool:
+def _candidate(tokens: list[Token], i: int, start: int, after_check: bool) -> bool:
     if not _alias_allowed(tokens, i, start):
         return False
     if not start:
         return True
     prev = tokens[start - 1]
-    if tokens[start].column > 1 and tokens[i].value in {"open", "set_option", "module", "infix"}:
+    indented = (
+        {"open", "set_option", "module"}
+        if after_check
+        else {"open", "set_option", "module", "infix"}
+    )
+    if tokens[start].column > 1 and tokens[i].value in indented:
         return False
     if prev.value in {"`", ".", "class", "deriving", "syntax", "|"}:
         return False
     if prev.line < tokens[start].line or prev.value == "in":
         return True
-    return tokens[i].value in SAME_LINE
+    return tokens[i].value in (AFTER_CHECK if after_check else SAME_LINE)
 
 
 def _recover(t: Token, first: Token) -> bool:
-    # A statement at column one can begin a new assertion after a missing
-    # delimiter. Complete syntax quotations are already inert literal tokens.
-    return t.column == 1 and (t.value == "#guard" or (t.value in NAMED and first.value != "("))
+    # #guard cannot be a continuation of a term, even inside an
+    # indented namespace. Complete quotations are already inert tokens.
+    if t.value in CHECKS:
+        return True
+    return t.column == 1 and t.value in NAMED and first.value != "("
 
 
 def _command_token(t: Token) -> bool:
@@ -238,7 +248,7 @@ def _command_token(t: Token) -> bool:
 
 
 def _command_start(
-    tokens: list[Token], i: int, stack: list[int], pairs: dict[int, int]
+    tokens: list[Token], i: int, stack: list[int], pairs: dict[int, int], after_check: bool
 ) -> int | None:
     t = tokens[i]
     # Trust a command start from Lean even after parser recovery.
@@ -247,13 +257,14 @@ def _command_start(
     if stack and not _recover(t, tokens[stack[0]]):
         return None
     start = _prefix(tokens, i, pairs)
-    return start if _candidate(tokens, i, start) else None
+    return start if _candidate(tokens, i, start, after_check) else None
 
 
 def _boundaries(tokens: list[Token]) -> Iterator[tuple[int, int]]:
     stack: list[int] = []
     pairs: dict[int, int] = {}
     help_line = 0
+    after_check = False
     for i, t in enumerate(tokens):
         v = t.value
         if v in OPEN:
@@ -266,9 +277,10 @@ def _boundaries(tokens: list[Token]) -> Iterator[tuple[int, int]]:
                 continue
             if v == "#help" and not stack:
                 help_line = t.line
-            start = _command_start(tokens, i, stack, pairs)
+            start = _command_start(tokens, i, stack, pairs, after_check)
             if start is not None:
                 stack.clear()
+                after_check = v in CHECKS
                 yield start, i
 
 

@@ -353,3 +353,13 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   Lean's command positions and incomplete syntax information, separated
   command wrappers and added tests for each case and incomplete proofs.
   Hold the release pending repeat review of the new revision.
+
+- 2026-12-23 — All 264 tests and 38 browser journeys passed on
+  `988167b`. Both reviewers identified further cases. An unfinished
+  group before an indented check or an adjacent underscore could put
+  an assertion identifier in a neighboring excerpt. Lean could accept
+  a following declaration on the same line or finish a proof inside
+  an unclosed data expression. Addressed all four cases. A comparison
+  over 9,391 sources also caught ordinary uses of `constant` in Lean's
+  own implementation. Limited the new command boundaries to checks
+  and preserved ordinary names. Recheck the revised candidate.

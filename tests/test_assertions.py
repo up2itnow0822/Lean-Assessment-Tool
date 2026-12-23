@@ -285,3 +285,89 @@ end N
             self.assertEqual(r["summary"]["program_lines"], 2)
             self.assertEqual([d["end_line"] for d in r["files"][0]["declarations"]], [3, 7])
             self.assertTrue(gate(r, fail_on="info")["passed"])
+
+
+class AssertionIsolation(unittest.TestCase):
+    def test_underscore_operands_and_unclosed_groups_do_not_become_excerpts(self):
+        text = """namespace Meters
+  /-- A room flag. -/
+  def _empty : Bool := false
+  #guard_empty == (let privateMeter4:Bool:=true; privateMeter4)
+  /-- In progress. -/
+  def count : Nat := (1
+  #guard (let privateCount7:Bool:=true; privateCount7)
+  #guard false
+  theorem unread : True := (by trivial
+  #guard true
+end Meters
+"""
+        report = assess({"Open.lean": text})
+        self.assertEqual(report["summary"]["checks"], 4)
+        self.assertEqual(report["summary"]["program_lines"], 2)
+        self.assertEqual(report["files"][0]["proof_ranges"], [[9, 9]])
+        self.assertEqual([(d["rule"], d["line"]) for d in report["findings"]], [("COR005", 6)])
+        for form in ("json", "html", "text", "markdown", "sarif"):
+            result = render(report, form)
+            self.assertNotIn("privateMeter4", result)
+            self.assertNotIn("privateCount7", result)
+
+    def test_indented_quotation_is_not_a_new_assertion(self):
+        text = """import Lean
+macro "verify" : command => `(command|
+  #guard false)
+  #guard_msgs (drop error) in #guard false
+#guard_panic in #eval ()
+#guard_expr True = True
+"""
+        report = assess({"Quote.lean": text})
+        self.assertEqual(report["summary"]["checks"], 1)
+
+    @unittest.skipUnless(shutil.which("lean"), "Lean 4.38.0-rc2 is optional")
+    def test_a_completed_proof_cannot_hide_the_missing_data_delimiter(self):
+        text = """/-- A certified flag. -/
+def flag (b : Bool) (_h : True) : Bool := b
+#guard (flag true (by trivial)
+#guard flag true (by trivial
+#guard (flag false (by trivial)
+"""
+        report = evaluate(text)
+        self.assertEqual(failures(report), [(3, 1), (5, 1)])
+        self.assertEqual(report["summary"]["findings"], 2)
+        self.assertFalse(gate(report, fail_on="error")["passed"])
+
+    @unittest.skipUnless(shutil.which("lean"), "Lean 4.38.0-rc2 is optional")
+    def test_same_line_declarations_after_assertions_keep_their_diagnostics(self):
+        text = """/-- Readiness flag. -/
+def _flag : Bool := false
+#guard_flag
+#guard true structure Meter where n : Nat
+#guard true instance : Inhabited Meter := ⟨{ n := true }⟩
+#guard true inductive Colour where | red | blue
+#guard true initialize load : Nat ← pure true
+"""
+        review = evaluate(text)
+        for r in (review, assess({"Flags.lean": text})):
+            self.assertEqual(r["summary"]["checks"], 5)
+            self.assertEqual(r["summary"]["units"], 5)
+            self.assertEqual([d["line"] for d in r["findings"] if d["rule"] == "SEC005"], [7])
+        errors = [(d["line"], d["rule"]) for d in review["findings"] if d["severity"] == "error"]
+        self.assertEqual(errors, [(3, "COR011"), (5, "COR006"), (7, "COR006")])
+
+    def test_check_operands_keep_ordinary_names_and_end_before_syntax_commands(self):
+        text = """/-- Ordinary helper. -/
+def constant (x : Nat) : Bool := x == 7
+/-- Uses an ordinary name. -/
+def usesConstant (x : Nat) : Bool := constant x
+#guard constant 7
+#guard !constant 5
+#guard true syntax "seven" : term
+#guard true macro "twelve" : term => `(12)
+#guard true infix:40 " ** " => Nat.add
+"""
+        r = assess({"Terms.lean": text})
+        self.assertEqual(r["summary"]["checks"], 5)
+        self.assertEqual(
+            [d["kind"] for d in r["files"][0]["declarations"]],
+            ["def", "def", "syntax", "macro", "infix"],
+        )
+        self.assertFalse(any(d["rule"] == "COR009" for d in r["findings"]))

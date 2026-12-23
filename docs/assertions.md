@@ -75,3 +75,11 @@ a minimum even when an error is retained.
 - Bounds still apply. For projects that use Lake, use `--trusted-lake`
   only in a trusted, prepared project. See the [assessment guide](guide.md)
   for limits and module selection.
+
+## Source text and locations
+
+The scanner strips one leading UTF-8 byte order mark and reads CRLF
+as one newline. It passes the normalized text to Lean. A separate
+build of the original file may reject the byte order mark before
+an import. Use plain UTF-8 without a mark for files shared with Lake.
+Locations count Unicode code points starting at column one.

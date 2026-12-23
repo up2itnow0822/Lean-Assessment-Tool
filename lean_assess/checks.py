@@ -184,7 +184,10 @@ def _guard_at(program: Program, point: int) -> Unit | None:
     # extend a completed check or a missing term inside a proof.
     if guard.keyword.start not in program.semantic.incomplete_guards:
         return None
-    if point in (end, len(program.source.text)) and not contains(guard.excluded, end - 1):
+    if (
+        point in (end, len(program.source.text))
+        and end not in program.semantic.incomplete_proof_ends
+    ):
         return guard
     return None
 

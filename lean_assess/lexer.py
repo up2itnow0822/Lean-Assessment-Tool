@@ -19,6 +19,16 @@ NUMBER = re.compile(
     r"(?:0[xX][a-fA-F0-9_]+|0[bB][01_]+|0[oO][0-7_]+|"
     r"[0-9][0-9_]*(?:\.(?!\.)[0-9_]*)?(?:[eE][+-]?[0-9][0-9_]*)?)"
 )
+# Longer keywords registered in Lean and common test extensions. A bare
+# underscore after #guard can instead begin an ordinary identifier.
+GUARD_DIRECTIVES = (
+    "#guard_msgs",
+    "#guard_expr",
+    "#guard_panic",
+    "#guard_msg_kind",
+    "#guard_widgets",
+    "#guard_infos",
+)
 BOOL_LITERALS = frozenset({"true", "false", "Bool.true", "Bool.false"})
 CHAR = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^'\\\n])'")
 OPERATORS = re.compile(r"::=|:=|::|=>|->|<-|==|!=|<=|>=|&&|\|\||<;>|\.\.|\|>|<\||\+\+|==>|--")
@@ -103,7 +113,7 @@ class Lexer:
         if self.s.startswith("#guard", i):
             if i in self.guards:
                 return self.emit(i, i + 6, "command")
-            if not self.s.startswith("#guard_", i):
+            if not self.s.startswith(GUARD_DIRECTIVES, i):
                 return self.emit(i, i + 6, "ident")
         return self.ident(i)
 

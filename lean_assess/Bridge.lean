@@ -155,6 +155,7 @@ structure BodyWork where
 structure Evidence where
   spans : Array Span := #[]
   missing : Nat := 0
+  unfinishedCheckEnd : Nat := 0
   awaiting : Std.HashMap Name Pending := {}
   bodies : List BodyWork := []
 
@@ -266,7 +267,16 @@ def accumulate (s : Evidence) (ctx : ContextInfo) (env : Environment) (info : In
     let some entry := s.awaiting[name]? | return s
     return { s with bodies := ⟨name, ctx, body, entry⟩ :: s.bodies }
   let some span ← classify ctx env info | return s
+  -- A complete proof can be the last argument in a broken outer
+  -- expression. Consult Lean's parser only at the unfinished command's
+  -- tail. Checking every proof subtree would repeat work in large terms.
+  if span.kind == "term" && span.stop == s.unfinishedCheckEnd then
+    if let .ofTermInfo ti := info then
+      if ti.stx.hasMissing then
+        return { s with spans := s.spans.push { span with kind := "incompleteProof" } }
   let s := { s with spans := s.spans.push span }
+  if span.kind == "incompleteGuard" then
+    return { s with unfinishedCheckEnd := span.stop }
   if span.kind == "program" then
     if let .ofCustomInfo ci := info then
       if let some d := ci.value.get? Term.DeclValueInfo then

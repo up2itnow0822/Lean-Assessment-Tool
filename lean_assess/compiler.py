@@ -18,13 +18,9 @@ BRIDGE = Path(__file__).with_name("Bridge.lean").resolve()
 PREFIX = "LEAN_ASSESS_JSON "
 
 
-def decode(source: Source, obj: dict) -> Semantic:
-    if obj["headerFailed"]:
-        detail = next((m["data"] for m in obj["messages"] if m["severity"] == "error"), "")
-        raise ValueError(f"{source.path}: Lean could not load the module header. {detail[:300]}")
-    result = Semantic(obj["lean"], messages=obj["messages"], missing=obj["missing"])
+def _offsets(source: Source, spans: list[dict]) -> dict[int, int]:
     # Convert the small set of reported UTF-8 offsets in one linear pass.
-    points = sorted({s[k] for s in obj["spans"] for k in ("start", "stop")})
+    points = sorted({s[k] for s in spans for k in ("start", "stop")})
     encoded = source.text.encode("utf-8")
     offsets = {}
     pos = index = 0
@@ -34,11 +30,22 @@ def decode(source: Source, obj: dict) -> Semantic:
         index += len(encoded[pos:point].decode("utf-8"))
         offsets[point] = index
         pos = point
+    return offsets
+
+
+def decode(source: Source, obj: dict) -> Semantic:
+    if obj["headerFailed"]:
+        detail = next((m["data"] for m in obj["messages"] if m["severity"] == "error"), "")
+        raise ValueError(f"{source.path}: Lean could not load the module header. {detail[:300]}")
+    result = Semantic(obj["lean"], messages=obj["messages"], missing=obj["missing"])
+    offsets = _offsets(source, obj["spans"])
     for span in obj["spans"]:
         start, end = offsets[span["start"]], offsets[span["stop"]]
         match span["kind"]:
-            case "term":
+            case "term" | "incompleteProof":
                 result.terms.append((start, end))
+                if span["kind"] == "incompleteProof":
+                    result.incomplete_proof_ends.add(end)
             case "unusedDataBinder":
                 result.unused_data_binders.add(start)
             case "programHole":
