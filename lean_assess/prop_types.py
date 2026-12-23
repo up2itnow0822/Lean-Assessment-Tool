@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .lexer import BOOL_LITERALS
@@ -18,11 +18,12 @@ from .names import (
     parent_name,
 )
 from .notation import Judgments
-from .specialization import declared_result, specialized
-from .syntax import LOCAL_BINDINGS, VALUES, Command, Scope
+from .specialization import declared_result, specialized, type_argument
+from .syntax import LOCAL_BINDINGS, VALUES, Command, Scope, outer_indices
 from .type_terms import (
     applied_lambda,
     hoare_triple,
+    is_predicate_type,
     let_parts,
     result_forms,
     typed_binders,
@@ -142,6 +143,8 @@ class PropNames:
         for name, typ in typed_binders(tokens):
             if typ is not previous:
                 predicate = self._declared(typ, binders=result)
+                if typ and typ[0].kind == "ident" and not predicate.predicate:
+                    predicate = replace(predicate, receiver_type=canonical(typ[0].value))
                 previous = typ
             result[canonical(name)] = predicate
         return result
@@ -190,6 +193,11 @@ class PropNames:
             return Declaration(False, builtin_bool=True)
         if label in PROPS:
             return Declaration(True)
+        if label == "Trans":
+            # Init.Prelude uses Sort (imax a b c u v w). The target
+            # relation, not the input relations, determines proof status.
+            target = TypeParameter("t", ("r", "s"), ("α", "β", "γ", "r", "s"), relation=True)
+            return Declaration(False, parameter=target)
         if label == "id":
             return Declaration(False, parameter=TypeParameter("α", None, ()))
         return Declaration(False) if label in DATA else None
@@ -224,11 +232,20 @@ class PropNames:
         return self._resolve(canonical(name)).predicate
 
     def register(
-        self, cmd: Command, scope: Scope, typ: list[Token], body: int, *, infer: bool = True
+        self,
+        cmd: Command,
+        scope: Scope,
+        typ: list[Token],
+        body: int,
+        *,
+        infer: bool = True,
+        proof_record: bool = False,
     ) -> None:
         protected = "protected" in cmd.modifiers
         header = cmd.header(typ, body)
-        decl = self._declared(typ, header, protected)
+        decl = (
+            Declaration(True, protected) if proof_record else self._declared(typ, header, protected)
+        )
         if infer and not typ and cmd.kind in VALUES and body < len(cmd.tokens):
             # Only infer a named declaration from an expression that itself
             # denotes a proposition. A tactic or a proof witness is insufficient.
@@ -284,16 +301,42 @@ class PropNames:
             return True
         if tail[0] == "(":
             return self._local(section, binders, depth)
-        return self._application(section, tail, binders)
+        return self._application(section, tail, binders, depth)
 
-    def _application(self, section: list[Token], tail: list[str], binders: Exports | None) -> bool:
+    def _head(self, name: str, binders: Exports | None) -> Declaration:
+        if binders and name in binders:
+            return binders[name]
+        first = first_component(name)
+        if first != name:
+            source = binders.get(first) if binders else None
+            if not source and first in self.variables:
+                source = self.variables[first][-1][1]
+            if source and source.receiver_type:
+                return self._resolve(source.receiver_type + name[len(first) :])
+        return self._resolve(name)
+
+    def _target_relation(self, arg: list[Token], binders: Exports | None, depth: int) -> bool:
+        if not arg:
+            return False
+        for i in outer_indices(arg):
+            if arg[i].value == ":":
+                return is_predicate_type(arg[i + 1 :])
+            if arg[i].value == "=>" and arg[0].value in {"fun", "λ"}:
+                return self.proposition(arg[i + 1 :], binders, depth + 1)
+        return self.proposition(arg, binders, depth + 1)
+
+    def _application(
+        self, section: list[Token], tail: list[str], binders: Exports | None, depth: int
+    ) -> bool:
         if tail[-2:] in ([":", "_root_.Bool"], [":", "Prop"]):
             return True
         if tail[-2:] == [":", "Bool"]:
             return self._bool_visible(binders)
         name = canonical(tail[1] if tail[0] == "@" and len(tail) > 1 else tail[0])
-        decl = binders[name] if binders and name in binders else self._resolve(name)
-        return decl.predicate or (
-            decl.parameter is not None
-            and specialized(section, decl.parameter, self._bool_visible(binders))
-        )
+        decl = self._head(name, binders)
+        if decl.parameter is None:
+            return decl.predicate
+        if decl.parameter.relation:
+            arg = type_argument(section, decl.parameter)
+            return self._target_relation(arg, binders, depth)
+        return specialized(section, decl.parameter, self._bool_visible(binders))

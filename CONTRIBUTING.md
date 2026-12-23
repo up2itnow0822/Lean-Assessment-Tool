@@ -47,8 +47,11 @@ exercises the installed executable. Record real results in an Anvil UAT ledger
 for the current commit with coverage for every ID in [SPEC.md](SPEC.md).
 
 Run `python3 -m tools.literal_study` to compare COR010 against 19 independent
-batches with the pinned Lean executable. The corpus and declaration studies
-are documented in [the verification record](docs/verification.md). Anvil can
+batches with the pinned Lean executable. The [verification record](docs/verification.md)
+describes the corpus and declaration checks. Run `python3 -m tools.course_study
+/path/to/pl-lean` with a local copy of the revision listed in
+[the study manifest](docs/evidence/v1.8-lab.json). It checks each file's digest
+before comparing the original with 23 in-memory proof edits. Anvil can
 also run Biome, Pyright and ESLint from PATH. The ESLint rules guard against
 dynamic code evaluation, HTML sinks and browser storage in the workbench.
 

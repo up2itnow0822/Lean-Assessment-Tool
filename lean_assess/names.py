@@ -42,6 +42,7 @@ class TypeParameter:
     name: str
     preceding: tuple[str, ...] | None
     all_preceding: tuple[str, ...]
+    relation: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +51,7 @@ class Declaration:
     protected: bool = False
     parameter: TypeParameter | None = None
     builtin_bool: bool = False
+    receiver_type: str = ""
 
 
 Exports = dict[str, Declaration]

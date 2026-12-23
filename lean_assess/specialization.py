@@ -133,7 +133,7 @@ def _arguments(args: list[Token]) -> Iterator[tuple[str, list[Token]]]:
             yield "", arg
 
 
-def _specialization(section: list[Token], param: TypeParameter) -> list[Token]:
+def type_argument(section: list[Token], param: TypeParameter) -> list[Token]:
     explicit = section[0].value == "@"
     previous = param.all_preceding if explicit else param.preceding
     positional = []
@@ -157,5 +157,5 @@ def _specialization(section: list[Token], param: TypeParameter) -> list[Token]:
 
 
 def specialized(section: list[Token], parameter: TypeParameter, builtin_bool: bool) -> bool:
-    arg = _specialization(section, parameter)
+    arg = type_argument(section, parameter)
     return len(arg) == 1 and _proof_sort([arg[0].value], builtin_bool)

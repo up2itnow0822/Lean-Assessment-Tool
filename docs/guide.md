@@ -89,6 +89,16 @@ The definition and the last example count as programs. The two intervening
 examples supply proofs. The last line has an unfinished program. Changing
 either proof should leave the review unchanged.
 
+The source review also recognizes some proof types that Lean infers.
+A nonempty structure or class whose fields all demand evidence can itself
+be a proposition. An explicit `: Type` or a field such as `count : Nat`
+keeps it in the program. A named constructor can precede these fields.
+The scanner uses a visible parameter type to look up simple calls such as
+`i.active`. It also inspects the last relation of the standard `Trans`
+class. A relation that returns `Nat` carries data, while `Eq` returns
+`Prop`. Indirect definitions, inherited fields and type class search may
+require the compiler.
+
 Source review recognizes simple typed declarations, local `let` bindings,
 direct type arguments such as `@id Bool true` and standard Hoare triples
 such as `⦃P⦄ program ⦃Q⦄`. Simple notation declared earlier in the same file

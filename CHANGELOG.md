@@ -8,6 +8,10 @@
 - Distinguish simple predicate notation from equations and data notation,
   including a local redefinition of equality. Recognize standard Lean
   specifications written as Hoare triples.
+- Recognize records of proofs, simple calls on typed parameters and
+  instances of `Trans` with a known target relation. Keep mixed records
+  and data-bearing instances in scope. Exclude the rest of a nested
+  tactic after a semicolon from excerpts and comparisons.
 - Exercise proof rewrites and adjacent code repairs in the browser, the
   source scanner and the optional Lean compiler path.
 

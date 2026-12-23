@@ -7,6 +7,7 @@ from .lexer import lex
 from .model import Source
 from .names import Exports, ImportIndex, canonical
 from .prop_types import PropNames
+from .records import inferred_proof_record
 from .syntax import TYPES, VALUES, Scope, commands
 
 
@@ -37,7 +38,8 @@ def _exported(source: Source) -> Exports:
         if cmd.kind not in TYPES | VALUES or not cmd.local_name():
             continue
         typ, body = cmd.signature()
-        props.register(cmd, scope, typ, body, infer=False)
+        inferred = inferred_proof_record(cmd, typ, body, props)
+        props.register(cmd, scope, typ, body, infer=False, proof_record=inferred)
         if scope.exposed(cmd):
             key = canonical(scope.name(cmd))
             names[key] = props.declarations[key]
