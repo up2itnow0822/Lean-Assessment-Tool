@@ -769,6 +769,55 @@
           ],
           "minimum": -100,
           "maximum": 100
+        },
+        "resolved_findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "rule": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}[0-9]{3}$"
+              },
+              "fingerprint": {
+                "$ref": "#/$defs/fingerprint"
+              }
+            },
+            "required": [
+              "path",
+              "line",
+              "rule",
+              "fingerprint"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "missing_files": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "added_files": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "out_of_scope": {
+          "$ref": "#/$defs/count"
         }
       },
       "required": [

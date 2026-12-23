@@ -29,6 +29,19 @@ def _summary(r: dict) -> str:
     )
 
 
+def _changes(c: dict) -> list[str]:
+    text = f"Baseline: {c['new']} new, {c['retained']} retained, {c['resolved']} resolved."
+    if c["score_delta"] is not None:
+        text += f" Score change {c['score_delta']:+d}."
+    if c.get("missing_files") or c.get("added_files"):
+        text += f" Scope changed. {c['out_of_scope']} out of scope. Score change unavailable."
+        for key, title in (("missing_files", "Missing files"), ("added_files", "Added files")):
+            if c[key]:
+                listed = ", ".join(c[key][:5])
+                text += f" {title}: {listed}" + (" …" if len(c[key]) > 5 else "") + "."
+    return [text]
+
+
 def _notes(r: dict) -> list[str]:
     s = r["summary"]
     notes = [LIMITS[r["mode"]]]
@@ -45,9 +58,7 @@ def _notes(r: dict) -> list[str]:
     if r["policy"]["ignore"]:
         notes.append("Ignored rules: " + ", ".join(r["policy"]["ignore"]))
     if c := r["comparison"]:
-        notes.append(
-            f"Baseline: {c['new']} new, {c['retained']} retained, {c['resolved']} resolved."
-        )
+        notes.extend(_changes(c))
     notes.extend(f"Gate failed: {reason}" for reason in r["gate"]["reasons"])
     return notes
 
@@ -150,6 +161,8 @@ def sarif(r: dict) -> dict:
         "results": [_sarif_result(d) for d in r["findings"]],
         "properties": {"assessmentMode": r["mode"], "scores": r["score"], "scope": r["summary"]},
     }
+    if r["comparison"]:
+        run["properties"]["comparison"] = r["comparison"]
     return {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "version": "2.1.0",

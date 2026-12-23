@@ -8,6 +8,7 @@ from collections.abc import Iterable
 from . import __version__
 from .checks import check_safety
 from .cohesion import check_cohesion, module_graph
+from .comparison import compare
 from .evidence import Emitter, visible
 from .formatting import check_layout
 from .model import Program, Source
@@ -15,7 +16,7 @@ from .policy import Policy
 from .proofs import project_sources
 from .readability import check_readability
 from .rules import SEVERITIES
-from .scoring import compare, gate, score
+from .scoring import gate, score
 
 SCHEMA = "lean-code-assesser/v1"
 
