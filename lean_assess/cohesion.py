@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import defaultdict
 from collections.abc import Iterator
 
 from .evidence import Emitter, digest, observation, visible
 from .model import Unit
+from .syntax import outer_indices
 
 Graph = dict[str, set[str]]
 
@@ -49,31 +50,62 @@ def _components(edges: Graph) -> Iterator[set[str]]:
         yield group
 
 
-def _references(unit: Unit, lookup: dict[str, str]) -> set[str]:
+def _binders(unit: Unit) -> set[str]:
+    """Ignore local names that merely coincide with other declarations."""
+    shadowed = set()
+    header = unit.header
+    for i in outer_indices(header):
+        if header[i].value == ":":
+            break
+        if header[i].value in {"(", "{", "⦃", "["}:
+            for j in range(i + 1, len(header)):
+                if header[j].kind != "ident":
+                    break
+                if header[i].value != "[" or j + 1 < len(header) and header[j + 1].value == ":":
+                    shadowed.add(header[j].value)
+    return shadowed
+
+
+def _reference(value: str, names: set[str], ns: str) -> str | None:
+    if value.startswith("_root_."):
+        key = value.removeprefix("_root_.")
+        return key if key in names else None
+    for candidate in (value, value.partition(".")[0]):
+        prefix = ns
+        while prefix:
+            name = prefix + "." + candidate
+            if name in names:
+                return name
+            prefix = prefix.rpartition(".")[0]
+        if candidate in names:
+            return candidate
+    return None
+
+
+def _references(unit: Unit, names: set[str]) -> set[str]:
     refs = set()
+    local = _binders(unit)
+    ns = unit.name.rpartition(".")[0]
+    binding = False
     for token in unit.tokens:
-        if token.kind != "ident" or token.start <= unit.keyword.start:
+        if token.start <= unit.keyword.start:
             continue
-        value = token.value.removeprefix("_root_.")
-        target = lookup.get(value) or lookup.get(value.split(".", 1)[0])
-        if target and target != unit.name:
-            refs.add(target)
+        if token.value in {"fun", "let", "have", "for"}:
+            binding = True
+        elif token.kind != "ident":
+            binding = False
+        elif binding:
+            local.add(token.value)
+        elif token.value.partition(".")[0] not in local:
+            target = _reference(token.value, names, ns)
+            if target and target != unit.name:
+                refs.add(target)
     return refs
-
-
-def _lookup(named: list[Unit]) -> dict[str, str]:
-    alias_count = Counter(u.name.split(".")[-1] for u in named)
-    lookup = {u.name: u.name for u in named}
-    for u in named:
-        short = u.name.split(".")[-1]
-        if alias_count[short] == 1:
-            lookup[short] = u.name
-    return lookup
 
 
 def check_cohesion(out: Emitter, rows: list[dict]) -> dict:
     named = [u for u in out.program.units if not u.name.startswith("<")]
-    lookup = _lookup(named)
+    lookup = {u.name for u in named}
     graph: Graph = {u.name: set() for u in named}
     links = 0
     for unit, row in zip(out.program.units, rows, strict=True):

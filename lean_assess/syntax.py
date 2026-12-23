@@ -139,7 +139,7 @@ def _prefix(tokens: list[Token], i: int, pairs: dict[int, int]) -> int:
     return i
 
 
-def _candidate(tokens: list[Token], i: int, start: int) -> bool:
+def _alias_allowed(tokens: list[Token], i: int, start: int) -> bool:
     # These extensions are legal identifiers in ordinary Lean. A reference to
     # a function named fact or lemma must not start a new command.
     if tokens[i].value in PROOF_KINDS - {"theorem"}:
@@ -147,10 +147,18 @@ def _candidate(tokens: list[Token], i: int, start: int) -> bool:
             return False
         if start and tokens[start - 1].value in NAMED | {":=", "=>", "(", "exact"}:
             return False
+        if i + 2 >= len(tokens) or tokens[i + 2].value not in {"(", "{", "⦃", "[", ":", ":=", "."}:
+            return False
+    return True
+
+
+def _candidate(tokens: list[Token], i: int, start: int) -> bool:
+    if not _alias_allowed(tokens, i, start):
+        return False
     if not start:
         return True
     prev = tokens[start - 1]
-    if tokens[i].column > 1 and tokens[i].value in {"open", "set_option", "module", "infix"}:
+    if tokens[start].column > 1 and tokens[i].value in {"open", "set_option", "module", "infix"}:
         return False
     if prev.value in {"`", ".", "class", "deriving", "syntax", "|"}:
         return False

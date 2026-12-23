@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 from .evidence import Emitter, digest
 from .model import Token, Unit
 from .syntax import META, TYPES, outer_indices
@@ -47,10 +49,20 @@ def _limits(out: Emitter, u: Unit, branches: int, args: int) -> None:
         out.add("CLR002", u.keyword, "The caller must infer the result type from the body.", u)
 
 
-def _branches(out: Emitter, u: Unit, tokens: list[Token]) -> None:
+def _plain_branches(tokens: list[Token]) -> Iterator[int]:
+    conditions = []
     for i in range(len(tokens) - 3):
-        if tokens[i].value != "then" or tokens[i + 2].value != "else":
+        if tokens[i].value == "if":
+            conditions.append(tokens[i + 1].value == "let" or tokens[i + 2].value == ":")
+        if tokens[i].value != "then" or not conditions:
             continue
+        if conditions.pop() or tokens[i + 2].value != "else":
+            continue
+        yield i
+
+
+def _branches(out: Emitter, u: Unit, tokens: list[Token]) -> None:
+    for i in _plain_branches(tokens):
         yes, no = tokens[i + 1], tokens[i + 3]
         if i + 4 < len(tokens) and tokens[i + 4].value not in {")", "}", "]", ",", ";", "|"}:
             continue
@@ -60,12 +72,18 @@ def _branches(out: Emitter, u: Unit, tokens: list[Token]) -> None:
             out.add("CON005", tokens[i], "Both arms return the same atomic expression.", u)
 
 
+def _intervening_terms(body: list[Token]) -> bool:
+    return any(
+        t.value == ";" or (t.line > body[0].line and t.column <= body[0].column) for t in body[3:-2]
+    )
+
+
 def _bindings(out: Emitter, u: Unit, body: list[Token]) -> None:
-    if len(body) >= 2 and body[0].value == "id" and body[1].kind in {"ident", "number", "literal"}:
+    if len(body) == 2 and body[0].value == "id" and body[1].kind in {"ident", "number", "literal"}:
         out.add("CON006", body[0], "The complete body applies id.", u)
     if len(body) < 5 or body[0].value != "let" or body[2].value != ":=":
         return
-    if body[1].value != body[-1].value:
+    if body[1].value != body[-1].value or _intervening_terms(body):
         return
     if body[-2].value == ";" or (
         body[-2].line < body[-1].line and body[-1].column <= body[0].column
