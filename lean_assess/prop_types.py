@@ -8,7 +8,15 @@ from pathlib import Path
 
 from .lexer import CLOSE, OPEN
 from .model import Token
-from .names import Declaration, Exports, ImportIndex, OpenNames, canonical
+from .names import (
+    Declaration,
+    Exports,
+    ImportIndex,
+    OpenNames,
+    canonical,
+    first_component,
+    parent_name,
+)
 from .syntax import Command, Scope
 
 RELATIONS = {"<=", ">=", "=", "≠", "≤", "≥", "<", ">", "∈", "∉", "⊆", "∧", "∨", "↔", "∣", "∼", "≃ₚ"}
@@ -241,7 +249,7 @@ def prop_binders(tokens: list[Token]) -> dict[str, bool]:
         if typ is not previous:
             predicate = is_predicate_type(typ)
             previous = typ
-        result[name] = predicate
+        result[canonical(name)] = predicate
     return result
 
 
@@ -322,16 +330,15 @@ class PropNames:
     def resolves(self, name: str) -> bool:
         if name in self.variables:
             return self.variables[name][-1][1]
-        name = canonical(name)
         if name.startswith("_root_."):
             return self._lookup(name[7:]) is True
-        qualified = "." in name
-        prefix = canonical(self.namespace)
+        qualified = first_component(name) != name
+        prefix = canonical(self.namespace.removesuffix("."))
         while prefix:
-            decision = self._lookup(prefix + name, qualified)
+            decision = self._lookup(prefix + "." + name, qualified)
             if decision is not None:
                 return decision
-            prefix = prefix[: prefix.rfind(".", 0, -1) + 1]
+            prefix = parent_name(prefix)
         root = self._lookup(name)
         if qualified and root is not None:
             return root
@@ -348,6 +355,7 @@ class PropNames:
             return False
         if RELATIONS.intersection(tail):
             return True
-        if binders and tail[0] in binders:
-            return binders[tail[0]]
-        return self.resolves(tail[0])
+        name = canonical(tail[0])
+        if binders and name in binders:
+            return binders[name]
+        return self.resolves(name)

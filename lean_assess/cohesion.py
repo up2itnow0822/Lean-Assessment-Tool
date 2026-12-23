@@ -8,6 +8,7 @@ from .catalog import module_key
 from .evidence import Emitter, digest, observation, visible
 from .layout import ModuleIndex
 from .model import Unit
+from .names import canonical, first_component, parent_name
 from .syntax import outer_indices
 
 Graph = dict[str, set[str]]
@@ -63,30 +64,30 @@ def _binders(unit: Unit) -> set[str]:
                 if header[j].kind != "ident":
                     break
                 if header[i].value != "[" or j + 1 < len(header) and header[j + 1].value == ":":
-                    shadowed.add(header[j].value)
+                    shadowed.add(canonical(header[j].value))
     return shadowed
 
 
-def _reference(value: str, names: set[str], ns: str) -> str | None:
+def _reference(value: str, names: dict[str, str], ns: str) -> str | None:
     if value.startswith("_root_."):
         key = value.removeprefix("_root_.")
-        return key if key in names else None
-    for candidate in (value, value.partition(".")[0]):
+        return names.get(key)
+    for candidate in (value, first_component(value)):
         prefix = ns
         while prefix:
             name = prefix + "." + candidate
             if name in names:
-                return name
-            prefix = prefix.rpartition(".")[0]
+                return names[name]
+            prefix = parent_name(prefix)
         if candidate in names:
-            return candidate
+            return names[candidate]
     return None
 
 
-def _references(unit: Unit, names: set[str]) -> set[str]:
+def _references(unit: Unit, names: dict[str, str]) -> set[str]:
     refs = set()
     local = _binders(unit)
-    ns = unit.name.rpartition(".")[0]
+    ns = parent_name(canonical(unit.name))
     binding = False
     for token in unit.tokens:
         if token.start <= unit.keyword.start:
@@ -96,9 +97,9 @@ def _references(unit: Unit, names: set[str]) -> set[str]:
         elif token.kind != "ident":
             binding = False
         elif binding:
-            local.add(token.value)
-        elif token.value.partition(".")[0] not in local:
-            target = _reference(token.value, names, ns)
+            local.add(canonical(token.value))
+        elif first_component(value := canonical(token.value)) not in local:
+            target = _reference(value, names, ns)
             if target and target != unit.name:
                 refs.add(target)
     return refs
@@ -106,7 +107,7 @@ def _references(unit: Unit, names: set[str]) -> set[str]:
 
 def check_cohesion(out: Emitter, rows: list[dict]) -> dict:
     named = [u for u in out.program.units if not u.name.startswith("<")]
-    lookup = {u.name for u in named}
+    lookup = {canonical(u.name): u.name for u in named}
     graph: Graph = {u.name: set() for u in named}
     links = 0
     for unit, row in zip(out.program.units, rows, strict=True):

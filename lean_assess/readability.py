@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from .catalog import module_key
 from .evidence import Emitter, digest
 from .model import Token, Unit
+from .names import canonical, first_component
 from .syntax import META, TYPES, outer_indices
 
 
@@ -37,13 +38,10 @@ def parameters(out: Emitter, u: Unit) -> int:
         return len(params)
     # Compute uses after projection. Using a parameter only in a proof must
     # neither create nor remove an observation on the program.
-    last = {t.value.partition(".")[0]: t.start for t in u.tokens if t.kind == "ident"}
+    last = {first_component(canonical(t.value)): t.start for t in u.tokens if t.kind == "ident"}
     for t in params:
-        if (
-            t.start in sem.data_binders
-            and not t.value.startswith("_")
-            and last.get(t.value) == t.start
-        ):
+        name = canonical(t.value)
+        if t.start in sem.data_binders and not name.startswith("_") and last.get(name) == t.start:
             out.add(
                 "CLR006", t, f"No explicit program reference follows the parameter {t.value}.", u
             )

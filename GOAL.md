@@ -311,3 +311,11 @@ coordinates. The compiler sample matched 1,406 of 1,406 positions.
   a cycle finding beyond the 20,000 limit. Added coverage for each.
   All 15 layout and browser checks passed. A new two-module sample
   agreed with the compiler on eight proofs and three real data holes.
+
+- 2026-12-23 — The retest at `573133c` passed the original controls,
+  including a full 20,000-finding comparison. It exposed optional
+  quotes on a binder and section variable. Also reproduced two spurious
+  unused-parameter warnings and a missed duplicate declaration. Added
+  consistent name comparison while retaining the original spelling.
+  Lean and source review agreed on all seven holes and eleven proof
+  declarations in the expanded example.

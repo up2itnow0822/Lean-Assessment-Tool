@@ -8,6 +8,7 @@ from .evidence import Emitter, context
 from .lexer import CLOSE, OPEN
 from .literals import check_literals
 from .model import Token, Unit, contains, merge_spans
+from .names import canonical
 from .notation import Notation
 from .syntax import ACTIONS, META
 
@@ -87,9 +88,13 @@ def _incomplete(out: Emitter, u: Unit) -> None:
 def _occurrence(t: Token, prev: str) -> str | None:
     if t.kind == "literal" or prev in {"`", "«"}:
         return None
-    if t.value.rsplit(".", 1)[-1] in PARTIAL or (t.value == "!" and prev == "]"):
+    name = canonical(t.value).removeprefix("_root_.")
+    # Quoted identifiers named after syntax are ordinary references.
+    if "«" in t.value and name in {"sorry", "admit", "panic!", "unreachable!", "dbg_trace"}:
+        return None
+    if name.rsplit(".", 1)[-1] in PARTIAL or (t.value == "!" and prev == "]"):
         return "COR003"
-    return DANGEROUS.get(t.value.removeprefix("_root_."))
+    return DANGEROUS.get(name)
 
 
 def _body(out: Emitter, u: Unit) -> None:
@@ -116,10 +121,11 @@ def _duplicate_names(out: Emitter) -> None:
     for u in out.program.units:
         if u.name.startswith("<"):
             continue
-        if u.name in seen:
-            out.add("COR008", u.keyword, f"Also declared at line {seen[u.name]}.", u)
+        name = canonical(u.name)
+        if name in seen:
+            out.add("COR008", u.keyword, f"Also declared at line {seen[name]}.", u)
         else:
-            seen[u.name] = u.keyword.line
+            seen[name] = u.keyword.line
 
 
 def _diagnostic_code(msg: dict) -> str | None:

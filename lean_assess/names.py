@@ -17,6 +17,19 @@ def canonical(name: str) -> str:
     return _PLAIN_COMPONENT.sub(r"\1", name) if "«" in name else name
 
 
+def first_component(name: str) -> str:
+    """Unqualified receiver or identifier, retaining literal quoted periods."""
+    if name.startswith("«") and (end := name.find("»")) >= 0:
+        return name[: end + 1]
+    return name.partition(".")[0]
+
+
+def parent_name(name: str) -> str:
+    if name.endswith("»") and "«" in name:
+        name = name[: name.rfind("«")]
+    return name.rpartition(".")[0]
+
+
 @dataclass(frozen=True, slots=True)
 class Declaration:
     predicate: bool
@@ -38,9 +51,9 @@ class Opening:
         if self.selected is not None:
             if name in self.selected:
                 return self.prefix + self.selected[name]
-            segment, dot, rest = name.partition(".")
+            segment = first_component(name)
             original = self.selected.get(segment)
-            return self.prefix + original + dot + rest if original else None
+            return self.prefix + original + name[len(segment) :] if original else None
         return None if name in self.hidden else self.prefix + name
 
 

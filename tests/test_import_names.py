@@ -31,6 +31,8 @@ namespace From
 abbrev Center := Nat
 end From
 end Tickets
+def Category : Prop := True
+abbrev Seen := Nat
 """
 CLIENT = """import Tickets.Availability
 namespace Runner
@@ -52,6 +54,19 @@ def plainName : Tickets.Allowed 1 := sorry
 def quotedName : «Tickets».«Allowed» 1 := sorry
 def dottedName : Tickets.«From.Center» := sorry
 def center : Tickets.From.Center := sorry
+def fromArg (Category : Type) : «Category» := sorry
+def quotedArg («Category» : Type) : Category := sorry
+def plainArg (Category : Type) : Category := sorry
+section
+variable («Category» : Type)
+def sectionArg : Category := sorry
+end
+def outerProof : «Category» := sorry
+def localProof («P» : Prop) : P := sorry
+section
+variable (Seen : Prop)
+def proofInSection : «Seen» := sorry
+end
 """
 FILES = {REGISTRY: MODEL, RIDER: CLIENT}
 POLICY = Policy(source_roots=ROOTS)
@@ -64,14 +79,49 @@ def holes(r: dict):
 class ImportedNames(unittest.TestCase):
     def test_imported_data_shadows_a_predicate_and_selective_names_are_scoped(self):
         r = assess(FILES, POLICY)
-        self.assertEqual(holes(r), [("Runner.readSlot", 3), ("actual", 16), ("center", 20)])
-        self.assertEqual(r["summary"]["proofs_excluded"], 8)
+        self.assertEqual(
+            holes(r),
+            [
+                ("Runner.readSlot", 3),
+                ("actual", 16),
+                ("center", 20),
+                ("fromArg", 21),
+                ("quotedArg", 22),
+                ("plainArg", 23),
+                ("sectionArg", 26),
+            ],
+        )
+        self.assertEqual(r["summary"]["proofs_excluded"], 11)
         self.assertEqual(r["modules"]["local_edges"], 1)
         self.assertEqual(r, assess(dict(reversed(FILES.items())), POLICY))
         clean = CLIENT.replace("Allowed 1 := sorry", "Allowed 1 := by exact Nat.zero_lt_one")
         before = assess({**FILES, RIDER: clean}, POLICY)
         self.assertEqual(before["score"], r["score"])
         self.assertEqual(before["findings"], r["findings"])
+
+    def test_quoted_local_references_keep_the_exact_declaration_spelling(self):
+        text = """def «current» : Nat := 2
+def «meter.hour» : Nat := current
+def supply : Nat := «meter.hour»
+def times («current» : Nat) : Nat := current + 1
+def total : Nat := «current»
+def count : Nat := 2
+def «count» : Nat := 3
+def «sorry» : Nat := 1
+def keep : Nat := «sorry»
+def top (xs : List Nat) := xs.«head!»
+def invoke := IO.Process.«run»
+"""
+        report = assess({"Local.lean": text})
+        refs = {row["name"]: row["references"] for row in report["files"][0]["declarations"]}
+        self.assertEqual(refs["«meter.hour»"], ["«current»"])
+        self.assertEqual(refs["times"], [])
+        self.assertEqual(refs["supply"], ["«meter.hour»"])
+        self.assertEqual(refs["total"], ["«current»"])
+        self.assertEqual(refs["keep"], ["«sorry»"])
+        self.assertEqual(holes(report), [])
+        issues = {(d["rule"], d["line"]) for d in report["findings"]}
+        self.assertTrue({("COR008", 7), ("COR003", 10), ("SEC004", 11)} <= issues)
 
     def test_separate_data_module_contains_no_prop_keyword(self):
         more = "modules/registry/Tickets/Collection.lean"
