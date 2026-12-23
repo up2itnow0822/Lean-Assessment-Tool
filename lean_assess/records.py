@@ -203,8 +203,8 @@ def _constructors(cmd: Command, start: int, name: str) -> Exports:
     return result
 
 
-def register(
-    cmd: Command, scope: Scope, typ: list[Token], body: int, props: PropNames, *, witness: bool
+def describe_record(
+    cmd: Command, scope: Scope, typ: list[Token], body: int, props: PropNames
 ) -> Record:
     """Remember both a record's constructor details and the types of its projections."""
     if not cmd.local_name():
@@ -213,5 +213,4 @@ def register(
     record = _describe(cmd, typ, body, props, name)
     if cmd.kind == "inductive" and is_predicate_type(typ):
         record.projections.update(_constructors(cmd, body, name))
-    props.register(cmd, scope, typ, body, record, witness)
     return record

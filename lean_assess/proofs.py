@@ -7,13 +7,13 @@ from collections.abc import Iterable, Iterator
 from dataclasses import replace
 
 from .catalog import Catalog, module_key
-from .identifiers import parent_name
+from .identifiers import canonical, parent_name
 from .lexer import lex
 from .literals import LiteralScope
 from .model import Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
 from .nested import Nested
 from .prop_types import PropNames, proof_value
-from .records import register
+from .records import describe_record
 from .syntax import (
     ACTIONS,
     COMMANDS,
@@ -84,25 +84,35 @@ def _without_proofs(tokens: list[Token], body: int, spans: list[Span]) -> tuple[
     return retained, offset
 
 
+def _nested(program: Program, cmd: Command, body: int, scope: Scope, props: PropNames) -> Nested:
+    # Binder defaults and the declared return type retain signature visibility
+    # even when an implementation can see additional private names.
+    implementation = props
+    if props.exporting and not scope.exported_body(cmd):
+        implementation = replace(props, exporting=False)
+    return Nested(program, cmd.tokens, body, props, implementation)
+
+
 def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> Unit | None:
     typ, body = cmd.signature()
     if cmd.kind in ACTIONS | META:
         body = cmd.head + 1
     semantic = _semantic_declaration(program.semantic, cmd, body)
     proof = _is_proof(cmd, typ, body, props) if semantic is None else semantic
-    record = register(cmd, scope, typ, body, props, witness=proof and cmd.kind not in TYPES)
-    if cmd.kind in PROOF_KINDS or proof or (semantic is None and record.inferred):
+    record = describe_record(cmd, scope, typ, body, props)
+    excluded = cmd.kind in PROOF_KINDS or proof or (semantic is None and record.inferred)
+    spans = []
+    if not excluded:
+        nested = _nested(program, cmd, body, scope, props)
+        for start, end, evidence in record.defaults:
+            nested.argument(start, end, evidence)
+        spans = nested.regions(typ)
+    # An instance called C.T must not shadow the class T in its own type.
+    if cmd.local_name():
+        props.register(cmd, scope, typ, body, record, witness=proof and cmd.kind not in TYPES)
+    if excluded:
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
         return None
-    # Binder defaults and the declared return type retain signature visibility
-    # even when an implementation can see additional private names.
-    implementation = props
-    if props.exporting and not scope.exported_body(cmd):
-        implementation = replace(props, exporting=False)
-    nested = Nested(program, cmd.tokens, body, props, implementation)
-    for start, end, evidence in record.defaults:
-        nested.argument(start, end, evidence)
-    spans = nested.regions(typ)
     projected, projected_body = _without_proofs(cmd.tokens, body, spans)
     if not projected:
         return None
@@ -138,9 +148,10 @@ def _imports(cmd: Command, program: Program, props: PropNames) -> None:
 def _record(
     program: Program, cmd: Command, scope: Scope, props: PropNames, literals: LiteralScope
 ) -> None:
-    if "." in cmd.local_name():
-        # Lean enters the namespace of a qualified declaration for the
-        # signature, binder defaults and implementation of this command.
+    name = canonical(cmd.local_name())
+    if parent_name(name) and not name.startswith("_root_."):
+        # Lean enters a relative declaration's namespace. An absolute
+        # name only changes the declared name and keeps the lexical scope.
         namespace = parent_name(scope.name(cmd))
         props = replace(props, namespace=namespace + "." if namespace else "")
     unit = _project(program, cmd, scope, props)

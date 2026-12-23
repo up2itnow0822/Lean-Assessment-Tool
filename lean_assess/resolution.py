@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from itertools import chain
 from pathlib import Path
@@ -105,20 +106,24 @@ class Resolution:
             or self.index.namespaces.contains(name, self.imported.internal)
         )
 
-    def open_targets(self, name: str) -> list[str]:
-        """Resolve a namespace in its lexical parent and earlier simple opens."""
-        if name.startswith("_root_."):
-            return [name[7:]]
-        found = set()
+    def _lexical_namespace(self, name: str) -> str | None:
         prefix = canonical(self.namespace.removesuffix("."))
         while True:
             relative = prefix + "." + name if prefix else name
             if self._namespace_exists(relative):
-                found.add(relative)
-                break
+                return relative
             if not prefix:
-                break
+                return None
             prefix = parent_name(prefix)
+
+    def open_targets(self, name: str) -> list[str]:
+        """Resolve a namespace in its lexical parent and earlier simple opens."""
+        if len(name) > 2048:
+            raise ValueError("Namespace identifier exceeds 2,048 characters")
+        if name.startswith("_root_."):
+            return [name[7:]]
+        relative = self._lexical_namespace(name)
+        found = {relative} if relative else set()
         for entry in (*self.opened.active, *self.opened.current):
             if (
                 entry.selected is None
@@ -126,6 +131,8 @@ class Resolution:
                 and self._namespace_exists(target)
             ):
                 found.add(target)
+        if any(len(prefix) > 2048 for prefix in found):
+            raise ValueError("Resolved namespace identifier exceeds 2,048 characters")
         return sorted(found or {name})
 
     def _visible(self, name: str) -> Declaration | None:
@@ -188,13 +195,16 @@ class Resolution:
             return None
         return decl
 
-    def _alias(self, label: str) -> Declaration | None:
+    def _bindings(self, label: str) -> Iterator[str]:
         # Alias visibility does not grant access to its underlying definition.
         # Store the target name and look it up at the point of use.
         mask = self.imported.public if self.exporting else self.imported.internal
         local = self.names.aliases.get(label, ())
+        return chain(local, self.index.exports(label, mask))
+
+    def _alias(self, label: str) -> Declaration | None:
         result = None
-        for i, target in enumerate(chain(local, self.index.exports(label, mask))):
+        for i, target in enumerate(self._bindings(label)):
             if i >= 128:
                 return Declaration(False)
             if decl := self._direct(target):
@@ -203,28 +213,34 @@ class Resolution:
                 result = decl
         return result
 
-    def _target(self, label: str) -> str | None:
-        if label.startswith("_root_."):
-            root = label[7:]
-            return root if self._direct(root) else None
-        prefix = canonical(self.namespace.removesuffix("."))
-        while prefix:
-            name = prefix + "." + label
-            if self._direct(name):
-                return name
-            prefix = parent_name(prefix)
-        return label if self._direct(label) else None
+    def _target(self, origins: list[str], name: str) -> str | None:
+        """Flatten exports at definition time. Never follow unbounded alias chains."""
+        result = None
+        for prefix in origins:
+            label = prefix + "." + name
+            bindings = (label,) if self._direct(label) else self._bindings(label)
+            for i, target in enumerate(bindings):
+                if i >= 128:
+                    return None
+                if self._direct(target):
+                    if result and result != target:
+                        return None
+                    result = target
+        return result
 
     def export(self, cmd: Command) -> None:
         words = cmd.rest
         if len(words) < 4 or words[1].value != "(" or words[-1].value != ")":
             return
         origin = canonical(words[0].value)
+        origins = self.open_targets(origin)
+        pending = []
         for token in words[2:-1]:
             name = canonical(token.value)
             if token.kind != "ident" or len(name) + len(origin) > 2048:
                 continue
-            if target := self._target(origin + "." + name):
-                label = canonical(self.namespace) + name
-                self.names.aliases.setdefault(label, set()).add(target)
-                self.names.namespaces.add(parent_name(label))
+            if target := self._target(origins, name):
+                pending.append((canonical(self.namespace) + name, target))
+        for label, target in pending:
+            self.names.aliases.setdefault(label, set()).add(target)
+            self.names.namespaces.add(parent_name(label))

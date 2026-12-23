@@ -101,6 +101,8 @@ def floatValue : Float := 1.0e-10
         for source, pattern in [
             ("namespace A\n" * 257, "nesting"),
             ("namespace " + "N" * 1024, "Namespace"),
+            ("open " + "A" * 2049, "identifier"),
+            ("export " + "A" * 2049 + " (B)", "identifier"),
             ("def " + "n" * 2049 + " := 1", "identifier"),
         ]:
             with self.assertRaisesRegex(ValueError, pattern):

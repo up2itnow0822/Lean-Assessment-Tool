@@ -64,6 +64,43 @@ def recheck (checked : Nat) := checked
 end Book
 """
 PROJECT = {"Facts.lean": FACTS, "Forms.lean": FORMS, "Cart.lean": CART}
+CHAIN = """def Quantity : Prop := True
+namespace Warehouse.Stock
+def Available : Prop := True
+abbrev Quantity := Nat
+theorem reserved : True := trivial
+end Warehouse.Stock
+namespace Counter
+open Warehouse
+export Stock (Available Quantity reserved)
+end Counter
+namespace Basket
+export Counter (Available Quantity reserved)
+def amount : Quantity := sorry
+end Basket
+def accepted : Basket.Available := by
+  have proofDetail : True := trivial
+  exact proofDetail
+def evidence := @Basket.reserved
+#check (show Nat from Basket.amount)
+"""
+ROOT = """def Volume : Prop := True
+abbrev Verified := Nat
+namespace Packing
+abbrev Volume := Nat
+def Verified : Prop := True
+def _root_.Boxes.volume : Volume := sorry
+def _root_.confirmed : Verified := sorry
+#check (show Nat from Boxes.volume)
+#check (show Packing.Verified from confirmed)
+end Packing
+"""
+SHADOW = """class Labeled (α : Type) where
+  tag : α
+  certified : tag = tag
+instance Shelf.Labeled : Labeled Nat := ⟨1, sorry⟩
+instance Cart.Labeled : Labeled Nat := { tag := sorry, certified := sorry }
+"""
 
 
 def programs(r, path):
@@ -71,6 +108,37 @@ def programs(r, path):
 
 
 class ExportTests(unittest.TestCase):
+    def test_qualified_declaration_does_not_hide_its_own_type(self):
+        result = assess({"Cart.lean": SHADOW})
+        self.assertEqual(errors(result), [("COR001", "Cart.Labeled")])
+        self.assertEqual(result["summary"]["embedded_excluded"], 2)
+
+    def test_root_names_keep_lexical_resolution(self):
+        result = assess({"Cart.lean": ROOT})
+        self.assertEqual(errors(result), [("COR001", "Boxes.volume")])
+        self.assertNotIn("confirmed", programs(result, "Cart.lean"))
+
+    def test_relative_exports_and_alias_chains_resolve_to_actual_targets(self):
+        report = assess({"Cart.lean": CHAIN})
+        self.assertEqual(errors(report), [("COR001", "Basket.amount")])
+        self.assertFalse({"accepted", "evidence"} & programs(report, "Cart.lean"))
+        revised = assess(
+            {"Cart.lean": CHAIN.replace("exact proofDetail", "exact proofDetail   ")},
+            baseline=report,
+        )
+        self.assertEqual(report["score"], revised["score"])
+        self.assertNotIn("proofDetail", json.dumps(revised))
+        self.assertFalse(revised["comparison"]["new"] or revised["comparison"]["resolved"])
+
+    def test_forwarded_alias_keeps_the_original_visibility_boundary(self):
+        gateway = "module\npublic import Forms\nnamespace Page\nexport Exposed (Ready Amount good)\nend Page"
+        use = "module import Page\ndef ok : Page.Ready := sorry\ndef price : Page.Amount := sorry\ndef proofValue := @Page.good"
+        files = PROJECT | {"Page.lean": gateway, "Cart.lean": use}
+        seen = assess(files)
+        self.assertEqual(programs(seen, "Cart.lean"), {"price"})
+        hidden = assess(files | {"Page.lean": gateway.replace("public import", "import")})
+        self.assertEqual(programs(hidden, "Cart.lean"), {"price", "ok", "proofValue"})
+
     def test_reexported_predicates_and_aliases_leave_programs_visible(self):
         r = assess(PROJECT)
         self.assertEqual(errors(r), [("COR001", "cost")])
@@ -144,7 +212,7 @@ def payment : Charge := sorry
                     timeout=60,
                 )
                 self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-            for text in (CART, SCOPES, LEDGER):
+            for text in (CART, SCOPES, LEDGER, ROOT, CHAIN, SHADOW):
                 with self.subTest(text=text):
                     Path(wd, "Cart.lean").write_text(text, encoding="utf-8")
                     p = subprocess.run(

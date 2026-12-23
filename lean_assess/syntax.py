@@ -329,8 +329,8 @@ class Scope:
             return f"<{cmd.kind}>"
         if len(name) + len(self.namespace) > 2048:
             raise ValueError("Qualified identifier exceeds 2,048 characters")
-        if name.startswith("_root_."):
-            return name.removeprefix("_root_.")
+        if canonical(name).startswith("_root_."):
+            return name.partition(".")[2]
         return self.namespace + name
 
     def exposed(self, cmd: Command) -> bool:

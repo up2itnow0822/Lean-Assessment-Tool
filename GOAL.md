@@ -348,3 +348,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   positions across 2,333 files. It selects explicit names and anonymous
   instances from compiler records before consulting the review. All 58
   related tests and both deterministic Anvil reviews passed.
+
+- 2026-12-23 — Review of `59695f3` found an exported proof that reached
+  report excerpts and a shadowed program that passed its gate. Resolved
+  exports through active opens and earlier aliases. Kept lexical lookup
+  for absolute names. In four upstream examples, registering an instance
+  before reading its type also exposed proof fields. Deferred registration
+  and verified anonymous and named fields. All 40 focused tests passed,
+  including the original seven failing checks.
