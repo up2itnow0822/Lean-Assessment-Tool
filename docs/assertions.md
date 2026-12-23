@@ -165,7 +165,17 @@ def chooseValue (step : Nat → True → Nat) : Nat :=
 
 These positions belong to `step` only when the code calls it directly.
 In `consume step sorry`, the last argument belongs to `consume`.
-The source check handles simple names, literals and grouped arguments.
+The source check handles simple names, literals, projections and grouped
+arguments. Parentheses around a type leave its argument order unchanged.
+In `let step := step sorry`, the right side uses the incoming function.
+The new local name takes effect after the assignment.
+
+Parameter names in a declaration are part of the caller interface.
+Lean can accept a named argument such as `(valid := by decide)`.
+Changing a public parameter name can break such a call. A finding on
+the signature may therefore display that name. A finding on the body
+omits the proof term at a recognized proof argument position.
+
 Use trusted review for dependent functions, implicit or reordered
 arguments, custom notation and indirect calls.
 

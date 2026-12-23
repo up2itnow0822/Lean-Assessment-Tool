@@ -3,10 +3,31 @@
 from __future__ import annotations
 
 from bisect import bisect_left
+from dataclasses import dataclass, field
 
 from .records import Projection
 from .recursive_layout import Body, Scope
-from .syntax import BINDER_PREFIXES, LOCAL_BINDINGS
+from .syntax import BINDER_PREFIXES, LOCAL_BINDINGS, outer_indices
+
+ASSIGNMENTS = {":=", "←", "<-"}
+
+
+@dataclass
+class Shadows:
+    """Record when a new spelling takes over and when it goes out of scope."""
+
+    active: dict[str, int] = field(default_factory=dict)
+    pending: dict[int, list[tuple[str, int]]] = field(default_factory=dict)
+
+    def advance(self, i: int) -> None:
+        for name, stop in self.pending.pop(i, ()):
+            self.active[name] = max(stop, self.active.get(name, 0))
+
+    def record(self, name: str, i: int, start: int, end: int) -> None:
+        if start <= i:
+            self.active[name] = end
+        elif start < end:
+            self.pending.setdefault(start, []).append((name, end))
 
 
 class LocalScopes:
@@ -14,6 +35,7 @@ class LocalScopes:
         self.n = projection
         self.t = projection.tokens
         # Nested, incomplete input can cause repeated visits to the same tail.
+        self.initializers: dict[int, int] = {}
         self.remaining = 8 * len(self.t) + 96
 
     def _word(self, i: int) -> str:
@@ -25,7 +47,7 @@ class LocalScopes:
         return self.t[first].column
 
     def _body_start(self, separator: int) -> int:
-        first = separator + int(self._word(separator) == ":=")
+        first = separator + int(self._word(separator) in ASSIGNMENTS)
         if self._word(first) == "by" and first + 1 < len(self.t):
             first += 1
         return min(first, len(self.t) - 1)
@@ -54,11 +76,68 @@ class LocalScopes:
             if v == "in" and self._word(i + 1) == "in":
                 # The second loop variable in "for a in xs, b in ys".
                 continue
-            if v in {":=", "=>", ";", "return", "exact", "in", "with"}:
+            if v in {":=", "=>", ";", "return", "exact", "in", "with", "←", "<-"}:
                 break
             if v in BINDER_PREFIXES or v in {"|", "intro", "for"}:
+                if v in {"mut", "rec"} and self._word(j - 1) == "let":
+                    return j - 1
                 return j
         return None
+
+    def _statement(self, start: int) -> bool:
+        """A do or tactic declaration is visible in later statements.
+
+        A let inside an expression (for example the right side of a
+        statement) is instead scoped by that expression's terminator.
+        """
+        previous = self._word(start - 1)
+        if previous in {"by", "do", "{", "·", ";", "<;>"}:
+            return True
+        if previous in {":=", "←", "(", "return", "exact", "from"}:
+            return False
+        return self.t[start].line > self.t[start - 1].line or previous in {"then", "else", "=>"}
+
+    def _after_initializer(self, binder: int, i: int, end: int) -> int:
+        if binder in self.initializers:
+            return self.initializers[binder]
+        header = self.t[binder + 1 : min(end, binder + 97)]
+        for pos in outer_indices(header):
+            v = header[pos].value
+            if v in ASSIGNMENTS:
+                stop = self.body_end(binder, binder + 1 + pos)
+                if stop is not None:
+                    self.initializers[binder] = stop
+                    return stop
+                break
+            if v in {"|", ";", "=>"}:
+                break
+        return i
+
+    def _let_name(self, binder: int, i: int) -> bool:
+        first = self._word(binder + 1)
+        if first in {"mut", "rec"}:
+            return i == binder + 2
+        # A local function's own parameters have only its body as scope.
+        return i == binder + 1 or first in {"some", "⟨", "(", ".", "[", "Except.ok", "Except.error"}
+
+    def shadow(self, binder: int, i: int, end: int) -> tuple[int, int]:
+        if self._word(binder) not in LOCAL_BINDINGS or not self._let_name(binder, i):
+            return i, self._shadow_end(binder, i, end)
+        if self._word(binder - 1) in {"if", "unless"}:
+            # "if let some f := ... then ... else ..." binds f only on success.
+            split = self._scope_end(binder + 1, i, end, Scope(0))
+            if self._word(split) == "then":
+                return split + 1, self._scope_end(split + 1, split, end, Scope(0))
+        # The initializer sees the outer name. In a do pattern so does
+        # the entire fallback "let some f := ... | return ...".
+        first = self._after_initializer(binder, i, end)
+        if first <= i:
+            return i, self._shadow_end(binder, i, end)
+        first += int(self._word(first) == ";")
+        indent = self._indent(binder)
+        scope = Scope(indent + int(self.t[binder].column > indent), block=self._statement(binder))
+        stop = self._scope_end(first, first - 1, end, scope)
+        return (i if self._word(binder + 1) == "rec" else first), stop
 
     def _shadow_end(self, binder: int, i: int, end: int) -> int:
         """A lambda owns indented lines and nested let continuations."""
@@ -72,7 +151,9 @@ class LocalScopes:
             block=kind == "intro",
             pattern=kind in {"|", "for"},
         )
-        j = binder + 1
+        return self._scope_end(binder + 1, i, end, scope)
+
+    def _scope_end(self, j: int, i: int, end: int, scope: Scope) -> int:
         while j < end:
             self.remaining -= 1
             if self.remaining < 0:

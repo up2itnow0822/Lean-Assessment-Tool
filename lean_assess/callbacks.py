@@ -3,19 +3,46 @@
 from __future__ import annotations
 
 from .identifiers import canonical
-from .local_scopes import LocalScopes
+from .lexer import CLOSE
+from .local_scopes import ASSIGNMENTS, LocalScopes, Shadows
 from .model import Token
 from .records import Projection
 from .resolution import DATA
 from .syntax import LOCAL_BINDINGS, outer_indices
-from .type_terms import ARROWS, codomain, typed_binders
+from .type_terms import ARROWS, codomain, matching_pairs, typed_binders
 
 # A name passed to a function is not an application head. In "map f xs",
 # for example, xs belongs to map even if the parameter f expects a proof.
 HEAD = {"(", "⟨", "[", ",", ";", ":=", "=>", "return", "exact", "then", "else", "<|", "←"}
 HEAD |= {"+", "-", "*", "/", "%", "++", "==", "!=", "&&", "||", ">", "<", "≥", "≤"}
+HEAD |= {"if", "bif", "unless", "match", "match?", "from", "while", "in", "do", "refine"}
+HEAD |= {"<-", "|>", "$", "!", "¬", "=", "≠", ">=", "<=", "∧", "∨", "∈", "::"}
 STOP = {"by", "do", "if", "then", "else", "fun", "λ", "match", "with", "let", "have"}
 Slots = tuple[bool | None, ...]
+
+
+def domains(typ: list[Token]) -> list[list[Token]]:
+    """Split a right-associative arrow spine, keeping each domain intact."""
+    if len(typ) > 96 or any(t.value in {"∀", "forall", "⦃", "{", ":"} for t in typ):
+        return []
+    pairs = matching_pairs(typ)
+    fields = []
+    first, end = 0, len(typ)
+    while first < end:
+        if typ[first].value == "(" and pairs.get(first) == end - 1:
+            first += 1
+            end -= 1
+            continue
+        i = first
+        while i < end and typ[i].value not in ARROWS:
+            i = pairs.get(i, i) + 1
+        if i == first or i + 1 == end:
+            return []
+        if i == end:
+            break
+        fields.append(typ[first:i])
+        first = i + 1
+    return fields
 
 
 class Callbacks(LocalScopes):
@@ -31,19 +58,8 @@ class Callbacks(LocalScopes):
 
     def _slots(self, typ: list[Token], at: int) -> Slots:
         """Only use ordinary arrows. Leave implicit and dependent calls to Lean."""
-        if len(typ) > 96 or any(t.value in {"∀", "forall", "⦃", "{"} for t in typ):
-            return ()
-        fields = []
-        first = 0
-        for j in outer_indices(typ):
-            if typ[j].value not in ARROWS:
-                continue
-            domain = typ[first:j]
-            if not domain or any(t.value == ":" for t in domain):
-                return ()
-            fields.append(self._role(domain, at))
-            first = j + 1
-        return tuple(fields) if any(role is not None for role in fields) else ()
+        fields = tuple(self._role(domain, at) for domain in domains(typ))
+        return fields if any(role is not None for role in fields) else ()
 
     def _signatures(self, header: list[Token], at: int) -> dict[str, Slots]:
         callbacks = {}
@@ -55,6 +71,8 @@ class Callbacks(LocalScopes):
                 previous = typ
             if slots and name != "_":
                 callbacks[canonical(name)] = slots
+            else:
+                callbacks.pop(canonical(name), None)
         return callbacks
 
     def _limit(self, first: int, end: int) -> int:
@@ -64,39 +82,107 @@ class Callbacks(LocalScopes):
             if self._word(first + 2) == ":=":  # named argument
                 return first
             close = self.n.pairs[first]
-            return close + 1 if close < end else first
+            return self._postfix(close + 1, end) if close < end else first
         if self.t[first].kind in {"ident", "literal", "number"}:
-            return first + 1
+            return self._postfix(first + 1, end)
+        if self.t[first].value == "." and first + 1 < end and self.t[first + 1].kind == "ident":
+            return self._postfix(first + 2, end)
         return first
 
-    def _apply(self, i: int, end: int, slots: Slots) -> None:
-        previous = self.t[i - 1]
+    def _postfix(self, stop: int, end: int) -> int:
+        """A projection or subscript completes the current argument."""
+        while stop < end and self.t[stop].start == self.t[stop - 1].end:
+            if (
+                self._word(stop) == "."
+                and stop + 1 < end
+                and self.t[stop + 1].kind in {"ident", "number"}
+            ):
+                stop += 2
+            elif self._word(stop) == "[" and self.n.pairs.get(stop, end) < end:
+                stop = self.n.pairs[stop] + 1
+                if stop < end and self._word(stop) in {"?", "!"}:
+                    stop += 1
+            else:
+                break
+        return stop
+
+    def _head(self, first: int, i: int) -> bool:
+        if i > first and self._word(i - 1) == "@":
+            i -= 1
+        if i == first or i in self.continuations or self._word(i - 1) in HEAD:
+            return True
+        # "if h : cond" and "match h : discr" introduce a label.
+        return self._word(i - 1) == ":" and self._word(i - 3) in {
+            "if",
+            "match",
+            "while",
+            "unless",
+            ",",
+        }
+
+    def _unwrap(self, first: int, left: int, i: int) -> tuple[int, int]:
+        # In "(f p) x", x belongs to f. In "use (f p) x" it belongs
+        # to use. Only unwrap an expression in a function position.
+        while left > first and self.n.pairs.get(left - 1) == i and self._word(left - 1) == "(":
+            left -= 1
+            i += 1
+            if not self._head(first, left):
+                return left, len(self.t)
+        return left, i
+
+    def _apply(self, first: int, name: int, end: int, slots: Slots) -> None:
+        head = self.t[name]
+        indent = self._indent(name)
+        i = name + 1
+        left = name - int(name > first and self._word(name - 1) == "@")
         for proof in slots:
+            left, i = self._unwrap(first, left, i)
+            last = self._word(i) in {"<|", "$"}
+            i += int(last)
             stop = self._limit(i, end)
             if i == stop:
                 return
             t = self.t[i]
-            if t.line > previous.line and t.column <= previous.column:
+            if t.line > head.line and (i in self.continuations or t.column <= indent):
                 return
             if proof is not None:
                 self.n.argument(i, stop, proof)
+            if last:
+                return
             i = stop
 
     def _calls(self, first: int, end: int, shapes: dict[str, Slots]) -> None:
         if not shapes:
             return
-        shadowed: dict[str, int] = {}
+        shadowed = Shadows()
         for i in range(first, end):
             self.remaining -= 1
             if self.remaining < 0:
                 return
+            shadowed.advance(i)
             name = canonical(self.t[i].value)
-            if name not in shapes or i < shadowed.get(name, 0):
+            if name not in shapes or i < shadowed.active.get(name, 0):
                 continue
             if (binder := self._binding_at(first, i)) is not None:
-                shadowed[name] = self._shadow_end(binder, i, end)
-            elif i == first or i in self.continuations or self._word(i - 1) in HEAD:
-                self._apply(i + 1, end, shapes[name])
+                shadowed.record(name, i, *self.shadow(binder, i, end))
+            elif self._head(first, i):
+                self._apply(first, i, end, shapes[name])
+
+    def _statements(self, base: int) -> None:
+        """Find aligned statements in do blocks, respecting nested delimiters."""
+        blocks: list[tuple[int, int]] = []
+        depth = 0
+        for i in range(base, len(self.t)):
+            t = self.t[i]
+            depth -= int(t.value in CLOSE)
+            newline = i > base and t.line > self.t[i - 1].line
+            while blocks and (depth < blocks[-1][0] or newline and t.column < blocks[-1][1]):
+                blocks.pop()
+            if self._word(i - 1) == "do" and t.value != "{":
+                blocks.append((depth, t.column))
+            elif newline and blocks and blocks[-1] == (depth, t.column):
+                self.continuations.add(i)
+            depth += int(i in self.n.pairs)
 
     def _lambda(self, start: int) -> None:
         head = self.t[start + 1 : start + 97]
@@ -114,11 +200,12 @@ class Callbacks(LocalScopes):
             word = head[j].value
             if word in LOCAL_BINDINGS or word in {";", "|", "=>"}:
                 return
-            if word != ":=":
+            if word not in ASSIGNMENTS:
                 continue
             assign = start + j + 1
             if (end := self.body_end(start, assign)) is not None:
                 self.continuations.add(end)
+                self.initializers[start] = end
                 self._calls(assign + 1, end, self._signatures(head[:j], start))
             return
 
@@ -127,6 +214,7 @@ class Callbacks(LocalScopes):
         if not any(t.value in ARROWS for t in self.t):
             return
         base = self.n.body
+        self._statements(base)
         # Record the start of a let's continuation before checking outer
         # parameters. A callback can be invoked there with no punctuation.
         for i in reversed(range(base, len(self.t))):

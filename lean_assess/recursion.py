@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from .arguments import lambda_value
 from .identifiers import canonical
 from .lexer import CLOSE
-from .local_scopes import LocalScopes
+from .local_scopes import LocalScopes, Shadows
 from .model import Semantic, Token
 from .prop_types import proof_value
 from .records import Projection
@@ -162,7 +162,7 @@ class RecursiveGroups(LocalScopes):
         if not names:
             return
         depth = 0
-        shadowed: dict[str, int] = {}
+        shadowed = Shadows()
         for j in range(first, end):
             self.remaining -= 1
             if self.remaining < 0:
@@ -170,13 +170,14 @@ class RecursiveGroups(LocalScopes):
             t = self.t[j]
             if not depth and scope and j not in self.commas and scope.ended(t, self._word(j - 1)):
                 return
-            self._nested_parameters(j, names, shadowed)
+            shadowed.advance(j)
+            self._nested_parameters(j, names, shadowed.active)
             depth += int(j in self.n.pairs) - int(t.value in CLOSE)
             name = canonical(t.value)
-            if name not in names or j < shadowed.get(name, 0):
+            if name not in names or j < shadowed.active.get(name, 0):
                 continue
             if (binder := self._binding_at(first, j)) is not None:
-                shadowed[name] = self._shadow_end(binder, j, end)
+                shadowed.record(name, j, *self.shadow(binder, j, end))
             else:
                 self._use(j)
 
@@ -211,19 +212,6 @@ class RecursiveGroups(LocalScopes):
         if indent < self.t[start].column:
             indent += 1
         self._uses_in(names, first, len(self.t), Scope(indent, block=self._statement(start)))
-
-    def _statement(self, start: int) -> bool:
-        """A do or tactic declaration is visible in later statements.
-
-        A let inside an expression (for example the right side of a
-        statement) is instead scoped by that expression's terminator.
-        """
-        previous = self._word(start - 1)
-        if previous in {"by", "do", "{", "·", ";", "<;>"}:
-            return True
-        if previous in {":=", "←", "(", "return", "exact", "from"}:
-            return False
-        return self.t[start].line > self.t[start - 1].line or previous in {"then", "else", "=>"}
 
     def _group(self, start: int) -> list[Member]:
         group = []

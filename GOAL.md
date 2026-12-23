@@ -428,3 +428,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   A comparison of 210 functions exposed two more cases involving a
   helper parameter and an inferred lambda. Check positional arguments
   and simple uses of explicitly typed local proofs through renames.
+
+- 2026-12-23 — Held `d169a46` for false proof errors on grouped
+  arrows, conditions, split arguments and reused names. Tested 45
+  call contexts and found 102 extra reports among 630 functions.
+  Fixed grouped heads, labeled branches, statement positions and the
+  point at which a local name becomes visible. Both modes now match
+  782 expected program positions and a separate set of 21 controls.
+  The [generator](tools/callback_study.py) reproduces nine versions.
