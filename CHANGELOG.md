@@ -11,8 +11,13 @@
 - Follow visible re-exports within the selected source files, including
   modules that only forward imports. Distinguish a public signature from
   an implementation that has access to private names via `import all`.
+- Resolve chained exports, relative opens and qualified definitions in
+  their declaration scope. Keep the surrounding namespace for `_root_`
+  declarations. Check instance fields before the new instance name can
+  hide its class.
 - Verify spelling and source positions against Lean's full header
   parser. Report disagreement with its fast import scanner separately.
+  Cross-check program and proof positions against compiled library records.
 
 ## 1.8.0 — 2026-12-23
 

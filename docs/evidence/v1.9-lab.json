@@ -1,0 +1,287 @@
+{
+  "source": "informatica-unica/pl-lean",
+  "commit": "93b653419861de53fff995df8f14d847e7b787ce",
+  "files": 17,
+  "source_bytes": 385251,
+  "selected_examples": 23,
+  "reference_ranges": {
+    "PL02_Nat": [
+      [
+        277,
+        278,
+        "let-bool"
+      ],
+      [
+        350,
+        350,
+        "boolean"
+      ],
+      [
+        351,
+        351,
+        "boolean"
+      ],
+      [
+        352,
+        352,
+        "boolean"
+      ],
+      [
+        353,
+        353,
+        "boolean"
+      ],
+      [
+        354,
+        354,
+        "boolean"
+      ]
+    ],
+    "PL03_Induction": [
+      [
+        209,
+        211,
+        "let-equality"
+      ],
+      [
+        719,
+        721,
+        "let-equality"
+      ],
+      [
+        723,
+        725,
+        "let-equality"
+      ],
+      [
+        743,
+        745,
+        "let-equality"
+      ],
+      [
+        747,
+        749,
+        "let-equality"
+      ]
+    ],
+    "PL06_Poly": [
+      [
+        87,
+        87,
+        "specialized-boolean"
+      ]
+    ],
+    "PL08_PredEx": [
+      [
+        477,
+        477,
+        "infix"
+      ],
+      [
+        478,
+        478,
+        "infix"
+      ],
+      [
+        479,
+        479,
+        "infix"
+      ],
+      [
+        486,
+        491,
+        "infix"
+      ],
+      [
+        560,
+        560,
+        "mixfix"
+      ],
+      [
+        561,
+        561,
+        "mixfix"
+      ],
+      [
+        562,
+        562,
+        "mixfix"
+      ]
+    ],
+    "PL11_TypedArith": [
+      [
+        414,
+        415,
+        "judgment"
+      ],
+      [
+        431,
+        438,
+        "judgment"
+      ],
+      [
+        447,
+        448,
+        "judgment"
+      ],
+      [
+        456,
+        458,
+        "judgment"
+      ]
+    ]
+  },
+  "reviewed": [
+    {
+      "case": "raw",
+      "exit": 1,
+      "summary": {
+        "files": 17,
+        "scored_files": 17,
+        "findings": 618,
+        "unknown_commands": 0,
+        "units": 437,
+        "program_lines": 943,
+        "proofs_excluded": 831,
+        "embedded_excluded": 1,
+        "uncertain_regions": 0
+      },
+      "score": 68,
+      "errors": 179,
+      "rules": {
+        "CLR001": 356,
+        "CLR002": 16,
+        "COH002": 9,
+        "COH004": 2,
+        "CON001": 2,
+        "COR001": 179,
+        "FMT004": 6,
+        "FMT005": 5,
+        "SEC005": 43
+      },
+      "changes": {},
+      "covered": 23,
+      "findings_in_examples": []
+    },
+    {
+      "case": "single",
+      "exit": 0,
+      "summary": {
+        "files": 17,
+        "scored_files": 17,
+        "findings": 618,
+        "unknown_commands": 0,
+        "units": 437,
+        "program_lines": 943,
+        "proofs_excluded": 831,
+        "embedded_excluded": 1,
+        "uncertain_regions": 0
+      },
+      "score": 68,
+      "errors": 179,
+      "rules": {
+        "CLR001": 356,
+        "CLR002": 16,
+        "COH002": 9,
+        "COH004": 2,
+        "CON001": 2,
+        "COR001": 179,
+        "FMT004": 6,
+        "FMT005": 5,
+        "SEC005": 43
+      },
+      "changes": {
+        "new": 0,
+        "resolved": 0,
+        "retained": 618,
+        "score_delta": 0
+      }
+    },
+    {
+      "case": "restore",
+      "exit": 0,
+      "summary": {
+        "files": 17,
+        "scored_files": 17,
+        "findings": 618,
+        "unknown_commands": 0,
+        "units": 437,
+        "program_lines": 943,
+        "proofs_excluded": 831,
+        "embedded_excluded": 1,
+        "uncertain_regions": 0
+      },
+      "score": 68,
+      "errors": 179,
+      "rules": {
+        "CLR001": 356,
+        "CLR002": 16,
+        "COH002": 9,
+        "COH004": 2,
+        "CON001": 2,
+        "COR001": 179,
+        "FMT004": 6,
+        "FMT005": 5,
+        "SEC005": 43
+      },
+      "changes": {
+        "new": 0,
+        "resolved": 0,
+        "retained": 618,
+        "score_delta": 0
+      },
+      "covered": 23,
+      "findings_in_examples": []
+    },
+    {
+      "case": "bulk",
+      "exit": 0,
+      "summary": {
+        "files": 17,
+        "scored_files": 17,
+        "findings": 618,
+        "unknown_commands": 0,
+        "units": 437,
+        "program_lines": 943,
+        "proofs_excluded": 831,
+        "embedded_excluded": 1,
+        "uncertain_regions": 0
+      },
+      "score": 68,
+      "errors": 179,
+      "rules": {
+        "CLR001": 356,
+        "CLR002": 16,
+        "COH002": 9,
+        "COH004": 2,
+        "CON001": 2,
+        "COR001": 179,
+        "FMT004": 6,
+        "FMT005": 5,
+        "SEC005": 43
+      },
+      "changes": {
+        "new": 0,
+        "resolved": 0,
+        "retained": 618,
+        "score_delta": 0
+      }
+    }
+  ],
+  "version": "1.9.0",
+  "course_study": {
+    "version": "1.9.0",
+    "course_commit": "93b653419861de53fff995df8f14d847e7b787ce",
+    "files": 17,
+    "selected": 23,
+    "excluded": 23,
+    "identical_score": true,
+    "gate_passed": true,
+    "changes": {
+      "new": 0,
+      "retained": 618,
+      "resolved": 0,
+      "score_delta": 0
+    }
+  }
+}

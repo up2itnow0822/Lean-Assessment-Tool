@@ -161,15 +161,15 @@ import keeps them local. `import all` can also make private names available
 to an implementation. Public signatures use the public names. Legacy
 files forward ordinary imports. Cycles interrupt this lookup.
 
-A nearer data type `Runner.Available : Nat → Type` can shadow a
-predicate `Available : Nat → Prop`. Ordinary `open`, selective
-lists, `hiding`, `renaming` and a single declaration under `open … in` are
-recognized for matching names. Optional quoting of a component is preserved
-in the original source. Relative namespace aliases, nested directives and
-complex scope extensions can still require trusted compiler review.
+A nearer data type `Runner.Available : Nat → Type` can shadow a predicate
+`Available : Nat → Prop`. Lookup follows relative opens, selective lists,
+`hiding`, `renaming`, `open … in` and simple chains of `export`. An alias
+requires access to its original declaration. A definition under `_root_`
+keeps the surrounding scope for its type. Ambiguous names, generated aliases
+and custom commands can still require trusted compiler review.
 
 Source mode recognizes simple records with explicit field types in the same
-file or a directly imported source. Constructor order and field visibility can
+file or a visible selected source. Constructor order and field visibility can
 vary for inherited structures, implicit arguments or extensions. Method detection is
 limited to selected standard types and explicit receiver annotations.
 An unparenthesized lambda used as a predicate argument, for example in a

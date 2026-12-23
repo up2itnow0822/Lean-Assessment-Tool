@@ -1,0 +1,624 @@
+{
+  "version": "1.9.0",
+  "totals": {
+    "programs": 2149,
+    "proofs": 13509,
+    "compiler_errors": 0,
+    "failed_metadata": 0,
+    "mismatches": 0
+  },
+  "modules": [
+    {
+      "module": "Init/Core.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 241,
+      "programs": 127,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Array/Lex/Lemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 60,
+      "programs": 2,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Array/Perm.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 21,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/ByteArray/Lex.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 16,
+      "programs": 8,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Char/Lemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 33,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Fin/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 20,
+      "programs": 40,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Int/Order.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 385,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/List/Lex.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 76,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/List/Perm.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 89,
+      "programs": 2,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/List/Sublist.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 237,
+      "programs": 4,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Nat/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 322,
+      "programs": 11,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Ord/BitVec.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 2,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Ord/SInt.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 10,
+      "programs": 5,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Ord/String.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 2,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Ord/UInt.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 10,
+      "programs": 5,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Ord/Vector.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 20,
+      "programs": 2,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Order/Lemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 100,
+      "programs": 5,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Order/LemmasExtra.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 29,
+      "programs": 1,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Order/Opposite.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 28,
+      "programs": 6,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/String/Bootstrap.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 0,
+      "programs": 42,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/String/Compare.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 9,
+      "programs": 8,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/String/Lemmas/SliceOrder.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 12,
+      "programs": 1,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/String/OrderInstances.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 17,
+      "programs": 3,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Subtype/Order.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 13,
+      "programs": 4,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Vector/Lex.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 59,
+      "programs": 2,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Data/Vector/Perm.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 21,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Init/Prelude.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 112,
+      "programs": 553,
+      "mismatches": []
+    },
+    {
+      "module": "Lean/Meta/Match/Match.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 0,
+      "programs": 83,
+      "mismatches": []
+    },
+    {
+      "module": "Lean/Meta/TransparencyMode.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 8,
+      "programs": 5,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/DHashMap/Lemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 970,
+      "programs": 1,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/DHashMap/RawLemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 979,
+      "programs": 1,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/DTreeMap/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 3,
+      "programs": 156,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/DTreeMap/Internal/Lemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 1881,
+      "programs": 5,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/DTreeMap/Internal/Queries.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 5,
+      "programs": 123,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/DTreeMap/Lemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 1334,
+      "programs": 2,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/DTreeMap/Raw/Basic.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 4,
+      "programs": 147,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/DTreeMap/Raw/Lemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 1246,
+      "programs": 1,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/HashMap/Lemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 686,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/HashMap/RawLemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 675,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/HashSet/Lemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 327,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/HashSet/RawLemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 322,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/TreeMap/Lemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 996,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/TreeMap/Raw/Lemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 916,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/TreeSet/Lemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 540,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Data/TreeSet/Raw/Lemmas.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 481,
+      "programs": 0,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Do/SPred/Laws.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 31,
+      "programs": 1,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Http/Data/URI/Encoding.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 14,
+      "programs": 68,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Internal/Order/PredTrans.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 61,
+      "programs": 30,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Date/PlainDate.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 3,
+      "programs": 44,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Date/Unit/Day.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 6,
+      "programs": 43,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Date/Unit/Month.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 10,
+      "programs": 45,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Date/Unit/Week.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 8,
+      "programs": 43,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Date/Unit/Weekday.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 5,
+      "programs": 15,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Date/Unit/Year.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 2,
+      "programs": 16,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Date/ValidDate.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 3,
+      "programs": 6,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/DateTime/PlainDateTime.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 3,
+      "programs": 85,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/DateTime/Timestamp.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 3,
+      "programs": 54,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Duration.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 3,
+      "programs": 67,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Internal/Bounded.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 3,
+      "programs": 53,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Internal/UnitVal.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 4,
+      "programs": 28,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Time/HourMarker.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 3,
+      "programs": 5,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Time/PlainTime.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 3,
+      "programs": 42,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Time/Unit/Hour.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 4,
+      "programs": 25,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Time/Unit/Millisecond.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 4,
+      "programs": 23,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Time/Unit/Minute.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 4,
+      "programs": 23,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Time/Unit/Nanosecond.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 8,
+      "programs": 34,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Time/Unit/Second.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 4,
+      "programs": 27,
+      "mismatches": []
+    },
+    {
+      "module": "Std/Time/Zoned/TimeZone.lean",
+      "lean": "4.38.0-rc2",
+      "compiler_errors": 0,
+      "failed_metadata": 0,
+      "proofs": 3,
+      "programs": 17,
+      "mismatches": []
+    }
+  ]
+}

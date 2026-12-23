@@ -1,0 +1,30 @@
+{
+  "version": "1.9.0",
+  "source_files": 2701,
+  "records": 122136,
+  "sampled_files": 2333,
+  "counts": {
+    "other_spellings_or_generated": 35859,
+    "programs": 38005,
+    "proofs": 48272
+  },
+  "keywords": {
+    "abbrev": 1539,
+    "axiom": 16,
+    "class": 412,
+    "def": 28879,
+    "inductive": 709,
+    "instance": 5369,
+    "opaque": 710,
+    "structure": 2268,
+    "theorem": 46375
+  },
+  "compared": 86277,
+  "mismatches": [],
+  "v1.8_comparison": {
+    "mismatches": 581,
+    "proofs_treated_as_programs": 276,
+    "missing_programs": 8,
+    "incorrect_program_names": 297
+  }
+}

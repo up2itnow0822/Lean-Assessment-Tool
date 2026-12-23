@@ -1,0 +1,150 @@
+[
+  {
+    "mode": "source",
+    "revision": "clean",
+    "release": "1.9.0",
+    "units": 5,
+    "proofs": 2,
+    "links": 3,
+    "score": 100,
+    "exit": 0,
+    "findings": [],
+    "changes": {},
+    "files": 3
+  },
+  {
+    "mode": "source",
+    "revision": "proof",
+    "release": "1.9.0",
+    "units": 5,
+    "proofs": 2,
+    "links": 3,
+    "score": 100,
+    "exit": 0,
+    "findings": [],
+    "changes": {
+      "new": 0,
+      "resolved": 0,
+      "retained": 0,
+      "score_delta": 0
+    },
+    "files": 3
+  },
+  {
+    "mode": "source",
+    "revision": "data",
+    "release": "1.9.0",
+    "units": 5,
+    "proofs": 2,
+    "links": 3,
+    "score": 69,
+    "exit": 1,
+    "findings": [
+      [
+        "COR001",
+        "Transit.sign",
+        11,
+        22
+      ]
+    ],
+    "changes": {
+      "new": 1,
+      "resolved": 0,
+      "retained": 0,
+      "score_delta": -31
+    },
+    "files": 3
+  },
+  {
+    "mode": "source",
+    "revision": "repair",
+    "release": "1.9.0",
+    "units": 5,
+    "proofs": 2,
+    "links": 3,
+    "score": 100,
+    "exit": 0,
+    "findings": [],
+    "changes": {
+      "new": 0,
+      "resolved": 1,
+      "retained": 0,
+      "score_delta": 31
+    },
+    "files": 3
+  },
+  {
+    "mode": "trusted",
+    "revision": "clean",
+    "release": "1.9.0",
+    "units": 5,
+    "proofs": 2,
+    "links": 3,
+    "score": 100,
+    "exit": 0,
+    "findings": [],
+    "changes": {},
+    "files": 3
+  },
+  {
+    "mode": "trusted",
+    "revision": "proof",
+    "release": "1.9.0",
+    "units": 5,
+    "proofs": 2,
+    "links": 3,
+    "score": 100,
+    "exit": 0,
+    "findings": [],
+    "changes": {
+      "new": 0,
+      "resolved": 0,
+      "retained": 0,
+      "score_delta": 0
+    },
+    "files": 3
+  },
+  {
+    "mode": "trusted",
+    "revision": "data",
+    "release": "1.9.0",
+    "units": 5,
+    "proofs": 2,
+    "links": 3,
+    "score": 69,
+    "exit": 1,
+    "findings": [
+      [
+        "COR001",
+        "Transit.sign",
+        11,
+        22
+      ]
+    ],
+    "changes": {
+      "new": 1,
+      "resolved": 0,
+      "retained": 0,
+      "score_delta": -31
+    },
+    "files": 3
+  },
+  {
+    "mode": "trusted",
+    "revision": "repair",
+    "release": "1.9.0",
+    "units": 5,
+    "proofs": 2,
+    "links": 3,
+    "score": 100,
+    "exit": 0,
+    "findings": [],
+    "changes": {
+      "new": 0,
+      "resolved": 1,
+      "retained": 0,
+      "score_delta": 31
+    },
+    "files": 3
+  }
+]

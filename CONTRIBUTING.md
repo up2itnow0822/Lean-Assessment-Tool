@@ -36,7 +36,9 @@ two-module Lake package created by the test.
 
 After installing a candidate, run `python3 -m tools.acceptance reports`.
 Other journeys include `compare`, `graph`, `safety`, `trusted`, `scope`, `arguments`,
-`conditional`, `literals`, `repository`, `layout`, `markup`, `coursework`, `records` and `decisions`.
+`conditional`, `literals`, `repository`, `layout`, `markup`, `coursework`, `records`,
+`headers` and `decisions`. The header case places a program directly against
+a quoted import and checks all five exports in source and trusted modes.
 The layout case checks direct predicate imports, selected files, source
 directory suggestions and agreement across formats. The markup case
 checks a custom quotation, HTML values and an evaluation command in both
@@ -54,6 +56,25 @@ describes the corpus and declaration checks. Run `python3 -m tools.course_study
 before comparing the original with 23 in-memory proof edits. Anvil can
 also run Biome, Pyright and ESLint from PATH. The ESLint rules guard against
 dynamic code evaluation, HTML sinks and browser storage in the workbench.
+
+### Compare module headers and compiled declarations
+
+Use a trusted official Lean source checkout at the same revision as the installed
+Lean 4.38.0-rc2 toolchain. Keep both outside the project you are assessing.
+
+```sh
+root=/path/to/lean4-4.38.0-rc2
+python3 -m tools.header_study --trusted-reference "$root"
+python3 -m tools.library_study --trusted-reference "$root"
+python3 -m tools.semantic_oracle --project --trusted-reference "$root"
+```
+
+The header study checks ordered imports and direct links. The library study
+checks names and proof membership at independently selected positions in the
+installed modules. It also accepts `--report report.json` for a previous
+source scan of the same six paths. The project study elaborates a selection
+of modules. See the [comparison and limits](docs/verification-continued.md#v19-imports-and-visible-names)
+before interpreting the counts.
 
 ## Change a rule
 

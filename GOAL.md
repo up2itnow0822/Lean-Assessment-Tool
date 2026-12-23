@@ -157,10 +157,10 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 
 ### v1.9 — Use exactly the declared imports (live: not yet)
 
-- [ ] Match each of Lean's 11,973 explicit import names in order across the 2,701 official modules. Preserve every direct program edge. Exercise one-line, split, qualified, quoted, repeated and incomplete forms.
-- [ ] Stop metadata and commands from being interpreted as imports. In source and trusted reviews, exclude the proof, report the data hole and avoid both the false cycle and duplicate warning. Verify the browser and all exports.
-- [ ] Respect import visibility in public signatures, ordinary implementations and re-exports. Check those scopes against Lean and verify incomplete data remains visible through a chain of selected modules.
-- [ ] Verify the change on the compiler positions, source files, operating libraries and new boundary cases. Retain stable results on proof-only edits and test real program regressions.
+- [x] Matched all 11,973 [explicit import positions](docs/evidence/v1.9-headers.json) across 2,701 modules and all 7,077 direct program edges. The independent cases matched 95 of 95 lists, including quoted and repeated imports.
+- [x] Both modes passed the proof case, failed the data case and avoided the false duplicate and cycle. All ten exports and the browser test for the three-file edit passed.
+- [x] Independent review of `a3f6a44` verified visibility in signatures, defaults, bodies and re-exports. Source and trusted modes agreed on 12 data positions. All 70 export checks kept the selected proof markers out.
+- [x] The [v1.9 studies](docs/verification-continued.md#v19-imports-and-visible-names) matched 86,277 library positions, 15,658 project positions and 2,334 individual positions. Replayed the 9,391 source files, 1,752 library files and 20,000 proof edits. A new data error failed and its repair restored the score.
 - [ ] Audit the installed release with independent review, browser and automated tests, Anvil checks, rollback and isolated installation.
 
 ## Review log
@@ -356,3 +356,10 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   before reading its type also exposed proof fields. Deferred registration
   and verified anonymous and named fields. All 40 focused tests passed,
   including the original seven failing checks.
+
+- 2026-12-23 — Both reviewers cleared `a3f6a44`. The large project
+  produced the same JSON under two different Python hash seeds. The
+  library comparison reproduced 581 discrepancies with the archived
+  v1.8 report and found none on v1.9. The 23 proof edits in the teaching
+  lab retained all 618 findings. Rollback and upgrade retained the nine
+  example findings and all 15 Python compatibility exports matched.

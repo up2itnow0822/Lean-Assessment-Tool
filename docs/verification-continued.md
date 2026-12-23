@@ -146,3 +146,147 @@ observations in both modes. Twelve data changes lowered the score from 93
 to 69 and their repairs restored 93. The [two-library package](evidence/v1.8-layout.json)
 kept all three imports across eight reviews. The proof-only revision preserved
 100 in both modes. Its real data error scored 69, failed the gate and resolved after repair.
+
+## v1.9 imports and visible names
+
+An import determines whether a name denotes a program, a proposition or
+evidence for a proposition. Reading an extra import can therefore change
+the result of a code review. This happened in v1.8 when a module deprecation
+notice happened to mention words that also named selected source files.
+
+### Import spelling, positions and dependencies
+
+We assessed the six paths below together with the installed package
+from `a3f6a44`. We ran the source scan without Lean or Lake on its search
+path. The second run used a different Python hash seed. Both JSON files
+had [the same digest](evidence/v1.9-headers.json).
+
+```sh
+cd /path/to/lean4-4.38.0-rc2/src
+lean-assess Init Std Lean Init.lean Std.lean Lean.lean --project-root . -f json -o review.json
+```
+
+The [header comparison](../tools/header_study.py) uses Lean's full parser
+as the reference and records any disagreement with the fast import scanner.
+The two parsers agreed on the official modules. The counts omit implicit
+imports of `Init`. All positions are one-based Unicode line and column numbers.
+
+| Measurement | v1.8 | v1.9 |
+| --- | ---: | ---: |
+| Source files | 2,701 | 2,701 |
+| Expected explicit imports | 11,973 | 11,973 |
+| Extra imports | 7 | 0 |
+| Files with different import lists | 4 | 0 |
+| Files containing assessed programs | 2,105 | 2,090 |
+| Direct links between those files | 7,173 | 7,077 |
+| Incorrect links for the corresponding set of program files | 0 | 0 |
+
+The change in the file set reflects improved proof classification. A
+module that only forwards names can affect lookup without creating a
+direct link between its clients and its own dependencies. All 11,973
+imports matched in order and at their source positions. The graph comparison
+used independent path lookup on the programs in each run.
+
+In 95 further Lean-accepted header cases, the installed scanner matched all
+150 import positions and the duplicate decisions. The five small projects
+in the [header record](evidence/v1.9-headers.json) reproduce an accidental
+proof failure, a missed data error, an extra duplicate, a false cycle and
+adjacent imports. Both modes now give the same five outcomes. The proof
+case passed with 99 and the data case failed with 69. All five formats in
+both modes kept the program immediately following a quoted import.
+
+### What the compiler confirmed
+
+The [library study](evidence/v1.9-library.json) selected positions from the
+installed Lean library before consulting either report. It looks for an
+unambiguous selection immediately following a declaration keyword, or the
+keyword for an anonymous instance. At each selected line it requires a
+unique program or proof region, checks the compiler's classification and
+compares any explicit program name. A missing declaration fails the check.
+
+| Result on 2,333 files | v1.8 | v1.9 |
+| --- | ---: | ---: |
+| Proofs counted as programs | 276 | 0 |
+| Missing programs | 8 | 0 |
+| Incorrect program names | 297 | 0 |
+| Agreements out of 86,277 | 85,696 | 86,277 |
+
+The sample includes 38,005 programs and 48,272 proofs. It excludes 35,859
+other records, including generated declarations and spellings the selector
+cannot match. The [reference program](../tools/LibraryOracle.lean) reads
+the installed compiler records. These totals describe a selected sample.
+They do not measure accuracy on arbitrary metaprograms, custom syntax,
+uncompiled dependencies or proof terms embedded within program bodies.
+
+Separate elaboration studies compared [36 modules read in isolation](evidence/v1.9-compiler.json)
+and [68 modules read in project context](evidence/v1.9-project.json). The
+first matched 1,001 program and 1,333 proof positions. The second matched
+2,149 program and 13,509 proof positions. The samples overlap. For the
+trusted commands and setup, see [the developer guide](../CONTRIBUTING.md#compare-module-headers-and-compiled-declarations).
+
+### Scope and independent review
+
+- [Import visibility](../tests/test_import_visibility.py) and
+  [re-exports](../tests/test_reexports.py) check public signatures,
+  implementation bodies, private names, forwarding files and cycles.
+  [Imported types](../tests/test_imported_types.py) covers data defaults
+  and evidence-bearing fields.
+- [Export tests](../tests/test_exports.py) cover aliases reached through
+  earlier opens and other exports. The original target must still be
+  visible. Relative declarations enter their parent namespace.
+  Absolute names retain their lexical environment.
+- [Library boundaries](../tests/test_library_boundaries.py) cover captured
+  delimiters, modifiers inside qualified names, class abbreviations and
+  overloaded relation syntax. Source mode is deliberately tolerant of
+  some nonstandard letter forms. Lean can require quoting even when this
+  scanner returns a name.
+
+Independent code review compiled 23 inputs. Both modes agreed on the
+12 original data error locations. Three additional proof edits preserved
+all 20 finding identities and the scores. Independent security review
+compared seven files in both modes and all five formats. None of those
+70 exports exposed the selected proof markers. A new data hole failed
+both gates. These are controls for specific examples. Review reports
+before sharing because diagnostics and program identifiers can be sensitive.
+
+### Operating checks
+
+The [individual-file study](evidence/v1.9-corpus.json) covered the reference
+trees and the additional textbook examples. Both modes covered all 19
+expected multiline proofs in the folding fixtures.
+
+| Source | Files | Program units | Excluded declarations | Embedded exclusions | Uncertain regions |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CSLib | 401 | 2,379 | 4,653 | 295 | 259 |
+| March 2025 manual | 158 | 602 | 1 | 5 | 0 |
+| Lean 4.38.0-rc2 | 8,687 | 98,876 | 94,948 | 4,492 | 2,137 |
+| Additional textbook | 145 | 1,964 | 363 | 63 | 29 |
+
+The [file comparison](evidence/v1.9-projection.json) changed at least one
+measured property in 155 of 9,391 files. Findings changed in 82. Of 347
+newly excluded declarations, 243 were in 32 official library modules.
+Elaboration confirmed all 243 as proofs. The bridge lacked metadata on
+18 other entries in those modules. The remaining 104 newly excluded
+declarations were in regression fixtures or textbook examples. Those
+were reviewed as source only.
+
+The [course study](evidence/v1.9-lab.json) retained all 618 findings and
+the score of 68 after editing 23 proofs across the 17-file lab. The
+[generated study](evidence/v1.9-proof-edits.json) repeated 108 proof edits,
+caught 12 adjacent program holes and verified the repair. The [Lake project](evidence/v1.9-layout.json)
+retained its three links and failed only on the data change in both modes.
+
+The [library snapshots](evidence/v1.9-library-revisions.json) covered 1,752
+files from Lean CLI, quote4, ProofWidgets and Verso. All 11,783 SARIF
+locations matched. Reversing input order and changing the hash seed
+preserved all 30 reports byte for byte. The Verso graphs retained 1,134
+and 1,227 links. Some findings acquired a different identifier because the
+declaration's fully qualified name changed. Recheck the baseline before
+interpreting an upgrade as a change in the program.
+
+The [capacity study](evidence/v1.9-capacity.json) repeated the 20,000-file,
+10,000-link project, 350,000-token table and 128 MiB collection. The
+20,000 proof edits preserved all six scores. One new data hole lowered
+the overall score from 99 to 69 and failed the comparison. Repair restored
+99. A file, token or byte beyond each limit stopped the scan with exit 2
+and left the requested new destination absent.
