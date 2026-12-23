@@ -11,7 +11,8 @@ from pathlib import Path
 from . import __version__
 from .engine import assess, assess_programs
 from .evidence import visible
-from .inputs import read_bytes, read_sources
+from .inputs import read_sources
+from .local_io import new_directory, read_bytes, write_new
 from .policy import read_policy
 from .proofs import project
 from .render import NAME, render
@@ -133,8 +134,7 @@ def _programs(args, policy):
 
 def _save(path: Path, result: dict, kind: str) -> None:
     content = render(result, kind)
-    with path.open("x", encoding="utf-8") as stream:
-        stream.write(content)
+    write_new(path, content)
 
 
 def _scan(args: argparse.Namespace) -> int:
@@ -149,7 +149,7 @@ def _scan(args: argparse.Namespace) -> int:
         result, fail_on=args.fail_on, minimum=args.min_score, thresholds=dict(args.min_dimension)
     )
     if args.bundle:
-        args.bundle.mkdir(parents=True, exist_ok=False)
+        new_directory(args.bundle)
         for kind, ext in FORMATS.items():
             _save(args.bundle / f"report.{ext}", result, kind)
         print(f"Saved five reports in {visible(str(args.bundle))}", file=sys.stderr)

@@ -103,7 +103,7 @@ def _markdown(r: dict) -> str:
                 "",
                 f"`{where}` · {d['severity']} · {d['dimension']} · {d['state']}",
                 "",
-                f"<code>{_safe(d['message'])}</code>",
+                "    " + visible(d["message"]),
                 "",
                 _safe(d["advice"]),
                 "",

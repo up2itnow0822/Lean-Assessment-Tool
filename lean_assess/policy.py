@@ -6,6 +6,7 @@ import tomllib
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
+from .local_io import read_bytes
 from .rules import DIMENSIONS, RULES
 
 DEFAULT_WEIGHTS = dict(zip(DIMENSIONS, (30, 12, 10, 20, 16, 12), strict=True))
@@ -63,7 +64,7 @@ class Policy:
 def read_policy(path: Path | None) -> Policy:
     if not path:
         return Policy()
-    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    data = tomllib.loads(read_bytes(path, 65536).decode("utf-8"))
     if unknown := set(data) - {f.name for f in fields(Policy)}:
         raise ValueError(f"Unknown policy keys: {sorted(unknown)}")
     if "weights" in data:

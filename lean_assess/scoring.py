@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 
 from .policy import Policy
@@ -46,16 +47,30 @@ def _valid_score(value: object) -> bool:
     return value is None or (type(value) is int and 0 <= value <= 100)
 
 
+def _fingerprints(items: list[dict]) -> set[str]:
+    if not isinstance(items, list) or len(items) > 150000:
+        raise ValueError("Malformed baseline findings")
+    values = set()
+    for item in items:
+        if not isinstance(item, dict):
+            raise ValueError("Malformed baseline item")
+        value = item.get("fingerprint")
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{32}", value):
+            raise ValueError("Malformed baseline fingerprint")
+        if value in values:
+            raise ValueError("Repeated baseline fingerprint")
+        values.add(value)
+    return values
+
+
 def _baseline(report: dict, baseline: dict) -> tuple[set[str], int | None]:
     if not isinstance(baseline, dict) or baseline.get("schema") != report["schema"]:
         raise ValueError("Baseline must be a Lean Code Assesser v1 JSON report")
     if baseline.get("mode") != report["mode"] or baseline.get("policy") != report["policy"]:
         raise ValueError("Baseline policy and mode must match this run")
     try:
-        before = {d["fingerprint"] for d in baseline["findings"]}
+        before = _fingerprints(baseline["findings"])
         old_score = baseline["score"]["overall"]
-        if not all(isinstance(x, str) and len(x) == 32 for x in before):
-            raise ValueError("Malformed baseline fingerprint")
         if not _valid_score(old_score):
             raise ValueError("Malformed baseline score")
     except (KeyError, TypeError) as exc:

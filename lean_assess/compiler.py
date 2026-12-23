@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import signal
 import subprocess
+import tempfile
+import time
+from contextlib import suppress
 from pathlib import Path
 
 from .model import Semantic, Source, merge_spans
@@ -43,6 +48,50 @@ def decode(source: Source, obj: dict) -> Semantic:
     return result
 
 
+def _stop(proc: subprocess.Popen) -> None:
+    if os.name == "posix":
+        with suppress(ProcessLookupError):
+            os.killpg(proc.pid, signal.SIGKILL)
+    else:
+        proc.kill()
+    proc.wait()
+
+
+def _run(
+    command: list[str], input_text: str, timeout: float, *, limit: int = 32 * 1024 * 1024
+) -> tuple[int, str]:
+    """Bound response memory, include child Lake processes in POSIX timeouts."""
+    with tempfile.TemporaryFile() as src, tempfile.TemporaryFile() as output:
+        src.write(input_text.encode("utf-8"))
+        src.seek(0)
+        deadline = time.monotonic() + timeout
+        with subprocess.Popen(
+            command,
+            stdin=src,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+            start_new_session=os.name == "posix",
+            shell=False,
+        ) as proc:
+            try:
+                while proc.poll() is None:
+                    if os.fstat(output.fileno()).st_size > limit:
+                        raise ValueError("Trusted Lean exceeded the output limit")
+                    left = deadline - time.monotonic()
+                    if left <= 0:
+                        raise ValueError(f"Trusted Lean timed out after {timeout}s")
+                    with suppress(subprocess.TimeoutExpired):
+                        proc.wait(timeout=min(left, 0.05))
+            except BaseException:
+                _stop(proc)
+                raise
+            output.seek(0)
+            data = output.read(limit + 1)
+            if len(data) > limit:
+                raise ValueError("Trusted Lean exceeded the output limit")
+            return proc.returncode, data.decode("utf-8", errors="replace")
+
+
 def elaborate(source: Source, *, lake: bool = False, timeout: int = 90) -> Semantic:
     """Used only by an explicit CLI switch, never by config or the HTTP API."""
     tool = "lake" if lake else "lean"
@@ -53,22 +102,12 @@ def elaborate(source: Source, *, lake: bool = False, timeout: int = 90) -> Seman
     module = ".".join(Path(source.path).with_suffix("").parts).strip(".")
     command = [*prefix, "--run", str(BRIDGE), source.path, module or "Input"]
     try:
-        run = subprocess.run(
-            command,
-            input=source.text,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            capture_output=True,
-            timeout=timeout,
-            check=False,
-            shell=False,
-        )
-    except subprocess.TimeoutExpired as exc:
-        raise ValueError(f"{source.path}: trusted Lean timed out after {timeout}s") from exc
-    record = next((s for s in reversed(run.stdout.splitlines()) if s.startswith(PREFIX)), None)
-    if run.returncode or not record:
-        detail = (run.stderr or run.stdout).strip()[:350]
+        status, response = _run(command, source.text, timeout)
+    except ValueError as exc:
+        raise ValueError(f"{source.path}: {exc}") from exc
+    record = next((s for s in reversed(response.split("\n")) if s.startswith(PREFIX)), None)
+    if status or not record:
+        detail = response.strip()[:350]
         raise ValueError(f"{source.path}: Lean bridge failed. Use Lean 4.38.0-rc2. {detail}")
     try:
         return decode(source, json.loads(record[len(PREFIX) :]))

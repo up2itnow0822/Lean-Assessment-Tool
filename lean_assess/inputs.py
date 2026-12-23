@@ -4,24 +4,18 @@ from __future__ import annotations
 
 import fnmatch
 import os
-import stat
 import sys
 from collections.abc import Iterator
 from pathlib import Path
 
 from .evidence import visible
+from .local_io import check_path, read_bytes
 from .model import Source
 
 MAX_FILE = 2 * 1024 * 1024
 MAX_BYTES = 128 * 1024 * 1024
 MAX_FILES = 20000
 SKIP = {".git", ".hg", ".svn", ".lake", ".venv", "node_modules", "__pycache__", ".lean-assess"}
-
-
-def _check_path(path: Path) -> None:
-    for node in (path, *path.parents):
-        if node.is_symlink():
-            raise ValueError(f"Symlink inputs are not allowed: {path}")
 
 
 def _raise(error: OSError) -> None:
@@ -48,7 +42,7 @@ def _walk(root: Path) -> Iterator[Path]:
 def discover(paths: list[str], exclude: tuple[str, ...]) -> list[tuple[str, Path]]:
     roots = [Path(os.path.abspath(path)) for path in paths]
     for root in roots:
-        _check_path(root)
+        check_path(root)
     common = Path(os.path.commonpath([p if p.is_dir() else p.parent for p in roots]))
     found = {}
     for root in roots:
@@ -63,18 +57,6 @@ def discover(paths: list[str], exclude: tuple[str, ...]) -> list[tuple[str, Path
     if not found:
         raise ValueError("No .lean files found in scope")
     return sorted(found.items())
-
-
-def read_bytes(path: Path, limit: int) -> bytes:
-    _check_path(path.absolute())
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-    with os.fdopen(os.open(path, flags), "rb") as stream:
-        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-            raise ValueError(f"Expected a regular file: {path}")
-        data = stream.read(limit + 1)
-    if len(data) > limit:
-        raise ValueError(f"{path.name} exceeds the {limit}-byte input limit")
-    return data
 
 
 def decode(path: str, data: bytes) -> Source:

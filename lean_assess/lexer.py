@@ -33,6 +33,8 @@ class Lexer:
 
     def emit(self, i: int, end: int, kind: str = "symbol") -> int:
         if end > i:
+            if len(self.out.tokens) >= 350000:
+                raise ValueError("Source exceeds 350,000 tokens. Split the file.")
             token = self.source.token(i, end, kind)
             # A segment of an interpolated literal can itself equal a keyword or bracket.
             if kind == "literal":
