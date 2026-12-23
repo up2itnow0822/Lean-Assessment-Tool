@@ -155,3 +155,27 @@ class PrintedReviewTests(BrowserSession):
             p.locator(".row strong").evaluate("e => e.scrollWidth - e.clientWidth"), 1
         )
         self.assertFalse(self.requests)
+
+    def test_deep_directory_starts_on_the_first_sheet(self):
+        p = self.p
+        p.context.set_offline(True)
+        path = (
+            "/".join(f"Segment{i:02d}_" + "AbCd" * 39 + f"End{i:02d}" for i in range(12))
+            + "/Leaf.lean"
+        )
+        self.assertEqual(len(path), 2073)
+        p.set_viewport_size({"width": 700, "height": 1030})
+        p.set_content(page(assess({path: "def observed : Nat := sorry\n"})))
+        p.locator("[data-view=files]").press("Enter")
+        p.emulate_media(media="print")
+        expect(p.locator("#name")).to_have_text(path)
+        expect(p.locator(".intro")).to_have_css("break-inside", "auto")
+        self.assertLess(
+            p.locator("#summary").evaluate("e => e.getBoundingClientRect().bottom"), 1030
+        )
+        expect(p.locator(".row")).to_have_css("display", "block")
+        expect(p.locator(".file-score")).to_be_visible()
+        self.assertTrue(p.pdf(format="A4").startswith(b"%PDF-"))
+        p.emulate_media(media="screen")
+        expect(p.locator(".row")).to_have_css("display", "grid")
+        self.assertFalse(self.requests)

@@ -283,7 +283,9 @@ dialog::backdrop {background:#0c21355c; backdrop-filter:blur(3px)}
   .brand {font-size:15px}
   .brand>svg {width:27px; height:27px}
   #printVersion {font-size:12px; color:var(--muted)}
-  .intro {margin:10px 0; break-inside:avoid}
+  .intro {margin:10px 0; display:block}
+  .heading:has(.long-path) {display:block}
+  h1.long-path {font-size:14px; font-weight:600; letter-spacing:normal}
   h1 {font-size:24px; letter-spacing:-.65px}
   .overview {grid-template-columns:32% 1fr; gap:10px; break-inside:avoid}
   .score {padding:11px; gap:12px; justify-content:center; border-radius:10px}
@@ -321,7 +323,8 @@ dialog::backdrop {background:#0c21355c; backdrop-filter:blur(3px)}
   .title-line, #detail h2 {margin-bottom:6px}
   #detail .label {margin:11px 0 3px}
   #detail pre, #detail .suggest, #detail .meta {margin-top:8px; padding:8px 10px}
-  #detail .meta {padding-bottom:0}
+  #detail .suggest {break-after:avoid; break-inside:avoid}
+  #detail .meta {padding-bottom:0; break-before:avoid}
   #detail p, #coverage p {font-size:12px}
   .declarations {max-height:none; overflow:visible}
   .module-paths {margin-top:8px; padding:10px}
@@ -331,7 +334,12 @@ dialog::backdrop {background:#0c21355c; backdrop-filter:blur(3px)}
   #coverage summary, .entry summary {display:block; font-size:12px}
   #coverage h2, #detail h2, #detail .label, .module-paths h3, summary {break-after:avoid}
   .empty {padding:18px}
-  #results.single #listHead {display:none}
+  #results.single #listHead, .long-path #listHead {display:none}
+  .long-path .row {display:block; break-inside:auto}
+  .long-path .row>span:first-child {display:block; margin-bottom:4px}
+  .long-path .row .dim {display:inline-block; margin-left:10px}
+  .long-path .file-score::before {content:"Score "}
+  .long-path .file-score+.dim::after {content:" excluded"}
 }
 @media print and (max-width:600px){
   .overview {grid-template-columns:1fr}

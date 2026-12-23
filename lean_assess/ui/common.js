@@ -13,6 +13,7 @@ const state = {
   current: null,
   path: "",
 };
+const longPrintPath = (path) => path.length > 120;
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const count = (n, noun) => `${n.toLocaleString("en-US")} ${noun}${n === 1 ? "" : "s"}`;
 const num = (n) => (n === null ? "N/A" : String(n));
@@ -213,6 +214,7 @@ function fileHeading(r, s, trusted) {
   const path = r.files[0].path;
   const title = r.files.length === 1 ? path : "Project assessment";
   $("name").textContent = title;
+  $("name").classList.toggle("long-path", longPrintPath(title));
   document.title = `${title} · Lean Code Assesser`;
   const mode = trusted ? "compiler review" : "source review";
   $("mode").textContent = state.saved ? `Saved ${mode}` : trusted ? "Trusted Lean review" : "Source review";

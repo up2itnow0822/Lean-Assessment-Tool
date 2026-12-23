@@ -281,7 +281,7 @@ function row(item, index) {
     );
     b.append(
       title,
-      el("span", "", num(item.score.overall)),
+      el("span", "file-score", num(item.score.overall)),
       el("span", "dim", count(item.proofs_excluded, "proof")),
     );
   } else {
@@ -338,6 +338,10 @@ function drawList() {
   );
   $("items").replaceChildren(...entries.map(row));
   $("results").classList.toggle("single", !entries.length);
+  $("results").classList.toggle(
+    "long-path",
+    entries.some((item) => longPrintPath(item.path)),
+  );
   $("detail").hidden = !entries.length;
   if (entries.length) selectRow(0, $("items").firstChild, entries[0]);
   else {
