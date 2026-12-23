@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.10
 **Empty review rounds:** 0
 **Next review:** none
@@ -163,13 +163,13 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] The [v1.9 studies](docs/verification-continued.md#v19-imports-and-visible-names) matched 86,277 library positions, 15,658 project positions and 2,334 individual positions. Replayed the 9,391 source files, 1,752 library files and 20,000 proof edits. A new data error failed and its repair restored the score.
 - [x] [Release audit](docs/evidence/v1.9-release.json) at `cd19487` passed 231 automated tests, 24 browser journeys, 23 Anvil acceptance checks spanning 30 requirements and all six local release checks. Confirmed clean installation, restoration of v1.8, a successful upgrade and all five formats on three Python versions.
 
-### v1.10 — Read a saved review without the sources (live: not yet)
+### v1.10 — Read a saved review without the sources (live: 2026-12-23, local)
 
 - [x] At `0999ade`, reopened saved CLI comparisons, compiler results and proof-only assessments, including all ten previous releases. An isolated installation with no Lean, Lake or source project served the app. The viewer worked offline.
 - [x] Both reviewers confirmed score, location, filter and export behavior. The [score study](docs/evidence/v1.10-weights.json) accepted 384 results with varied weights and rejected 384 inconsistent copies. Saved views offered no editor or working copy.
 - [x] All twelve independent rejection cases kept the editor, original source, assessment and search text. Both widths accepted exactly 64 MiB, rejected one byte more and retained the active review on invalid input or cancellation.
 - [x] The [viewer study](docs/evidence/v1.10-reader.json) verified 30 identical downloads at two widths and 16 accessibility checks. Both independent reviewers cleared `0999ade`. The [source study](docs/verification-continued.md#v110-saved-reports) confirmed the earlier assessment results.
-- [ ] Repeat independent reviews, all tests and Anvil checks on the release. Test rollback, upgrade and Python compatibility.
+- [x] [Release audit](docs/evidence/v1.10-release.json) at `34f582b` passed 232 automated tests, 32 browser journeys, 24 Anvil acceptance checks for 32 requirements and six local release gates. Rollback, upgrade and all 15 report comparisons succeeded across Python 3.11–3.13.
 
 ## Review log
 
@@ -269,3 +269,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   failure cases. Repeated compiler comparisons, the four source trees
   and all 2,701 library module assessments. Kept three custom weight
   cases for means exactly halfway between adjacent integer scores.
+
+- 2026-12-23 — Installed v1.10.0 from `34f582b` with SHA-256
+  `d84e3bda5aa3ed062ed4770259d8b7cb750ee8a938f02efb8ca48fd78af1a583`.
+  The reviewed, packaged and installed code agreed on all 51 files. All
+  five example exports matched. The full local history and release archive
+  passed integrity checks. Anvil's local preflight passed. GitHub denied
+  repository creation and no remote check or merge has taken place.
+  Begin the next operating review with one intervention per dimension.

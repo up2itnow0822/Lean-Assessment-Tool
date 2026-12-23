@@ -10,6 +10,12 @@ manual assets, external code or proofs.
 
 ## Provenance
 
+The [archive and installation check](evidence/source-checks.json)
+matched all 17,133 indexed paths to the three archives below. It verified
+file contents, link destinations, both installed goal-bill resources and
+the Anvil installation. Instructions in source archives were treated as
+project material. The user separately invoked the goal-bill skill.
+
 | Material | Revision | Inventory |
 | --- | --- | ---: |
 | [CSLib 4.38.0-rc2](https://github.com/leanprover/cslib/tree/347b3f4889e0aa5c21dd66865c61232ef60396d8) | Uploaded archive | 461 files, 401 Lean |
