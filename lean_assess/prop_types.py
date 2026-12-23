@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .lexer import CLOSE, OPEN
 from .model import Token
+from .records import BUILTINS, Shape
 from .syntax import Command, Scope
 
 RELATIONS = {"<=", ">=", "=", "≠", "≤", "≥", "<", ">", "∈", "∉", "⊆", "∧", "∨", "↔", "∣", "∼", "≃ₚ"}
@@ -105,14 +107,52 @@ def is_predicate_type(typ: list[Token]) -> bool:
     return tail == ["Prop"] or tail[:2] == ["Prop", "extends"]
 
 
-def prop_binders(tokens: list[Token]) -> set[str]:
-    result: set[str] = set()
-    for i, t in enumerate(tokens):
-        if t.value == "Prop" and i >= 2 and tokens[i - 1].value == ":":
-            j = i - 2
-            while j >= 0 and tokens[j].kind == "ident":
-                result.add(tokens[j].value)
-                j -= 1
+def _bindings(group: list[Token]) -> Iterator[tuple[str, list[Token]]]:
+    """Read shared explicit types, ignoring an optional default expression."""
+    for i, token in enumerate(group):
+        if token.value == ":":
+            typ = group[i + 1 :]
+            for j in _outer(typ, matching_pairs(typ), 0, len(typ)):
+                if typ[j].value == ":=":
+                    typ = typ[:j]
+                    break
+            for name in group[:i]:
+                yield name.value, typ
+            return
+        if token.kind != "ident":
+            return
+
+
+def typed_binders(tokens: list[Token]) -> Iterator[tuple[str, list[Token]]]:
+    """Keep outer binders only. A predicate inside a parameter type is not in scope."""
+    pairs = matching_pairs(tokens)
+    i = 0
+    while i < len(tokens):
+        token = tokens[i].value
+        if i in pairs:
+            end = pairs[i]
+            if token in {"(", "{", "⦃", "["}:
+                yield from _bindings(tokens[i + 1 : end])
+            i = end + 1
+        elif token in {"∀", "forall"} and i + 1 < len(tokens) and i + 1 not in pairs:
+            j = i + 1
+            while j < len(tokens) and tokens[j].value != ",":
+                j = pairs.get(j, j) + 1
+            yield from _bindings(tokens[i + 1 : j])
+            i = j + 1
+        else:
+            i += 1
+
+
+def prop_binders(tokens: list[Token]) -> dict[str, bool]:
+    result = {}
+    previous = None
+    predicate = False
+    for name, typ in typed_binders(tokens):
+        if typ is not previous:
+            predicate = is_predicate_type(typ)
+            previous = typ
+        result[name] = predicate
     return result
 
 
@@ -129,23 +169,40 @@ class PropNames:
 
     known: set[str] = field(default_factory=set)
     declarations: set[str] = field(default_factory=set)
-    variables: dict[str, int] = field(default_factory=dict)
+    variables: dict[str, list[tuple[int, bool]]] = field(default_factory=dict)
     namespace: str = ""
     index: dict[str, set[str]] = field(default_factory=dict)
     imports: set[str] = field(default_factory=set)
     opened: dict[str, int] = field(default_factory=dict)
+    records: dict[str, Shape] = field(default_factory=dict)
+
+    def shape(self, name: str) -> Shape | None:
+        if name.startswith("_root_."):
+            name = name[7:]
+        else:
+            prefix = self.namespace
+            while prefix:
+                if prefix + name in self.records:
+                    return self.records[prefix + name]
+                prefix = prefix[: prefix.rfind(".", 0, -1) + 1]
+        if name in self.declarations:
+            return self.records.get(name)
+        return BUILTINS.get(name)
 
     def update(self, cmd: Command, scope: Scope) -> None:
         self.namespace = scope.namespace
         depth = len(scope.stack)
         if cmd.kind == "variable":
-            for name in prop_binders(cmd.rest):
-                self.variables.setdefault(name, depth)
+            for name, predicate in prop_binders(cmd.rest).items():
+                self.variables.setdefault(name, []).append((depth, predicate))
         if cmd.kind == "open":
             self._open(cmd.rest, depth)
         if cmd.kind == "end":
             self.opened = {k: v for k, v in self.opened.items() if v <= depth}
-            self.variables = {k: v for k, v in self.variables.items() if v <= depth}
+            for bindings in self.variables.values():
+                while bindings and bindings[-1][0] > depth:
+                    bindings.pop()
+            self.variables = {k: v for k, v in self.variables.items() if v}
 
     def _open(self, tokens: list[Token], depth: int) -> None:
         if not all(t.kind == "ident" for t in tokens):
@@ -165,7 +222,7 @@ class PropNames:
 
     def resolves(self, name: str) -> bool:
         if name in self.variables:
-            return True
+            return self.variables[name][-1][1]
         if name.startswith("_root_."):
             return self._lookup(name[7:]) is True
         prefix = self.namespace
@@ -178,10 +235,12 @@ class PropNames:
             return root
         return any(self._lookup(ns + "." + name) is True for ns in self.opened)
 
-    def proposition(self, tokens: list[Token], binders: set[str] | None = None) -> bool:
+    def proposition(self, tokens: list[Token], binders: dict[str, bool] | None = None) -> bool:
         tail = codomain(tokens)
         if not tail or tail == ["Prop"]:
             return False
         if RELATIONS.intersection(tail):
             return True
-        return tail[0] in (binders or ()) or self.resolves(tail[0])
+        if binders and tail[0] in binders:
+            return binders[tail[0]]
+        return self.resolves(tail[0])

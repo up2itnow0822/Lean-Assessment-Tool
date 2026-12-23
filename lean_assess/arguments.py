@@ -1,0 +1,155 @@
+"""Recognize common proof and value arguments when elaboration is unavailable."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
+from .lexer import CLOSE
+from .model import Token
+from .prop_types import typed_binders
+from .records import Shape, entries
+from .syntax import outer_indices
+
+if TYPE_CHECKING:
+    from .nested import Nested
+
+CHECKED = {"Option": {"get"}, "List": {"head", "getLast"}, "Array": {"back"}}
+FUNCTIONS = {f"{key}.{method}" for key, methods in CHECKED.items() for method in methods}
+BRANCH = {"=>", "then", "else", "exact", "refine", "return"}
+
+
+def _shape_name(typ: list[Token], tail: list[str]) -> tuple[str, bool]:
+    if not tail:
+        return "", False
+    if tail[0] == "{" and any(t.value in {"∕", "/"} for t in typ):
+        return "Subtype", False
+    if tail[0] != "Option":
+        return tail[0], False
+    i = next((j for j, t in enumerate(typ) if t.value == "Option"), len(typ)) + 1
+    while i < len(typ) and typ[i].value == "(":
+        i += 1
+    return (typ[i].value if i < len(typ) else ""), True
+
+
+class Arguments:
+    def __init__(self, nested: Nested, term_end: Callable[[list[Token], int], int]):
+        self.n = nested
+        self.t = nested.tokens
+        self.pairs = nested.pairs
+        self.end = term_end
+        self.receivers = {
+            name: typ[0].value
+            for name, typ in typed_binders(self.t[: nested.body])
+            if typ and typ[0].value in CHECKED
+        }
+
+    def _word(self, i: int) -> str:
+        return self.t[i].value if 0 <= i < len(self.t) else ""
+
+    def _limit(self, i: int) -> int:
+        """Exclusive end of a single application argument."""
+        if i >= len(self.t) or self.t[i].value in CLOSE.keys() | {",", ";", "then", "else", "|"}:
+            return i
+        if self.t[i].value == "by":
+            return self.end(self.t, i)
+        return self.pairs.get(i, i) + 1
+
+    def _apply(self, i: int, shape: Shape, explicit: bool) -> None:
+        fields = dict(shape.fields)
+        skip = shape.implicits if explicit else 0
+        for _ in range(len(fields) + skip + 12):
+            if not fields or (end := self._limit(i)) <= i:
+                break
+            if self._word(i) == "(" and self._word(i + 2) == ":=":
+                name = self._word(i + 1)
+                if name in fields:
+                    self.n.argument(i + 3, end - 1, fields.pop(name))
+            elif skip:
+                skip -= 1
+            else:
+                key = next(iter(fields))
+                self.n.argument(i, end, fields.pop(key))
+            i = end
+
+    def _tuple(self, i: int, shape: Shape) -> None:
+        if i not in self.pairs:
+            return
+        end = self.pairs[i]
+        starts = [i + 1]
+        for j in outer_indices(self.t, i + 1):
+            if j >= end:
+                break
+            if self.t[j].value == ",":
+                starts.append(j + 1)
+        if len(starts) != len(shape.fields):
+            return
+        holes = set()
+        for a, b, (_, proof) in zip(
+            starts, [z - 1 for z in starts[1:]] + [end], shape.fields, strict=True
+        ):
+            self.n.argument(a, b, proof)
+            if self._word(i - 1) == "refine" and any(
+                t.value in {"?_", "_", "?", "·"} for t in self.t[a:b]
+            ):
+                holes.add(proof)
+        if holes == {True}:
+            self.n.hide(end + 1, len(self.t))
+
+    def _record(self, first: int, end: int, shape: Shape) -> None:
+        fields = dict(shape.fields)
+        for a, b in entries(self.t, first, end):
+            key = self._word(a)
+            if key in fields and self._word(a + 1) == ":=":
+                self.n.argument(a + 2, b, fields[key])
+
+    def _getter(self, i: int, name: str) -> None:
+        receiver, _, field = name.rpartition(".")
+        if name in FUNCTIONS:
+            if self._word(i - 1) == "@":
+                i = self._limit(i + 1) - 1
+            first = self._limit(i + 1)
+        elif field in CHECKED.get(self.receivers.get(receiver, ""), ()):
+            first = i + 1
+        else:
+            return
+        self.n.argument(first, self._limit(first), True)
+
+    def _known(self, i: int, name: str) -> None:
+        if name == "'" and self._word(i - 1) == "]":
+            self.n.argument(i + 1, self._limit(i + 1), True)
+        elif name.endswith(".mk") and (shape := self.n.props.shape(name[:-3])):
+            self._apply(i + 1, shape, self._word(i - 1) == "@")
+        elif name in {"let", "have"}:
+            self.receivers.pop(self._word(i + 1), None)
+        elif "." in name:
+            self._getter(i, name)
+
+    def _expected(self, i: int, shape: Shape | None, optional: bool) -> None:
+        if optional:
+            if self._word(i) == ".":
+                i += 1
+            if self._word(i) not in {"some", "Option.some"}:
+                return
+            i += 1
+            self.n.argument(i, self._limit(i), False)
+        if not shape:
+            return
+        while self._word(i) == "(":
+            i += 1
+        if self._word(i) == "⟨":
+            self._tuple(i, shape)
+        elif self._word(i) == "{" and i in self.pairs:
+            self._record(i + 1, self.pairs[i], shape)
+        elif self._word(i) == "." and self._word(i + 1) == "mk":
+            self._apply(i + 2, shape, False)
+
+    def classify(self, typ: list[Token], tail: list[str]) -> None:
+        name, optional = _shape_name(typ, tail)
+        shape = self.n.props.shape(name) if name else None
+        if shape and self._word(self.n.body - 1) == "where":
+            self._record(self.n.body, len(self.t), shape)
+        for i, t in enumerate(self.t):
+            self._known(i, t.value)
+            if i == self.n.body or i > self.n.body and self._word(i - 1) in BRANCH:
+                self._expected(i, shape, optional)

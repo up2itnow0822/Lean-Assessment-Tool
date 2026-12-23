@@ -46,7 +46,7 @@ CATALOG = (
         "warning",
         "Partial data access",
         "An unchecked access appears, including xs[i]!, head!, get!, min! or find!.",
-        "Use a checked lookup such as xs[i]? or a bound witness. Handle the missing case.",
+        "Use xs.head? or xs.headD fallback for a list head. For indexing, use xs[i]? or a bound witness. Handle missing values explicitly.",
         "medium",
     ),
     Rule(

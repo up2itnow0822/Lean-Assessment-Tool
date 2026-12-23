@@ -10,6 +10,7 @@ from .lexer import lex
 from .model import Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
 from .nested import Nested
 from .prop_types import PropNames, is_predicate_type, proof_value, prop_binders
+from .records import register
 from .syntax import (
     ACTIONS,
     COMMANDS,
@@ -81,7 +82,10 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
     if cmd.kind in PROOF_KINDS or proof:
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
         return
-    spans = Nested(program, cmd.tokens, body, props).regions(typ)
+    nested = Nested(program, cmd.tokens, body, props)
+    if cmd.kind in {"structure", "class"} and cmd.local_name():
+        register(nested, scope.name(cmd))
+    spans = nested.regions(typ)
     projected = [t for t in cmd.tokens if not contains(spans, t.start)]
     if not projected:
         return

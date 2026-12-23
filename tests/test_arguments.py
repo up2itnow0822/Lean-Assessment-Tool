@@ -1,0 +1,120 @@
+"""New operating cases. Hold data fixed while varying proof implementations."""
+
+from __future__ import annotations
+
+import shutil
+import unittest
+
+from .test_projection import report
+from .test_semantics import trusted
+
+PREDICATES = """example (P : (Nat → Nat) → Prop) : P (fun x => x) := by sorry
+example (P : Nat → Prop) : P 1 := by sorry
+example (P Q : Nat → Prop) : Q 0 := sorry
+example (P : Nat → Type) : P 0 := sorry
+example (f : (Nat → Prop) → Nat) : Nat := sorry
+section
+variable {α : Type} (Good : α → Prop) (a : α)
+def witness : Good a := by sorry
+end
+def data : ∀ (P : Nat → Prop), (n : Nat) → Nat := by sorry
+def test : ∀ (P : Nat → Prop), P 1 := by sorry
+def pass : (P : Nat → Prop) → P 1 := by sorry
+def predicate (n : Nat) : Prop := n = n
+def prove : predicate 1 := by sorry
+def passType (P : Type) : P := sorry
+"""
+
+CONSTRUCTORS = """def one : Fin 3 := @Fin.mk 3 sorry (by sorry)
+def two : Fin 3 := Fin.mk (n := 3) sorry (by sorry)
+def a : Fin 3 := @Fin.mk 3 2 sorry
+def b : Fin 3 := Fin.mk (n := 3) 2 sorry
+def three : {x : Nat // x < 3} := @Subtype.mk Nat (fun x => x < 3) sorry (by sorry)
+def lane (priority : Bool) : Fin 3 :=
+  @Fin.mk 3 (if priority then 1 else 2) (by split <;> decide)
+def slot (enabled : Bool) : Fin 3 :=
+  Fin.mk (n := 3) (if enabled then 1 else 1) (by simp)
+def opt : Option (Fin 2) := some ⟨by exact sorry, by sorry⟩
+def keep (x : Bool) : Option (Fin 3) := if x then some ⟨1, sorry⟩ else none
+def more : Option Nat := some (by exact sorry)
+"""
+
+RECORDS = """structure Interval where
+  left : Nat
+  right : Nat
+  ordered : left ≤ right
+def zero : Interval := { left := 1, right := 2, ordered := sorry }
+def one : Interval where
+  left := 1
+  right := 2
+  ordered := sorry
+def two : Interval := ⟨1, 2, sorry⟩
+def three : Interval := Interval.mk 1 2 (sorry)
+def missing : Interval := { left := by exact sorry, right := 2, ordered := by sorry }
+structure JobCount where
+  count : Nat := by exact sorry
+  valid : count = count := sorry
+def initial : JobCount := {}
+"""
+
+GETTERS = """def a (o : Option Nat) : Nat := o.get sorry
+def b (o : Option Nat) : Nat := Option.get o sorry
+def c (xs : List Nat) : Nat := xs.head sorry
+def d (xs : List Nat) : Nat := xs.getLast sorry
+def e (xs : List Nat) : Nat := List.head xs sorry
+def f (xs : List Nat) : Nat := xs.get sorry
+def g (xs : Array Nat) : Nat := xs.get sorry
+"""
+
+
+def holes(r: dict) -> list[int]:
+    return [d["line"] for d in r["findings"] if d["rule"] == "COR001"]
+
+
+class ArgumentTests(unittest.TestCase):
+    def assert_roles(self, review):
+        r = review(PREDICATES)
+        self.assertEqual(holes(r), [4, 5, 10, 15])
+        self.assertEqual(r["summary"]["proofs_excluded"], 7)
+        r = review(CONSTRUCTORS)
+        self.assertEqual(holes(r), [1, 2, 5, 10, 12])
+        codes = [d["rule"] for d in r["findings"]]
+        self.assertIn("CON005", codes)
+        self.assertNotIn("CLR006", codes)
+        self.assertNotIn("COR006", codes)
+        self.assertEqual(holes(review(RECORDS)), [12, 14])
+        self.assertEqual(holes(review(GETTERS)), [6, 7])
+
+    def test_static(self):
+        self.assert_roles(report)
+
+    @unittest.skipUnless(shutil.which("lean"), "Lean provides typed position evidence")
+    def test_compiler(self):
+        self.assert_roles(trusted)
+
+    def test_section_shadowing_and_ungrouped_binders(self):
+        code = """section
+variable (P : Nat → Prop)
+def a : P 1 := sorry
+def b (P : Type) : P := sorry
+def c : ∀ P : Nat → Prop, P 1 := sorry
+end
+def d (P : Nat → Type) : P 2 := sorry
+"""
+        self.assertEqual(holes(report(code)), [4, 7])
+
+    def test_help_uses_keywords(self):
+        r = report("#help command def\n#help command theorem\ndef f : Nat := sorry")
+        self.assertEqual(r["summary"]["units"], 1)
+        self.assertEqual(holes(r), [3])
+
+    def test_proof_edits_keep_every_dimension_and_fingerprint(self):
+        base = RECORDS.split("def missing")[0]
+        clean = report(base)
+        for proof in ["by decide", "(if True then by decide else by decide)", "(by decide:1 ≤ 2)"]:
+            other = report(base.replace("sorry", proof))
+            self.assertEqual(clean["score"], other["score"])
+            self.assertEqual(
+                [d["fingerprint"] for d in clean["findings"]],
+                [d["fingerprint"] for d in other["findings"]],
+            )

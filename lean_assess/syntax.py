@@ -178,6 +178,7 @@ def _command_token(t: Token) -> bool:
 def _boundaries(tokens: list[Token]) -> Iterator[tuple[int, int]]:
     stack: list[int] = []
     pairs: dict[int, int] = {}
+    help_line = 0
     for i, t in enumerate(tokens):
         v = t.value
         if v in OPEN:
@@ -185,6 +186,11 @@ def _boundaries(tokens: list[Token]) -> Iterator[tuple[int, int]]:
         elif v in CLOSE and stack:
             pairs[i] = stack.pop()
         elif _command_token(t):
+            # #help accepts raw keywords, including "def" and "theorem".
+            if t.line == help_line:
+                continue
+            if v == "#help" and not stack:
+                help_line = t.line
             # Recover after a broken declaration without treating quoted commands as code.
             if stack and not _recover(t, tokens[stack[0]]):
                 continue
