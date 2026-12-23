@@ -167,6 +167,7 @@ class ProjectRootTests(unittest.TestCase):
             ("Other.lean/../Parcel/Queue.lean", "."),
             ("Parcel/Queue.lean/", "."),
             ("", "."),
+            ("Other.lean", ""),
         ]
         for target, root in cases:
             with self.subTest(target=target, root=root):

@@ -48,7 +48,6 @@ def _parser() -> argparse.ArgumentParser:
     scan.add_argument("paths", nargs="*", default=["."], help="files, directories, or - for stdin")
     scan.add_argument(
         "--project-root",
-        type=Path,
         metavar="DIR",
         help="anchor paths, exclusions and finding IDs to this directory without adding files",
     )

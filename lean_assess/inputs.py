@@ -40,6 +40,10 @@ def _walk(root: Path) -> Iterator[Path]:
 
 
 def _input_path(path: str | Path) -> Path:
+    if path == "":
+        raise ValueError(
+            "An empty input path or project root is invalid. Use . for the current directory."
+        )
     # Reject a symlink even when a following ".." would remove it lexically.
     raw = Path(path).absolute()
     check_path(raw)
@@ -52,12 +56,12 @@ def _input_path(path: str | Path) -> Path:
     return normalized
 
 
-def _report_root(roots: list[Path], project_root: Path | None) -> Path:
+def _report_root(roots: list[Path], project_root: str | Path | None) -> Path:
     """An explicit root changes labels, never the files eligible for traversal."""
     if project_root is None:
         return Path(os.path.commonpath([p if p.is_dir() else p.parent for p in roots]))
     anchor = _input_path(project_root)
-    if not project_root.is_dir():
+    if not anchor.is_dir():
         raise ValueError("--project-root requires an existing directory")
     for path in roots:
         if not path.is_relative_to(anchor):
@@ -66,7 +70,7 @@ def _report_root(roots: list[Path], project_root: Path | None) -> Path:
 
 
 def discover(
-    paths: list[str], exclude: tuple[str, ...], project_root: Path | None = None
+    paths: list[str], exclude: tuple[str, ...], project_root: str | Path | None = None
 ) -> list[tuple[str, Path]]:
     roots = [_input_path(path) for path in paths]
     common = _report_root(roots, project_root)
@@ -97,7 +101,7 @@ def decode(path: str, data: bytes) -> Source:
 
 
 def read_sources(
-    paths: list[str], exclude: tuple[str, ...], project_root: Path | None = None
+    paths: list[str], exclude: tuple[str, ...], project_root: str | Path | None = None
 ) -> Iterator[Source]:
     if paths == ["-"]:
         if project_root is not None:
