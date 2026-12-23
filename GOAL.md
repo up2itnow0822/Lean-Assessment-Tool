@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.9
 **Empty review rounds:** 0
 **Next review:** none
@@ -155,13 +155,13 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] Comparison — [v1.8 evidence](docs/verification-continued.md) at `dc58fe7` covers 2,334 typed positions, 9,391 individual source files, 1,752 library files and 108 proof rewrites. All 11,609 SARIF locations matched. All 30 repeated reports were byte-identical.
 - [x] Release audit — verified `b0b9bcc` with 175 automated tests, 23 browser journeys, 21 Anvil checks covering 28 requirements, all six preflight checks, quality and security review, a fresh installation, the prior-release rollback and ten matching exports across Python 3.11, 3.12 and 3.13.
 
-### v1.9 — Use exactly the declared imports (live: not yet)
+### v1.9 — Use exactly the declared imports (live: 2026-12-23, local)
 
 - [x] Matched all 11,973 [explicit import positions](docs/evidence/v1.9-headers.json) across 2,701 modules and all 7,077 direct program edges. The independent cases matched 95 of 95 lists, including quoted and repeated imports.
 - [x] Both modes passed the proof case, failed the data case and avoided the false duplicate and cycle. All ten exports and the browser test for the three-file edit passed.
 - [x] Independent review of `a3f6a44` verified visibility in signatures, defaults, bodies and re-exports. Source and trusted modes agreed on 12 data positions. All 70 export checks kept the selected proof markers out.
 - [x] The [v1.9 studies](docs/verification-continued.md#v19-imports-and-visible-names) matched 86,277 library positions, 15,658 project positions and 2,334 individual positions. Replayed the 9,391 source files, 1,752 library files and 20,000 proof edits. A new data error failed and its repair restored the score.
-- [ ] Audit the installed release with independent review, browser and automated tests, Anvil checks, rollback and isolated installation.
+- [x] [Release audit](docs/evidence/v1.9-release.json) at `cd19487` passed 231 automated tests, 24 browser journeys, 23 Anvil acceptance checks spanning 30 requirements and all six local release checks. Confirmed clean installation, restoration of v1.8, a successful upgrade and all five formats on three Python versions.
 
 ## Review log
 
@@ -368,3 +368,10 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   detected a stale version label. Reproduced the discrepancy in a CLI
   regression test that also checks the manifest and change log. Updated
   the label and repeated the test and market audit.
+
+- 2026-12-23 — Installed the verified v1.9.0 wheel built from `cd19487`,
+  SHA-256 `09703910ebacfa0f9af142046d40d0709d5692ed2077ae1169829ffc532a3c97`.
+  Checked all 49 package files against the reviewed code. The quality,
+  security and market checks had no open findings. The local Git bundle
+  passed integrity verification. GitHub still lacks repository creation
+  access. Begin the next review with a fresh offline installation.
