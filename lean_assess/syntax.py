@@ -275,28 +275,33 @@ def commands(lexed: Lexed) -> Iterator[Command]:
 class Scope:
     namespace: str = ""
     public: bool = True
-    stack: list[tuple[str, bool]] = field(default_factory=list)
+    module: bool = False
+    expose: bool = False
+    stack: list[tuple[str, bool, bool]] = field(default_factory=list)
 
     def update(self, cmd: Command) -> None:
         if cmd.kind == "module":
+            self.module = True
             self.public = False
         elif cmd.kind in {"namespace", "section", "mutual"}:
             if len(self.stack) >= 256:
                 raise ValueError("Scope nesting exceeds 256 levels")
-            self.stack.append((self.namespace, self.public))
+            self.stack.append((self.namespace, self.public, self.expose))
             if cmd.kind == "namespace" and cmd.rest:
                 if len(self.namespace) + len(cmd.rest[0].value) >= 1024:
                     raise ValueError("Namespace exceeds 1,024 characters")
                 self.namespace += cmd.rest[0].value + "."
             if "public" in cmd.modifiers:
                 self.public = True
+            if "expose" in cmd.modifiers:
+                self.expose = True
         elif cmd.kind == "end" and self.stack:
             self._close(cmd)
 
     def _close(self, cmd: Command) -> None:
         target = cmd.rest[0].value if cmd.rest else ""
         before = self.namespace
-        self.namespace, self.public = self.stack.pop()
+        self.namespace, self.public, self.expose = self.stack.pop()
         while (
             target
             and self.stack
@@ -305,7 +310,7 @@ class Scope:
         ):
             if before == self.namespace + target + ".":
                 break
-            self.namespace, self.public = self.stack.pop()
+            self.namespace, self.public, self.expose = self.stack.pop()
 
     def name(self, cmd: Command) -> str:
         name = cmd.local_name()
@@ -321,3 +326,17 @@ class Scope:
         if not cmd.local_name() or {"private", "local"} & cmd.modifiers:
             return False
         return self.public or "public" in cmd.modifiers
+
+    def exported_signature(self, cmd: Command) -> bool:
+        if not self.module or cmd.kind not in NAMED:
+            return False
+        if cmd.modifiers & {"private", "local"}:
+            return False
+        return "public" in cmd.modifiers or (self.public and cmd.kind != "example")
+
+    def exported_body(self, cmd: Command) -> bool:
+        if "no_expose" in cmd.modifiers:
+            return False
+        if cmd.kind in TYPES or cmd.kind in {"abbrev", "instance"}:
+            return True
+        return "expose" in cmd.modifiers or (self.expose and cmd.kind == "def")

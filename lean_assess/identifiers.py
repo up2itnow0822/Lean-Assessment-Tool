@@ -34,7 +34,12 @@ def parent_name(name: str) -> str:
 def _letterlike(c: str) -> bool:
     # Lean accepts letter-like symbols such as ℃, including in a dotted
     # component. Keep the source scanner tolerant of other mathematical letters.
-    return "\u2100" <= c <= "\u214f" or "\U0001d49c" <= c <= "\U0001d7ff"
+    return (
+        "\u03ca" <= c <= "\u03fb"
+        or "\u1f00" <= c <= "\u1ffe"
+        or "\u2100" <= c <= "\u214f"
+        or "\U0001d49c" <= c <= "\U0001d7ff"
+    )
 
 
 def identifier_start(c: str) -> bool:

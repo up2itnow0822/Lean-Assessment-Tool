@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from .identifiers import canonical
 from .layout import ModuleIndex
 from .lexer import lex
 from .model import Source
-from .names import Exports, ImportIndex
+from .names import ImportIndex, ModuleNames
 from .prop_types import PropNames
 from .records import register
 from .syntax import TYPES, VALUES, Scope, commands
@@ -30,8 +29,7 @@ def module_key(name: str) -> str:
     return "" if quoted else "".join(key)
 
 
-def _exported(source: Source) -> Exports:
-    names = {}
+def _exported(source: Source) -> ModuleNames:
     scope, props = Scope(), PropNames()
     for cmd in commands(lex(source)):
         scope.update(cmd)
@@ -39,19 +37,18 @@ def _exported(source: Source) -> Exports:
         if cmd.kind not in TYPES | VALUES or not cmd.local_name():
             continue
         typ, body = cmd.signature()
-        record = register(cmd, scope, typ, body, props, infer=False)
-        if scope.exposed(cmd):
-            key = canonical(scope.name(cmd))
-            names[key] = props.declarations[key]
-            names.update(record.projections)
-    return names
+        register(cmd, scope, typ, body, props, infer=False)
+    if not scope.module:
+        # Legacy files do not supply private declarations through import all.
+        return ModuleNames(props.names.public, props.names.public)
+    return props.names
 
 
 def declaration_index(texts: dict[str, str], roots: tuple[str, ...] = ()) -> ImportIndex:
     """An imported data type can shadow a predicate from a wider namespace."""
     if not any("import" in s for s in texts.values()):
         return {}
-    cache: dict[str, Exports] = {}
+    cache: dict[str, ModuleNames] = {}
     index = {}
     for module, path in ModuleIndex(texts, roots).names.items():
         if path not in cache:

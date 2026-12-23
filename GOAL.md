@@ -159,6 +159,7 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 
 - [ ] Match each of Lean's 11,973 explicit import names in order across the 2,701 official modules. Preserve every direct program edge. Exercise one-line, split, qualified, quoted, repeated and incomplete forms.
 - [ ] Stop metadata and commands from being interpreted as imports. In source and trusted reviews, exclude the proof, report the data hole and avoid both the false cycle and duplicate warning. Verify the browser and all exports.
+- [ ] Respect import visibility in public signatures, ordinary implementations and re-exports. Check those scopes against Lean and verify incomplete data remains visible through a chain of selected modules.
 - [ ] Verify the change on the compiler positions, source files, operating libraries and new boundary cases. Retain stable results on proof-only edits and test real program regressions.
 - [ ] Audit the installed release with independent review, browser and automated tests, Anvil checks, rollback and isolated installation.
 
@@ -301,3 +302,9 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   7,173 links. In 95 additional compiler-accepted files, all names, locations
   and duplicate warnings matched. Fixed a missed data hole after a quoted
   import and identified a difference between Lean's own two parsers.
+
+- 2026-12-23 — The installed candidate at `7fb604d` passed the original five
+  projects and 95 header cases. It missed data under `import all` and truncated
+  a Greek name. Fixed both cases. The expanded 49-test import suite passed and
+  all 9,391 individual file results remained stable. A compiled three-module
+  comparison then exposed a premature end to public name resolution.

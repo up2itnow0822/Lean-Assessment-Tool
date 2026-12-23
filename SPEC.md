@@ -33,6 +33,8 @@
 
 - REQ-029 When reading a Lean module, the tool shall use its explicit import declarations for module links, duplicate checks and proof classification. Preserve one identifier per import, modifiers, order and location, including adjacent imports on one line. Ignore words from subsequent commands and attributes.
 
+- REQ-030 When selected modules re-export a predicate or a data type, use only the declarations visible through their imports. Reflect public signatures and private implementation scopes, ordinary and all imports, and legacy modules. Keep dependency counts direct and terminate on cycles.
+
 ## Architecture and acceptance
 
 Parse first, project to program regions, apply declaration and graph rules, aggregate once

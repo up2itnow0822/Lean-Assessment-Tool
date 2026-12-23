@@ -72,6 +72,17 @@ def _lines(src: Source, tokens: list[Token], spans: list[Span]) -> int:
     return count
 
 
+def _without_proofs(tokens: list[Token], body: int, spans: list[Span]) -> tuple[list[Token], int]:
+    """Project the header and body together, adjusting the body's token offset."""
+    if not spans:
+        return tokens, body
+    retained = [t for t in tokens if not contains(spans, t.start)]
+    if body == len(tokens):
+        return retained, len(retained)
+    offset = bisect_left(retained, tokens[body].start, key=lambda t: t.start)
+    return retained, offset
+
+
 def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> Unit | None:
     typ, body = cmd.signature()
     if cmd.kind in ACTIONS | META:
@@ -83,13 +94,15 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
         return None
     nested = Nested(program, cmd.tokens, body, props)
+    # The public result type has been resolved. Ordinary implementations
+    # can refer to private names even when their signatures cannot.
+    props.exporting = props.exporting and scope.exported_body(cmd)
     for start, end, evidence in record.defaults:
         nested.argument(start, end, evidence)
     spans = nested.regions(typ)
-    projected = [t for t in cmd.tokens if not contains(spans, t.start)]
+    projected, projected_body = _without_proofs(cmd.tokens, body, spans)
     if not projected:
         return None
-    projected_body = sum(not contains(spans, t.start) for t in cmd.tokens[:body])
     program.embedded.extend(spans)
     return Unit(
         cmd.kind,
@@ -112,10 +125,11 @@ def _imports(cmd: Command, program: Program, props: PropNames) -> None:
         program.unknown.append(cmd.keyword.line)
         return
     form = " ".join(sorted(cmd.modifiers))
-    if cmd.rest[0].value == "all":
+    include_private = cmd.rest[0].value == "all"
+    if include_private:
         form += " all"
     program.imports.append(t)
-    props.import_module(module_key(t.value))
+    props.import_module(module_key(t.value), "public" in cmd.modifiers, include_private)
     program.import_forms[t.start] = form
 
 

@@ -8,7 +8,16 @@ from pathlib import Path
 from .identifiers import canonical, first_component, parent_name
 from .lexer import BOOL_LITERALS
 from .model import Token
-from .names import Declaration, Exports, ImportIndex, OpenNames, Record, Shape, TypeParameter
+from .names import (
+    Declaration,
+    Exports,
+    ImportIndex,
+    ModuleNames,
+    OpenNames,
+    Record,
+    Shape,
+    TypeParameter,
+)
 from .notation import Judgments
 from .specialization import declared_result, specialized, type_argument
 from .syntax import LOCAL_BINDINGS, VALUES, Command, Scope, outer_indices
@@ -103,11 +112,12 @@ BUILTINS = {
 class PropNames:
     """Declared predicates persist by qualified name. Section variables are scoped."""
 
-    declarations: Exports = field(default_factory=dict)
+    names: ModuleNames = field(default_factory=ModuleNames)
+    exporting: bool = False
     variables: dict[str, list[tuple[int, Declaration]]] = field(default_factory=dict)
     namespace: str = ""
     index: ImportIndex = field(default_factory=dict)
-    imported: set[str] = field(default_factory=set)
+    imported: set[tuple[str, bool, bool]] = field(default_factory=set)
     opened: OpenNames = field(default_factory=OpenNames)
     notation: Judgments = field(default_factory=Judgments)
 
@@ -151,6 +161,7 @@ class PropNames:
 
     def update(self, cmd: Command, scope: Scope) -> None:
         self.namespace = scope.namespace
+        self.exporting = scope.exported_signature(cmd)
         depth = len(scope.stack)
         self.opened.update(cmd, depth)
         self.notation.update(cmd, scope, self.opened, self.resolves)
@@ -163,18 +174,17 @@ class PropNames:
                     bindings.pop()
             self.variables = {k: v for k, v in self.variables.items() if v}
 
-    def import_module(self, module: str) -> None:
-        if module in self.imported:
+    def import_module(self, module: str, public: bool, include_private: bool) -> None:
+        key = module, public, include_private
+        if key in self.imported:
             return
-        self.imported.add(module)
-        for name, decl in self.index.get(module, {}).items():
-            previous = self.declarations.setdefault(name, decl)
-            if previous != decl:
-                # Conflicting exports cannot establish a proof, regardless of import order.
-                self.declarations[name] = Declaration(False, False)
+        self.imported.add(key)
+        if source := self.index.get(module):
+            self.names.include(source, public, include_private)
 
     def _lookup(self, label: str, protected: bool = True) -> Declaration | None:
-        if decl := self.declarations.get(label):
+        visible = self.names.public if self.exporting else self.names.internal
+        if decl := visible.get(label):
             return decl if protected or not decl.protected else None
         if label in BUILTINS:
             return Declaration(False, shape=BUILTINS[label])
@@ -247,8 +257,9 @@ class PropNames:
                 decl = Declaration(True, protected)
         if record.shape:
             decl = replace(decl, shape=record.shape)
-        self.declarations[canonical(scope.name(cmd))] = decl
-        self.declarations.update(record.projections)
+        self.names.register(
+            canonical(scope.name(cmd)), decl, record.projections, scope.exposed(cmd)
+        )
 
     def proposition(
         self, tokens: list[Token], binders: Exports | None = None, depth: int = 0
