@@ -88,6 +88,40 @@ def attr : Html := html%{<my-tag} id{sorry}="hi">Hi {(sorry : String)}</my-tag}>
 """
 
 
+MODULO = """structure Count where
+  value : Nat
+instance : Mod Count where
+  mod x y := ⟨x.value % y.value⟩
+def remainder (html : Count) : Count := html%{ value := sorry }
+def following : Nat := sorry
+"""
+
+EDGE = r"""import Lean.Data.Html
+open Lean
+
+def leading : Html := html%{<div }hint="a">sorry PRIVATE_MARKER unsafeCast</div>}
+def rawExample : Html := html%{<p data-key=r#"X " {sorry} " "#>Hi {(sorry : String)}</p>}
+def annotation (html : Nat) : Html := html%{ value := sorry }
+def delayed : Html := html%{<strong>{by sorry}</strong>}
+def badge : Html := html%{<a title={by exact sorry}>Go</a>}
+def attrs : Html := html%{<div {by sorry}>Hello</div>}
+def view : Html := html%{<div>{(by exact sorry : Html)}</div>}
+def nested : Html := html%{<div>{(by exact sorry : Lean.Html)}</div>}
+def spread : Html := html%{<p>{... (by sorry : List Html)}</p>}
+def item : Html := html%{{toString (Fin.mk 0 (n := 1) (by sorry)).val}}
+def localProof : Html := html%{{by
+    have h : True := by sorry
+    exact (sorry : Html)}}
+"""
+
+
+def punctuation(mark):
+    return (
+        CUSTOM.replace('"(" num', f'"{mark}" num').replace("fragment%{(", "fragment%{" + mark)
+        + "def following : Nat := sorry\n"
+    )
+
+
 def locations(r: dict):
     return [(a["rule"], a["line"], a["column"]) for a in r["findings"]]
 
@@ -153,6 +187,65 @@ def keep := sorry
     def test_braces_inside_tag_and_attribute_names_are_text(self):
         self.check_names(report(TAG_NAMES))
 
+    def check_edge(self, r):
+        expected = [
+            (i, EDGE.splitlines()[i - 1].rindex("sorry") + 1) for i in (5, 7, 8, 9, 10, 11, 12, 16)
+        ]
+        self.assertEqual([(b, c) for code, b, c in locations(r) if code == "COR001"], expected)
+        self.assertEqual(r["summary"]["uncertain_regions"], 0)
+        self.assertNotIn("PRIVATE_MARKER", render(r, "json"))
+        self.assertFalse(any(f["rule"] in {"COR005", "COR006", "SEC002"} for f in r["findings"]))
+
+    def test_direct_data_splices_raw_attributes_and_modulo(self):
+        self.check_edge(report(EDGE))
+        self.assertEqual(
+            [line for code, line, _ in locations(report(MODULO)) if code == "COR001"], [5, 6]
+        )
+
+    def test_custom_quote_recovers_after_unpaired_symbols(self):
+        for mark in ("[", "⟨", "{", "(", ")", "⦃", "⟪"):
+            with self.subTest(mark=mark):
+                original = punctuation(mark)
+                for text in (original, original.replace("by rfl", "sorry")):
+                    r = report(text)
+                    self.assertEqual(r["summary"]["proofs_excluded"], 1)
+                    self.assertEqual(
+                        [d["kind"] for d in r["files"][0]["declarations"]],
+                        ["syntax", "macro_rules", "def", "def"],
+                    )
+                    self.assertEqual(
+                        [line for code, line, _ in locations(r) if code == "COR001"], [10]
+                    )
+        open_piece = """syntax "openPiece%" "[" num : term
+macro_rules
+  | `(openPiece%[ $n:num) => `($n)
+def usePiece : Nat := openPiece%[ 4
+theorem handled : usePiece = 4 := by rfl
+def checkPiece : Nat := sorry
+"""
+        r = report(open_piece)
+        self.assertEqual(r["summary"]["proofs_excluded"], 1)
+        self.assertEqual(r["summary"]["units"], 4)
+
+    def test_html_evaluation_is_code(self):
+        text = """import Lean.Data.Html
+open Lean
+#html html%{<p>{(["a"].head!)}</p>}
+#html html%{<p>{(sorry : String)}</p>}
+#html "other"
+def next : Nat := sorry
+"""
+        r = report(text)
+        self.assertEqual([line for code, line, _ in locations(r) if code == "SEC005"], [3, 4, 5])
+        self.assertEqual([line for code, line, _ in locations(r) if code == "COR001"], [4, 6])
+        self.assertIn(("COR003", 3, 24), locations(r))
+        if shutil.which("lean"):
+            typed = trusted(text)
+            self.assertEqual(
+                [line for code, line, _ in locations(typed) if code == "COR006"], [4, 5]
+            )
+            self.assertIn(("COR003", 3, 24), locations(typed))
+
     def test_unclosed_and_too_deep_are_visible(self):
         for ending in ("<p>text", "<!-- }", '<span title="unterminated }', "{a}"):
             self.assertIn("COR005", rules("def card := html%{" + ending))
@@ -172,6 +265,10 @@ def keep := sorry
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_trusted_literals_and_custom_quotation(self):
         self.check_card(trusted(CARD))
+        self.check_edge(trusted(EDGE))
+        self.assertEqual(
+            [line for code, line, _ in locations(trusted(MODULO)) if code == "COR001"], [5, 6]
+        )
         self.check_names(trusted(TAG_NAMES))
         invalid = trusted("import Lean.Data.Html\nopen Lean\ndef label : Html := html%{<p></q>}")
         self.assertIn(("COR006", 3), [(code, line) for code, line, _ in locations(invalid)])

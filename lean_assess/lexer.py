@@ -19,6 +19,7 @@ BOOL_LITERALS = frozenset({"true", "false", "Bool.true", "Bool.false"})
 CHAR = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^'\\\n])'")
 OPERATORS = re.compile(r"::=|:=|::|=>|->|<-|==|!=|<=|>=|&&|\|\||<;>|\.\.|\|>|<\||\+\+|==>|--")
 # Lean permits braces within names. Only a leading '{' starts an attribute splice.
+HTML_FIELD = re.compile(r"\s*(?:[\w!?']+|«[^»]+»)\s*(?::=|with\b)")
 HTML_TAG = re.compile(r"</?[a-zA-Z][^ \t\n\f\r\x00/>]*")
 HTML_ATTRIBUTE = re.compile(r"""[^\s"'/>=]+""")
 COMMENT_MARK = re.compile(r"/-|-/")
@@ -37,6 +38,7 @@ class Lexer:
         self.source = source
         self.s = source.text
         self.out = Lexed()
+        self.imported_html = False
 
     def emit(self, i: int, end: int, kind: str = "symbol") -> int:
         if end > i:
@@ -63,13 +65,13 @@ class Lexer:
         self.out.comments.append((i, len(self.s)))
         return len(self.s)
 
-    def raw(self, m: re.Match[str]) -> int:
+    def raw_end(self, m: re.Match[str]) -> int:
         close = '"' + (m[1] or "")
         end = self.s.find(close, m.end())
         if end == -1:
             self.out.errors.append((m.start(), "Unclosed raw string"))
-            return self.emit(m.start(), len(self.s), "literal")
-        return self.emit(m.start(), end + len(close), "literal")
+            return len(self.s)
+        return end + len(close)
 
     def string(self, i: int, depth: int) -> int:
         # Lean interpolators (s!, m!, f!, ...) leave executable terms inside braces.
@@ -111,6 +113,12 @@ class Lexer:
                 j += 1
             else:
                 break
+        if (
+            self.s.startswith("Lean.Data.Html", i)
+            and self.out.tokens
+            and self.out.tokens[-1].value in {"import", "all"}
+        ):
+            self.imported_html = True
         return self.emit(i, j, "ident")
 
     def token(self, i: int, depth: int) -> int:
@@ -118,7 +126,7 @@ class Lexer:
         if c == '"':
             return self.string(i, depth)
         if c == "r" and (m := RAW.match(self.s, i)):
-            return self.raw(m)
+            return self.emit(i, self.raw_end(m), "literal")
         if c == "'" and (m := CHAR.match(self.s, i)):
             return self.emit(i, m.end(), "literal")
         if "0" <= c <= "9" and (m := NUMBER.match(self.s, i)):
@@ -128,12 +136,26 @@ class Lexer:
         match = OPERATORS.match(self.s, i)
         return self.emit(i, match.end() if match else i + 1)
 
-    def _html_start(self) -> bool:
+    def _html_start(self, i: int) -> bool:
         tokens = self.out.tokens
         if len(tokens) < 2:
             return False
         name, sign = tokens[-2:]
-        return name.value == "html" and sign.value == "%" and name.end == sign.start
+        if name.value != "html" or sign.value != "%" or name.end != sign.start:
+            return False
+        # In the absence of the HTML grammar, html%{field := value} can
+        # instead be the remainder of a local value modulo a record.
+        if self.imported_html or not HTML_FIELD.match(self.s, i + 1):
+            return True
+        return not self._record_modulo()
+
+    def _record_modulo(self) -> bool:
+        for token in reversed(self.out.tokens[-98:-2]):
+            if token.value in {"def", "example", "instance", "Html", "Lean.Html"}:
+                break
+            if token.value == "html":
+                return True
+        return False
 
     def _tag_piece(self, i: int) -> int:
         # Whitespace inside a tag can include Lean comments. Quoted attributes
@@ -143,6 +165,8 @@ class Lexer:
             return end if end >= 0 else len(self.s)
         if self.s.startswith("/-", i):
             return self.block(i)
+        if raw := RAW.match(self.s, i):
+            return self.raw_end(raw)
         if self.s[i] == '"':
             j = i + 1
             while j < len(self.s):
@@ -161,11 +185,11 @@ class Lexer:
         i += 1
         while i < len(self.s):
             c = self.s[i]
-            if c == "}":
+            if c == "}" and not tag:
                 return self.emit(start, i + 1, "literal")
             if c == "{":
                 self.emit(start, i, "literal")
-                self.emit(i, i + 1)
+                self.emit(i, i + 1, "html_splice")
                 i = self.scan(i + 1, depth + 1)
                 start = i
             elif c == ">":
@@ -200,7 +224,7 @@ class Lexer:
                 i = end
             elif self.s.startswith("/-", i):
                 i = self.block(i)
-            elif self.s[i] == "{" and self._html_start():
+            elif self.s[i] == "{" and self._html_start(i):
                 i = self.html(i, depth)
             elif depth and self.s[i] == "}" and not braces:
                 return self.emit(i, i + 1)
@@ -210,30 +234,39 @@ class Lexer:
         return i
 
 
-def _quotation_end(tokens: list[Token], start: int) -> int | None:
-    """A custom braced production may use a parenthesis as a literal token."""
-    depth = 0
-    groups = []
+def _groups(tokens: list[Token], start: int) -> dict[int, int]:
+    """Pair other delimiters independently. An unmatched token can be user syntax."""
+    stacks: dict[str, list[int]] = {k: [] for k in OPEN if k != "("}
+    pairs = {}
     for i in range(start, len(tokens)):
+        value = tokens[i].value
+        if value in stacks:
+            stacks[value].append(i)
+        elif (opening := CLOSE.get(value)) in stacks and stacks[opening]:
+            pairs[stacks[opening].pop()] = i
+    return pairs
+
+
+def _quotation_end(tokens: list[Token], start: int, pairs: dict[int, int]) -> int | None:
+    """Parentheses inside complete non-parenthesis groups cannot close a quotation."""
+    depth = 0
+    i = start
+    while i < len(tokens):
         value = tokens[i].value
         if value == "(":
             depth += 1
         elif value == ")":
-            if groups and depth == groups[-1]:
-                continue
             depth -= 1
             if not depth:
                 return i
-        elif value in OPEN:
-            groups.append(depth)
-        elif value in CLOSE and groups:
-            depth = groups.pop()
+        i = pairs.get(i, i) + 1
     return None
 
 
 def _templates(tokens: list[Token]) -> list[Token]:
     """Keep quoted syntax as data. It is not an executed placeholder or an actual proof."""
     result = []
+    pairs = None
     i = 0
     while i < len(tokens):
         first = tokens[i]
@@ -241,7 +274,9 @@ def _templates(tokens: list[Token]) -> list[Token]:
             result.append(first)
             i += 1
             continue
-        end = _quotation_end(tokens, i + 1)
+        if pairs is None:
+            pairs = _groups(tokens, i + 1)
+        end = _quotation_end(tokens, i + 1, pairs)
         if end is None:
             result.extend(tokens[i:])
             break

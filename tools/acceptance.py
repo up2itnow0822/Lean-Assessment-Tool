@@ -230,16 +230,20 @@ macro_rules
   | `(fragment%{($n:num}) => `($n)
 def number : Nat := fragment%{(4}
 theorem hidden : number = 4 := by exact False
-def stamp : Html := html%{<p>PRIVATE_MARKER sorry (<!-- } -->{(sorry : String)}</p>}
+def stamp : Html := html%{<p>PRIVATE_MARKER sorry (<!-- } -->{(by exact sorry : Html)}</p>}
+#html html%{<p>{(["lane"].head!)}</p>}
 """
     for flags in ([], ["--trusted-lean"]):
         raw = run(wd, "-", "-f", "json", "--fail-on", "error", *flags, stdin=code, expected=1)
         r = json.loads(raw)
         items = [(d["rule"], d["line"], d["column"]) for d in r["findings"]]
-        expected = code.splitlines()[-1].rindex("sorry") + 1
+        expected = code.splitlines()[7].rindex("sorry") + 1
         expect([x for x in items if x[0] == "COR001"] == [("COR001", 8, expected)], str(items))
         expect("PRIVATE_MARKER" not in raw, "HTML text leaked")
-        expect(r["summary"]["units"] == 4, "Lost a program unit")
+        expect(r["summary"]["units"] == 5, "Lost a program unit")
+        expect(
+            ("SEC005", 9, 1) in items and ("COR003", 9, 27) in items, "Missing evaluated command"
+        )
         expect(r["summary"]["proofs_excluded"] == 1, "Lost an excluded proof")
         if flags:
             expect(not any(x[0] in {"COR005", "COR006"} for x in items), "Misattributed error")

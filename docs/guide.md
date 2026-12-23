@@ -75,6 +75,13 @@ The same projected tokens feed rule checks, line counts, fingerprints and excerp
 | Verso `#doc` sections | Report as outside the assessment scope |
 | No program declarations | Report null scores, displayed as N/A |
 
+Like `#eval`, `#html` evaluates an expression. Both commands receive a review
+notice about execution and their expressions are assessed. Source review
+never evaluates either command. For a local parameter `html` and a record
+operand, the scanner can recognize `html%{ value := 2 }` as ordinary modulo.
+An explicit import of `Lean.Data.Html` takes priority. Aliases and indirect
+imports can still make custom notation ambiguous.
+
 A program unit is one recognized command, including an anonymous instance or
 evaluation command. Line counts use lines with surviving token starts. Newlines
 within a removed proof do not split a logical program line. Findings retain

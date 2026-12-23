@@ -25,7 +25,7 @@ META = {
     "postfix",
     "prefix",
 }
-ACTIONS = {"initialize", "builtin_initialize", "run_cmd", "run_meta", "#eval", "#eval!"}
+ACTIONS = {"initialize", "builtin_initialize", "run_cmd", "run_meta", "#eval", "#eval!", "#html"}
 NAMED = VALUES | TYPES | PROOF_KINDS
 PROGRAM_KINDS = VALUES | TYPES | META | ACTIONS
 DIRECTIVES = {

@@ -19,6 +19,7 @@ from .prop_types import (
 )
 from .syntax import outer_indices
 
+HTML_DATA = DATA | {"Html", "Lean.Html"}
 HINTS = {"decreasing_by", "termination_by", "termination_by?", "monotonicity_by"}
 
 
@@ -211,8 +212,23 @@ class Nested:
             first -= 1
         return False
 
+    def _html_term(self, opening: int) -> None:
+        """An HTML interpolation requires data. Nested applications can still take proofs."""
+        first, end = opening + 1, self.pairs.get(opening, len(self.tokens))
+        if (
+            first + 1 < end
+            and self.tokens[first].value == ".."
+            and self.tokens[first + 1].value == "."
+        ):
+            first += 2
+        i, end = value_range(self.tokens, self.pairs, first, end, HTML_DATA, self.data)
+        if i < end and self.tokens[i].value == "by":
+            self.data.add(i)
+
     def _step(self, i: int) -> int:
         t = self.tokens[i]
+        if t.kind == "html_splice" and not self.program.semantic.version:
+            self._html_term(i)
         if t.value in HINTS:
             return _hint_end(self.tokens, i)
         if t.value in {"have", "let"}:

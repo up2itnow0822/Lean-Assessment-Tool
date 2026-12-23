@@ -8,7 +8,7 @@ from .evidence import Emitter, context
 from .lexer import CLOSE, OPEN
 from .literals import check_literals
 from .model import Token, Unit, contains, merge_spans
-from .syntax import META
+from .syntax import ACTIONS, META
 
 DANGEROUS = {
     "unsafeCast": "SEC002",
@@ -46,7 +46,6 @@ MODIFIERS = {
     "implemented_by": "SEC003",
     "export": "SEC003",
 }
-EFFECTS = {"run_cmd", "run_meta", "#eval", "#eval!", "initialize", "builtin_initialize"}
 
 
 def _delimiters(out: Emitter, u: Unit) -> None:
@@ -68,7 +67,7 @@ def _declaration(out: Emitter, u: Unit) -> None:
             break
         if code := MODIFIERS.get(t.value):
             out.add(code, t, f"The declaration uses {t.value}.", u)
-    if u.kind in EFFECTS:
+    if u.kind in ACTIONS:
         out.add("SEC005", u.keyword, f"{u.kind} runs outside normal function calls.", u)
     if u.kind in {"axiom", "constant"}:
         out.add("COR009", u.keyword, "No implementation is supplied for this value.", u)
