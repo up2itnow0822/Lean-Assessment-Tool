@@ -8,7 +8,7 @@ from .catalog import module_key
 from .evidence import Emitter, digest, observation, visible
 from .layout import ModuleIndex
 from .model import Unit
-from .names import canonical, first_component, parent_name
+from .names import KEYWORDS, canonical, first_component, parent_name
 from .syntax import outer_indices
 
 Graph = dict[str, set[str]]
@@ -52,6 +52,17 @@ def _components(edges: Graph) -> Iterator[set[str]]:
         yield group
 
 
+def _field_positions(unit: Unit) -> set[int]:
+    if unit.kind not in {"class", "structure"}:
+        return set()
+    body = unit.body
+    return {
+        body[i].start
+        for i in outer_indices(body)
+        if body[i].kind == "ident" and i + 1 < len(body) and body[i + 1].value == ":"
+    }
+
+
 def _binders(unit: Unit) -> set[str]:
     """Ignore local names that merely coincide with other declarations."""
     shadowed = set()
@@ -84,24 +95,37 @@ def _reference(value: str, names: dict[str, str], ns: str) -> str | None:
     return None
 
 
-def _references(unit: Unit, names: dict[str, str]) -> set[str]:
-    refs = set()
+def _reference_names(unit: Unit) -> Iterator[str]:
+    """Field names enter scope for later fields, after their own types."""
     local = _binders(unit)
-    ns = parent_name(canonical(unit.name))
+    fields = _field_positions(unit)
+    previous_field = ""
     binding = False
     for token in unit.tokens:
         if token.start <= unit.keyword.start:
             continue
-        if token.value in {"fun", "let", "have", "for"}:
-            binding = True
-        elif token.kind != "ident":
+        if token.start in fields:
+            if previous_field:
+                local.add(previous_field)
+            previous_field = canonical(token.value)
             binding = False
+        elif token.value in {"fun", "let", "have", "for"}:
+            binding = True
+        elif token.kind != "ident" or token.value in KEYWORDS:
+            binding = binding and token.value == "mut"
         elif binding:
             local.add(canonical(token.value))
         elif first_component(value := canonical(token.value)) not in local:
-            target = _reference(value, names, ns)
-            if target and target != unit.name:
-                refs.add(target)
+            yield value
+
+
+def _references(unit: Unit, names: dict[str, str]) -> set[str]:
+    refs = set()
+    ns = parent_name(canonical(unit.name))
+    for value in _reference_names(unit):
+        target = _reference(value, names, ns)
+        if target and target != unit.name:
+            refs.add(target)
     return refs
 
 

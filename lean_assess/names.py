@@ -5,10 +5,15 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from .model import Token
 from .syntax import Command
 
+# Only a bare unquoted occurrence is a token. Its spelling in a qualified name can be legal.
+KEYWORDS = frozenset(
+    Path(__file__).with_name("keywords.txt").read_text(encoding="utf-8").splitlines()
+)
 _PLAIN_COMPONENT = re.compile(r"«([^«».]+)»")
 
 

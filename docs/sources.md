@@ -60,6 +60,11 @@ b812fbdacc61221f732a61f451e5a67a334e271a634272d4fca2f537a2e4f84a  lean-4.38.0-rc
   implementations exposed proof instances of LawfulSingleton. The release-time
   [extractor](../tools/ExportPredicates.lean) records only public predicate names
   from the pinned toolchain. It exports no implementations, statements or proofs.
+- Lean's [name resolution](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/ResolveName.lean#L157-L244)
+  and [open syntax](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Parser/Command.lean#L817-L862)
+  informed namespace, selection, hiding and renaming checks. The pinned
+  [keyword export](../tools/ExportKeywords.lean) distinguishes 140 bare syntax
+  tokens from references to similarly spelled quoted declarations.
 - The [SARIF 2.1.0 specification](https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sarif-v2.1.0-os.html)
   and [published JSON Schema](https://json.schemastore.org/sarif-2.1.0.json)
   inform the interchange format and the Unicode column choice.

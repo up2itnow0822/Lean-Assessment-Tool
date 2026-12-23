@@ -123,6 +123,35 @@ def invoke := IO.Process.«run»
         issues = {(d["rule"], d["line"]) for d in report["findings"]}
         self.assertTrue({("COR008", 7), ("COR003", 10), ("SEC004", 11)} <= issues)
 
+    def test_keyword_and_structure_field_spelling_do_not_create_references(self):
+        text = """def «where» : Nat := 1
+def moduleName : Nat := 2
+structure Banner where
+  «moduleName» : Nat
+def value : Nat := «where»
+def «match» : Nat := moduleName
+def number (x : Nat) : Nat := match x with
+  | 0 => 2
+  | n + 1 => n
+
+abbrev UnitName := String
+abbrev FieldNo := Nat
+def next : Nat := 4
+structure Batch where
+  header : UnitName
+  UnitName : Nat
+  FieldNo : FieldNo
+  next : Nat
+  tag : Fin (next + 1)
+"""
+        r = assess({"Labels.lean": text})
+        refs = {d["name"]: d["references"] for d in r["files"][0]["declarations"]}
+        self.assertEqual(refs["Banner"], [])
+        self.assertEqual(refs["Batch"], ["FieldNo", "UnitName"])
+        self.assertEqual(refs["value"], ["«where»"])
+        self.assertEqual(refs["«match»"], ["moduleName"])
+        self.assertEqual(refs["number"], [])
+
     def test_separate_data_module_contains_no_prop_keyword(self):
         more = "modules/registry/Tickets/Collection.lean"
         files = {

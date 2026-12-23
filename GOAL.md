@@ -319,3 +319,10 @@ coordinates. The compiler sample matched 1,406 of 1,406 positions.
   consistent name comparison while retaining the original spelling.
   Lean and source review agreed on all seven holes and eleven proof
   declarations in the expanded example.
+
+- 2026-12-23 — The independent replay confirmed all quoted binder and
+  section cases at `78d8264`. A corpus difference showed a reference from
+  a `where` keyword to a declaration named `«where»`. The Lean token table
+  gave the same 140 bare keywords under Init, Std and Lean. Added a pinned
+  export and field-scope checks. All seven name tests and the Anvil quality
+  audit passed.
