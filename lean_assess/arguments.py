@@ -121,16 +121,23 @@ class Arguments:
         elif "." in name:
             self._getter(i, name)
 
-    def _expected(self, i: int, shape: Shape | None, optional: bool) -> None:
-        if optional and self._word(i - 1) == "return":
-            self.n.argument(i, self._limit(i), False)
-        elif optional:
+    def _payload(self, i: int) -> int | None:
+        """An option is built by some or by returning a value in a do block."""
+        if self._word(i - 1) != "return":
             if self._word(i) == ".":
                 i += 1
             if self._word(i) not in {"some", "Option.some"}:
-                return
+                return None
             i += 1
-            self.n.argument(i, self._limit(i), False)
+        self.n.argument(i, self._limit(i), False)
+        return i
+
+    def _expected(self, i: int, shape: Shape | None, optional: bool) -> None:
+        if optional:
+            payload = self._payload(i)
+            if payload is None:
+                return
+            i = payload
         if not shape:
             return
         while self._word(i) == "(":
