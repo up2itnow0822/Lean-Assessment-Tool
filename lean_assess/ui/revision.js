@@ -59,11 +59,11 @@ function changeLabel(delta, changed) {
   return `Score ${delta > 0 ? "+" : ""}${delta}`;
 }
 
-function changeSummary(c) {
+function changeSummary(c, failed) {
   const row = el("div", "changes");
   const changed = c.missing_files?.length || c.added_files?.length;
   const delta = changeLabel(c.score_delta, changed);
-  row.classList.toggle("caution", Boolean(changed || c.score_delta < 0));
+  row.classList.toggle("caution", Boolean(failed || changed || c.new || c.score_delta < 0));
   const label = el("strong", "", delta);
   label.prepend(icon("compare"));
   let counts = `${c.new} new · ${c.retained} retained · ${c.resolved} resolved`;

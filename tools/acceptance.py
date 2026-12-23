@@ -222,7 +222,39 @@ def graph(wd: Path) -> None:
     print("Two import edges and one local definition reference detected.", r["modules"])
 
 
+def decisions(wd: Path) -> None:
+    path = wd / "Routes.lean"
+    data = "".join(
+        f"/-- Route {i}. -/\ndef route{i} (xs : List Nat) : Nat := xs.headD {i}\n"
+        for i in range(36)
+    )
+    path.write_text(data, encoding="utf-8")
+    run(wd, path.name, "-f", "json", "-o", "previous.json")
+    path.write_text(data.replace("xs.headD 35", "xs.head!"), encoding="utf-8")
+    run(
+        wd,
+        path.name,
+        "--baseline",
+        "previous.json",
+        "--fail-on",
+        "warning",
+        "--bundle",
+        "review",
+        expected=1,
+    )
+    review = wd / "review"
+    report = json.loads((review / "report.json").read_text(encoding="utf-8"))
+    expect(report["score"]["overall"] == 100, "Expected a rounded 100")
+    expect(report["comparison"]["score_delta"] == 0, "Unexpected score change")
+    expect(not report["gate"]["passed"], "A new warning must fail the gate")
+    for kind in ("txt", "md", "html"):
+        body = (review / f"report.{kind}").read_text(encoding="utf-8")
+        expect("1 new finding at warning or higher" in body, f"Missing reason in {kind}")
+    print("Score 100, one new warning, gate exit 1. Text, Markdown and HTML include the reason.")
+
+
 JOURNEYS = {
+    "decisions": decisions,
     "reports": reports,
     "repository": repository,
     "literals": literals,

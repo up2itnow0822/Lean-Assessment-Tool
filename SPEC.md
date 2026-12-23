@@ -1,4 +1,4 @@
-# Lean Code Assesser v1.4 specification
+# Lean Code Assesser v1.5 specification
 
 ## User-visible requirements
 
@@ -22,6 +22,8 @@
 - REQ-018 When a program type includes a function-valued predicate argument or a data-valued conditional, the source engine shall retain its implementation and its program findings.
 - REQ-019 When a direct literal conflicts with a supported explicit primitive result type in source review, the tool shall identify the literal and likely type conflict, avoid known local overrides and defer to the compiler in trusted review.
 - REQ-020 When the caller specifies an explicit project root, all input paths shall be checked against that directory and all labels, exclusion patterns, fingerprints and SARIF URIs shall use stable root-relative paths. The option shall not expand the input set.
+- REQ-021 When rendering HTML or the local workbench, the score panel shall show an unmet gate in preference to a rating or finding count. Otherwise it shall show the most severe finding count or an explicit empty state. A comparison shall call attention to new findings even with no score change.
+- REQ-022 When navigating dimension filters, each button shall expose its visible label and score in order to assistive technology. Keyboard activation shall toggle that filter and preserve focus.
 
 ## Architecture and acceptance
 

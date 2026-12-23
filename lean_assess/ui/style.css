@@ -52,13 +52,17 @@ h1 {font-size:32px; font-weight:690; line-height:1.25; letter-spacing:-1.2px; ov
 .dial {width:min(43%,136px); position:relative; flex:none; min-width:96px}
 .dial svg {display:block; width:100%; transform:rotate(-90deg)}
 .dial circle {fill:none; stroke:#36515e; stroke-width:7}
-#arc {stroke:#91e7bc; stroke-linecap:round}
+.score {--signal:#91e7bc}
+.score[data-tone="critical"] {--signal:#ffad9f}
+.score[data-tone="warning"] {--signal:#ffda93}
+.score[data-tone="neutral"] {--signal:#c3dbe9}
+#arc {stroke:var(--signal); stroke-linecap:round}
 .dial>div {position:absolute; inset:0; display:grid; place-content:center; justify-items:center; line-height:1.15}
 .dial strong {font-size:clamp(31px,3.1vw,44px); letter-spacing:-1.5px; font-weight:620}
 .dial small {font-size:11px; color:#c3d2d9; margin-top:2px}
 h2 {font-size:18px; line-height:1.35; font-weight:655; letter-spacing:-.45px}
 .score-text h2 {font-size:16px}
-#level {font-size:13px; color:#a8eed0; margin-top:3px}
+#level {font-size:13px; font-weight:600; color:var(--signal); margin-top:3px; overflow-wrap:anywhere}
 #scoreDetail, #inspect {background:none; border:none; padding:0; min-height:22px; gap:3px; font-size:12px; color:#d2dfe4}
 #scoreDetail {margin-top:16px}
 #scoreDetail:hover, #inspect:hover {text-decoration:underline}
@@ -75,6 +79,7 @@ h2 {font-size:18px; line-height:1.35; font-weight:655; letter-spacing:-.45px}
 .boundary {gap:8px; margin:13px 3px 28px; color:var(--muted)}
 .boundary svg {color:var(--green)}
 #inspect {color:var(--green); flex:none}
+#notices>p.failed {background:#ffebe7; color:#973826; font-weight:600}
 #notices>p {background:#fff3dc; color:#865116; margin:0 0 15px; padding:9px 14px; border-radius:8px}
 .tabline {border-bottom:1px solid #cfd9df; gap:10px; flex-wrap:wrap}
 #tabs {border:0; padding:0; margin:0; min-width:0; gap:26px}
@@ -101,6 +106,9 @@ select {padding:0 28px 0 12px; font-weight:500}
 .row[aria-pressed=true] {background:#edf8f2; box-shadow:inset 3px 0 var(--green)}
 .row:focus-visible {outline-offset:-3px}
 .row strong,.path {display:block; text-overflow:ellipsis; white-space:nowrap; overflow:hidden}
+.finding-heading {display:flex; align-items:center; gap:4px 7px; flex-wrap:wrap}
+.finding-heading strong {min-width:0; max-width:100%}
+.finding-heading .chip {flex:none; background:#dfeaf9; color:#245879}
 .row strong {font-weight:620; font-size:14px; letter-spacing:-.16px}
 .path, code, pre, textarea, .mono {font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
 .path {font-size:11.5px; color:var(--muted); margin-top:4px; font-weight:400}

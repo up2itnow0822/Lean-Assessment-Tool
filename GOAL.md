@@ -210,3 +210,8 @@ was repeated after correcting the empty-root case. All results matched.
 
 - 2026-12-23 — Opened v1.5 after testing the installed v1.4.0 at the browser
   file limit, in disconnected reports and against three gate failures.
+
+- 2026-12-23 — Reproduced seven failing assertions before implementing the
+  decision labels. Verified the failing gate and advisory-only cases at a
+  rounded 100. Moved the New badge outside the ellipsized row title after
+  reviewing the 320-pixel result.

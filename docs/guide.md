@@ -192,6 +192,22 @@ These weights and caps are transparent review policy, with no claim of
 statistical calibration or predictive accuracy. No security finding establishes
 an exploit. A program can be correct and still have an intentional trust boundary.
 
+### Read the score with the findings
+
+A single partial access in 36 program units can yield 99 for correctness
+and a weighted overall result that rounds to 100. With a clean baseline
+and `--fail-on warning`, that one new warning still exits 1. The HTML panel
+shows **Gate failed** beside the 100. Look below the dimension scores for
+the failed condition, then filter to **New**. A score can also be unavailable
+when the input contains only proofs. Setting a positive minimum in that
+case fails the gate without assigning a score to the proofs.
+
+When no gate fails, the panel shows the count at the highest severity present.
+The tally by the findings includes all severities. A clean assessment and an
+empty program scope have distinct labels. Use Tab to focus any of the six
+dimensions. Enter or Space selects that filter. Press again to clear it.
+A comparison calls attention to new findings even if the score stays level.
+
 ## Configure a project
 
 Pass an explicit TOML file. The scanner ignores configuration it merely discovers.

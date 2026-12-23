@@ -94,7 +94,7 @@ function scoring() {
   for (const k of dims) {
     const cell = el("div");
     const title = el("div", "line");
-    title.append(el("strong", "", cap(k)), el("b", "", num(r.score.dimensions[k])));
+    title.append(el("strong", "", cap(k)), " ", el("b", "", num(r.score.dimensions[k])));
     cell.append(
       title,
       el("small", "desc", `Weight ${r.policy.weights[k]} · Penalty ${r.score.penalties[k]}`),
@@ -134,6 +134,12 @@ function scoring() {
         r.score.divisor +
         ". Subtract the rounded result, down to zero. An error caps its dimension at 55 and the overall score at 69.",
     ),
+    el("h3", "", "Reading the result"),
+    el(
+      "p",
+      "",
+      "A score can round to 100 with findings still open. If a gate fails, the score panel shows the failure. Otherwise it highlights the count at the highest severity present. A comparison can flag a new finding even when the score stays the same.",
+    ),
     el("h3", "", "Scope and limits"),
     el(
       "p",
@@ -150,7 +156,7 @@ function metric(k, n) {
   tile.setAttribute("aria-label", `${cap(k)} ${num(n)}. Filter findings`);
   tile.setAttribute("aria-pressed", "false");
   const line = el("span", "line");
-  line.append(el("span", "", cap(k)), el("b", "", num(n)));
+  line.append(el("span", "", cap(k)), " ", el("b", "", num(n)));
   const track = el("span", "track");
   const marker = el("i", n < 60 ? "low" : n < 80 ? "fair" : "");
   marker.style.width = `${n || 0}%`;
@@ -187,23 +193,23 @@ function fileHeading(r, s, trusted) {
   ].join("   ·   ");
 }
 
+function scoreStatus(r) {
+  if (!r.gate.passed) return ["critical", "Gate failed"];
+  if (r.score.overall === null) return ["neutral", "No program code"];
+  const { error, warning, info } = r.score.severity;
+  if (error) return ["critical", count(error, "error")];
+  if (warning) return ["warning", count(warning, "warning")];
+  if (info) return ["neutral", count(info, "info item")];
+  return ["clear", "No findings"];
+}
+
 function drawScore(r, n) {
+  const [tone, label] = scoreStatus(r);
   $("total").nextElementSibling.hidden = n === null;
   $("total").textContent = num(n);
   $("arc").setAttribute("stroke-dasharray", `${n || 0} 100`);
-  $("arc").style.stroke = n < 60 ? "#ff9d8e" : n < 80 ? "#ffd385" : "";
-  $("level").textContent =
-    n === null
-      ? "No program code"
-      : n === 100 && !r.findings.length
-        ? "No findings"
-        : n >= 90
-          ? "Strong"
-          : n >= 80
-            ? "Good"
-            : n >= 70
-              ? "Review suggested"
-              : "Needs attention";
+  $("level").closest(".score").dataset.tone = tone;
+  $("level").textContent = label;
   $("dimensions").replaceChildren(...dims.map((k) => metric(k, r.score.dimensions[k])));
 }
 
@@ -229,8 +235,8 @@ function messages(r, s) {
   const notices = $("notices");
   notices.replaceChildren();
   const c = r.comparison;
-  if (c) notices.append(view.changeSummary(c));
-  for (const reason of r.gate.reasons) notices.append(el("p", "", `Gate failed · ${reason}`));
+  for (const reason of r.gate.reasons) notices.append(el("p", "failed", `Gate failed · ${reason}`));
+  if (c) notices.append(view.changeSummary(c, !r.gate.passed));
   if (r.policy.ignore.length) notices.append(el("p", "", `Ignored rules · ${r.policy.ignore.join(", ")}`));
   if (s.unknown_commands)
     notices.append(

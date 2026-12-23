@@ -57,7 +57,8 @@ def gate(
         )
         if count:
             qualifier = "new " if report["comparison"] else ""
-            reasons.append(f"{count} {qualifier}finding(s) at {fail_on} or higher")
+            noun = "finding" if count == 1 else "findings"
+            reasons.append(f"{count} {qualifier}{noun} at {fail_on} or higher")
     scores = report["score"]
     actual = {**scores["dimensions"], "overall": scores["overall"]}
     reasons.extend(_below(actual, {"overall": minimum, **(thresholds or {})}))

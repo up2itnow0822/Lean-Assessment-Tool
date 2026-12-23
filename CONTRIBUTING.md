@@ -36,7 +36,8 @@ two-module Lake package created by the test.
 
 After installing a candidate, run `python3 -m tools.acceptance reports`.
 Other journeys include `compare`, `graph`, `safety`, `trusted`, `scope`, `arguments`,
-`conditional`, `literals` and `repository`. The repository check exercises targets
+`conditional`, `literals`, `repository` and `decisions`. The decision check exercises
+a new warning at a rounded score of 100. The repository check exercises targets
 under a common root, including a negative test for an outside input. Each
 exercises the installed executable. Record real results in an Anvil UAT ledger
 for the current commit with coverage for every ID in [SPEC.md](SPEC.md).

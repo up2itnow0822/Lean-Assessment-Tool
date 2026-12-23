@@ -11,7 +11,9 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 from lean_assess.engine import assess
+from lean_assess.scoring import gate
 from lean_assess.web import Handler, ReviewServer, page
+from tests.test_decisions import routes
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -344,3 +346,79 @@ class BrowserTests(unittest.TestCase):
                     self.press("Download Lean file")
                 self.assertEqual(transfer.value.suggested_filename, "LeanWorkingCopy.lean")
                 self.assertEqual(transfer.value.path().read_bytes(), fixed.encode("utf-8"))
+
+    def test_gate_precedes_score_and_unchanged_delta(self):
+        p = self.p
+        p.set_viewport_size({"width": 320, "height": 805})
+        p.context.set_offline(True)
+        clean = assess(routes("xs.headD 0"))
+        change = assess(routes("xs.head!"), baseline=clean)
+        change["gate"] = gate(change, fail_on="warning")
+        p.set_content(page(change))
+        expect(p.locator("#total")).to_have_text("100")
+        expect(p.locator("#level")).to_have_text("Gate failed")
+        expect(p.locator(".changes.caution")).to_contain_text("1 new")
+        expect(p.locator("#notices")).to_contain_text("1 new finding at warning or higher")
+        self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), 320)
+        badge = p.locator(".row .chip")
+        expect(badge).to_have_text("New")
+        self.assertTrue(
+            badge.evaluate("""b => {
+          const a = b.parentElement.getBoundingClientRect();
+          const r = b.getBoundingClientRect();
+          return r.width > 0 && r.left >= a.left && r.right <= a.right;
+        }""")
+        )
+        self.capture("rounded-warning")
+        self.press("How it works")
+        expect(p.locator("#body")).to_contain_text("round to 100")
+        p.keyboard.press("Escape")
+        self.assertFalse(self.requests)
+
+    def test_labels_and_keyboard_filters(self):
+        p = self.p
+        p.goto(self.url)
+        metrics = p.locator(".metric")
+        expect(metrics).to_have_count(6)
+        for tile in metrics.all():
+            name = tile.locator(".line span").inner_text()
+            score = tile.locator("b").inner_text()
+            self.assertEqual(tile.text_content(), f"{name} {score}")
+            expect(tile).to_have_accessible_name(f"{name} {score}. Filter findings")
+            tile.press("Enter")
+            expect(tile).to_be_focused()
+            expect(tile).to_have_attribute("aria-pressed", "true")
+            expect(p.locator("#dimension")).to_have_value(name.lower())
+            tile.press("Space")
+            expect(tile).to_have_attribute("aria-pressed", "false")
+
+    def test_score_status_is_a_count_or_a_decision(self):
+        self.p.context.set_offline(True)
+        cases = [
+            ("def x : Nat := sorry", 0, "1 error"),
+            ("def a (xs : List Nat) := xs.head!", 0, "1 warning"),
+            ("def count : Nat := 3", 0, "1 info item"),
+            ("/-- Count. -/\ndef count : Nat := 3", 0, "No findings"),
+            ("theorem p : True := sorry", 0, "No program code"),
+            ("theorem p : True := sorry", 80, "Gate failed"),
+        ]
+        for source, minimum, label in cases:
+            with self.subTest(label=label):
+                report = assess({"Case.lean": source})
+                report["gate"] = gate(report, minimum=minimum)
+                p = self.browser.new_page(viewport={"width": 390, "height": 800})
+                self.addCleanup(p.close)
+                p.context.set_offline(True)
+                p.set_content(page(report))
+                self.assertEqual(p.locator("#level").inner_text(), label)
+
+    def test_new_warning_visible_without_a_configured_gate(self):
+        p = self.p
+        p.context.set_offline(True)
+        clean = assess(routes("xs.headD 0"))
+        change = assess(routes("xs.head!"), baseline=clean)
+        p.set_content(page(change))
+        expect(p.locator("#total")).to_have_text("100")
+        expect(p.locator("#level")).to_have_text("1 warning")
+        expect(p.locator(".changes.caution")).to_contain_text("Score unchanged")
+        expect(p.locator("#notices")).not_to_contain_text("Gate failed")

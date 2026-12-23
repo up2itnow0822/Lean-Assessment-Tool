@@ -58,6 +58,11 @@ input root, mode and policy for comparable findings. A regression gate evaluates
 new findings. Score floors always evaluate the full current assessment. A changed
 file set suppresses the score delta and reports missing files separately.
 
+**A score of 100 can still have findings.** Scores are rounded. In HTML a
+failed gate appears beside the score and the reason appears above the findings.
+Without a failed gate, the panel highlights the count at the highest severity
+present. Click a dimension or focus it and press Enter to filter the findings.
+
 | Exit | Meaning |
 | --- | --- |
 | 0 | Review completed and any configured gates passed |

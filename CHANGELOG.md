@@ -1,5 +1,15 @@
 # Change log
 
+## 1.5.0 — 2026-12-23
+
+- Show a failed gate beside the overall score. In other assessments show
+  the most severe finding count, no findings or no program code.
+- Highlight new findings even when rounding leaves the score unchanged.
+  Keep the New badge visible on narrow displays. Scoring and exit rules
+  are unchanged.
+- Align visible and accessible dimension labels. Exercise keyboard filters
+  and both the failed-gate and advisory cases at a rounded 100.
+
 ## 1.4.0 — 2026-12-23
 
 - Anchor selected files to an explicit project directory with `--project-root`.

@@ -225,11 +225,10 @@ function row(item, index) {
       el("span", "dim", count(item.proofs_excluded, "proof")),
     );
   } else {
-    title.append(
-      el("strong", "", item.title),
-      el("span", "path", `${item.rule} · ${item.path}:${item.line}`),
-    );
-    if (item.state === "new") title.firstChild.append(el("span", "chip", " New"));
+    const heading = el("span", "finding-heading");
+    heading.append(el("strong", "", item.title));
+    if (item.state === "new") heading.append(el("span", "chip", "New"));
+    title.append(heading, el("span", "path", `${item.rule} · ${item.path}:${item.line}`));
     b.append(title, tag(item.severity), el("span", "dim", cap(item.dimension)));
   }
   b.append(icon("arrow"));
