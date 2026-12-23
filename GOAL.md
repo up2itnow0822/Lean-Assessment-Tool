@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.5
 **Empty review rounds:** 0
 **Next review:** none
@@ -103,12 +103,15 @@ was repeated after correcting the empty-root case. All results matched.
 - [x] Input boundary — tested outside, missing, file, empty and symlink roots, malformed inputs, stdin, anchored exclusions, punctuation, non-ASCII names and repeated inputs. Both modes found all six quoted and plain local import edges. Independent review confirmed the last empty root fix and its positive control.
 - [x] Release audit — 38 package files matched. All 104 tests, ten browser journeys, 16 acceptance checks across 20 requirements, six preflight checks and clean-room compilation passed. An isolated rollback reproduced the previous JSON. Ten offline exports matched on Python 3.11, 3.12 and 3.13.
 
-### v1.5 — Put gate failures and findings next to the score
+### v1.5 — Put gate failures and findings next to the score (live: 2026-12-23, local)
 
-- [ ] Decision clarity — preserve numerical scores and gate semantics. Show a failed gate on the dial, with the reason in the report, even when the result rounds to 100 or cannot be scored. Otherwise summarize the highest severity, clean result or empty scope.
-- [ ] Changes — make any new finding or failed gate visible independently of a rounded score change. Verify a single added warning at score 100 and a repair under an unchanged aggregate.
-- [ ] Accessible labels — align each dimension's visible and accessible text, maintain keyboard filtering, and repeat the automated accessibility check on seven views at two widths.
-- [ ] Release audit — repeat 100-file comparisons at desktop and mobile widths, validate CLI reports, browser exports, local-only requests and prior-version rollback, and pass Anvil and clean-room tests on the exact installed revision.
+Verified on 2026-12-23 at `c5ae44f`. The [decision and browser study](docs/verification.md)
+was repeated with the installed wheel. Results matched the previous candidate.
+
+- [x] Decision clarity — all six display cases passed. Failed gates took priority at 100, 86 and N/A. Independently compared 47 cases against v1.4. All exit decisions, scores and 79 finding identities matched.
+- [x] Changes — the single new warning failed at an unchanged 100. The advisory result showed one warning. Its repair cleared the gate, still at 100. The New badge remained visible at 320 pixels.
+- [x] Accessible labels — all six score buttons exposed the visible label and score in order and retained keyboard focus. Zero automated violations across 14 tested views. Follow-up checks covered contrast and pagination. Filter combinations survived desktop keyboard and mobile touch activation.
+- [x] Release audit — 106 automated tests, 16 Chromium journeys, 17 acceptance checks covering 22 requirements, all six preflight checks, clean-room smoke, prior wheel rollback and the 100-file round trips passed. Ten offline report files matched across three Python versions.
 
 ## Review log
 
@@ -227,3 +230,9 @@ was repeated after correcting the empty-root case. All results matched.
   checks. Independent review compared 47 cases across both releases and
   checked 94 rendered views. The separate file and comparison filter replay
   passed at `b44cb01`.
+
+- 2026-12-23 — Installed and verified v1.5.0 at `c5ae44f`. All 38 files
+  matched the wheel with SHA-256
+  `ee4a828090d94ee94bc8e2e6bf05b3ed7c52176e0d86d35cdfeda7dbde397da4`.
+  Repeated the 108 proof edits with no difference in any measured result.
+  Archived the source, Git history, UAT ledger, checks, wheel and samples.
