@@ -4,7 +4,7 @@
 **Status:** active
 **Phase:** operating
 **Current version:** v1.4
-**Empty review rounds:** 0
+**Empty review rounds:** 1
 **Next review:** none
 **Schedule reviews:** no
 **Set:** 2026-12-23
@@ -123,6 +123,11 @@ was repeated after correcting the empty-root case. All results matched.
   zero resolvable SARIF locations on targeted scans. Accepted an explicit
   project root for all formats and baselines. The feedback list was empty.
   Reset the empty count to zero.
+
+- 2026-12-23 — [Round 5](docs/rounds.md) held 194 findings and every score
+  stable across 108 proof edits. Each engine caught the 12 data controls
+  and their repairs. Fresh market and feedback checks supported no new work.
+  Empty round 1.
 
 ## Blockers
 

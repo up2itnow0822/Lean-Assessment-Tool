@@ -163,3 +163,44 @@ portable common-root default. Keep input selection separate. Support exclusions,
 local imports, trusted runs and comparisons against an earlier full report.
 Anvil returned no open feedback. Operating evidence supports the local path
 fix. There was no evidence for a hosted scanning service or automatic uploads.
+
+## Round 5 · Can a large proof edit move programming scores?
+
+**New operating evidence.** Used the installed v1.4.0 command at `e848077`.
+A generated timetable contained twelve namespaces, 132 program declarations,
+36 standalone proof declarations and 72 embedded proofs. It used a record
+with a dependent field, Fin, Option, Subtype, an explicit constructor,
+a local hypothesis and a tactic producing data. Lean rejected the first
+fixture's layout inside a record. Parenthesizing the field proof in every
+variant corrected the fixture before measurement. Lean then accepted all
+four snapshots, with expected warnings for placeholders and the use of
+`def` for a proposition.
+
+| Change | Result in each of source and trusted mode |
+| --- | --- |
+| Initial review | 194 observations spanning all six dimensions, score 93 |
+| Replace each of 108 proofs with a multiline placeholder | Same 194 fingerprints and six scores, zero new or resolved. No marker text in any of the five exports |
+| Also replace the value of each dock index with `sorry` | 12 new COR001 errors on the 12 expected lines, gate exit 1, score 69 |
+| Restore the 12 values alone | 12 resolved, score 93 and gate exit 0 with every proof still unfinished |
+
+[Eight report summaries](evidence/v1.4-proof-edits.json) include the digest
+of ordered declaration names, rules and fingerprints. Each JSON and SARIF pair
+passed schema validation. These repeated shapes exercise consistency under
+many edits. They are a controlled test, not 108 independent grammar forms.
+
+**Market and research.** Checked [Lean for VS Code](https://github.com/leanprover/vscode-lean4)
+(blob `56e9b1ad4`), [Jixia](https://github.com/frenzymath/jixia)
+(`d070f2cf5`) and [lean-metrics](https://github.com/AxiomMath/lean-metrics)
+(`6ffdc5a21`). The IDE, declaration and tactic extraction, and project
+dependency metrics serve different review tasks. Lean's current
+[info tree](https://github.com/leanprover/lean4/blob/master/src/Lean/Elab/InfoTree/Types.lean)
+(`764867588`) and the pinned release's
+[declaration metadata](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/Term/TermElabM.lean#L1659)
+provide syntax positions and type context. The trusted path already uses
+these distinctions without scoring the user's proof strategy.
+
+**Decision.** No issue was reproduced in comparison, repair guidance or
+scope for the measured cases. Adding proof statistics would distract from
+the programming assessment. This run provided no need for an IDE service
+or a new compiler dependency. Anvil had no open feedback. No idea passed
+the evidence test. Empty round 1.
