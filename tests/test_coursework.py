@@ -128,6 +128,57 @@ example : 2 == 2 := §
 """
 
 
+REOPEN = """def Aligned (m n : Nat) : Prop := m = n
+abbrev Shelf (m n : Nat) : Type := Fin (m + n + 1)
+namespace Catalog
+scoped infix:50 " ≍ " => Aligned
+example : 1 ≍ 1 := §
+end Catalog
+open scoped Catalog in
+example : 2 ≍ 2 := §
+section
+open Catalog
+example : 3 ≍ 3 := §
+end
+namespace Sizes
+scoped infix:50 (priority := high) " = " => Shelf
+example : 1 = 2 := sorry
+end Sizes
+example : 1 = 1 := §
+section
+open scoped Sizes
+example : 2 = 3 := sorry
+end
+example : 3 = 3 := §
+"""
+
+COMPOUND = """abbrev Shelf (m n : Nat) : Type := Fin (m + n + 1)
+def Aligned (m n : Nat) : Prop := m = n
+infix:50 " ⋈ " => Aligned
+section
+local notation:50 (priority := high) a:51 " ⋈ " b:51 => Shelf a b
+example : 1 ⋈ 2 := sorry
+end
+example : 1 ⋈ 1 := §
+section
+local notation:50 (priority := high) a:51 " = " b:51 => Shelf a b
+example : 2 = 3 := sorry
+end
+section
+local infix:50 " |= " => Shelf
+example : 2 |= 3 := sorry
+end
+section
+local infix:50 " <=> " => Shelf
+example : 1 <=> 4 := sorry
+end
+section
+local notation "size=" a " atRow " b => Shelf a b
+example : size=2 atRow 5 := sorry
+end
+"""
+
+
 def holes(report):
     return [(d["line"], d["column"]) for d in report["findings"] if d["rule"] == "COR001"]
 
@@ -192,6 +243,12 @@ example : 1 ⊣ 2 := sorry
         self.assertEqual(holes(r), positions(source))
         self.assertEqual(r["summary"]["proofs_excluded"], 0)
 
+    def test_reopening_scoped_notation_preserves_ordinary_name_visibility(self):
+        self.verify_pair(REOPEN)
+
+    def test_precedence_and_multi_token_data_operators(self):
+        self.verify_pair(COMPOUND)
+
     def test_embedded_proof_tactic_owns_its_semicolons(self):
         source = """def active : Nat := by
   have h : True := by §§
@@ -239,7 +296,7 @@ example : inBounds 0 := §
     @unittest.skipUnless(shutil.which("lean"), "Lean required for the semantic comparison")
     def test_lean_confirms_original_exercises_and_hole_positions(self):
         for name, source in enumerate(
-            (BOOLEANS, BINDINGS, NOTATION, LOCAL, VARIABLES, PRIORITY, TRIPLES)
+            (BOOLEANS, BINDINGS, NOTATION, LOCAL, VARIABLES, PRIORITY, TRIPLES, REOPEN, COMPOUND)
         ):
             with self.subTest(case=name):
                 result = cli("-", "--trusted-lean", "-f", "json", text=source.replace("§", "sorry"))

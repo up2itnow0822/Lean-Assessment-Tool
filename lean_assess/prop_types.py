@@ -149,7 +149,7 @@ class PropNames:
         self.namespace = scope.namespace
         depth = len(scope.stack)
         self.opened.update(cmd, depth)
-        self.notation.update(cmd, depth, self.resolves)
+        self.notation.update(cmd, scope, self.opened, self.resolves)
         if cmd.kind == "variable":
             for name, predicate in prop_binders(cmd.rest).items():
                 self.variables.setdefault(name, []).append((depth, predicate))
@@ -259,9 +259,7 @@ class PropNames:
         relations = RELATIONS.intersection(tail)
         if "=>" not in tail:
             relations.update({"==", "!=", "&&", "||"}.intersection(tail))
-        if relations.difference(self.notation.forms):
-            return True
-        decision = self.notation.classify(section, tail)
+        decision = self.notation.classify(section, tail, relations)
         if decision is not None:
             return decision
         if relations or tail[-2:] in ([":", "Bool"], [":", "Prop"]):

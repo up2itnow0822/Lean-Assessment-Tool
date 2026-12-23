@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from itertools import islice
 
 from .lexer import CLOSE, OPEN, lex
 from .model import Source, Token, Unit
-from .syntax import Command
+from .names import OpenNames, canonical, parent_name
+from .syntax import Command, Scope
 from .type_terms import matching_pairs
 
 PUNCTUATION = set(OPEN) | set(CLOSE) | {",", ";"}
@@ -93,13 +95,26 @@ class Notation:
 # A slot must cover a non-empty term. Fixed tokens come from the declaration,
 # never from an untrusted parser or macro expansion.
 Pattern = tuple[str | None, ...]
+Form = tuple[Pattern, bool]
 OPERATORS = {"infix", "infixl", "infixr", "notation", "prefix", "postfix"}
+
+
+def _items(tokens: list[Token]) -> Iterator[Token]:
+    """A notation hole can carry a parser precedence, as in e:51 or e:max."""
+    pairs = matching_pairs(tokens)
+    i = 0
+    while i < len(tokens):
+        t = tokens[i]
+        yield t
+        i += 1
+        if t.kind == "ident" and i + 1 < len(tokens) and tokens[i].value == ":":
+            i = pairs.get(i + 1, i + 1) + 1
 
 
 def _parts(tokens: list[Token]) -> tuple[Pattern, list[str]]:
     parts: list[str | None] = []
     names = []
-    for t in tokens:
+    for t in _items(tokens):
         if t.kind == "ident":
             names.append(t.value)
             parts.append(None)
@@ -165,8 +180,10 @@ class Judgments:
     """File-local notation whose declared expansion is a direct application."""
 
     def __init__(self):
-        self.forms: dict[str, dict[int, tuple[Pattern, bool]]] = {}
+        self.forms: dict[str, dict[int, Form]] = {}
         self.locals: dict[int, list[tuple[str, int]]] = {}
+        self.scoped: dict[str, dict[str, list[Form]]] = {}
+        self.active: set[str] = set()
 
     def _close(self, depth: int) -> None:
         for previous in tuple(self.locals):
@@ -177,14 +194,22 @@ class Judgments:
                 if not self.forms[marker]:
                     del self.forms[marker]
 
-    def update(self, cmd: Command, depth: int, known: Callable[[str], bool]) -> None:
+    def update(
+        self, cmd: Command, scope: Scope, opened: OpenNames, known: Callable[[str], bool]
+    ) -> None:
+        depth = len(scope.stack)
         if cmd.kind == "end":
             self._close(depth)
-        if cmd.kind not in OPERATORS or len(cmd.tokens) > 64:
-            return
-        self._register(cmd, depth, known)
+        if cmd.kind in OPERATORS and len(cmd.tokens) <= 64:
+            self._register(cmd, scope, known)
+        if self.scoped:
+            self.active = opened.scopes()
+            namespace = canonical(scope.namespace.removesuffix("."))
+            while namespace:
+                self.active.add(namespace + ".")
+                namespace = parent_name(namespace)
 
-    def _register(self, cmd: Command, depth: int, known: Callable[[str], bool]) -> None:
+    def _register(self, cmd: Command, scope: Scope, known: Callable[[str], bool]) -> None:
         rest = cmd.rest
         split = next((i for i, t in enumerate(rest) if t.value == "=>"), None)
         if split is None:
@@ -193,23 +218,40 @@ class Judgments:
         marker = next((p for p in pattern if p is not None), "")
         if not marker or marker in PUNCTUATION:
             return
-        result = bool(head) and known(head)
-        self.forms.setdefault(marker, {})[cmd.keyword.start] = (pattern, result)
-        if cmd.modifiers.intersection({"local", "scoped"}):
-            self.locals.setdefault(depth, []).append((marker, cmd.keyword.start))
+        form = (pattern, bool(head) and known(head))
+        if "scoped" in cmd.modifiers:
+            scopes = self.scoped.setdefault(marker, {})
+            scopes.setdefault(canonical(scope.namespace), []).append(form)
+            return
+        self.forms.setdefault(marker, {})[cmd.keyword.start] = form
+        if "local" in cmd.modifiers:
+            self.locals.setdefault(len(scope.stack), []).append((marker, cmd.keyword.start))
 
-    def classify(self, tokens: list[Token], tail: list[str]) -> bool | None:
-        if not self.forms:
+    def _visible(self, tail: list[str]) -> Iterator[Form]:
+        for marker in set(tail):
+            if marker in self.forms:
+                yield from self.forms[marker].values()
+            if names := self.scoped.get(marker):
+                for namespace in self.active:
+                    yield from names.get(namespace, ())
+
+    def classify(self, tokens: list[Token], tail: list[str], relations: set[str]) -> bool | None:
+        if not self.forms and not self.scoped:
             return None
-        # Only consider visible top-level notation. A predicate nested in a
-        # data type argument cannot turn that type into a proposition.
-        markers = self.forms.keys() & set(tail)
-        if len(markers) != 1:
-            return False if markers else None
-        forms = self.forms[markers.pop()]
-        if len(forms) != 1:
+        # The marker must be at top level. Only inspect a bounded number
+        # of candidate grammars, even for many declarations of one symbol.
+        visible = list(islice(self._visible(tail), 9))
+        if not visible:
+            return None
+        if len(visible) > 8:
             return False
-        pattern, result = next(iter(forms.values()))
-        if not _match(pattern, tokens, matching_pairs(tokens)):
+        pairs = matching_pairs(tokens)
+        matched = [(p, result) for p, result in visible if _match(p, tokens, pairs)]
+        if not matched:
             return None
-        return result
+        if len(matched) > 1:
+            return False
+        pattern, result = matched[0]
+        # An unrelated outer equality remains a proposition. An equality
+        # token inside a declared symbol such as |= belongs to that symbol.
+        return bool(relations.difference(pattern)) or result

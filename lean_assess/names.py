@@ -61,8 +61,11 @@ class Opening:
     depth: int
     hidden: frozenset[str] = frozenset()
     selected: dict[str, str] | None = None
+    scoped_only: bool = False
 
     def target(self, name: str) -> str | None:
+        if self.scoped_only:
+            return None
         if self.selected is not None:
             if name in self.selected:
                 return self.prefix + self.selected[name]
@@ -84,14 +87,19 @@ def _rename(tokens: list[Token]) -> dict[str, str]:
     return names
 
 
-def _unrestricted(tokens: list[Token], depth: int) -> Iterator[Opening]:
+def _unrestricted(tokens: list[Token], depth: int, scoped: bool = False) -> Iterator[Opening]:
     if all(t.kind == "ident" for t in tokens):
         for t in tokens:
-            yield Opening(canonical(t.value).removeprefix("_root_.") + ".", depth)
+            yield Opening(
+                canonical(t.value).removeprefix("_root_.") + ".", depth, scoped_only=scoped
+            )
 
 
 def _openings(tokens: list[Token], depth: int) -> Iterator[Opening]:
-    if not tokens or tokens[0].kind != "ident" or tokens[0].value == "scoped":
+    if not tokens or tokens[0].kind != "ident":
+        return
+    if tokens[0].value == "scoped":
+        yield from _unrestricted(tokens[1:], depth, True)
         return
     prefix = canonical(tokens[0].value).removeprefix("_root_.") + "."
     mode = tokens[1].value if len(tokens) > 1 else ""
@@ -130,6 +138,10 @@ class OpenNames:
             if len(dest) >= 128:
                 break
             dest.append(entry)
+
+    def scopes(self) -> set[str]:
+        """Plain opens and hiding activate syntax. Selective lists and renaming do not."""
+        return {o.prefix for o in (*self.active, *self.current) if o.selected is None}
 
     def candidates(self, name: str) -> Iterator[tuple[str, bool]]:
         for o in (*self.active, *self.current):
