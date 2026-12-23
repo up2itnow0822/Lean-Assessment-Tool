@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from dataclasses import dataclass, field
+from functools import cached_property
 
 Span = tuple[int, int]
 
@@ -22,12 +23,14 @@ class Token:
 class Source:
     path: str
     text: str
-    starts: tuple[int, ...] = field(init=False, repr=False)
 
     def __post_init__(self):
         text = self.text.removeprefix("\ufeff").replace("\r\n", "\n")
         object.__setattr__(self, "text", text)
-        object.__setattr__(self, "starts", (0, *(i + 1 for i, c in enumerate(text) if c == "\n")))
+
+    @cached_property
+    def starts(self) -> tuple[int, ...]:
+        return (0, *(i + 1 for i, c in enumerate(self.text) if c == "\n"))
 
     def at(self, offset: int) -> tuple[int, int]:
         line = bisect_right(self.starts, offset)

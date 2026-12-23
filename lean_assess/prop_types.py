@@ -100,6 +100,11 @@ def codomain(tokens: list[Token]) -> list[str]:
     return []
 
 
+def is_predicate_type(typ: list[Token]) -> bool:
+    tail = codomain(typ)
+    return tail == ["Prop"] or tail[:2] == ["Prop", "extends"]
+
+
 def prop_binders(tokens: list[Token]) -> set[str]:
     result: set[str] = set()
     for i, t in enumerate(tokens):
@@ -126,6 +131,9 @@ class PropNames:
     declarations: set[str] = field(default_factory=set)
     variables: dict[str, int] = field(default_factory=dict)
     namespace: str = ""
+    index: dict[str, set[str]] = field(default_factory=dict)
+    imports: set[str] = field(default_factory=set)
+    opened: dict[str, int] = field(default_factory=dict)
 
     def update(self, cmd: Command, scope: Scope) -> None:
         self.namespace = scope.namespace
@@ -133,22 +141,42 @@ class PropNames:
         if cmd.kind == "variable":
             for name in prop_binders(cmd.rest):
                 self.variables.setdefault(name, depth)
+        if cmd.kind == "open":
+            self._open(cmd.rest, depth)
         if cmd.kind == "end":
+            self.opened = {k: v for k, v in self.opened.items() if v <= depth}
             self.variables = {k: v for k, v in self.variables.items() if v <= depth}
+
+    def _open(self, tokens: list[Token], depth: int) -> None:
+        if not all(t.kind == "ident" for t in tokens):
+            return
+        if {"scoped", "in", "hiding"}.intersection(t.value for t in tokens):
+            return
+        for t in tokens:
+            if len(self.opened) < 128:
+                self.opened.setdefault(t.value, depth)
+
+    def _lookup(self, label: str) -> bool | None:
+        if label in self.declarations:
+            return label in self.known
+        if label in PROPS or not self.imports.isdisjoint(self.index.get(label, ())):
+            return True
+        return None
 
     def resolves(self, name: str) -> bool:
         if name in self.variables:
             return True
         if name.startswith("_root_."):
-            label = name[7:]
-            return label in self.known or (label not in self.declarations and label in PROPS)
+            return self._lookup(name[7:]) is True
         prefix = self.namespace
         while prefix:
-            if prefix + name in self.declarations:
-                return prefix + name in self.known
-            j = prefix.rfind(".", 0, -1)
-            prefix = prefix[: j + 1]
-        return name in self.known or (name not in self.declarations and name in PROPS)
+            decision = self._lookup(prefix + name)
+            if decision is not None:
+                return decision
+            prefix = prefix[: prefix.rfind(".", 0, -1) + 1]
+        if (root := self._lookup(name)) is not None:
+            return root
+        return any(self._lookup(ns + "." + name) is True for ns in self.opened)
 
     def proposition(self, tokens: list[Token], binders: set[str] | None = None) -> bool:
         tail = codomain(tokens)

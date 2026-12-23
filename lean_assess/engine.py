@@ -12,7 +12,7 @@ from .evidence import Emitter, visible
 from .formatting import check_layout
 from .model import Program, Source
 from .policy import Policy
-from .proofs import project
+from .proofs import project_sources
 from .readability import check_readability
 from .rules import SEVERITIES
 from .scoring import compare, gate, score
@@ -136,6 +136,6 @@ def assess_programs(
 def assess(
     sources: dict[str, str], policy: Policy | None = None, baseline: dict | None = None
 ) -> dict:
-    """Review in-memory Lean programs without evaluating code or resolving imports."""
-    programs = (project(Source(path, text)) for path, text in sources.items())
+    """Review supplied programs without executing code or loading external imports."""
+    programs = project_sources(Source(path, text) for path, text in sources.items())
     return assess_programs(programs, policy or Policy(), baseline)

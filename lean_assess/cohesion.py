@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 from collections.abc import Iterator
 
+from .catalog import module_names
 from .evidence import Emitter, digest, observation, visible
 from .model import Unit
 from .syntax import outer_indices
@@ -152,18 +152,6 @@ def _measure(out: Emitter, named: list[Unit], graph: Graph, links: int) -> dict:
     }
 
 
-def _module_lookup(files: list[dict]) -> dict[str, str]:
-    candidates: dict[str, set[str]] = defaultdict(set)
-    for f in files:
-        if not f["units"]:
-            continue
-        parts = f["path"].removesuffix(".lean").split("/")
-        candidates[".".join(parts)].add(f["path"])
-        if len(parts) > 1 and parts[0] in {"src", "lib"}:
-            candidates[".".join(parts[1:])].add(f["path"])
-    return {k: next(iter(v)) for k, v in candidates.items() if len(v) == 1}
-
-
 def _cycle(path: str, imp: dict, group: set[str]) -> dict:
     place = {
         "path": path,
@@ -178,7 +166,7 @@ def _cycle(path: str, imp: dict, group: set[str]) -> dict:
 
 
 def module_graph(files: list[dict], findings: list[dict], ignore: tuple[str, ...]) -> dict:
-    lookup = _module_lookup(files)
+    lookup = module_names(f["path"] for f in files if f["units"])
     edges: Graph = {}
     locations = {}
     for f in files:

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from bisect import bisect_left
+from collections.abc import Iterable, Iterator
 
+from .catalog import predicate_index
 from .lexer import lex
 from .model import Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
 from .nested import Nested
-from .prop_types import PropNames, codomain, proof_value, prop_binders
+from .prop_types import PropNames, is_predicate_type, proof_value, prop_binders
 from .syntax import (
     ACTIONS,
     COMMANDS,
@@ -36,7 +38,7 @@ def _is_proof(cmd: Command, typ: list[Token], body: int, props: PropNames) -> bo
     if cmd.kind in PROOF_KINDS:
         return True
     if cmd.kind in TYPES:
-        return bool(typ and typ[-1].value == "Prop")
+        return is_predicate_type(typ)
     if cmd.kind not in VALUES:
         return False
     if props.proposition(typ, prop_binders(cmd.tokens[:body])):
@@ -74,7 +76,7 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
     proof = _is_proof(cmd, typ, body, props) if semantic is None else semantic
     if cmd.local_name():
         props.declarations.add(scope.name(cmd))
-        if codomain(typ) == ["Prop"]:
+        if is_predicate_type(typ):
             props.known.add(scope.name(cmd))
     if cmd.kind in PROOF_KINDS or proof:
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
@@ -102,20 +104,35 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
     )
 
 
-def _imports(cmd: Command, program: Program) -> None:
+def _imports(cmd: Command, program: Program, props: PropNames) -> None:
     form = " ".join(sorted(cmd.modifiers))
     if cmd.rest and cmd.rest[0].value == "all":
         form += " all"
     for t in cmd.rest:
         if t.kind == "ident" and t.value != "all":
             program.imports.append(t)
+            props.imports.add(t.value)
             program.import_forms[t.start] = form
 
 
-def project(source: Source, semantic: Semantic | None = None) -> Program:
+def project_sources(sources: Iterable[Source]) -> Iterator[Program]:
+    """Keep normalized input text stable across both passes. Release each file as it is used."""
+    texts = {}
+    for source in sources:
+        if source.path in texts:
+            raise ValueError("Input paths must be unique")
+        texts[source.path] = source.text
+    index = predicate_index(texts) if len(texts) > 1 else {}
+    for path in sorted(texts):
+        yield project(Source(path, texts.pop(path)), index=index)
+
+
+def project(
+    source: Source, semantic: Semantic | None = None, *, index: dict[str, set[str]] | None = None
+) -> Program:
     lexed = lex(source)
     program = Program(source, semantic=semantic or Semantic())
-    scope, props = Scope(), PropNames()
+    scope, props = Scope(), PropNames(index=index or {})
     documentation = []
     for cmd in commands(lexed):
         scope.update(cmd)
@@ -123,7 +140,7 @@ def project(source: Source, semantic: Semantic | None = None) -> Program:
         if cmd.kind in PROGRAM_KINDS or cmd.kind in PROOF_KINDS:
             _project(program, cmd, scope, props)
         elif cmd.kind == "import":
-            _imports(cmd, program)
+            _imports(cmd, program, props)
         elif cmd.kind == "#doc":
             program.unknown.append(cmd.keyword.line)
             documentation.append((cmd.keyword.start, len(source.text)))

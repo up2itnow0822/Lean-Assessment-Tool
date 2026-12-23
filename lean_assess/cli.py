@@ -14,7 +14,7 @@ from .evidence import visible
 from .inputs import read_sources
 from .local_io import new_directory, read_bytes, write_new
 from .policy import read_policy
-from .proofs import project
+from .proofs import project, project_sources
 from .render import NAME, render
 from .rules import CATALOG, DIMENSIONS, RULES, SEVERITIES
 from .scoring import gate
@@ -138,8 +138,7 @@ def _programs(args, policy):
         for source in sources:
             yield project(source, elaborate(source, lake=args.trusted_lake))
     else:
-        for source in sources:
-            yield project(source)
+        yield from project_sources(sources)
 
 
 def _save(path: Path, result: dict, kind: str) -> None:
