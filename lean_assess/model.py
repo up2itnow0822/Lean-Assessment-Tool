@@ -1,0 +1,124 @@
+"""Shared representation. Internal offsets are scalar indices, spans are half open."""
+
+from __future__ import annotations
+
+from bisect import bisect_right
+from dataclasses import dataclass, field
+
+Span = tuple[int, int]
+
+
+@dataclass(frozen=True, slots=True)
+class Token:
+    value: str
+    start: int
+    end: int
+    line: int
+    column: int
+    kind: str = "symbol"
+
+
+@dataclass(frozen=True)
+class Source:
+    path: str
+    text: str
+    starts: tuple[int, ...] = field(init=False, repr=False)
+
+    def __post_init__(self):
+        text = self.text.removeprefix("\ufeff").replace("\r\n", "\n")
+        object.__setattr__(self, "text", text)
+        object.__setattr__(self, "starts", (0, *(i + 1 for i, c in enumerate(text) if c == "\n")))
+
+    def at(self, offset: int) -> tuple[int, int]:
+        line = bisect_right(self.starts, offset)
+        return line, offset - self.starts[line - 1] + 1
+
+    def offset(self, line: int, column: int) -> int:
+        """Convert Lean's one-based line and zero-based Unicode column."""
+        if line <= 0 or line > len(self.starts):
+            return len(self.text)
+        return min(self.starts[line - 1] + max(column, 0), len(self.text))
+
+    def line(self, line: int) -> str:
+        end = self.starts[line] - 1 if line < len(self.starts) else len(self.text)
+        return self.text[self.starts[line - 1] : end]
+
+    def token(self, start: int, end: int, kind: str = "symbol") -> Token:
+        return Token(self.text[start:end], start, end, *self.at(start), kind)
+
+
+@dataclass
+class Lexed:
+    tokens: list[Token] = field(default_factory=list)
+    docs: list[Span] = field(default_factory=list)
+    comments: list[Span] = field(default_factory=list)
+    errors: list[tuple[int, str]] = field(default_factory=list)
+
+
+@dataclass
+class Semantic:
+    version: str = ""
+    declarations: list[tuple[int, bool]] = field(default_factory=list)
+    terms: list[Span] = field(default_factory=list)
+    data_tactics: set[int] = field(default_factory=set)
+    messages: list[dict] = field(default_factory=list)
+    missing: int = 0
+
+
+@dataclass
+class Unit:
+    """A command after projecting out known proof terms."""
+
+    kind: str
+    keyword: Token
+    name: str
+    tokens: list[Token]
+    body_index: int
+    public: bool = False
+    documented: bool = False
+    signature: bool = False
+    excluded: list[Span] = field(default_factory=list)
+    semantic: bool = False
+
+    @property
+    def body(self) -> list[Token]:
+        return self.tokens[self.body_index :]
+
+    @property
+    def lines(self) -> int:
+        return len({token.line for token in self.tokens})
+
+    @property
+    def header(self) -> list[Token]:
+        return self.tokens[: self.body_index]
+
+
+@dataclass
+class Program:
+    source: Source
+    units: list[Unit] = field(default_factory=list)
+    imports: list[Token] = field(default_factory=list)
+    proofs: list[Span] = field(default_factory=list)
+    embedded: list[Span] = field(default_factory=list)
+    errors: list[tuple[int, str]] = field(default_factory=list)
+    unknown: list[int] = field(default_factory=list)
+    uncertain: int = 0
+    semantic: Semantic = field(default_factory=Semantic)
+
+
+def merge_spans(spans: list[Span]) -> list[Span]:
+    merged: list[Span] = []
+    for start, end in sorted(spans):
+        if start >= end:
+            continue
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def contains(spans: list[Span], point: int) -> bool:
+    """Membership in a sorted and merged collection."""
+    i = bisect_right(spans, point, key=lambda s: s[0]) - 1
+    return i >= 0 and point < spans[i][1]

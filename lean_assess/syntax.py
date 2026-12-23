@@ -1,0 +1,216 @@
+"""Recover command boundaries, modifiers and signatures without applying user syntax."""
+
+from __future__ import annotations
+
+from bisect import bisect_right
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+
+from .lexer import CLOSE, OPEN
+from .model import Lexed, Token
+
+PROOF_KINDS = {"theorem", "lemma", "corollary", "proposition", "fact"}
+VALUES = {"def", "abbrev", "opaque", "instance", "example", "axiom", "constant"}
+TYPES = {"structure", "class", "inductive", "coinductive"}
+META = {
+    "macro",
+    "macro_rules",
+    "elab",
+    "elab_rules",
+    "syntax",
+    "notation",
+    "infix",
+    "infixl",
+    "infixr",
+    "postfix",
+    "prefix",
+}
+ACTIONS = {"initialize", "builtin_initialize", "run_cmd", "run_meta", "#eval", "#eval!"}
+NAMED = VALUES | TYPES | PROOF_KINDS
+PROGRAM_KINDS = VALUES | TYPES | META | ACTIONS
+DIRECTIVES = {
+    "end",
+    "namespace",
+    "section",
+    "module",
+    "prelude",
+    "import",
+    "open",
+    "export",
+    "set_option",
+    "variable",
+    "variable?",
+    "universe",
+    "universes",
+    "attribute",
+    "mutual",
+    "include",
+    "omit",
+    "deriving",
+    "register_option",
+    "register_builtin_option",
+    "declare_syntax_cat",
+    "syntax_cat",
+    "initialize_simps_projections",
+    "simproc",
+}
+COMMANDS = PROGRAM_KINDS | PROOF_KINDS | DIRECTIVES
+MODIFIERS = {
+    "private",
+    "public",
+    "meta",
+    "noncomputable",
+    "unsafe",
+    "partial",
+    "nonrec",
+    "protected",
+    "scoped",
+    "local",
+    "opaque?",
+    "nonmeta",
+}
+
+
+@dataclass
+class Command:
+    tokens: list[Token]
+    head: int
+    documented: bool
+
+    @property
+    def kind(self) -> str:
+        return self.tokens[self.head].value
+
+    @property
+    def keyword(self) -> Token:
+        return self.tokens[self.head]
+
+    @property
+    def modifiers(self) -> set[str]:
+        return {t.value for t in self.tokens[: self.head]}
+
+    @property
+    def rest(self) -> list[Token]:
+        return self.tokens[self.head + 1 :]
+
+    def local_name(self) -> str:
+        rest = self.rest
+        if self.kind == "class" and rest and rest[0].value == "inductive":
+            rest = rest[1:]
+        if self.kind == "instance" and len(rest) > 1 and rest[1].value == "priority":
+            rest = rest[next((i + 1 for i, t in enumerate(rest) if t.value == ")"), len(rest)) :]
+        if self.kind in NAMED - {"example"} and rest and rest[0].kind == "ident":
+            return rest[0].value
+        return ""
+
+    def signature(self) -> tuple[list[Token], int]:
+        """Return explicit result type (if any) and first value index."""
+        colon = None
+        for index in outer_indices(self.tokens, self.head + 1):
+            value = self.tokens[index].value
+            if value == ":" and colon is None:
+                colon = index
+            if value in {":=", "where", "|"}:
+                result = self.tokens[colon + 1 : index] if colon is not None else []
+                return result, index + int(value != "|")
+        return (self.tokens[colon + 1 :] if colon is not None else []), len(self.tokens)
+
+
+def outer_indices(tokens: list[Token], start: int = 0) -> Iterator[int]:
+    depth = 0
+    for i in range(start, len(tokens)):
+        value = tokens[i].value
+        if value in CLOSE:
+            depth = max(depth - 1, 0)
+        if not depth:
+            yield i
+        if value in OPEN:
+            depth += 1
+
+
+def _prefix(tokens: list[Token], i: int, pairs: dict[int, int]) -> int:
+    while i:
+        if tokens[i - 1].value in MODIFIERS:
+            i -= 1
+        elif (p := pairs.get(i - 1, 0)) and tokens[p - 1].value == "@":
+            i = p - 1
+        else:
+            break
+    return i
+
+
+def _candidate(tokens: list[Token], i: int, start: int) -> bool:
+    if not start:
+        return True
+    prev = tokens[start - 1]
+    if prev.value in {"`", ".", "class", "deriving", "syntax"}:
+        return False
+    if prev.line < tokens[start].line or prev.value == "in":
+        return True
+    return tokens[i].value in {"def", "theorem", "lemma", "abbrev", "example", "opaque"}
+
+
+def _boundaries(tokens: list[Token]) -> Iterator[tuple[int, int]]:
+    stack: list[int] = []
+    pairs: dict[int, int] = {}
+    for i, t in enumerate(tokens):
+        v = t.value
+        if v in OPEN:
+            stack.append(i)
+        elif v in CLOSE and stack:
+            pairs[i] = stack.pop()
+        elif v in COMMANDS or (v.startswith("#") and len(v) > 1):
+            # Recover after a broken declaration without treating quoted commands as code.
+            if stack and not (t.column == 1 and v in NAMED and tokens[stack[0]].value != "("):
+                continue
+            start = _prefix(tokens, i, pairs)
+            if _candidate(tokens, i, start):
+                stack.clear()
+                yield start, i
+
+
+def commands(lexed: Lexed) -> Iterator[Command]:
+    tokens = lexed.tokens
+    bounds = list(_boundaries(tokens))
+    if tokens and (not bounds or bounds[0][0]):
+        bounds.insert(0, (0, 0))
+    for j, (start, head) in enumerate(bounds):
+        end = bounds[j + 1][0] if j + 1 < len(bounds) else len(tokens)
+        if head >= end:
+            continue
+        offset = tokens[start].start
+        doc = bisect_right(lexed.docs, offset, key=lambda span: span[1]) - 1
+        documented = doc >= 0 and (start == 0 or lexed.docs[doc][0] >= tokens[start - 1].end)
+        yield Command(tokens[start:end], head - start, documented)
+
+
+@dataclass
+class Scope:
+    namespace: str = ""
+    public: bool = True
+    stack: list[tuple[str, bool]] = field(default_factory=list)
+
+    def update(self, cmd: Command) -> None:
+        if cmd.kind == "module":
+            self.public = False
+        elif cmd.kind in {"namespace", "section", "mutual"}:
+            self.stack.append((self.namespace, self.public))
+            if cmd.kind == "namespace" and cmd.rest:
+                self.namespace += cmd.rest[0].value + "."
+            if "public" in cmd.modifiers:
+                self.public = True
+        elif cmd.kind == "end" and self.stack:
+            self.namespace, self.public = self.stack.pop()
+
+    def name(self, cmd: Command) -> str:
+        name = cmd.local_name()
+        if not name:
+            return f"<{cmd.kind}>"
+        if name.startswith("_root_."):
+            return name.removeprefix("_root_.")
+        return self.namespace + name
+
+    def exposed(self, cmd: Command) -> bool:
+        if not cmd.local_name() or {"private", "local"} & cmd.modifiers:
+            return False
+        return self.public or "public" in cmd.modifiers
