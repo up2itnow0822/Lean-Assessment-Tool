@@ -52,6 +52,20 @@ RELATIONS = (
 )
 
 
+RECORDS = (
+    "Init/Data/Iterators/Basic.lean",
+    "Init/Data/Order/Classes.lean",
+    "Init/Data/Order/ClassesExtra.lean",
+    "Init/Data/Range/Polymorphic/UpwardEnumerable.lean",
+    "Init/Data/String/Lemmas/Pattern/Basic.lean",
+    "Init/Grind/Module/Basic.lean",
+    "Init/Grind/Ordered/Module.lean",
+    "Init/Grind/Ring/Basic.lean",
+    "Std/Internal/Sat/AIG/LawfulOperator.lean",
+    "Std/Internal/Sat/AIG/LawfulVecOperator.lean",
+)
+
+
 def compare_one(root: Path, label: str) -> dict:
     src = decode(label, read_bytes(root / "src" / label, MAX_FILE))
     source = project(src)
@@ -93,10 +107,17 @@ def main() -> int:
         action="store_true",
         help="Include nine modules containing law records, order instances and Boolean methods",
     )
+    parser.add_argument(
+        "--records",
+        action="store_true",
+        help="Include ten modules containing mixed records and quantified law fields",
+    )
     args = parser.parse_args()
     labels = LIBRARY + EXTENDED if args.extended else LIBRARY
     if args.relations:
         labels += RELATIONS
+    if args.records:
+        labels += RECORDS
     rows = [compare_one(args.trusted_reference, label) for label in labels]
     totals = {
         key: sum(row[key] for row in rows)

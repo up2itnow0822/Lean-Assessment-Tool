@@ -17,6 +17,11 @@ class Token:
     line: int
     column: int
     kind: str = "symbol"
+    doc_column: int = 0
+
+    @property
+    def layout_column(self) -> int:
+        return self.doc_column or self.column
 
 
 @dataclass(frozen=True)

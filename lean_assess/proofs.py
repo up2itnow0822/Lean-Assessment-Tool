@@ -12,7 +12,7 @@ from .model import Program, Semantic, Source, Span, Token, Unit, contains, merge
 from .names import ImportIndex
 from .nested import Nested
 from .prop_types import PropNames, proof_value
-from .records import inferred_proof_record, register
+from .records import register
 from .syntax import (
     ACTIONS,
     COMMANDS,
@@ -77,16 +77,14 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
     if cmd.kind in ACTIONS | META:
         body = cmd.head + 1
     semantic = _semantic_declaration(program.semantic, cmd, body)
-    inferred = inferred_proof_record(cmd, typ, body, props)
-    proof = inferred or _is_proof(cmd, typ, body, props) if semantic is None else semantic
-    if cmd.local_name():
-        props.register(cmd, scope, typ, body, proof_record=inferred)
-    if cmd.kind in PROOF_KINDS or proof:
+    proof = _is_proof(cmd, typ, body, props) if semantic is None else semantic
+    record = register(cmd, scope, typ, body, props)
+    if cmd.kind in PROOF_KINDS or proof or (semantic is None and record.inferred):
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
         return None
     nested = Nested(program, cmd.tokens, body, props)
-    if cmd.kind in {"structure", "class"}:
-        register(nested, scope.name(cmd))
+    for start, end, evidence in record.defaults:
+        nested.argument(start, end, evidence)
     spans = nested.regions(typ)
     projected = [t for t in cmd.tokens if not contains(spans, t.start)]
     if not projected:

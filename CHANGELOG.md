@@ -12,6 +12,9 @@
   instances of `Trans` with a known target relation. Keep mixed records
   and data-bearing instances in scope. Exclude the rest of a nested
   tactic after a semicolon from excerpts and comparisons.
+- Use the compiler's result sort for local type declarations in trusted
+  review. In source mode, track earlier fields, visible parent types,
+  projections and explicit constructor names.
 - Exercise proof rewrites and adjacent code repairs in the browser, the
   source scanner and the optional Lean compiler path.
 

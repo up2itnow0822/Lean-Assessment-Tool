@@ -12,6 +12,8 @@ from .names import (
     Exports,
     ImportIndex,
     OpenNames,
+    Record,
+    Shape,
     TypeParameter,
     canonical,
     first_component,
@@ -22,9 +24,12 @@ from .specialization import declared_result, specialized, type_argument
 from .syntax import LOCAL_BINDINGS, VALUES, Command, Scope, outer_indices
 from .type_terms import (
     applied_lambda,
+    codomain,
     hoare_triple,
     is_predicate_type,
     let_parts,
+    matching_pairs,
+    projection_name,
     result_forms,
     typed_binders,
 )
@@ -41,6 +46,8 @@ PROPS = (
         "!",
         "decide",
         "Bool.not",
+        "Option.isSome",
+        "Option.isNone",
         "∃",
         "¬",
         "Fact",
@@ -96,12 +103,6 @@ def proof_value(tokens: list[Token]) -> bool:
     return start < len(tokens) and tokens[start].value in PROOF_VALUES
 
 
-@dataclass(frozen=True)
-class Shape:
-    fields: tuple[tuple[str, bool], ...]
-    implicits: int = 0
-
-
 BUILTINS = {
     "Fin": Shape((("val", False), ("isLt", True)), 1),
     "Subtype": Shape((("val", False), ("property", True)), 2),
@@ -118,7 +119,6 @@ class PropNames:
     index: ImportIndex = field(default_factory=dict)
     imported: set[str] = field(default_factory=set)
     opened: OpenNames = field(default_factory=OpenNames)
-    records: dict[str, Shape] = field(default_factory=dict)
     notation: Judgments = field(default_factory=Judgments)
 
     def _bool_visible(self, binders: Exports | None = None) -> bool:
@@ -136,31 +136,28 @@ class PropNames:
         visible = not any(t.value == "Bool" for t in typ) or self._bool_visible(binders)
         return declared_result(typ, header, protected, builtin_bool=visible)
 
-    def binders(self, tokens: list[Token]) -> Exports:
-        result = {}
+    def binding(
+        self, typ: list[Token], binders: Exports, header: list[Token] | None = None
+    ) -> Declaration:
+        """Remember a simple nominal type for later dot notation."""
+        decl = self._declared(typ, header, binders=binders)
+        if typ and not decl.predicate and (result := codomain(typ)):
+            return replace(decl, receiver_type=canonical(result[0]))
+        return decl
+
+    def binders(self, tokens: list[Token], outer: Exports | None = None) -> Exports:
+        result = dict(outer or {})
         previous = None
         predicate = Declaration(False)
         for name, typ in typed_binders(tokens):
             if typ is not previous:
-                predicate = self._declared(typ, binders=result)
-                if typ and typ[0].kind == "ident" and not predicate.predicate:
-                    predicate = replace(predicate, receiver_type=canonical(typ[0].value))
+                predicate = self.binding(typ, result)
                 previous = typ
             result[canonical(name)] = predicate
         return result
 
     def shape(self, name: str) -> Shape | None:
-        if name.startswith("_root_."):
-            name = name[7:]
-        else:
-            prefix = self.namespace
-            while prefix:
-                if prefix + name in self.records:
-                    return self.records[prefix + name]
-                prefix = prefix[: prefix.rfind(".", 0, -1) + 1]
-        if canonical(name) in self.declarations:
-            return self.records.get(name)
-        return BUILTINS.get(name)
+        return self._resolve(canonical(name)).shape
 
     def update(self, cmd: Command, scope: Scope) -> None:
         self.namespace = scope.namespace
@@ -189,6 +186,8 @@ class PropNames:
     def _lookup(self, label: str, protected: bool = True) -> Declaration | None:
         if decl := self.declarations.get(label):
             return decl if protected or not decl.protected else None
+        if label in BUILTINS:
+            return Declaration(False, shape=BUILTINS[label])
         if label == "Bool":
             return Declaration(False, builtin_bool=True)
         if label in PROPS:
@@ -237,14 +236,16 @@ class PropNames:
         scope: Scope,
         typ: list[Token],
         body: int,
+        record: Record,
         *,
         infer: bool = True,
-        proof_record: bool = False,
     ) -> None:
         protected = "protected" in cmd.modifiers
         header = cmd.header(typ, body)
         decl = (
-            Declaration(True, protected) if proof_record else self._declared(typ, header, protected)
+            Declaration(True, protected)
+            if record.inferred
+            else self._declared(typ, header, protected)
         )
         if infer and not typ and cmd.kind in VALUES and body < len(cmd.tokens):
             # Only infer a named declaration from an expression that itself
@@ -254,7 +255,10 @@ class PropNames:
                 rhs, self.binders(header)
             ):
                 decl = Declaration(True, protected)
+        if record.shape:
+            decl = replace(decl, shape=record.shape)
         self.declarations[canonical(scope.name(cmd))] = decl
+        self.declarations.update(record.projections)
 
     def proposition(
         self, tokens: list[Token], binders: Exports | None = None, depth: int = 0
@@ -300,8 +304,30 @@ class PropNames:
         if relations:
             return True
         if tail[0] == "(":
+            if tail[1:2] == ["."]:
+                return self._method_result(section, binders)
             return self._local(section, binders, depth)
         return self._application(section, tail, binders, depth)
+
+    def _method_result(self, section: list[Token], binders: Exports | None) -> bool:
+        """Recognize (f x).test when both the result type and the method are known."""
+        end = matching_pairs(section).get(0, len(section))
+        if end < 2 or end + 2 >= len(section) or section[1].kind != "ident":
+            return False
+        receiver = self._head(projection_name(section[1:end]), binders)
+        field = projection_name(section[end + 2 :])
+        return self._project(receiver, field).predicate
+
+    def _project(self, receiver: Declaration, path: str) -> Declaration:
+        for _ in range(12):
+            if not receiver.receiver_type:
+                break
+            part = first_component(path)
+            receiver = self._resolve(receiver.receiver_type + "." + part)
+            if part == path:
+                return receiver
+            path = path[len(part) + 1 :]
+        return Declaration(False)
 
     def _head(self, name: str, binders: Exports | None) -> Declaration:
         if binders and name in binders:
@@ -312,7 +338,7 @@ class PropNames:
             if not source and first in self.variables:
                 source = self.variables[first][-1][1]
             if source and source.receiver_type:
-                return self._resolve(source.receiver_type + name[len(first) :])
+                return self._project(source, name[len(first) + 1 :])
         return self._resolve(name)
 
     def _target_relation(self, arg: list[Token], binders: Exports | None, depth: int) -> bool:
@@ -332,7 +358,7 @@ class PropNames:
             return True
         if tail[-2:] == [":", "Bool"]:
             return self._bool_visible(binders)
-        name = canonical(tail[1] if tail[0] == "@" and len(tail) > 1 else tail[0])
+        name = projection_name(section[1:] if tail[0] == "@" and len(tail) > 1 else section)
         decl = self._head(name, binders)
         if decl.parameter is None:
             return decl.predicate

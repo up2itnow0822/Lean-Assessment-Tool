@@ -1,14 +1,15 @@
-"""Expected data and proof positions for simple Lean structure declarations."""
+"""Inspect structure fields from left to right, including their local types and defaults."""
 
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import dataclass
 from typing import Protocol
 
 from .model import Token
-from .names import Exports
-from .prop_types import PropNames, Shape
-from .syntax import Command, outer_indices
+from .names import Declaration, Exports, Record, Shape, canonical
+from .prop_types import PropNames
+from .syntax import Command, Scope, outer_indices, signature_tokens
 from .type_terms import typed_binders
 
 
@@ -23,92 +24,156 @@ class Projection(Protocol):
     def hide(self, a: int, b: int) -> None: ...
 
 
-def entries(t: list[Token], start: int, end: int) -> Iterator[tuple[int, int]]:
-    """Top-level comma-separated or equally indented fields. End is exclusive."""
+def _separator(t: list[Token], i: int, end: int, char: str) -> bool:
+    """A semicolon within a tactic does not start another where-field."""
+    if t[i].value != char:
+        return False
+    if char == "," or i + 1 >= end:
+        return True
+    return i + 2 < end and t[i + 1].kind == "ident" and t[i + 2].value == ":="
+
+
+def entries(t: list[Token], start: int, end: int, separator: str = "") -> Iterator[tuple[int, int]]:
+    """Declarations use indentation. Braces allow commas and where allows semicolons."""
     if start >= end:
         return
-    base = t[start].column
+    base = t[start].layout_column
     first = start
     for i in outer_indices(t, start):
         if i >= end:
             break
-        if t[i].value in {",", ";"}:
+        if separator and _separator(t, i, end, separator):
             if first < i:
                 yield first, i
             first = i + 1
-        elif i > first and t[i].line > t[i - 1].line and t[i].column == base:
+        elif i > first and t[i].line > t[i - 1].line and t[i].layout_column == base:
             yield first, i
             first = i
     if first < end:
         yield first, end
 
 
-def _fields(tokens: list[Token], body: int) -> Iterator[tuple[int, int]]:
-    """The constructor name and :: can have a different indentation than the fields."""
-    first = body
-    if first < len(tokens) and tokens[first].value in {"private", "protected", "public"}:
+@dataclass(slots=True)
+class Member:
+    name: str
+    declaration: Declaration
+    proof: bool
+    value: int
+
+
+def _constructor(t: list[Token], start: int) -> tuple[str, int]:
+    """Strip the optional constructor header before measuring field indentation."""
+    first = start
+    if first < len(t) and t[first].value in {"private", "protected", "public"}:
         first += 1
-    if first + 1 < len(tokens) and tokens[first + 1].value == "::":
-        body = first + 2
-    yield from entries(tokens, body, len(tokens))
+    if first + 1 < len(t) and t[first + 1].value == "::":
+        return canonical(t[first].value), first + 2
+    return "mk", start
 
 
-def _field(n: Projection, start: int, end: int) -> tuple[str, bool] | None:
-    t = n.tokens
-    if start + 2 >= end or t[start].kind != "ident" or t[start + 1].value != ":":
+def _member(t: list[Token], params: Exports, props: PropNames) -> Member | None:
+    if len(t) < 3 or t[0].kind != "ident":
         return None
-    section = t[start + 2 : end]
-    at = next((i for i in outer_indices(section) if section[i].value == ":="), len(section))
-    proof = n.props.proposition(section[:at], n.binders)
-    if at < len(section):
-        n.argument(start + 3 + at, end, proof)
-    return t[start].value, proof
-
-
-def register(n: Projection, name: str) -> None:
-    """Validate defaults even for structures whose full constructor is unknown."""
-    t = n.tokens
-    fields = [_field(n, a, b) for a, b in _fields(t, n.body)]
-    header = t[: n.body]
-    if not fields or None in fields or any(v.value in {"extends", "::"} for v in header):
-        return
-    if len(fields) > 256 or any(v.value in {"{", "⦃", "["} for v in header):
-        return
-    # Constructor parameters on a parametric structure may be inferred. Named and
-    # positional field syntax still follows the declaration's field order.
-    count = sum(1 for _ in typed_binders(header))
-    n.props.records[name] = Shape(tuple(field for field in fields if field is not None), count)
-
-
-def _proof_field(tokens: list[Token], parameters: Exports, props: PropNames) -> bool:
-    """Proof fields may have their own explicit or implicit parameters."""
-    if not tokens or tokens[0].kind != "ident":
-        return False
-    colon = None
-    end = len(tokens)
-    for i in outer_indices(tokens):
-        if tokens[i].value == ":":
-            if colon is not None:
-                return False
+    colon, end = None, len(t)
+    for i, word in signature_tokens(t, 1):
+        if word == ":" and colon is None:
             colon = i
-        elif tokens[i].value == ":=":
+        elif word == ":=":
             end = i
             break
-    if colon is None:
-        return False
-    local = props.binders(tokens[:colon])
-    return props.proposition(tokens[colon + 1 : end], parameters | local)
+    if colon is None or colon + 1 >= end:
+        return None
+    header = t[1:colon]
+    typ = t[colon + 1 : end]
+    local = props.binders(header, params)
+    decl = props.binding(typ, local, header)
+    return Member(canonical(t[0].value), decl, props.proposition(typ, local), end + 1)
 
 
-def inferred_proof_record(cmd: Command, typ: list[Token], body: int, props: PropNames) -> bool:
-    """Lean infers Prop for a nonempty record of proofs unless a sort is specified."""
-    if typ or cmd.kind not in {"structure", "class"} or body >= len(cmd.tokens):
+def _fields(
+    t: list[Token], start: int, params: Exports, props: PropNames, name: str, record: Record
+) -> list[tuple[str, bool]] | None:
+    """Only a complete sequence determines a constructor's argument positions."""
+    fields = []
+    complete = True
+    for index, (a, b) in enumerate(entries(t, start, len(t))):
+        if index >= 256:
+            return None
+        member = _member(t[a:b], params, props)
+        if member is None:
+            complete = False
+            continue
+        params[member.name] = member.declaration
+        record.projections[name + "." + member.name] = member.declaration
+        fields.append((member.name, member.proof))
+        if a + member.value < b:
+            record.defaults.append((a + member.value, b, member.proof))
+    return fields if complete else None
+
+
+def _parent_is_proof(parent: list[Token], params: Exports, props: PropNames) -> bool:
+    # An explicitly named parent is written «projection : Parent α».
+    if len(parent) > 2 and parent[1].value == ":":
+        parent = parent[2:]
+    if any(parent[i].value == ":" for i in outer_indices(parent)):
         return False
+    return props.proposition(parent, params)
+
+
+def _inheritance(header: list[Token], params: Exports, props: PropNames) -> bool | None:
+    """None means no inheritance. A single data-bearing parent disqualifies inference."""
+    start = None
+    end = len(header) - int(header[-1].value in {"where", ":="})
+    for i in outer_indices(header):
+        if start is None:
+            if header[i].value == ":":
+                return False
+            if header[i].value == "extends":
+                start = i + 1
+        elif header[i].value == ",":
+            if not _parent_is_proof(header[start:i], params, props):
+                return False
+            start = i + 1
+    return None if start is None else _parent_is_proof(header[start:end], params, props)
+
+
+def _set_shape(
+    record: Record, name: str, fields: list[tuple[str, bool]], header: list[Token], constructor: str
+) -> None:
+    """Numeric projections are reliable for a complete, unextended record."""
+    for i, (label, _) in enumerate(fields, 1):
+        record.projections[f"{name}.{i}"] = record.projections[name + "." + label]
+    if not any(v.value in {"{", "⦃", "["} for v in header):
+        count = sum(1 for _ in typed_binders(header))
+        record.shape = Shape(tuple(fields), count, constructor)
+
+
+def _describe(cmd: Command, typ: list[Token], body: int, props: PropNames, name: str) -> Record:
+    record = Record()
+    if cmd.kind not in {"structure", "class"} or cmd.rest[0].value == "inductive":
+        return record
     header = cmd.tokens[:body]
-    if header[-1].value != "where" or any(t.value in {"extends", "inductive"} for t in header):
-        return False
-    parameters = props.binders(header)
-    fields = list(_fields(cmd.tokens, body))
-    if not fields or len(fields) > 256:
-        return False
-    return all(_proof_field(cmd.tokens[a:b], parameters, props) for a, b in fields)
+    params = props.binders(header)
+    inherited = (
+        _inheritance(header, params, props) if any(t.value == "extends" for t in header) else None
+    )
+    constructor, start = _constructor(cmd.tokens, body)
+    fields = _fields(cmd.tokens, start, params, props, name, record)
+    if fields is None:
+        return record
+    eligible = bool(fields) and not typ if inherited is None else inherited
+    record.inferred = eligible and all(is_proof for _, is_proof in fields)
+    if fields and inherited is None:
+        _set_shape(record, name, fields, header, constructor)
+    return record
+
+
+def register(
+    cmd: Command, scope: Scope, typ: list[Token], body: int, props: PropNames, *, infer: bool = True
+) -> Record:
+    """Remember both a record's constructor details and the types of its projections."""
+    if not cmd.local_name():
+        return Record()
+    record = _describe(cmd, typ, body, props, canonical(scope.name(cmd)))
+    props.register(cmd, scope, typ, body, record, infer=infer)
+    return record

@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from .lexer import CLOSE
 from .model import Token
-from .prop_types import Shape
+from .names import Shape, canonical
 from .records import Projection, entries
 from .syntax import outer_indices
 from .type_terms import result_forms, typed_binders
@@ -107,10 +107,20 @@ class Arguments:
 
     def _record(self, first: int, end: int, shape: Shape) -> None:
         fields = dict(shape.fields)
-        for a, b in entries(self.t, first, end):
-            key = self._word(a)
-            if key in fields and self._word(a + 1) == ":=":
-                self.n.argument(a + 2, b, fields[key])
+        separator = ";" if self._word(first - 1) == "where" else ","
+        if self._word(first + 1) == "with":
+            first += 2
+        for a, b in entries(self.t, first, end, separator):
+            key = canonical(self._word(a))
+            if key not in fields:
+                continue
+            # A method can bind parameters before the assignment.
+            for i in outer_indices(self.t, a + 1):
+                if i >= b:
+                    break
+                if self._word(i) == ":=":
+                    self.n.argument(i + 1, b, fields[key])
+                    break
 
     def _getter(self, i: int, name: str) -> None:
         receiver, _, field = name.rpartition(".")
@@ -122,12 +132,15 @@ class Arguments:
     def _known(self, i: int, name: str) -> None:
         if name == "'" and self._word(i - 1) == "]":
             self.n.argument(i + 1, self._limit(i + 1), True)
-        elif name.endswith(".mk") and (shape := self.n.props.shape(name[:-3])):
-            self._apply(i + 1, shape, self._word(i - 1) == "@")
         elif name in {"let", "have"}:
             self.receivers.pop(self._word(i + 1), None)
-        elif "." in name:
-            self._getter(i, name)
+        elif "." in name and self.t[i].kind == "ident":
+            owner, _, member = name.rpartition(".")
+            shape = self.n.props.shape(owner)
+            if shape and shape.constructor == canonical(member):
+                self._apply(i + 1, shape, self._word(i - 1) == "@")
+            else:
+                self._getter(i, name)
 
     def _payload(self, i: int) -> int | None:
         """An option is built by some or by returning a value in a do block."""
@@ -154,7 +167,7 @@ class Arguments:
             self._tuple(i, shape)
         elif self._word(i) == "{" and i in self.pairs:
             self._record(i + 1, self.pairs[i], shape)
-        elif self._word(i) == "." and self._word(i + 1) == "mk":
+        elif self._word(i) == "." and canonical(self._word(i + 1)) == shape.constructor:
             self._apply(i + 2, shape, False)
 
     def classify(self, typ: list[Token], tail: list[str]) -> None:

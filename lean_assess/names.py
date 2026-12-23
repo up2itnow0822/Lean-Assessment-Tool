@@ -46,16 +46,36 @@ class TypeParameter:
 
 
 @dataclass(frozen=True, slots=True)
+class Shape:
+    """The explicit fields of a known data constructor, in declaration order."""
+
+    fields: tuple[tuple[str, bool], ...]
+    implicits: int = 0
+    constructor: str = "mk"
+
+
+@dataclass(frozen=True, slots=True)
 class Declaration:
     predicate: bool
     protected: bool = False
     parameter: TypeParameter | None = None
     builtin_bool: bool = False
     receiver_type: str = ""
+    shape: Shape | None = None
 
 
 Exports = dict[str, Declaration]
 ImportIndex = dict[str, Exports]
+
+
+@dataclass(slots=True)
+class Record:
+    """A structure signature and its default value positions before projection."""
+
+    projections: Exports = field(default_factory=dict)
+    defaults: list[tuple[int, int, bool]] = field(default_factory=list)
+    shape: Shape | None = None
+    inferred: bool = False
 
 
 @dataclass

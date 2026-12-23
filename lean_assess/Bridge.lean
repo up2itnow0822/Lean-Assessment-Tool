@@ -111,6 +111,21 @@ def diagnostic? (msg : Message) : IO (Option Json) := do
   let detail := "Unsolved program goal.\n" ++ String.intercalate "\n" targets.toList
   return some ((← msg.toJson).setObjVal! "data" (toJson detail))
 
+/-- Structures and inductive declarations have no DeclValueInfo body. Inspect the
+kernel result sort at the source name, restricted to this module's declarations. -/
+def inductives (env : Environment) (file : FileMap) : Array Span := Id.run do
+  let mut spans := #[]
+  for (name, info) in env.constants.map₂ do
+    let .inductInfo _ := info | continue
+    let some ranges := declRangeExt.find? env name | continue
+    let head := ranges.selectionRange
+    let first := (file.ofPosition head.pos).byteIdx
+    let stop := (file.ofPosition head.endPos).byteIdx
+    if first < stop then
+      let kind := if info.type.getForallBody.isProp then "proof" else "program"
+      spans := spans.push ⟨kind, first, stop⟩
+  return spans
+
 def analyze (input fileName moduleName : String) : IO Json := do
   let ctx := Parser.mkInputContext input fileName
   let (header, parser, log) ← Parser.parseHeader ctx
@@ -124,7 +139,7 @@ def analyze (input fileName moduleName : String) : IO Json := do
     let state ← IO.processCommands ctx parser (Command.mkState env log opts)
     messages := state.commandState.messages
     let (ranges, count) ← inspect state.commandState
-    spans := ranges
+    spans := ranges ++ inductives state.commandState.env ctx.fileMap
     missing := count
   let mut diagnostics := #[]
   for msg in messages.toList do

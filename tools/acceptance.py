@@ -353,7 +353,40 @@ def coursework(wd: Path) -> None:
     print("Two proof edits preserved the gate. A program hole failed it in both modes.")
 
 
+RECORDS = """def active : Bool := true
+structure Batch where
+  wrap ::
+    active : Type
+    payload : active := sorry
+    valid : True
+def row : Batch := { active := Nat, payload := sorry, valid := by trivial }
+"""
+
+
+def records(wd: Path) -> None:
+    """A record field overrides an outer Boolean. Changing its proof is gate-neutral."""
+    edited = RECORDS.replace("by trivial", "by have auditProof926 : True := trivial; exact sorry")
+    for name, mode in [("source", []), ("trusted", ["--trusted-lean"])]:
+        previous = name + ".json"
+        args = ["-", *mode, "--fail-on", "error"]
+        run(wd, *args, "-f", "json", "-o", previous, stdin=RECORDS, expected=1)
+        before = json.loads((wd / previous).read_text(encoding="utf-8"))
+        lines = [d["line"] for d in before["findings"] if d["rule"] == "COR001"]
+        expect(lines == [5, 7], "Missing the data default or the payload")
+        run(wd, *args, "--baseline", previous, "--bundle", name, stdin=edited)
+        after = json.loads((wd / name / "report.json").read_text(encoding="utf-8"))
+        expect(before["score"] == after["score"], "Proof change affected the score")
+        delta = after["comparison"]
+        expect(delta["new"] == delta["resolved"] == 0, "Proof change affected findings")
+        reports = list((wd / name).glob("report.*"))
+        expect(len(reports) == 5, "Incomplete report set")
+        for path in reports:
+            expect("auditProof926" not in path.read_text(encoding="utf-8"), "Proof in excerpt")
+        print(name, "retained two data errors and excluded the proof across all five reports")
+
+
 JOURNEYS = {
+    "records": records,
     "coursework": coursework,
     "markup": markup,
     "layout": layout,

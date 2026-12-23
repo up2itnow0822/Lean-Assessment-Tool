@@ -14,6 +14,7 @@ from .type_terms import (
     group_indices,
     let_parts,
     matching_pairs,
+    proposition_sort,
     result_forms,
     typed_binders,
 )
@@ -88,7 +89,7 @@ def _tails(typ: list[Token], depth: int = 0) -> Iterator[list[str]]:
 
 
 def _proof_sort(words: list[str], builtin_bool: bool) -> bool:
-    if words in (["Prop"], ["_root_.Bool"]) or words[:2] == ["Prop", "extends"]:
+    if proposition_sort(words) or words == ["_root_.Bool"]:
         return True
     return builtin_bool and words == ["Bool"]
 

@@ -140,8 +140,13 @@ def result_forms(tokens: list[Token], depth: int = 0) -> Iterator[tuple[list[Tok
     yield section, tail
 
 
+def proposition_sort(words: list[str]) -> bool:
+    """Sort 0 and Prop are the same sort. Sort 1 is Type."""
+    return words in (["Prop"], ["Sort", "0"]) or words[:2] == ["Prop", "extends"]
+
+
 def is_predicate_type(typ: list[Token]) -> bool:
-    return all(tail == ["Prop"] or tail[:2] == ["Prop", "extends"] for _, tail in result_forms(typ))
+    return all(proposition_sort(tail) for _, tail in result_forms(typ))
 
 
 def _bindings(group: list[Token]) -> Iterator[tuple[str, list[Token]]]:
@@ -260,3 +265,23 @@ def applied_lambda(tokens: list[Token]) -> Binding | None:
     if end < 5 or end + 1 >= len(tokens) or pairs.get(end + 1, end + 1) != len(tokens) - 1:
         return None
     return canonical(tokens[2].value), [], [], tokens[end + 1 :], tokens[4:end]
+
+
+def projection_name(tokens: list[Token]) -> str:
+    """Join a bounded, contiguous projection such as row.1.active."""
+    first = tokens[0].value
+    # A dot before a brace starts explicit universe arguments, as in id.{1}.
+    if (
+        len(tokens) < 3
+        or tokens[1].value != "."
+        or tokens[0].kind != "ident"
+        or tokens[2].kind != "number"
+    ):
+        return canonical(first)
+    parts = [first]
+    for i in range(1, min(len(tokens), 20)):
+        t = tokens[i]
+        if t.start != tokens[i - 1].end or (t.value != "." and t.kind not in {"ident", "number"}):
+            break
+        parts.append(t.value)
+    return canonical("".join(parts).removesuffix("."))

@@ -93,8 +93,13 @@ The source review also recognizes some proof types that Lean infers.
 A nonempty structure or class whose fields all demand evidence can itself
 be a proposition. An explicit `: Type` or a field such as `count : Nat`
 keeps it in the program. A named constructor can precede these fields.
-The scanner uses a visible parameter type to look up simple calls such as
-`i.active`. It also inspects the last relation of the standard `Trans`
+Fields are read from left to right. A field of type `Prop` supplies a
+proposition. A later field requiring that proposition supplies evidence.
+Quantified fields, named constructors, explicit `Sort 0` and directly
+recognized parents can determine the result. Field order is used only
+when the scanner has a complete description of the record.
+The scanner uses visible types to look up calls such as `i.active`
+and `i.1.active`. It also inspects the last relation of the standard `Trans`
 class. A relation that returns `Nat` carries data, while `Eq` returns
 `Prop`. Indirect definitions, inherited fields and type class search may
 require the compiler.
@@ -160,8 +165,8 @@ in the original source. Relative namespace aliases, nested directives and
 complex scope extensions can still require trusted compiler review.
 
 Source mode recognizes simple records with explicit field types in the same
-file. Constructor order and field visibility can differ for inherited structures,
-custom constructors, parameterized fields or extensions. Method detection is
+file or a directly imported source. Constructor order and field visibility can
+vary for inherited structures, implicit arguments or extensions. Method detection is
 limited to selected standard types and explicit receiver annotations.
 An unparenthesized lambda used as a predicate argument, for example in a
 `GetElem` instance, does not by itself turn an implementation into a proof.
@@ -225,6 +230,8 @@ stops assessment with exit 2. The tool never silently downgrades to source mode.
 
 The Lean bridge elaborates each input in a separate process. It records typed
 declarations, expected term types, explicit data binders and tactic goals.
+For a local inductive type, structure or class with a declaration range,
+it reads the result sort from the compiled environment at the name.
 Unsolved goals are classified before they become plain text. A block may produce
 data while leaving only proof obligations. Those obligations do not count
 against correctness. For explicit parameters, the tool looks for uses after

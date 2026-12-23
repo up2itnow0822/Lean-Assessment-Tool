@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from dataclasses import replace
 
 from .model import Lexed, Source, Token
 
@@ -48,6 +49,12 @@ class Lexer:
             # A segment of an interpolated literal can itself equal a keyword or bracket.
             if kind == "literal":
                 token = Token("literal:" + token.value, i, end, token.line, token.column, kind)
+            elif self.out.docs:
+                # A field's doc comment is part of its modifiers. Keep its layout
+                # column without changing the identifier's diagnostic location.
+                doc = self.out.docs[-1][0]
+                if not self.out.tokens or self.out.tokens[-1].end <= doc:
+                    token = replace(token, doc_column=self.source.at(doc)[1])
             self.out.tokens.append(token)
         return end
 

@@ -115,7 +115,7 @@ class Command:
         bar = None
         marker = len(self.tokens)
         body = marker
-        for index, value in _signature_tokens(self.tokens, self.head + 1):
+        for index, value in signature_tokens(self.tokens, self.head + 1):
             if value == ":" and colon is None:
                 colon = index
             elif value == "|" and bar is None:
@@ -134,7 +134,7 @@ class Command:
         return (self.tokens[colon + 1 : marker] if colon is not None else []), body
 
 
-def _signature_tokens(tokens: list[Token], start: int) -> Iterator[tuple[int, str]]:
+def signature_tokens(tokens: list[Token], start: int) -> Iterator[tuple[int, str]]:
     """Skip assignments in type-level bindings and bars in a result match."""
     bindings = 0
     matching = False

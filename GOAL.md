@@ -392,3 +392,22 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   comparison exposed four multi-field records with named constructors.
   Added regression tests for their field boundaries. All eight focused
   tests passed and Lean agreed on 914 program and 887 proof positions.
+
+- 2026-12-23 — Independent replay of `c8ff5c6` passed the method and
+  `Trans` controls. A mixed record exposed proof text after a semicolon,
+  and a Boolean outside a record hid a data field of the same name.
+  The parser now uses field order and Lean's separate field grammars.
+  Both modes identified all 13 original data positions and omitted the
+  proof marker in the five formats. The 17-file replay kept 618 identities.
+
+- 2026-12-23 — The compiler bridge now checks result sorts of inductive
+  declarations directly. Added ten official modules. The first comparison
+  found eight mismatches involving inherited classes, projections and an
+  `Option` test. Corrected all eight and preserved a data method with the
+  same spelling in a user structure. A separate regression check detected
+  explicit universe arguments being mistaken for projections. The original
+  specialization check and the new projection pair passed after the fix.
+
+- 2026-12-23 — All 52 focused compiler, record, argument, import, lab and
+  schema checks passed together. Added a black-box release check for the
+  previously hidden data default and the neighboring proof across five formats.

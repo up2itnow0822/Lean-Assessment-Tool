@@ -36,6 +36,14 @@ b812fbdacc61221f732a61f451e5a67a334e271a634272d4fca2f537a2e4f84a  lean-4.38.0-rc
 
 ## What informed the implementation
 
+- Lean's [structure parser](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Parser/Command.lean#L283-L317)
+  distinguishes a named constructor from its fields. The
+  [term grammar](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Parser/Term.lean#L470-L490)
+  uses commas for brace literals. [Result sort inference](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/MutualInductive.lean)
+  checks the constructor fields. The trusted bridge uses
+  [declaration ranges](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/DeclarationRange.lean)
+  to associate the elaborated result sort with the type's own name.
+
 - The manual's [definitions](https://github.com/leanprover/reference-manual/blob/c5de194cbe05c59604de13f63a9845c8fd199091/Manual/Defs.lean#L564-L609)
   distinguish declaration forms. Its [elaboration chapter](https://github.com/leanprover/reference-manual/blob/c5de194cbe05c59604de13f63a9845c8fd199091/Manual/Elaboration.lean#L105-L115)
   helps explain why syntax alone cannot recover every role.
