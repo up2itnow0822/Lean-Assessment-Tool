@@ -1,0 +1,169 @@
+{
+  "version": "1.1.0",
+  "individual_files": [
+    {
+      "source": "cslib-4.38.0-rc2",
+      "totals": {
+        "source_bytes": 2630567,
+        "files": 401,
+        "scored_files": 339,
+        "findings": 450,
+        "unknown_commands": 0,
+        "units": 2399,
+        "program_lines": 7530,
+        "proofs_excluded": 4633,
+        "embedded_excluded": 301,
+        "uncertain_regions": 273
+      },
+      "rules": {
+        "CLR001": 69,
+        "CLR002": 196,
+        "CLR003": 7,
+        "CLR005": 5,
+        "CLR007": 1,
+        "COH002": 23,
+        "COH004": 1,
+        "CON001": 2,
+        "CON003": 1,
+        "COR003": 5,
+        "FMT004": 8,
+        "FMT005": 127,
+        "SEC005": 5
+      },
+      "invalid_utf8": [],
+      "skipped_links": [],
+      "wall_seconds": 2.43
+    },
+    {
+      "source": "reference-manual-release-2025-03-28",
+      "totals": {
+        "source_bytes": 1995199,
+        "files": 158,
+        "scored_files": 37,
+        "findings": 999,
+        "unknown_commands": 123,
+        "units": 602,
+        "program_lines": 6021,
+        "proofs_excluded": 1,
+        "embedded_excluded": 5,
+        "uncertain_regions": 0
+      },
+      "rules": {
+        "CLR001": 437,
+        "CLR002": 24,
+        "CLR003": 23,
+        "CLR004": 16,
+        "CLR005": 3,
+        "COH002": 4,
+        "COH003": 2,
+        "COH004": 1,
+        "COR002": 1,
+        "COR003": 9,
+        "COR004": 35,
+        "FMT003": 347,
+        "FMT004": 26,
+        "FMT005": 19,
+        "SEC004": 8,
+        "SEC005": 44
+      },
+      "invalid_utf8": [],
+      "skipped_links": [],
+      "wall_seconds": 1.93
+    },
+    {
+      "source": "lean4-4.38.0-rc2",
+      "totals": {
+        "source_bytes": 51803804,
+        "files": 8687,
+        "scored_files": 6807,
+        "findings": 113263,
+        "unknown_commands": 12,
+        "units": 100019,
+        "program_lines": 424730,
+        "proofs_excluded": 93728,
+        "embedded_excluded": 4712,
+        "uncertain_regions": 2599
+      },
+      "rules": {
+        "CLR001": 52776,
+        "CLR002": 4471,
+        "CLR003": 1169,
+        "CLR004": 536,
+        "CLR005": 405,
+        "CLR007": 95,
+        "COH002": 577,
+        "COH003": 162,
+        "COH004": 226,
+        "CON001": 5,
+        "CON002": 14,
+        "CON003": 260,
+        "CON004": 21,
+        "CON005": 5,
+        "CON006": 3,
+        "COR001": 827,
+        "COR002": 999,
+        "COR003": 3104,
+        "COR004": 2179,
+        "COR005": 46,
+        "COR008": 93,
+        "COR009": 21559,
+        "FMT001": 9,
+        "FMT003": 10475,
+        "FMT004": 1927,
+        "FMT005": 875,
+        "SEC001": 486,
+        "SEC002": 114,
+        "SEC003": 1559,
+        "SEC004": 96,
+        "SEC005": 8133,
+        "SEC007": 51,
+        "SEC008": 6
+      },
+      "invalid_utf8": [
+        "tests/elab_fail/1690.lean",
+        "tests/elab_fail/1707.lean",
+        "tests/elab_fail/301.lean"
+      ],
+      "skipped_links": [
+        "tests/compile_bench/rbmap_checkpoint2.lean",
+        "tests/elab_bench/big_omega_MT.lean",
+        "tests/elab_bench/iterators.lean"
+      ],
+      "wall_seconds": 57.79
+    }
+  ],
+  "proof_oracle": [
+    {
+      "fixture": "foldingRangeProofs.lean",
+      "mode": "source",
+      "expected_multiline": 16,
+      "covered": 16,
+      "excluded_declarations": 17,
+      "program_units": 5
+    },
+    {
+      "fixture": "foldingRangeProofs.lean",
+      "mode": "trusted",
+      "expected_multiline": 16,
+      "covered": 16,
+      "excluded_declarations": 17,
+      "program_units": 5
+    },
+    {
+      "fixture": "foldingRangeProofsModule.lean",
+      "mode": "source",
+      "expected_multiline": 3,
+      "covered": 3,
+      "excluded_declarations": 3,
+      "program_units": 1
+    },
+    {
+      "fixture": "foldingRangeProofsModule.lean",
+      "mode": "trusted",
+      "expected_multiline": 3,
+      "covered": 3,
+      "excluded_declarations": 3,
+      "program_units": 1
+    }
+  ]
+}

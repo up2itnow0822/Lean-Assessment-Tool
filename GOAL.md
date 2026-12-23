@@ -95,3 +95,9 @@ All results below were checked on 2026-12-23 at `5643784`.
   the checkout. The local product is operating under the user's standing authorization.
 - 2026-12-23 — Exercised the installed v1.0 build against 443 additional files and
   independent edit, scope, and proof-mutation probes. Opened v1.1.
+- 2026-12-23 — Corrected predicate, argument and record handling. The additional
+  tests passed in both modes, with 598 matching typed declaration positions
+  and the same 9,246-file coverage. Checked the new editing workflow and
+  comparisons against a saved v1.0 report. An independent review repeated 72
+  CLI reports. A second review found Markdown path interpretation in scope
+  summaries, fixed and covered by a rendered-output regression test.

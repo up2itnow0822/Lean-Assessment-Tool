@@ -20,7 +20,11 @@ python3 -m lean_assess serve
 Visit [the local workbench](http://127.0.0.1:8317/). Click **New assessment** to
 paste Lean or choose files. Select a dimension to narrow the findings, click a
 finding for the suggested change, then use **Scope** to check the exclusions.
-Export a self-contained HTML report or JSON. Stop the server with Ctrl+C.
+Select **Edit at line** to try a fix. **Compare revision** keeps the other files in
+scope and shows the change in score, new, retained and resolved findings. Review
+previous locations under **Review changes**. Revisions live only in this tab.
+The app leaves original files on disk unchanged. Export a self-contained HTML
+report or JSON. Stop the server with Ctrl+C.
 
 To install the command into a virtual environment, use the distribution wheel.
 
@@ -47,7 +51,8 @@ lean-assess schema
 Reports are written only to new paths. The bundle contains interactive HTML,
 text, Markdown, JSON and SARIF 2.1.0. JSON is the baseline format. Keep the same
 input root, mode and policy for comparable findings. A regression gate evaluates
-new findings. Score floors always evaluate the full current assessment.
+new findings. Score floors always evaluate the full current assessment. A changed
+file set suppresses the score delta and reports missing files separately.
 
 | Exit | Meaning |
 | --- | --- |

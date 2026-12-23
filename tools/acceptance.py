@@ -70,6 +70,48 @@ def compare(wd: Path) -> None:
     print("After correcting the computation", fixed["comparison"])
 
 
+def scope(wd: Path) -> None:
+    for version in ("previous", "revised"):
+        root = wd / version
+        root.mkdir()
+        (root / "Queue.lean").write_text('def fallback : String := "none"')
+        body = "items.head!" if version == "previous" else "items.headD fallback"
+        (root / "Review.lean").write_text(
+            "import Queue\n/-- Next item. -/\ndef next (items : List String) : String := " + body
+        )
+    run(wd, "previous", "-f", "json", "-o", "old.json")
+    args = ["--baseline", "old.json", "-f", "json"]
+    complete = json.loads(run(wd, "revised", *args))["comparison"]
+    subset = json.loads(run(wd, "revised/Review.lean", *args))["comparison"]
+    expect(complete["retained"] == complete["resolved"] == 1, "Expected exactly one repair")
+    expect(complete["score_delta"] == 3, "Expected the change in access safety to raise the score")
+    expect(subset["out_of_scope"] == subset["resolved"] == 1, "Missing files counted as repairs")
+    expect(subset["missing_files"] == ["Queue.lean"], "Missing path not reported")
+    expect(subset["score_delta"] is None, "Incomparable scores")
+    print("Two files", complete)
+    print("One file omitted", subset)
+
+
+def arguments(wd: Path) -> None:
+    code = """example (Test : Nat → Prop) : Test 1 := by sorry
+structure Box where
+  count : Nat := by exact sorry
+  valid : count = count := sorry
+def a : Fin 3 := @Fin.mk 3 sorry (by sorry)
+def b : Fin 3 := Fin.mk (n := 3) 1 sorry
+def c : Option (Fin 3) := some ⟨by exact sorry, by sorry⟩
+def d (xs : List Nat) : Nat := xs.head sorry
+"""
+    for mode in ([], ["--trusted-lean"]):
+        r = json.loads(
+            run(wd, "-", *mode, "-f", "json", "--fail-on", "error", stdin=code, expected=1)
+        )
+        holes = [d["line"] for d in r["findings"] if d["rule"] == "COR001"]
+        expect(holes == [3, 5, 7], "Wrong data or proof positions")
+        expect(r["summary"]["proofs_excluded"] == 1, "Missed predicate argument")
+        print(r["mode"], "unfinished values on lines", holes, "with one proof excluded")
+
+
 def safety(wd: Path) -> None:
     code = '#eval IO.FS.writeFile "unexpected" "executed"\n'
     report = json.loads(run(wd, "-", "-f", "json", stdin=code))
@@ -114,6 +156,8 @@ def graph(wd: Path) -> None:
 JOURNEYS = {
     "reports": reports,
     "compare": compare,
+    "scope": scope,
+    "arguments": arguments,
     "safety": safety,
     "trusted": trusted,
     "graph": graph,

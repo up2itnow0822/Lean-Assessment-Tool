@@ -22,6 +22,26 @@ deliberate warnings. A proof at the end of each example is excluded. See **Scope
 for the recognized proof line ranges. Select **Files** to inspect per-file scores,
 declaration names, explicit references and local imports.
 
+## Try a repair in the browser
+
+Run `lean-assess serve`, visit the displayed loopback address, and choose
+**New assessment**. Upload the two files in `examples/Dispatch` or paste a
+program. **Revise code** reopens your working copy. **Edit at line** selects
+the source of a specific finding. A selector switches files without losing edits.
+**Cancel** leaves the last assessment intact.
+
+Choose **Compare revision** to recheck the complete set against the last
+successful submission. The change filter isolates new or retained observations.
+**Review changes** lists resolved observations with their earlier paths, rules
+and line numbers. The next comparison uses the latest successful result.
+A separate new assessment starts with a blank editor and clears the comparison
+on submission. Escape closes a dialog without submitting.
+
+The working copy is kept in tab memory. Copy any desired edits to your own
+project before closing or reloading the page. Exported HTML and JSON contain
+the assessment, projected excerpts and comparison. They do not contain a
+restorable working copy. Open an exported HTML file to inspect it offline.
+
 ## What counts
 
 The source engine tokenizes Lean text. Nested comments, quoted names, raw strings,
@@ -35,7 +55,9 @@ The same projected tokens feed rule checks, line counts, fingerprints and excerp
 | Structures and inductives carrying data, syntax extensions and recognized execution commands | Assess |
 | A predicate defined by `def P (x : Nat) : Prop := x = 0` | Assess its definition |
 | Theorems, recognized lemma aliases, named evidence of `P 0` | Exclude |
-| Proof fields recognized in `Fin`, subtypes, explicit indexing bounds and local proof terms | Exclude the proof, retain the computation |
+| Proof fields in recognized local records, `Fin`, subtypes and optional indices | Exclude the evidence, retain the data and its defaults |
+| Proof arguments of recognized checked getters and explicit indexing bounds | Exclude the proof, retain the lookup |
+| Predicate parameters with an explicit `Prop` result | Recognize evidence of their applications, including shared and higher-order binders |
 | Termination and decreasing hints | Exclude from programming metrics |
 | Verso `#doc` sections | Report as outside the assessment scope |
 | No program declarations | Report null scores, displayed as N/A |
@@ -57,6 +79,10 @@ signatures, and public predicates in directly imported files within the supplied
 scope. Local module paths and unambiguous paths under `src/` and `lib/` are
 matched. The engine does not fetch or load external dependencies.
 
+Source mode recognizes simple records with explicit field types in the same
+file. Constructor order and field visibility can differ for inherited structures,
+custom constructors, parameterized fields or extensions. Method detection is
+limited to selected standard types and explicit receiver annotations.
 The grammar is extensible. Heuristics can miss aliases, inferred propositions,
 complex tactic sequences, generated declarations, qualified projections,
 transitive re-exports and syntax defined in other packages. An ambiguous nested
@@ -171,14 +197,20 @@ must match the schema, mode and policy. Fingerprints include relative path, rule
 declaration, projected local context and occurrence number. They do not depend
 on line numbers. Renames, changes to nearby tokens and moving the input root
 can produce new fingerprints. Review the scope when files disappear or rename.
-A resolved fingerprint means a previous observation is absent from the current
-scope. It cannot establish that the underlying issue was repaired.
+A resolved fingerprint means an observation disappeared from a file still in
+scope. It cannot establish that the underlying issue was repaired. Added and
+missing paths are reported separately. Findings on missing paths count as
+`out_of_scope`. Any change to the path set suppresses `score_delta`. The JSON and
+SARIF comparison objects include the complete lists. Earlier v1 reports remain
+valid baselines. Keep the engine version fixed when measuring changes to code,
+since rules and classification can change between releases.
 
 ## Files, privacy and limits
 
 - CLI input is UTF-8 with optional BOM. Use a single dash for stdin.
   Source size is limited to 2 MiB per file, 128 MiB and 20,000 files per scan.
-  The browser accepts 1–100 files and a JSON request up to 2 MiB.
+  The browser accepts 1–100 files and a JSON request up to 2 MiB,
+  including escaping and any prior finding references. Use the CLI for larger inputs.
 - Directory scans skip symlinks, version control data, Lake output, common virtual
   environments, node_modules and the tool's own output directory. Explicit
   symlink paths are rejected. Existing files and bundles are never overwritten.

@@ -71,3 +71,24 @@ the reviewer. Local policy checks cannot establish live remote enforcement.
 The current release status, dated evidence and external blockers are in
 [GOAL.md](../GOAL.md). No remote build, paid review, market-share study or
 production user adoption is implied.
+
+## v1.1 repair and comparison study
+
+The [first operating review](rounds.md) led to three further requirements.
+The [repeat corpus run](evidence/v1.1-corpus.json) again processed 9,246 files
+and covered all 19 upstream multiline ranges in both modes. More predicate
+parameters are recognized. On the Lean tree the source classifier now excludes
+93,728 proof declarations and retains 100,019 program units. Classification
+counts are descriptive. The [compiler sample](evidence/v1.1-compiler.json)
+matched 425 proof and 173 program positions with zero compiler or metadata errors.
+
+| Requirement | Evidence |
+| --- | --- |
+| REQ-013 | Chromium exercised multi-file edits, precise location selection, cancellation, filtering, repeated comparisons, mobile, full JSON equality and disconnected HTML |
+| REQ-014 | Comparing the unchanged file set recovered +3, one retained and one resolved. Omitting Queue.lean produced one out of scope, one resolved, and no score delta. A Markdown renderer checked literal path handling |
+| REQ-015 | Independent CLI recheck at `ecce4b2` ran 36 inputs in both modes. All nine data holes had the expected lines and columns, 15 invariant pairs kept their scores, fingerprints and declaration metrics, and five changed-data pairs failed the intended gates |
+
+Run `python3 -m tools.acceptance scope` and
+`python3 -m tools.acceptance arguments` with the installed command. The second
+journey elaborates the included trusted fixtures. To run the automated browser
+checks, use `python3 -m unittest tools.browser_test -v` with the pinned dev tools.
