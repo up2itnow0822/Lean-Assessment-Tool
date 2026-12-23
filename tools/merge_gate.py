@@ -1,0 +1,179 @@
+"""Read-only GitHub pre-merge gate. The submitted revision must be named explicitly."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from lean_assess.evidence import visible
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_REPO = "up2itnow0822/Lean-Code-Assesser"
+QUERY = """query CheckSnapshot($owner:String!, $repo:String!, $number:Int!) {
+  repository(owner:$owner, name:$repo) {
+    pullRequest(number:$number) {
+      state isDraft headRefOid baseRefName mergeStateStatus mergeable reviewDecision
+      reviewThreads(first:100) {totalCount nodes {isResolved} pageInfo {hasNextPage}}
+      comments(first:100) {totalCount nodes {isMinimized minimizedReason} pageInfo {hasNextPage}}
+      reviews(first:100) {
+        totalCount nodes {state body isMinimized minimizedReason} pageInfo {hasNextPage}
+      }
+      commits(last:1) {nodes {commit {oid statusCheckRollup {
+        state contexts(first:100) {totalCount pageInfo {hasNextPage} nodes {
+          __typename
+          ... on CheckRun {status conclusion name checkSuite {app {databaseId}}}
+          ... on StatusContext {context state}
+        }}
+      }}}}
+    }
+  }
+}"""
+
+
+def _nodes(connection: dict, label: str) -> list[dict]:
+    values = connection["nodes"]
+    if (
+        connection["pageInfo"]["hasNextPage"] is not False
+        or not isinstance(values, list)
+        or type(connection["totalCount"]) is not int
+        or len(values) != connection["totalCount"]
+        or not all(isinstance(v, dict) for v in values)
+    ):
+        raise ValueError(f"Incomplete {label}. Require a fully paginated review before merging.")
+    return values
+
+
+def _resolved(item: dict) -> bool:
+    return item["isMinimized"] is True and str(item["minimizedReason"]).lower() == "resolved"
+
+
+def _feedback(pr: dict) -> list[str]:
+    failures = []
+    if any(item["isResolved"] is not True for item in _nodes(pr["reviewThreads"], "threads")):
+        failures.append("Unresolved review threads")
+    if any(not _resolved(item) for item in _nodes(pr["comments"], "comments")):
+        failures.append("Unresolved conversation comments")
+    for review in _nodes(pr["reviews"], "reviews"):
+        if review["state"] not in {"APPROVED", "COMMENTED", "DISMISSED", "CHANGES_REQUESTED"}:
+            failures.append("Pending or unknown review")
+        if (review["body"].strip() or review["state"] == "CHANGES_REQUESTED") and not _resolved(
+            review
+        ):
+            failures.append("Unresolved review text")
+    return failures
+
+
+def _green(check: dict) -> bool:
+    if check["__typename"] == "CheckRun":
+        return check["status"] == "COMPLETED" and check["conclusion"] == "SUCCESS"
+    if check["__typename"] == "StatusContext":
+        return check["state"] == "SUCCESS"
+    return False
+
+
+def _check_runs(checks: list[dict]) -> set[tuple[str, int | None]]:
+    return {
+        (c["name"], ((c.get("checkSuite") or {}).get("app") or {}).get("databaseId"))
+        for c in checks
+        if c["__typename"] == "CheckRun"
+    }
+
+
+def _checks(commit: dict, expected: str, required: list[dict]) -> list[str]:
+    if commit["oid"] != expected:
+        return ["Last commit differs from the reviewed head"]
+    rollup = commit["statusCheckRollup"]
+    if not rollup or rollup["state"] != "SUCCESS":
+        return ["Checks are missing or the aggregate is not successful"]
+    checks = _nodes(rollup["contexts"], "checks")
+    if not checks or not all(_green(item) for item in checks):
+        return ["Every individual check must finish with SUCCESS"]
+    names = _check_runs(checks)
+    if not required or any((r["context"], r["app_id"]) not in names for r in required):
+        return ["Required check from its configured GitHub App is missing"]
+    return []
+
+
+def evaluate(pr: dict, expected: str, required: list[dict]) -> list[str]:
+    """Fail closed on partial data, nulls, pending states and stale heads."""
+    try:
+        if (
+            not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", expected)
+            or pr["headRefOid"] != expected
+        ):
+            return ["PR head differs from the reviewed full SHA"]
+        if pr["state"] != "OPEN" or pr["isDraft"] is not False or pr["baseRefName"] != "main":
+            return ["Only open, ready PRs targeting main are eligible"]
+        failures = []
+        if pr["mergeable"] != "MERGEABLE" or pr["mergeStateStatus"] != "CLEAN":
+            failures.append("Merge state is not clean")
+        if pr["reviewDecision"] not in {None, "APPROVED"}:
+            failures.append("Review is required or changes were requested")
+        failures.extend(_feedback(pr))
+        (commit,) = pr["commits"]["nodes"]
+        failures.extend(_checks(commit["commit"], expected, required))
+        return failures
+    except (KeyError, TypeError, AttributeError, IndexError, ValueError) as exc:
+        return [f"Missing or incomplete GitHub evidence ({exc})"]
+
+
+def fetch(repo: str, number: int) -> dict:
+    gh = shutil.which("gh")
+    if not gh:
+        raise ValueError("GitHub CLI is required")
+    if number < 1 or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
+        raise ValueError("Use OWNER/REPO and a positive PR number")
+    owner, name = repo.split("/")
+    result = subprocess.run(
+        [
+            gh,
+            "api",
+            "graphql",
+            "-f",
+            "query=" + QUERY,
+            "-f",
+            "owner=" + owner,
+            "-f",
+            "repo=" + name,
+            "-F",
+            f"number={number}",
+        ],
+        check=True,
+        timeout=45,
+        capture_output=True,
+        text=True,
+    )
+    response = json.loads(result.stdout)
+    if response.get("errors"):
+        raise ValueError("GitHub returned errors")
+    return response["data"]["repository"]["pullRequest"]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("pr", type=int)
+    parser.add_argument("--head", required=True, help="Exact reviewed full Git object ID")
+    parser.add_argument("--repo", default=DEFAULT_REPO)
+    args = parser.parse_args()
+    try:
+        config = json.loads((ROOT / ".github/branch-protection.json").read_text())
+        pr = fetch(args.repo, args.pr)
+        failures = evaluate(pr, args.head, config["required_status_checks"]["checks"])
+    except (OSError, KeyError, ValueError, TypeError, subprocess.SubprocessError) as exc:
+        print(f"Blocked. Could not verify GitHub evidence ({type(exc).__name__}).", file=sys.stderr)
+        return 2
+    if failures:
+        for reason in failures:
+            print("Blocked. " + visible(reason), file=sys.stderr)
+        return 1
+    print(f"Eligible for merge at {args.head}. This check performed no writes.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

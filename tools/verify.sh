@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Full offline check after installing the prerequisites documented in CONTRIBUTING.md.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${SARIF_SCHEMA:?Set SARIF_SCHEMA to a local, pinned SARIF 2.1.0 schema}"
+export SARIF_SCHEMA
+lean --version | grep -F '4.38.0-rc2'
+lake --version
+command -v markdown-it
+python3 -c 'import jsonschema, playwright'
+ruff check lean_assess tests tools
+ruff format --check lean_assess tests tools
+cat lean_assess/ui/{common,table,app}.js | node --check
+lean lean_assess/Bridge.lean
+python3 -m unittest discover -v
+python3 -m unittest tools.browser_test -v
+python3 -m tools.smoke --compiler

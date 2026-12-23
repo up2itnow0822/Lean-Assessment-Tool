@@ -1,0 +1,122 @@
+"""Exercise the user's merge rules on complete and incomplete evidence snapshots."""
+
+import json
+import unittest
+
+from tools.merge_gate import ROOT, evaluate
+
+SHA = "a" * 40
+CONFIG = json.loads((ROOT / ".github/branch-protection.json").read_text())
+REQUIRED = CONFIG["required_status_checks"]["checks"]
+
+
+def connection(*rows):
+    return {"nodes": list(rows), "totalCount": len(rows), "pageInfo": {"hasNextPage": False}}
+
+
+def snapshot(sha=SHA):
+    run = {
+        "__typename": "CheckRun",
+        "name": "verify",
+        "checkSuite": {"app": {"databaseId": 15368}},
+        "status": "COMPLETED",
+        "conclusion": "SUCCESS",
+    }
+    status = {"__typename": "StatusContext", "context": "additional", "state": "SUCCESS"}
+    rollup = {"state": "SUCCESS", "contexts": connection(run, status)}
+    commit = {"oid": sha, "statusCheckRollup": rollup}
+    return {
+        "state": "OPEN",
+        "isDraft": False,
+        "headRefOid": sha,
+        "baseRefName": "main",
+        "mergeStateStatus": "CLEAN",
+        "mergeable": "MERGEABLE",
+        "reviewDecision": None,
+        "reviewThreads": connection({"isResolved": True}),
+        "comments": connection(),
+        "reviews": connection({"state": "APPROVED", "body": ""}),
+        "commits": connection({"commit": commit}),
+    }
+
+
+def last(pr):
+    return pr["commits"]["nodes"][0]["commit"]
+
+
+def blocks(pr):
+    return bool(evaluate(pr, SHA, REQUIRED))
+
+
+class MergeTests(unittest.TestCase):
+    def test_explicitly_green_head_and_resolved_comments(self):
+        self.assertTrue(CONFIG["enforce_admins"])
+        self.assertTrue(CONFIG["required_conversation_resolution"])
+        self.assertTrue(CONFIG["required_status_checks"]["strict"])
+        self.assertFalse(CONFIG["allow_deletions"])
+        for sha in (SHA, "1" * 64):
+            pr = snapshot(sha)
+            pr["comments"] = connection({"isMinimized": True, "minimizedReason": "resolved"})
+            self.assertEqual(evaluate(pr, sha, REQUIRED), [])
+
+    def test_stale_or_incomplete_head(self):
+        for key, invalid in (
+            ("state", "CLOSED"),
+            ("isDraft", True),
+            ("baseRefName", "other"),
+            ("headRefOid", "b" * 40),
+            ("reviewDecision", "REVIEW_REQUIRED"),
+            ("reviewDecision", "CHANGES_REQUESTED"),
+            ("mergeable", "UNKNOWN"),
+            ("mergeStateStatus", "DIRTY"),
+            ("mergeStateStatus", "BEHIND"),
+        ):
+            self.assertTrue(blocks(snapshot() | {key: invalid}), key)
+        self.assertTrue(evaluate(snapshot(), "aaaa", REQUIRED))
+        self.assertTrue(blocks(None))
+        pr = snapshot()
+        last(pr)["oid"] = "b" * 40
+        self.assertTrue(blocks(pr))
+
+    def test_disallowed_check_outcomes(self):
+        for value in ("SKIPPED", "FAILURE", "CANCELLED", "NEUTRAL", "TIMED_OUT", "STALE", None):
+            pr = snapshot()
+            last(pr)["statusCheckRollup"]["contexts"]["nodes"][0]["conclusion"] = value
+            self.assertTrue(blocks(pr))
+        for name, value in [("status", "IN_PROGRESS"), ("name", "unrelated"), ("checkSuite", None)]:
+            pr = snapshot()
+            last(pr)["statusCheckRollup"]["contexts"]["nodes"][0][name] = value
+            self.assertTrue(blocks(pr))
+        pr = snapshot()
+        last(pr)["statusCheckRollup"]["contexts"]["nodes"][1]["state"] = "PENDING"
+        self.assertTrue(blocks(pr))
+
+    def test_no_missing_or_partial_evidence(self):
+        for value in [None, {"state": "SUCCESS", "contexts": connection()}, {"state": "PENDING"}]:
+            pr = snapshot()
+            last(pr)["statusCheckRollup"] = value
+            self.assertTrue(blocks(pr))
+        for name in ["reviewThreads", "reviews", "comments"]:
+            for change in (
+                {"pageInfo": {"hasNextPage": True}},
+                {"totalCount": 77},
+                {"nodes": None},
+            ):
+                pr = snapshot()
+                pr[name].update(change)
+                self.assertTrue(blocks(pr))
+        pr = snapshot()
+        last(pr)["statusCheckRollup"]["contexts"]["pageInfo"]["hasNextPage"] = True
+        self.assertTrue(blocks(pr))
+
+    def test_all_comments_resolved_including_general_comments(self):
+        unresolved = {"isMinimized": False, "minimizedReason": None}
+        for name, value in [
+            ("reviewThreads", {"isResolved": False}),
+            ("comments", unresolved),
+            ("comments", {"isMinimized": True, "minimizedReason": "outdated"}),
+            ("reviews", {"state": "PENDING", "body": ""}),
+            ("reviews", {"state": "CHANGES_REQUESTED", "body": "", **unresolved}),
+            ("reviews", {"state": "APPROVED", "body": "Check this.", **unresolved}),
+        ]:
+            self.assertTrue(blocks(snapshot() | {name: connection(value)}))

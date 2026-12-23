@@ -52,3 +52,13 @@ def pred (n : Nat) : Prop := n = 2
 def pf : pred 2 := sorry
 """)
         self.assertEqual([d["line"] for d in r["findings"] if d["rule"] == "COR001"], [1])
+
+    def test_program_linter_and_deprecation_warning(self):
+        result = trusted("""@[deprecated "Use increment instead" (since := "2025-01-01")]
+def older (n : Nat) : Nat := n + 1
+def f (x : Nat) : Nat := older 1
+""")
+        diagnostics = {
+            (d["rule"], d["line"]) for d in result["findings"] if d["evidence"] == "compiler"
+        }
+        self.assertEqual(diagnostics, {("COR007", 3), ("CLR006", 3)})

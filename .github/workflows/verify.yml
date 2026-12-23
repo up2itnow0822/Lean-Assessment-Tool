@@ -1,0 +1,34 @@
+name: Verify reviewed revision
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Set up pinned test tools
+        run: |
+          set -euo pipefail
+          python3 -m pip install --only-binary :all: --require-hashes -r tools/ci-linux-py312.lock
+          python3 -m playwright install --with-deps chromium
+      - name: Verify and unpack Lean and the SARIF schema
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.38.0-rc2/lean-4.38.0-rc2-linux.tar.zst
+          echo 'b812fbdacc61221f732a61f451e5a67a334e271a634272d4fca2f537a2e4f84a  lean.tar.zst' | sha256sum -c -
+          tar --zstd -xf lean.tar.zst
+          echo "$RUNNER_TEMP/lean-4.38.0-rc2-linux/bin" >> "$GITHUB_PATH"
+          curl -fsSL --retry 3 -o sarif.json https://json.schemastore.org/sarif-2.1.0.json
+          echo 'c96eb2d311c37b0a38cbd18c52d79a68f778bbd2d831abed7412d9850740f785  sarif.json' | sha256sum -c -
+          echo "SARIF_SCHEMA=$RUNNER_TEMP/sarif.json" >> "$GITHUB_ENV"
+      - name: Test source, compiler, browser, CLI and installed package
+        run: bash tools/verify.sh
