@@ -8,6 +8,10 @@ from .lexer import CLOSE
 from .model import Token
 from .syntax import LOCAL_BINDINGS
 
+# In the core library these are alternatives of tactics. Unlike match
+# patterns, their bodies start immediately after the vertical bar.
+CHOICES = {"first", "solve", "first_par", "attempt_all", "attempt_all_par"}
+
 
 @dataclass
 class Body:
@@ -85,23 +89,51 @@ class Scope:
     conditions: int = 0
     pattern: bool = False
     next_arm: bool = False
-    arms: list[Token] = field(default_factory=list)
+    arms: list[tuple[Token, bool]] = field(default_factory=list)
+    nested: Token | None = None
+    fallback: Token | None = None
 
-    def _alternative(self, t: Token) -> bool:
+    def _alternative(self, t: Token, previous: str) -> bool:
         # An inner match may start on the same line as its enclosing
         # alternative. Dedenting back to the parent closes its arm list.
-        self.pattern = True
-        if self.next_arm:
+        choice = previous in CHOICES and (self.block or self.nested is not None)
+        if self.next_arm or choice or previous in {"fun", "λ"}:
             self.next_arm = False
-            self.arms.append(t)
-        while self.arms and t.line > self.arms[-1].line and t.column < self.arms[-1].column:
+            self.arms.append((t, not choice))
+        while self.arms:
+            anchor, pattern = self.arms[-1]
+            if t.line == anchor.line or t.column >= anchor.column:
+                self.pattern = pattern
+                return False
             self.arms.pop()
-        return not self.arms
+        # A failed pattern binding in a do block has its own fallback
+        # branch, such as "let some x := item | return default".
+        if self.fallback is None:
+            return True
+        self.fallback = None
+        return False
+
+    def _blocks(self, t: Token, previous: str) -> None:
+        # A tactic or a do block inside a lambda still owns its statement
+        # separators. Paired braces are already skipped by the caller.
+        if self.nested and t.line > self.nested.line and t.column < self.nested.column:
+            self.nested = None
+        if not self.nested and previous in {"do", "by"} and t.value != "{":
+            self.nested = t
+        self._local_pattern(t)
+
+    def _local_pattern(self, t: Token) -> None:
+        if self.fallback and t.line > self.fallback.line and t.column <= self.fallback.column:
+            self.fallback = None
+        if t.value == "let" and (self.block or self.nested):
+            self.fallback = t
+        if t.value in {";", "rec"}:
+            self.fallback = None
 
     def _delimiter(self, v: str) -> bool:
         if v == ",":
             return not self.pattern
-        if v == ";" and not self.block:
+        if v == ";" and not self.block and self.nested is None:
             if not self.pending:
                 return True
             self.pending -= 1
@@ -117,13 +149,18 @@ class Scope:
         v = t.value
         if v in CLOSE or t.column < self.indent:
             return True
+        self._blocks(t, previous)
         if v == "|":
-            if previous in {"fun", "λ"}:
-                self.next_arm = True
-            return self._alternative(t)
-        if v in {"match", "match?", "cases", "induction"}:
+            return self._alternative(t, previous)
+        self._observe(v)
+        return self._delimiter(v)
+
+    def _observe(self, v: str) -> None:
+        if v in {"match", "match?", "cases", "induction", "case", "case'"}:
             self.next_arm = self.pattern = True
-        elif v == "=>":
+        elif v == "for":
+            self.pattern = True
+        elif v in {"=>", "do"}:
             self.pattern = False
         elif v in {"if", "bif", "unless"}:
             self.conditions += 1
@@ -134,4 +171,3 @@ class Scope:
             self.next_arm = True
         elif v in {":=", "←", "<-"}:
             self.next_arm = False
-        return self._delimiter(v)

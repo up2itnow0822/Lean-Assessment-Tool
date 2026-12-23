@@ -5,14 +5,16 @@ from __future__ import annotations
 from bisect import bisect_left
 from dataclasses import dataclass
 
+from .arguments import lambda_value
 from .identifiers import canonical
 from .lexer import CLOSE
+from .local_scopes import LocalScopes
 from .model import Semantic, Token
 from .prop_types import proof_value
 from .records import Projection
-from .recursive_layout import Body, Scope
+from .recursive_layout import Scope
 from .resolution import DATA
-from .syntax import BINDER_PREFIXES, LOCAL_BINDINGS, outer_indices
+from .syntax import outer_indices
 from .type_terms import codomain
 
 
@@ -41,44 +43,12 @@ def _header(tokens: list[Token], first: int) -> tuple[int, int] | None:
     return None
 
 
-class RecursiveGroups:
+class RecursiveGroups(LocalScopes):
     def __init__(self, projection: Projection, semantic: Semantic):
-        self.n = projection
-        self.t = projection.tokens
+        super().__init__(projection)
         self.sem = semantic
-        # Nested, incomplete input can cause repeated visits to the same tail.
-        self.remaining = 8 * len(self.t) + 96
-
-    def _word(self, i: int) -> str:
-        return self.t[i].value if 0 <= i < len(self.t) else ""
-
-    def _indent(self, i: int) -> int:
-        line = self.t[i].line
-        first = bisect_left(self.t, line, hi=i, key=lambda t: t.line)
-        return self.t[first].column
-
-    def _body_start(self, separator: int) -> int:
-        first = separator + int(self._word(separator) == ":=")
-        if self._word(first) == "by" and first + 1 < len(self.t):
-            first += 1
-        return min(first, len(self.t) - 1)
-
-    def _source_end(self, base: int, separator: int) -> int | None:
-        """Only a comma following the equation body can precede another helper."""
-        # An inline "let rec" can be farther right than the entire next
-        # line. Respect the first term or pattern before testing indentation.
-        first = self._body_start(separator)
-        column = min(self.t[base].column, self.t[first].column)
-        body = Body(self.t[first], column)
-        i = separator
-        while i < len(self.t):
-            self.remaining -= 1
-            if self.remaining < 0:
-                return None
-            if body.ended(self.t[i], self.t[i - 1], self._word(i + 1)):
-                break
-            i = self.n.pairs.get(i, i) + 1
-        return i
+        self.commas: set[int] = set()
+        self.parameters: dict[int, tuple[set[str], int]] = {}
 
     def _member(self, base: int, first: int) -> Member | None:
         name = first
@@ -96,7 +66,7 @@ class RecursiveGroups:
         if not header:
             return None
         colon, sep = header
-        end = self._source_end(base, sep)
+        end = self.body_end(base, sep)
         if end is None or end <= sep + 1:
             return None
         proof, data = self._result(base, self.t[colon:sep], sep, end)
@@ -118,6 +88,7 @@ class RecursiveGroups:
             return
         if self.t[sep].value == ":=":
             self.n.argument(sep + 1, member.end, False)
+            lambda_value(self.n, sep + 1, member.known_data)
         if not member.known_data:
             return
         # A direct tactic on the right of a data equation computes its value.
@@ -163,38 +134,6 @@ class RecursiveGroups:
                 return
         self.n.hide(i, i + 1)
 
-    def _binding_at(self, first: int, i: int) -> int | None:
-        """A parameter or pattern can introduce a new local with this spelling."""
-        for j in range(i - 1, max(first, i - 96) - 1, -1):
-            v = self.t[j].value
-            if v in {":=", "=>", ";", "return", "exact", "in", "with"}:
-                break
-            if v in BINDER_PREFIXES or v in {"|", "intro", "for"}:
-                return j
-        return None
-
-    def _shadow_end(self, binder: int, i: int, end: int) -> int:
-        """A lambda owns indented lines and nested let continuations."""
-        kind = self.t[binder].value
-        local = kind in LOCAL_BINDINGS and i == binder + 1
-        indent = self._indent(binder)
-        own_line = kind == "intro" and self.t[binder].column == indent
-        scope = Scope(
-            indent + int(not local and not own_line),
-            pending=int(local),
-            block=kind == "intro",
-            pattern=kind == "|",
-        )
-        j = binder + 1
-        while j < end:
-            self.remaining -= 1
-            if self.remaining < 0:
-                return end
-            if j > i and scope.ended(self.t[j], self._word(j - 1)):
-                break
-            j = self.n.pairs.get(j, j) + 1
-        return j
-
     def _parameters(self, member: Member, end: int) -> set[str]:
         """Sibling proof names are shadowed by the data function's own binders."""
         parameters = set()
@@ -212,19 +151,26 @@ class RecursiveGroups:
                 j += 1
         return parameters
 
-    def _uses_in(self, names: set[str], first: int, end: int, indent: int = 0) -> None:
+    def _nested_parameters(self, j: int, names: set[str], shadowed: dict[str, int]) -> None:
+        """A nested helper can reuse a proof name as a data parameter."""
+        if entry := self.parameters.get(j):
+            params, stop = entry
+            for key in params.intersection(names):
+                shadowed[key] = max(stop, shadowed.get(key, 0))
+
+    def _uses_in(self, names: set[str], first: int, end: int, scope: Scope | None = None) -> None:
         if not names:
             return
         depth = 0
-        scope = Scope(indent) if indent else None
         shadowed: dict[str, int] = {}
         for j in range(first, end):
             self.remaining -= 1
             if self.remaining < 0:
                 return
             t = self.t[j]
-            if not depth and scope and scope.ended(t, self._word(j - 1)):
+            if not depth and scope and j not in self.commas and scope.ended(t, self._word(j - 1)):
                 return
+            self._nested_parameters(j, names, shadowed)
             depth += int(j in self.n.pairs) - int(t.value in CLOSE)
             name = canonical(t.value)
             if name not in names or j < shadowed.get(name, 0):
@@ -241,18 +187,45 @@ class RecursiveGroups:
         # Mutual recursion makes a proof available in earlier data bodies.
         for m in group:
             if not m.proof and m.separator is not None:
-                visible = names.difference(self._parameters(m, m.separator))
+                visible = names.difference(self.parameters[m.name][0])
                 self._uses_in(visible, m.separator, m.end)
-        i = group[-1].end
+        self._continuation(start, group[-1].end, names)
+
+    def local_proof(self, start: int, separator: int, end: int) -> None:
+        """A named nonrecursive proof is visible only after its own body."""
+        if self.sem.version or start + 2 >= separator:
+            return
+        name = self.t[start + 1]
+        if name.kind != "ident" or name.value in {"_", "rec", "mut"}:
+            return
+        head = self.t[start + 2 : separator]
+        if not any(head[i].value == ":" for i in outer_indices(head)):
+            return
+        self._continuation(start, end, {canonical(name.value)})
+
+    def _continuation(self, start: int, i: int, names: set[str]) -> None:
         first = i + int(self._word(i) == ";")
         # Stop at an enclosing group's closing token or a dedent out of
         # this continuation. An inline let can wrap to a lower column.
         indent = self._indent(start)
         if indent < self.t[start].column:
             indent += 1
-        self._uses_in(names, first, len(self.t), indent)
+        self._uses_in(names, first, len(self.t), Scope(indent, block=self._statement(start)))
 
-    def _group(self, start: int) -> bool:
+    def _statement(self, start: int) -> bool:
+        """A do or tactic declaration is visible in later statements.
+
+        A let inside an expression (for example the right side of a
+        statement) is instead scoped by that expression's terminator.
+        """
+        previous = self._word(start - 1)
+        if previous in {"by", "do", "{", "·", ";", "<;>"}:
+            return True
+        if previous in {":=", "←", "(", "return", "exact", "from"}:
+            return False
+        return self.t[start].line > self.t[start - 1].line or previous in {"then", "else", "=>"}
+
+    def _group(self, start: int) -> list[Member]:
         group = []
         first = start + 2
         while block := self._member(start, first):
@@ -260,19 +233,28 @@ class RecursiveGroups:
             if self._word(block.end) != ",":
                 break
             first = block.end + 1
-        if not group:
-            return False
-        self._erase(start, group)
-        # A rejected declaration can have a compiler result but no term
-        # information. Use lexical scope only for members lacking a typed range.
-        if any(m.proof and m.separator is not None for m in group):
-            self._source_uses(start, group)
-        return True
+        return group
+
+    def _index(self, group: list[Member]) -> None:
+        # A later recursive group can still reference an earlier proof.
+        # Record every group before resolving any uses across groups.
+        self.commas.update(m.end for m in group[:-1])
+        for m in group:
+            if m.separator is not None and not m.proof:
+                self.parameters[m.name] = (self._parameters(m, m.separator), m.end)
 
     def project(self) -> set[int]:
         """Identify groups already handled before ordinary let bindings."""
-        handled = set()
+        groups = {}
         for i, token in enumerate(self.t):
-            if token.value == "rec" and i and self.t[i - 1].value == "let" and self._group(i - 1):
-                handled.add(i - 1)
-        return handled
+            if token.value != "rec" or not i or self.t[i - 1].value != "let":
+                continue
+            if group := self._group(i - 1):
+                groups[i - 1] = group
+                self._index(group)
+        for start, group in groups.items():
+            self._erase(start, group)
+            # A rejected declaration can lack typed ranges.
+            if any(m.proof and m.separator is not None for m in group):
+                self._source_uses(start, group)
+        return set(groups)

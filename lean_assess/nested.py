@@ -5,8 +5,10 @@ from __future__ import annotations
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
 
-from .arguments import Arguments
+from .arguments import Arguments, lambda_value
+from .callbacks import Callbacks
 from .lexer import CLOSE, OPEN
+from .local_scopes import LocalScopes
 from .model import Program, Semantic, Span, Token, contains, merge_spans
 from .prop_types import (
     PropNames,
@@ -148,7 +150,7 @@ class Nested:
         if first > self.body + 1:
             self.argument(first, end, False)
 
-    def _hypothesis(self, i: int) -> int:
+    def _hypothesis(self, i: int, bindings: RecursiveGroups) -> int:
         tokens = self.tokens
         assign = _binding_separator(tokens, i)
         if (
@@ -160,15 +162,27 @@ class Nested:
         if self._binding_is_proof(i, assign):
             end = self._proof_end(i, assign + 1)
             if end > assign:
+                bindings.local_proof(i, assign, end)
                 return end + int(end < len(tokens) and tokens[end].value == ";")
         if tokens[assign].value == ":=":
             self.argument(assign + 1, len(tokens), False)
+            if tokens[assign + 1].value in {"fun", "λ", "("}:
+                head = tokens[i + 1 : assign]
+                result = next(
+                    (codomain(head[j + 1 :]) for j in outer_indices(head) if head[j].value == ":"),
+                    [],
+                )
+                lambda_value(self, assign + 1, bool(result and result[0] in DATA))
         return i + 1
 
     def _proof_end(self, start: int, rhs: int) -> int:
         # An unbraced tactic block owns its semicolons. With a grouped,
         # braced or plain term a semicolon can resume the enclosing program.
         t = self.tokens
+        if t[rhs].value in {"fun", "λ", "match", "if", "let", "have"}:
+            end = LocalScopes(self).body_end(start, rhs - 1)
+            if end is not None:
+                return end
         if t[rhs].value == "by" and rhs + 1 < len(t) and t[rhs + 1].value != "{":
             return _end(t, rhs)
         return _end(t, start, local=True)
@@ -243,14 +257,14 @@ class Nested:
         if i < end and self.tokens[i].value == "by":
             self.data.add(i)
 
-    def _step(self, i: int) -> int:
+    def _step(self, i: int, bindings: RecursiveGroups) -> int:
         t = self.tokens[i]
         if t.value in HINTS:
             return _hint_end(self.tokens, i)
         if i in self.recursive:
             return i + 1
         if t.value in {"have", "let"}:
-            return self._hypothesis(i)
+            return self._hypothesis(i, bindings)
         if t.value == "suffices":
             self._suffices(i)
         elif t.value == "by" and i != self.body and i not in self.data:
@@ -271,18 +285,21 @@ class Nested:
         # implicit parameters are supplied explicitly or reordered by name.
         if not self.program.semantic.version:
             self._grouped_value(tail)
+            lambda_value(self, self.body, bool(tail and tail[0] in DATA))
             for i, t in enumerate(self.tokens):
                 if t.kind == "html_splice":
                     self._html_term(i)
             Arguments(self, _end).classify(typ, tail)
-        self.recursive = RecursiveGroups(self, self.program.semantic).project()
+            Callbacks(self).project()
+        bindings = RecursiveGroups(self, self.program.semantic)
+        self.recursive = bindings.project()
         initial = merge_spans(self.spans)
         i = 0
         while i < len(self.tokens):
             if contains(initial, self.tokens[i].start):
                 i += 1
                 continue
-            j = self._step(i)
+            j = self._step(i, bindings)
             if j > i + 1:
                 self.hide(i, j)
             i = j

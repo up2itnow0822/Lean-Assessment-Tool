@@ -191,6 +191,7 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [ ] Check standalone, adjacent, indented and multiline commands. Keep proof-only errors and consumed diagnostics out of grades. Avoid duplicate errors, attribution to a neighbor, leakage of expression text or changes in program size. Compare with five upstream files.
 - [ ] Make the distinction between recognizing a check in source and reporting compiler errors visible in the CLI, workbench and offline exports. Validate the five formats, saved reports from earlier versions, comparison gates, limits and Unicode locations.
 - [ ] Show where Lean leaves a local recursive helper unresolved in a program check. Verify against direct evaluation, show a repair, keep the notice separate from grades and never attribute it to a proof.
+- [ ] Compare direct calls to typed callbacks with Lean across all 30 arrangements of one to four proof and value parameters. Check proof renames, local statements and tactic alternatives. Keep all holes in program arguments and exclude the proof arguments.
 - [ ] Prove all requirements with independent review, repeatable automated and Anvil acceptance runs, a clean installation, rollback and upgrade.
 
 ## Review log
@@ -420,3 +421,10 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   names. Track which expression owns an alternative or separator.
   A match can take multiple inputs, a tactic can own a match and a
   loop variable can stop hiding a proof at the end of the loop.
+
+- 2026-12-23 — Held `02441e3` after review exposed a proof tactic
+  counted as a program and a missed data argument inside a callback.
+  Follow the scope of semicolons, commas and tactic alternatives.
+  A comparison of 210 functions exposed two more cases involving a
+  helper parameter and an inferred lambda. Check positional arguments
+  and simple uses of explicitly typed local proofs through renames.

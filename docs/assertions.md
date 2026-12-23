@@ -133,7 +133,7 @@ Source review and declarations rejected before elaboration rely on
 local syntax. The scanner recognizes explicit proposition results,
 common proof terms and simple uses in the same scope. A callback can
 reuse the name of a proof, including in a sibling function, a lambda
-or a pattern. Its arguments still count as program code. A named
+or a pattern. Its data arguments still count as program code. A named
 argument such as `(step := increment)` uses the parameter name of the
 callee. Renaming a proof called `step` should leave that call intact.
 
@@ -148,6 +148,26 @@ def choose (ready : Bool) (step : Nat → Nat) : Nat :=
   if ready then let rec step : True := trivial; keep 1 step
   else step sorry
 ```
+
+In a proof, `first | skip; exact sorry | trivial` keeps both tactics
+in the first alternative. In a program, `pure (); return (step sorry)`
+keeps both statements. The same rules apply inside a callback.
+
+For directly called parameters with ordinary explicit arrows, source
+review reads the argument types. In this example, the first `sorry`
+stands for a value of type `Nat`. The second supplies a proof of `True`.
+The report points to the first placeholder.
+
+```lean
+def chooseValue (step : Nat → True → Nat) : Nat :=
+  step sorry sorry
+```
+
+These positions belong to `step` only when the code calls it directly.
+In `consume step sorry`, the last argument belongs to `consume`.
+The source check handles simple names, literals and grouped arguments.
+Use trusted review for dependent functions, implicit or reordered
+arguments, custom notation and indirect calls.
 
 The scanner looks up to 96 tokens into a local header and limits
 repeated inspection of nested terms. Custom syntax, complex shadowing

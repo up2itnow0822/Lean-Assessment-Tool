@@ -9,8 +9,9 @@ from .lexer import CLOSE
 from .model import Token
 from .names import Shape
 from .records import Projection, entries
+from .resolution import DATA
 from .syntax import outer_indices
-from .type_terms import result_forms, typed_binders
+from .type_terms import codomain, result_forms, typed_binders
 
 CHECKED = {"Option": {"get"}, "List": {"head", "getLast"}, "Array": {"back"}}
 RECEIVER = {"Option": "o", "List": "as", "Array": "xs"}
@@ -20,6 +21,47 @@ FUNCTIONS = {
     for method in methods
 }
 BRANCH = {"=>", "then", "else", "exact", "refine", "return"}
+
+
+def _ungroup(t: list[Token], i: int) -> int:
+    while i < len(t) and t[i].value == "(":
+        i += 1
+    return i
+
+
+def _exact_data(binders: list[Token], tactic: list[Token]) -> bool:
+    """Recognize an exact application of a data callback bound by the lambda."""
+    i = 0
+    while i < len(tactic) and tactic[i].value in {"skip", ";", "{"}:
+        i += 1
+    if i == len(tactic) or tactic[i].value != "exact":
+        return False
+    i = _ungroup(tactic, i + 1)
+    if i == len(tactic):
+        return False
+    expected = canonical(tactic[i].value)
+    for name, typ in reversed(list(typed_binders(binders))):
+        if canonical(name) == expected:
+            result = codomain(typ)
+            return bool(result and result[0] in DATA)
+    return False
+
+
+def lambda_value(n: Projection, first: int, data_result: bool) -> None:
+    """Mark the direct tactic body, leaving nested proof goals untouched."""
+    t = n.tokens
+    first = _ungroup(t, first)
+    if first >= len(t) or t[first].value not in {"fun", "λ"}:
+        return
+    head = t[first + 1 : first + 97]
+    arrow = next((j for j in outer_indices(head) if head[j].value in {"=>", "|", ";"}), None)
+    if arrow is None or head[arrow].value != "=>":
+        return
+    i = _ungroup(t, first + arrow + 2)
+    if i == len(t) or t[i].value != "by":
+        return
+    if data_result or _exact_data(head[:arrow], t[i + 1 : i + 33]):
+        n.argument(i, len(t), False)
 
 
 def _shape_name(typ: list[Token], tail: list[str]) -> tuple[str, bool]:
