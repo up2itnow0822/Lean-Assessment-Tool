@@ -192,6 +192,24 @@ example : 1 ⊣ 2 := sorry
         self.assertEqual(holes(r), positions(source))
         self.assertEqual(r["summary"]["proofs_excluded"], 0)
 
+    def test_embedded_proof_tactic_owns_its_semicolons(self):
+        source = """def active : Nat := by
+  have h : True := by §§
+  exact sorry
+def next : Nat := by have h : True := trivial; exact sorry
+def slot : Nat := by have h : True := (by trivial); exact sorry
+def rest : Nat := by have h : True := by { trivial }; exact sorry
+"""
+        original = None
+        for tactic in ("trivial", "have hiddenClaim : True := trivial; exact hiddenClaim"):
+            r = assess({"Nested.lean": source.replace("§§", tactic + "  ")})
+            self.assertEqual(holes(r), positions(source))
+            self.assertNotIn("hiddenClaim", json.dumps(r))
+            if original is not None:
+                self.assertEqual(original["score"], r["score"])
+                self.assertEqual(original["findings"], r["findings"])
+            original = r
+
     def test_direct_import_retains_sort_information(self):
         code = """import Store
 example : available 0 := by sorry

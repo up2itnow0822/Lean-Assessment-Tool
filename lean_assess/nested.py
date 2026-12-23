@@ -149,11 +149,19 @@ class Nested:
         ):
             return i + 1
         if self._binding_is_proof(i, assign):
-            end = _end(tokens, i, local=True)
+            end = self._proof_end(i, assign + 1)
             if end > assign:
                 return end + int(end < len(tokens) and tokens[end].value == ";")
         self.argument(assign + 1, len(tokens), False)
         return i + 1
+
+    def _proof_end(self, start: int, rhs: int) -> int:
+        # An unbraced tactic block owns its semicolons. With a grouped,
+        # braced or plain term a semicolon can resume the enclosing program.
+        t = self.tokens
+        if t[rhs].value == "by" and rhs + 1 < len(t) and t[rhs + 1].value != "{":
+            return _end(t, rhs)
+        return _end(t, start, local=True)
 
     def _binding_is_proof(self, i: int, assign: int) -> bool:
         head = self.tokens[i + 1 : assign]
