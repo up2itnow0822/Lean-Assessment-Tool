@@ -57,6 +57,13 @@ before comparing the original with 23 in-memory proof edits. Anvil can
 also run Biome, Pyright and ESLint from PATH. The ESLint rules guard against
 dynamic code evaluation, HTML sinks and browser storage in the workbench.
 
+Run `python3 -m unittest -v tools.browser_saved` for the saved report
+tests. The reader implements the subset of JSON Schema used by the bundled
+v1 contract. Exercise both valid and rejected values for any new schema
+construct. Include actual earlier exports and verify an offline JSON
+download byte for byte. Load standalone HTML in its own document so the
+workbench script policy cannot affect that check.
+
 ### Compare module headers and compiled declarations
 
 Use a trusted official Lean source checkout at the same revision as the installed

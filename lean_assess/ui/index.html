@@ -45,10 +45,11 @@
 <main class="wrap">
   <div class="intro">
     <div><div class="eyebrow" id="mode">SOURCE REVIEW</div>
-      <div class="heading"><h1 id="name">Code assessment</h1><span hidden id="sample">Example</span></div>
+      <div class="heading"><h1 id="name" tabindex="-1">Code assessment</h1><span hidden id="sample">Example</span><span hidden id="saved">Read-only</span></div>
       <div id="summary"></div>
     </div>
     <div class="actions">
+      <button type="button" id="openReport" hidden><svg aria-hidden="true"><use href="#i-file"/></svg>Open report</button>
       <button type="button" id="export"><svg aria-hidden="true"><use href="#i-export"/></svg>Export</button>
       <button type="button" id="start" class="primary" hidden><svg aria-hidden="true"><use href="#i-plus"/></svg>New assessment</button>
       <button type="button" id="revise" class="primary" hidden><svg aria-hidden="true"><use href="#i-edit"/></svg>Revise code</button>

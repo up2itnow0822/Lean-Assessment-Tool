@@ -30,6 +30,15 @@ Entries have regular-file permissions and portable, unique names. Report exports
 do not include that archive. Review identifiers, snippets and messages for
 sensitive information before sharing any report.
 
+The saved-report viewer reads one local JSON file in the browser. It checks
+size, nesting and structure, validates against its bundled v1 contract and
+renders text without interpreting markup or following links. Saved reports
+cannot enable compilation, retrieve source, change local configuration or
+supply schemas. The displayed results are unauthenticated. For a release
+decision, repeat the assessment against the intended revision. Keep the
+original JSON private, including any data outside the visible selection.
+See [file limits](docs/saved-reports.md#file-requirements).
+
 ## Reporting
 
 Report unexpected execution, unintended file access or report injection privately to the

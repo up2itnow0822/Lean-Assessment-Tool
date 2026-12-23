@@ -51,8 +51,8 @@ filenames longer than 255 UTF-8 bytes in ZIPs. Edited lines are saved as UTF-8
 text from the browser editor. It can normalize line endings and omit the BOM.
 
 Exported HTML and JSON contain the assessment, projected excerpts and comparison.
-They do not contain a restorable working copy. Open an exported HTML file to
-inspect it offline. It has no working-copy download or connection to the app.
+Keep the source separately. Use [**Open report**](saved-reports.md) to inspect
+saved JSON up to 64 MiB. Standalone HTML also works offline.
 
 ## What counts
 

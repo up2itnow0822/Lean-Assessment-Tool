@@ -187,7 +187,7 @@ function showScope() {
       "",
       r.mode === "source"
         ? "The source engine recognizes common declaration forms and proof syntax. It cannot infer every proposition, macro expansion or extension. Use the trusted Lean CLI on code you would build."
-        : "Lean elaborated these programs. Metadata identifies proof-bearing declarations and terms where available. Recovery uses source heuristics.",
+        : "This report records Lean elaboration. Metadata identifies proof-bearing declarations and terms where available. Recovery uses source heuristics.",
     ),
     el(
       "p",

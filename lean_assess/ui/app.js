@@ -55,7 +55,9 @@ function exportMenu() {
     el(
       "p",
       "hint",
-      "JSON and HTML include all findings, file labels and program excerpts, regardless of filters.",
+      state.saved
+        ? "JSON keeps the original saved report, including all findings and excerpts. Print reflects the current filters."
+        : "JSON and HTML include all findings, file labels and program excerpts, regardless of filters.",
     ),
   );
   function option(text, action) {
@@ -65,7 +67,7 @@ function exportMenu() {
         try {
           b.disabled = true;
           await action();
-          $("modal").close();
+          if (box.contains(b)) $("modal").close();
         } catch (e) {
           problem.textContent = e.message;
         } finally {
@@ -78,9 +80,12 @@ function exportMenu() {
     box.append(b);
   }
   option("JSON report", () => {
-    download(new Blob([JSON.stringify(state.report, null, 2)], { type: "application/json" }), "json");
+    download(
+      state.saved || new Blob([JSON.stringify(state.report, null, 2)], { type: "application/json" }),
+      "json",
+    );
   });
-  if (boot.interactive) {
+  if (boot.interactive && !state.saved) {
     option("Interactive HTML report", async () => {
       const response = state.files
         ? await post("/report", state.files, state.previous)
@@ -227,19 +232,73 @@ class ReviewInput {
       const response = await post("/assess", batch, previous);
       const report = await response.json();
       if (!this.active(id)) return;
-      state.files = batch;
-      state.previous = previous;
-      state.report = report;
-      $("modal").close();
-      view.overview();
-      switchTo("findings");
-      window.scrollTo(0, 0);
+      displayReview(report, batch, previous, null);
     } catch (e) {
       if (this.active(id)) this.error.textContent = e.message;
     } finally {
       if (this.active(id)) this.busy(false);
     }
   }
+}
+
+function displayReview(report, files, previous, saved) {
+  Object.assign(state, { report, files, previous, saved, current: null });
+  $("coverage").replaceChildren();
+  $("detail").replaceChildren();
+  $("modal").close();
+  view.overview();
+  switchTo("findings");
+  window.scrollTo(0, 0);
+  $("name").focus({ preventScroll: true });
+}
+
+function openReport() {
+  if (!boot.interactive) return;
+  const box = dialog("Open a saved report");
+  const input = el("input");
+  input.type = "file";
+  input.accept = ".json,application/json";
+  input.hidden = true;
+  const choose = button("Choose JSON report", () => input.click(), "picker");
+  choose.prepend(icon("file"));
+  const status = el("p", "problem");
+  status.setAttribute("role", "alert");
+  const hint = el(
+    "p",
+    "desc",
+    "Open a Lean Code Assesser JSON file up to 64 MiB. The file stays in this tab. You can review and export it without the original code.",
+  );
+  box.append(hint);
+  if (state.files)
+    box.append(
+      el(
+        "p",
+        "edit-note",
+        "Opening a report replaces this assessment. Export your working copy first to keep your edits.",
+      ),
+    );
+  box.append(choose, input, status);
+  const active = () => $("modal").open && box.contains(input);
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
+    if (!file || choose.disabled) return;
+    choose.disabled = true;
+    choose.textContent = "Checking report…";
+    status.textContent = "";
+    try {
+      const result = await view.readReport(file, active);
+      if (result && active()) displayReview(result.report, null, null, result.data);
+    } catch (error) {
+      if (active()) status.textContent = `${error.message} Current review kept.`;
+    } finally {
+      if (active()) {
+        input.value = "";
+        choose.replaceChildren(icon("file"), "Choose JSON report");
+        choose.disabled = false;
+        choose.focus();
+      }
+    }
+  });
 }
 
 function newReview() {
@@ -258,7 +317,11 @@ $("modal").addEventListener("keydown", (e) => {
     $("modal").close();
   }
 });
-$("modal").addEventListener("close", () => $("body").replaceChildren());
+$("modal").addEventListener("close", () => {
+  if (!$("modal").open) $("body").replaceChildren();
+});
+$("openReport").hidden = !boot.interactive;
+$("openReport").onclick = openReport;
 $("start").hidden = !boot.interactive;
 $("start").onclick = newReview;
 $("export").onclick = exportMenu;

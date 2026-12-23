@@ -67,7 +67,7 @@ function changeSummary(c, failed) {
   const label = el("strong", "", delta);
   label.prepend(icon("compare"));
   let counts = `${c.new} new · ${c.retained} retained · ${c.resolved} resolved`;
-  if (changed) counts += ` · ${c.out_of_scope} out of scope`;
+  if (changed && c.out_of_scope !== undefined) counts += ` · ${c.out_of_scope} out of scope`;
   row.append(label, el("span", "", counts));
   if (changed || c.resolved_findings?.length) {
     const action = button("Review changes", () => changeDetail(c), "link");

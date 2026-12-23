@@ -5,7 +5,7 @@ import json
 import threading
 import unittest
 
-from lean_assess.web import Handler, ReviewServer
+from lean_assess.web import UI, Handler, ReviewServer
 
 
 class LocalAppTests(unittest.TestCase):
@@ -49,6 +49,25 @@ class LocalAppTests(unittest.TestCase):
         self.assertEqual(result["mode"], "source")
         self.assertIn("connect-src 'none'", self.fetch("/report", program)[1])
         self.assertIn("connect-src 'none'", self.fetch("/sample")[1])
+
+    def test_saved_report_reader_is_client_only(self):
+        status, html = self.fetch("/")
+        self.assertEqual(status, 200)
+        start = '<script type="application/json" id="boot">'
+        data = json.loads(html.split(start, 1)[1].split("</script>", 1)[0])
+        contract = UI.parent / "report-v1.schema.json"
+        self.assertEqual(data["contract"], json.loads(contract.read_text(encoding="utf-8")))
+        self.assertIn("function parseReport(", html)
+        self.assertIn("connect-src 'self'", html)
+        self.assertNotIn("unsafe-eval", html)
+        standalone = self.fetch("/sample")[1]
+        self.assertNotIn("function parseReport(", standalone)
+        self.assertNotIn('"contract":', standalone)
+        self.assertIn("connect-src 'none'", standalone)
+        # The saved data is never a new server request or assessment option.
+        self.assertEqual(self.fetch("/open", data["report"])[0], 404)
+        for route in ("/assess", "/report", "/source.zip"):
+            self.assertEqual(self.fetch(route, data["report"])[0], 400)
 
     def test_boundaries(self):
         payload = {"files": {"Data.lean": "def x := 3"}}

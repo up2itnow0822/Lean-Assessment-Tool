@@ -238,7 +238,11 @@ theorem hidden : True := by sorry"""
         self.assertNotIn("ProofOnly", offline)
         offline_requests = len(self.requests)
         p.context.set_offline(True)
+        # A downloaded report opens in its own document. Calling set_content on
+        # the app would retain its script hash in addition to the report's CSP.
+        p.goto("about:blank")
         p.set_content(offline)
+        expect(p.locator("#openReport")).to_be_hidden()
         expect(p.locator("#revise")).to_be_hidden()
         expect(p.locator(".changes")).to_contain_text("Score +3")
         self.press("Review changes")

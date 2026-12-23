@@ -8,6 +8,7 @@ const state = {
   page: 0,
   selected: 0,
   files: null,
+  saved: null,
   previous: null,
   current: null,
   path: "",
@@ -56,6 +57,14 @@ function dialog(title) {
 
 function ruleBook(filter = "") {
   const box = dialog("Rulebook");
+  if (state.saved && state.report.version !== boot.version)
+    box.append(
+      el(
+        "p",
+        "hint",
+        `These rules use version ${boot.version}. The saved report used ${state.report.version}.`,
+      ),
+    );
   const input = el("input");
   input.type = "search";
   input.placeholder = `Search ${boot.rules.length} rules`;
@@ -86,10 +95,7 @@ function ruleBook(filter = "") {
   input.focus();
 }
 
-function scoring() {
-  const r = state.report;
-  const box = dialog("How scoring works");
-  const text = el("div", "prose");
+function scoringGrid(r) {
   const grid = el("div", "method-grid");
   for (const k of dims) {
     const cell = el("div");
@@ -101,8 +107,26 @@ function scoring() {
     );
     grid.append(cell);
   }
+  return grid;
+}
+
+function scoring() {
+  const r = state.report;
+  const box = dialog("How scoring works");
+  const text = el("div", "prose");
   const cost = boot.costs;
   const conf = boot.confidence;
+  const limits = Object.entries(r.gate.thresholds).map(([dim, value]) => `${cap(dim)} ${value}`);
+  if (r.gate.minimum) limits.unshift(`Overall ${r.gate.minimum}`);
+  if (state.saved) {
+    text.append(
+      el(
+        "p",
+        "hint",
+        `Read-only report from version ${r.version}. The rulebook and scoring notes use version ${boot.version}.`,
+      ),
+    );
+  }
   text.append(
     el("h3", "", "A weighted review score"),
     el(
@@ -110,7 +134,16 @@ function scoring() {
       "",
       "Every dimension starts at 100. The overall score is the rounded weighted mean. Files without program units have no score.",
     ),
-    grid,
+    scoringGrid(r),
+    el("h3", "", "Review gate"),
+    el(
+      "p",
+      "",
+      r.gate.fail_on === "never"
+        ? "No severity threshold."
+        : `Fail on ${r.comparison ? "new " : ""}findings at ${r.gate.fail_on} severity or higher.`,
+    ),
+    el("p", "", limits.length ? `Minimum scores · ${limits.join(" · ")}` : "No minimum scores."),
     el("h3", "", "What changes the score"),
     el(
       "p",
@@ -181,8 +214,10 @@ function fileHeading(r, s, trusted) {
   const title = r.files.length === 1 ? path : "Project assessment";
   $("name").textContent = title;
   document.title = `${title} · Lean Code Assesser`;
-  $("mode").textContent = trusted ? "Trusted Lean review" : "Source review";
-  $("sample").hidden = !boot.interactive || state.files !== null;
+  const mode = trusted ? "compiler review" : "source review";
+  $("mode").textContent = state.saved ? `Saved ${mode}` : trusted ? "Trusted Lean review" : "Source review";
+  $("sample").hidden = !boot.interactive || state.files !== null || Boolean(state.saved);
+  $("saved").hidden = !state.saved;
   $("revise").hidden = !boot.interactive || !state.files;
   $("start").classList.toggle("primary", !state.files);
   $("privacy").textContent = boot.interactive ? "Local only" : "Offline report";
@@ -242,6 +277,14 @@ function messages(r, s) {
   const notices = $("notices");
   notices.replaceChildren();
   const c = r.comparison;
+  if (state.saved)
+    notices.append(
+      el(
+        "p",
+        "saved-note",
+        `Saved with version ${r.version}. Results are shown as recorded. Check the source of this report before relying on it.`,
+      ),
+    );
   for (const reason of r.gate.reasons) notices.append(el("p", "failed", `Gate failed · ${reason}`));
   if (c) notices.append(view.changeSummary(c, !r.gate.passed));
   if (r.policy.ignore.length) notices.append(el("p", "", `Ignored rules · ${r.policy.ignore.join(", ")}`));

@@ -40,6 +40,11 @@ The app leaves original files on disk unchanged. To keep your edits, choose
 file or a ZIP of your files, including proofs and comments. The separate HTML
 and JSON reports contain excerpts and results. Stop the server with Ctrl+C.
 
+Choose **Open report** to review a saved JSON file up to 64 MiB. The viewer
+keeps the file in the browser. It shows the original scores, gate, locations,
+proof exclusions and changes, including compiler results, without needing
+the project. Save any working copy first. See [saved reports](docs/saved-reports.md).
+
 To install the command into a virtual environment, use the distribution wheel.
 
 ```sh

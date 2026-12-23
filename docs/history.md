@@ -1,4 +1,4 @@
-# Work log through v1.7
+# Work log through v1.9
 
 Continue to the [current work log](../GOAL.md#work-log).
 
@@ -157,3 +157,154 @@ Continue to the [current work log](../GOAL.md#work-log).
   Verified five formats and three exit codes in a fresh environment,
   checked a real Lake build and retained the complete development history,
   source, prior versions, reports and acceptance records.
+
+## v1.8 and v1.9
+
+- 2026-12-23 — The offline course assessment passed in five revisions.
+  Verified all 17 public Git blobs from the lab and four source-only
+  assessments of its examples. Retained the baseline, instrumented copies
+  and checks for comparison after the repair.
+
+- 2026-12-23 — Reproduced the issue in 14 pairs of original exercises and
+  a change between complete proofs. The classroom replay retained 618
+  finding identities and all six scores across the 23 proof edits. A
+  broader check caught overloaded equality, implicit bindings, bare
+  constructors and monadic specifications. Added original compiler cases
+  and verified both the CLI gate and a mobile repair in Chromium.
+
+- 2026-12-23 — Installed the first v1.8 candidate at `5d47f23`. The
+  compiler comparison agreed on 1,406 declarations. The independent
+  reviewers reproduced hidden data values under a local redefinition of
+  `Bool`, scoped notation, named arguments and nested result bindings.
+  A separate embedded proof leaked a trailing tactic into an excerpt and
+  changed an adjacent finding's identity. Added regression pairs for the
+  reported cases, retained the first build and repeated the lab scan.
+
+- 2026-12-23 — Three independent reviews confirmed the fixes at `d265dc5`.
+  In particular the checks found no proof or literal markers in 160
+  outputs. Nine more official modules contained 395 typed positions.
+  All 66 changed declarations in that sample agreed with Lean. Eleven
+  previously missed positions called for inferred record sorts, the target
+  relation in `Trans` and method calls on typed parameters. A corpus
+  comparison exposed four multi-field records with named constructors.
+  Added regression tests for their field boundaries. All eight focused
+  tests passed and Lean agreed on 914 program and 887 proof positions.
+
+- 2026-12-23 — Independent replay of `c8ff5c6` passed the method and
+  `Trans` controls. A mixed record exposed proof text after a semicolon,
+  and a Boolean outside a record hid a data field of the same name.
+  The parser now uses field order and Lean's separate field grammars.
+  Both modes identified all 13 original data positions and omitted the
+  proof marker in the five formats. The 17-file replay kept 618 identities.
+
+- 2026-12-23 — The compiler bridge now checks result sorts of inductive
+  declarations directly. Added ten official modules. The first comparison
+  found eight mismatches involving inherited classes, projections and an
+  `Option` test. Corrected all eight and preserved a data method with the
+  same spelling in a user structure. A separate regression check detected
+  explicit universe arguments being mistaken for projections. The original
+  specialization check and the new projection pair passed after the fix.
+
+- 2026-12-23 — All 52 focused compiler, record, argument, import, lab and
+  schema checks passed together. Added a black-box release check for the
+  previously hidden data default and the neighboring proof across five formats.
+
+- 2026-12-23 — All 13 pairs and four standalone controls passed on
+  `dd3d1bc`, as did the six original marker comparisons, 39 inheritance
+  and projection checks, and a 2,334-position compiler replay. A further
+  field check exposed an omitted data method beside a braced proof.
+  Added a regression for that case and for a comma inside a quantified
+  proof. All 25 targeted tests and the full Anvil quality scan passed.
+
+- 2026-12-23 — Both reviewers cleared `dc58fe7`. A new method error failed
+  the gate in both modes. The proof comparisons kept the same scores,
+  and all 60 exports excluded the markers. The compiler
+  comparison matched 2,334 positions and the source replay matched
+  every file from the preceding candidate. Recorded the local study data.
+
+- 2026-12-23 — Installed v1.8.0 at `b0b9bcc` and verified all 44 packaged files.
+  The wheel has SHA-256 `8760c88152c582f38de3434c873b3739b536ddfeb6e4fc69aaa69912352df804`.
+  Restoring v1.7 reproduced the sample exactly. Reinstalling v1.8 retained all
+  nine findings against that baseline. Archived the release, evidence and Git history.
+
+- 2026-12-23 — Checked 20,000 modules at once. Verified two independent
+  parses of 2,701 headers and reproduced the module-name collision on five
+  original fixtures. Preserved the observed scores and exit codes for v1.8.
+
+- 2026-12-23 — The first replay matched all 11,973 explicit imports and
+  7,173 links. In 95 additional compiler-accepted files, all names, locations
+  and duplicate warnings matched. Fixed a missed data hole after a quoted
+  import and identified a difference between Lean's own two parsers.
+
+- 2026-12-23 — The installed candidate at `7fb604d` passed the original five
+  projects and 95 header cases. It missed data under `import all` and truncated
+  a Greek name. Fixed both cases. The expanded 49-test import suite passed and
+  all 9,391 individual file results remained stable. A compiled three-module
+  comparison then exposed a premature end to public name resolution.
+
+- 2026-12-23 — Added public and internal name lookup through selected
+  modules, separate from scored dependency edges. The expanded 58 tests
+  passed, including three real forwarding projects, a 1,450-module
+  chain, two routes to one declaration and a cycle.
+
+- 2026-12-23 — Public defaults retained the visibility of a private body.
+  Reproduced a missed data hole and a spurious proof error. Separated
+  signature and implementation scopes and checked direct, nested and
+  re-exported parameter defaults against Lean. The import suite passed
+  59 tests and an expanded forwarding suite passed all ten checks.
+
+- 2026-12-23 — Comparing the two whole-project reports revealed 130
+  additional scored declarations and two delimiter errors. Lean classified
+  the first 53 positions as proofs. Held the release for a broader comparison
+  of how imported declarations affect downstream classification.
+
+- 2026-12-23 — Lean identified all 130 changed positions as proofs across
+  56 files with no compiler errors or unclassified positions. Resolve
+  dependencies before consumers, keep delimiters in erased record fields
+  and preserve aliases, output relation sorts and method return types.
+  All 86 focused tests and Anvil's quality and security checks passed.
+  The library scan went from 106 to 49 seconds in these two runs, with
+  no syntax errors. A comparison across 14,478 positions found two missed
+  exports and nine pre-existing misses. Continue the compiler comparison.
+
+- 2026-12-23 — Preserved export targets and theorem aliases and closed
+  each dotted namespace one component at a time. All 92 focused tests
+  passed. In 71 modules the compiler confirmed all 254 newly excluded
+  declarations were proofs and all 296 renamed units were programs. It
+  left 18 other metadata items unclassified. A second pass using the
+  installed library records showed 22 additional proof and eight program
+  differences across the wider project. Continue the comparison.
+
+- 2026-12-23 — Corrected eight missing program boundaries and 22 proof
+  positions, plus the qualified name of a class abbreviation. The new
+  independent library check matched 38,005 program and 48,272 proof
+  positions across 2,333 files. It selects explicit names and anonymous
+  instances from compiler records before consulting the review. All 58
+  related tests and both deterministic Anvil reviews passed.
+
+- 2026-12-23 — Review of `59695f3` found an exported proof that reached
+  report excerpts and a shadowed program that passed its gate. Resolved
+  exports through active opens and earlier aliases. Kept lexical lookup
+  for absolute names. In four upstream examples, registering an instance
+  before reading its type also exposed proof fields. Deferred registration
+  and verified anonymous and named fields. All 40 focused tests passed,
+  including the original seven failing checks.
+
+- 2026-12-23 — Both reviewers cleared `a3f6a44`. The large project
+  produced the same JSON under two different Python hash seeds. The
+  library comparison reproduced 581 discrepancies with the archived
+  v1.8 report and found none on v1.9. The 23 proof edits in the teaching
+  lab retained all 618 findings. Rollback and upgrade retained the nine
+  example findings and all 15 Python compatibility exports matched.
+
+- 2026-12-23 — The first market audit of the packaged documentation
+  detected a stale version label. Reproduced the discrepancy in a CLI
+  regression test that also checks the manifest and change log. Updated
+  the label and repeated the test and market audit.
+
+- 2026-12-23 — Installed the verified v1.9.0 wheel built from `cd19487`,
+  SHA-256 `09703910ebacfa0f9af142046d40d0709d5692ed2077ae1169829ffc532a3c97`.
+  Checked all 49 package files against the reviewed code. The quality,
+  security and market checks had no open findings. The local Git bundle
+  passed integrity verification. GitHub still lacks repository creation
+  access. Begin the next review with a fresh offline installation.

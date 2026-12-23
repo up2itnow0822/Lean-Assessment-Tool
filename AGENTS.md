@@ -23,3 +23,6 @@ Keep an evidence gap or an external blocker visible. Preserve previous versions.
   docs/ records evidence, limitations and policy. tools/ is for maintainers.
 - Use a feature branch. Merge only the reviewed revision with every check green,
   no pending or unresolved feedback, and no bypass. Archive superseded files.
+- Keep saved JSON data read-only and local to the browser. The workbench
+  validates against its packaged schema. Preserve the original bytes. Test
+  the previous v1 shapes and the separate offline document before release.
