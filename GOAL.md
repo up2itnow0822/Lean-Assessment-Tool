@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.0
+**Phase:** build
+**Current version:** v1.1
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -64,9 +64,20 @@ All results below were checked on 2026-12-23 at `5643784`.
 - [x] Used (default) — assessed 9,246 readable files from the three trees. Anvil recorded 10/10 acceptance checks covering all 12 requirements. The separate browser review led to fixes for invalid replacement and narrow displays.
 - [x] Integration — local JSON and SARIF validation, comparison, exit-code and exact-revision merge policy tests passed. Live GitHub enforcement is separately blocked below.
 
+### v1.1 — Repair and reassess with stable program scope (live: not yet)
+
+- [ ] Exclude predicate applications and command help arguments correctly. Repeat the typed probe and the Batteries check.
+- [ ] Separate value and evidence arguments in explicit and named constructors, records, optional indices and checked getters. Verify paired proof edits and retained data holes.
+- [ ] Reopen code at a finding, edit across files and compare each revision in memory. Check accessible browser interactions, cancellation and offline exports.
+- [ ] Report scope differences separately from resolutions in baseline comparisons. Check missing files, retained findings and score differences using v1.0 input.
+- [ ] Pass the full release checks, independent review, clean installation, and installed acceptance journeys.
+
 ## Review log
 
-No operating rounds yet.
+- 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
+  holes, an editing dead end and a misleading score improvement on missing files.
+  The VS Code, lean-fmt and lean-metrics review supported a focused revision
+  workflow. Accepted all five v1.1 criteria. Reset the empty count to zero.
 
 ## Blockers
 
@@ -82,3 +93,5 @@ No operating rounds yet.
 - 2026-12-23 — Installed and audited v1.0.0 at `5643784`. Preserved the wheel,
   source archive, Git history, reports, check outputs and Anvil UAT ledger outside
   the checkout. The local product is operating under the user's standing authorization.
+- 2026-12-23 — Exercised the installed v1.0 build against 443 additional files and
+  independent edit, scope, and proof-mutation probes. Opened v1.1.

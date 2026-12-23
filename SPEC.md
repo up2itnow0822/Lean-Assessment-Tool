@@ -1,4 +1,4 @@
-# Lean Code Assesser v1.0 specification
+# Lean Code Assesser v1.1 specification
 
 ## User-visible requirements
 
@@ -14,6 +14,9 @@
 - REQ-010 When installed into a clean environment, the command shall provide help, rule documentation and a doctor check without a Lean dependency for source review.
 - REQ-011 When files import local modules or definitions share references, the tool shall derive cohesion observations from program relationships while leaving proof-only units out of score denominators.
 - REQ-012 When a proposed merge is evaluated, the project policy shall require all checks green, all comments resolved and a matching reviewed head.
+- REQ-013 When the active assessment was submitted locally, a programmer shall be able to revise any file, jump to a finding and compare a new assessment against the previous submission without losing unchanged files or storing code persistently.
+- REQ-014 When baseline file sets change, the tool shall distinguish out-of-scope findings from resolutions, withhold the score delta and identify added and missing files.
+- REQ-015 When recognizable typed constructors, predicate arguments and checked lookups mix data with proof obligations, the tool shall suppress the proof positions and retain errors in data positions.
 
 ## Architecture and acceptance
 
