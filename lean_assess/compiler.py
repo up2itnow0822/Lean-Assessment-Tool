@@ -39,8 +39,8 @@ def decode(source: Source, obj: dict) -> Semantic:
         match span["kind"]:
             case "term":
                 result.terms.append((start, end))
-            case "dataBinder":
-                result.data_binders.add(start)
+            case "unusedDataBinder":
+                result.unused_data_binders.add(start)
             case "dataTactic":
                 result.data_tactics.add(start)
             case "program" | "proof":

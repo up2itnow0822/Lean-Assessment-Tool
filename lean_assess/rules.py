@@ -279,8 +279,8 @@ CATALOG = (
         "CLR006",
         "info",
         "Unused program variable",
-        "Lean identifies an explicit data parameter with no visible use after proof exclusion. Tactics may use it implicitly.",
-        "Remove the unused parameter if compatible with the API, or prefix an intentionally unused name with _.",
+        "An explicit data parameter has no use in the elaborated program after proof exclusion or in the rest of its signature.",
+        "Check the API and any proof dependencies before removing the parameter. Prefix an intentionally unused name with _.",
     ),
     Rule(
         "CLR007",

@@ -232,16 +232,17 @@ can run arbitrary code. Lake uses the current working directory and existing
 build products. Build imports first. A missing module or incompatible bridge
 stops assessment with exit 2. The tool never silently downgrades to source mode.
 
-The Lean bridge elaborates each input in a separate process. It records typed
-declarations, expected term types, explicit data binders and tactic goals.
-For a local inductive type, structure or class with a declaration range,
-it reads the result sort from the compiled environment at the name.
-Unsolved goals are classified before they become plain text. A block may produce
-data while leaving only proof obligations. Those obligations do not count
-against correctness. For explicit parameters, the tool looks for uses after
-proof exclusion. A tactic may depend on a parameter implicitly. Review CLR006
-as a prompt to check the API. Compiler errors at retained locations count as
-COR006. Trusted mode also uses source checks, including the same formatting rules.
+The Lean bridge runs once per file. It reads declaration types, expected term
+types, local variables and tactic goals. For structures, classes and inductives
+with a declaration range it checks the result sort at the declared name.
+Proof obligations left by a data tactic do not affect correctness. Errors
+in retained code count as COR006. The source and formatting rules also run.
+
+CLR006 follows explicit data parameters through the elaborated body, including
+implicit tactic choices. It protects dependent signatures and defaults, skips
+separate runtime implementations and defers when it cannot match a binder or
+the program is unfinished. Check callers and proof dependencies before
+removing a parameter. See the [examples](parameter-review.md).
 
 The file-level `compiler` object records the compiler version, the number of
 program units with declaration metadata, and unclassified information nodes.

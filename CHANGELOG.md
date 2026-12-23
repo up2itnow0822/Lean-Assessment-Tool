@@ -1,5 +1,12 @@
 # Change log
 
+## 1.12.0 — 2026-12-23
+
+- In trusted reviews, track which program inputs Lean actually uses. This
+  recognizes implicit tactic choices and distinguishes shadowed names,
+  named arguments and field labels. Unfinished and rejected programs
+  keep their errors without introducing unused-parameter advice.
+
 ## 1.11.0 — 2026-12-23
 
 - Printed reviews identify the selected range, applied filters, report

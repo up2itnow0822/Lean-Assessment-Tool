@@ -1,0 +1,256 @@
+"""Exercise binding identity against Lean and check the public review result."""
+
+import shutil
+import subprocess
+import unittest
+
+from lean_assess.compiler import elaborate
+from lean_assess.engine import assess_programs
+from lean_assess.model import Source
+from lean_assess.policy import Policy
+from lean_assess.proofs import project
+
+IMPLICIT = """set_option linter.unusedVariables false
+def readOnly (load : Nat) : Nat := by assumption
+def latest (first last : Nat) : Nat := by assumption
+def wrapped (load : Nat) : Option Nat := some (by assumption)
+def quoted (load : Nat) : Nat := ‹Nat›
+def copy {α : Type} (value : α) (ignored : Bool) : α := by assumption
+def supply (factory : Inhabited Nat) : Nat := by
+  letI : Inhabited Nat := by assumption
+  exact default
+def branches (input : Nat) : Bool → Nat := fun on => if on then by assumption else 0
+"""
+
+
+def trusted(contents: str, baseline=None):
+    source = Source("Freight.lean", contents)
+    return assess_programs([project(source, elaborate(source))], Policy(), baseline)
+
+
+def rows(result: dict, code: str) -> list[tuple]:
+    return [
+        (item["line"], item["column"], item["end_column"])
+        for item in result["findings"]
+        if item["rule"] == code
+    ]
+
+
+def unused(result: dict) -> list[tuple]:
+    return rows(result, "CLR006")
+
+
+class SourceParameters(unittest.TestCase):
+    def test_source_mode_makes_no_claim_about_unobserved_names(self):
+        report = assess_programs([project(Source("Freight.lean", IMPLICIT))], Policy())
+        self.assertEqual(report["mode"], "source")
+        self.assertEqual(unused(report), [])
+        self.assertEqual(
+            [d["parameters"] for d in report["files"][0]["declarations"]], [1, 2, 1, 1, 2, 1, 1]
+        )
+
+
+@unittest.skipUnless(shutil.which("lean"), "Needs Lean 4.38.0-rc2")
+class ParameterUsage(unittest.TestCase):
+    def test_implicit_data_use_and_nearest_value_by_execution(self):
+        run = subprocess.run(
+            ["lean", "--stdin"],
+            input=IMPLICIT
+            + """
+#eval [readOnly 7, readOnly 9, latest 5 8, latest 3 6, (wrapped 2).getD 0,
+  quoted 11, copy 12 true, supply ⟨15⟩, branches 21 true, branches 21 false]
+""",
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(run.stdout.strip(), "[7, 9, 8, 6, 2, 11, 12, 15, 21, 0]")
+        report = trusted(IMPLICIT)
+        self.assertEqual(unused(report), [(3, 13, 18), (6, 34, 41)])
+        self.assertEqual(rows(report, "COR006"), [])
+        for item in report["findings"]:
+            if item["rule"] == "CLR006":
+                self.assertEqual(item["evidence"], "compiler")
+
+    def test_shadowed_names_and_labels_have_distinct_identities(self):
+        body = """structure Parcel where
+  bins : Nat
+def record (bins : Nat) : Parcel := { bins := 5 }
+def direct (bins : Nat) : Nat := bins
+def named (bins : Nat) : Nat := direct (bins := 4)
+def closed (bins : Nat) : Nat → Nat := fun bins => bins + 3
+def selected (bins : Nat) (v : Option Nat) : Nat :=
+  match v with
+  | some bins => bins
+  | none => 2
+def décalé (δ : Nat) («marée haute» : Nat) : Nat :=
+  let «marée haute» := δ + 1
+  «marée haute»
+def increment (bins : Nat) : Nat := let bins := bins + 1; bins
+"""
+        report = trusted("\ufeff" + body.replace("\n", "\r\n"))
+        self.assertEqual(rows(report, "COR006"), [])
+        self.assertEqual(
+            unused(report), [(3, 13, 17), (5, 12, 16), (6, 13, 17), (7, 15, 19), (11, 23, 36)]
+        )
+        self.assertEqual(report["files"][0]["compiler"]["unclassified"], 0)
+
+    def test_signature_dependencies_defaults_and_local_recursion(self):
+        report = trusted("""namespace Ship
+private def capped (base : Nat) (top : Nat := base + 3) : Nat := top
+def unwrap (n : Nat) (i : Fin (n+1)) : Nat := i.val
+def ignoreDefault (seed : Nat := 7) : Nat := 8
+def accept (_value : Nat) (safe : True) : Bool := true
+def counter (x : Nat) (skip : Bool) : Nat :=
+  let rec next : Nat → Nat
+    | 0 => x
+    | n+1 => next n
+  next 5
+def decision (x : Nat) : Prop := x > 3
+def dependent (x : Nat) (h : x > 0) : Nat := 0
+end Ship
+""")
+        self.assertEqual(rows(report, "COR006"), [])
+        self.assertEqual(unused(report), [(4, 20, 24), (6, 24, 28)])
+
+    def test_proof_changes_preserve_usage_in_mixed_data(self):
+        text = """structure Reading where
+  value : Nat
+  safe : True
+def pack (v : Nat) (ok : True) : Nat := v
+def named (input : Nat) : Nat := pack 3 (ok := by trivial)
+def within (input : Nat) : Fin 7 := ⟨1, by decide⟩
+def saved (input : Nat) : Reading := { value := 4, safe := by trivial }
+def localValue (input : Nat) : Nat := by
+  have certificate : True := by trivial
+  exact 2
+def implicitValue (input : Nat) : Nat := by
+  have certificate : True := by trivial
+  assumption
+"""
+        proof_edit = text.replace("by trivial", "by have erased : input = input := rfl; sorry")
+        first = trusted(text)
+        second = trusted(proof_edit.replace("by decide", "by sorry"), first)
+        self.assertEqual([line for line, _, _ in unused(first)], [5, 6, 7, 8])
+        self.assertEqual(unused(second), unused(first))
+        self.assertEqual(second["score"], first["score"])
+        self.assertEqual(second["comparison"]["new"], 0)
+        self.assertEqual(second["comparison"]["resolved"], 0)
+        self.assertEqual(rows(second, "COR001") + rows(second, "COR006"), [])
+        self.assertNotIn("erased", str(second))
+
+    def test_rejected_or_partial_bodies_do_not_justify_nonuse(self):
+        src = Source(
+            "Breakwater.lean",
+            """private def before (port : Nat) : Nat := 11
+private def unfinished (n m k : Nat) : Nat := sorry
+private def unfinishedBy (n : Nat) : Nat := by admit
+private def bad (route : Nat) : Nat := "land"
+private def unknown (route : Nat) : Nat := by refine ?_
+private def branch (atSea : Bool) (n : Nat) : Nat := if atSea then 1 else sorry
+private def rejected (n : Nat) : Nat := by
+  exact 12
+  exact 13
+private def after (pier : Nat) : Nat := 17
+""",
+        )
+        p = project(src, elaborate(src))
+        report = assess_programs([p], Policy())
+        self.assertEqual([line for line, _, _ in rows(report, "COR001")], [2, 3, 6])
+        self.assertEqual([line for line, _, _ in rows(report, "COR006")], [4, 5, 9])
+        self.assertEqual(unused(report), [(1, 21, 25), (10, 20, 24)])
+        suppressed = assess_programs([p], Policy(ignore=("COR001", "COR006")))
+        self.assertEqual(unused(suppressed), unused(report))
+        self.assertEqual(rows(suppressed, "COR001") + rows(suppressed, "COR006"), [])
+
+    def test_auto_and_optional_defaults_select_different_contexts(self):
+        text = """set_option linter.unusedVariables false
+def atCall (x : Nat) (n : Nat := by assumption) : Nat := n
+def caller (scope : Nat) : Nat := atCall 7
+def fixed (x : Nat) (n : Nat := ‹Nat›) : Nat := n
+def invoke (scope : Nat) : Nat := fixed 7
+def lastOf (x y : Nat) (n : Nat := ‹Nat›) : Nat := n
+def sizeOfIndex (x : Nat) (i : Fin (by assumption)) : Nat := 3
+def withProof (x : Nat) (n : Nat := (let _ : x = x := rfl; 2)) : Nat := n
+"""
+        run = subprocess.run(
+            ["lean", "--stdin"],
+            input=text + "#eval [caller 3, caller 9, invoke 3, invoke 9, lastOf 2 5]\n",
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(run.stdout.strip(), "[3, 9, 7, 7, 5]")
+        report = trusted(text)
+        self.assertEqual(rows(report, "COR006"), [])
+        self.assertEqual(
+            [
+                (row[0], text.splitlines()[row[0] - 1][row[1] - 1 : row[2] - 1])
+                for row in unused(report)
+            ],
+            [(2, "x"), (5, "scope"), (6, "x"), (7, "i"), (8, "x")],
+        )
+
+    def test_lifted_helpers_exclude_proof_only_captures(self):
+        text = """universe u
+def recur {α : Type u} (mark : α) (tag : Nat) : α :=
+  let rec go : Nat → α
+    | 0 =>
+      have : True := by trivial
+      mark
+    | k + 1 => go k
+  go 5
+def useBoth (tag total : Nat) : Nat :=
+  let rec go : Nat → Nat
+    | 0 =>
+      have : tag = tag := rfl
+      total
+    | k + 1 => go k
+  go tag
+"""
+        first = trusted(text)
+        changed = trusted(text.replace("True := by trivial", "tag = tag := by sorry"), first)
+        for report in (first, changed):
+            self.assertEqual(rows(report, "COR001") + rows(report, "COR006"), [])
+            self.assertEqual(unused(report), [(2, 36, 39)])
+            self.assertEqual(report["files"][0]["compiler"]["unclassified"], 0)
+        self.assertEqual(first["score"], changed["score"])
+        self.assertEqual(changed["comparison"]["new"], 0)
+
+    def test_external_or_alternate_runtime_preserves_boundary_warning(self):
+        report = trusted("""def advance (value : Nat) : Nat := value + 1
+@[implemented_by advance] def logical (value : Nat) : Nat := 0
+@[extern "lean_sarray_propagate_mark"]
+def transfer (a : @& ByteArray) (b : ByteArray) : ByteArray := b
+def plain (value : Nat) : Nat := 0
+""")
+        self.assertEqual(rows(report, "COR006"), [])
+        self.assertEqual([line for line, _, _ in rows(report, "SEC003")], [2, 3])
+        self.assertEqual(unused(report), [(5, 12, 17)])
+
+    def test_repeated_parameter_names_and_nested_default_binders(self):
+        report = trusted("""set_option linter.unusedVariables false
+def later (n : Nat) (n : Nat) : Nat := n
+def oneGroup (n n : Nat) : Nat := n
+def unusual (x : Nat) (y : Nat := x) (x : Nat := 4) : Nat := y
+def defShadow (x : Nat) (y : Nat := let x := 4; x) : Nat := y
+def withRequirement (n : Nat) (h : n = n) : Nat := 3
+def sameType (tag : Nat) (tag : Bool) : Nat := by assumption
+def fromRec (n : Nat) (f : Nat → Nat := fun n => n + 1) : Nat := f 2
+def named (n : Nat) (f : Nat := later (n := 3) 2) : Nat := f
+""")
+        self.assertEqual(rows(report, "COR006"), [])
+        self.assertEqual(
+            unused(report),
+            [
+                (2, 12, 13),
+                (3, 15, 16),
+                (4, 39, 40),
+                (5, 16, 17),
+                (7, 27, 30),
+                (8, 14, 15),
+                (9, 12, 13),
+            ],
+        )

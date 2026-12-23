@@ -6,7 +6,7 @@ from collections.abc import Iterator
 
 from .catalog import module_key
 from .evidence import Emitter, digest
-from .identifiers import canonical, first_component
+from .identifiers import canonical
 from .model import Token, Unit
 from .syntax import META, TYPES, outer_indices
 
@@ -33,18 +33,12 @@ def _parameters(u: Unit) -> Iterator[Token]:
 
 def parameters(out: Emitter, u: Unit) -> int:
     params = list(_parameters(u))
-    sem = out.program.semantic
-    if not sem.data_binders or not u.body or u.kind not in {"def", "abbrev", "instance", "example"}:
+    unused = out.program.semantic.unused_data_binders
+    if not unused or not u.body or not u.semantic or u.keyword.start in out.incomplete:
         return len(params)
-    # Compute uses after projection. Using a parameter only in a proof must
-    # neither create nor remove an observation on the program.
-    last = {first_component(canonical(t.value)): t.start for t in u.tokens if t.kind == "ident"}
     for t in params:
-        name = canonical(t.value)
-        if t.start in sem.data_binders and not name.startswith("_") and last.get(name) == t.start:
-            out.add(
-                "CLR006", t, f"No explicit program reference follows the parameter {t.value}.", u
-            )
+        if t.start in unused and not canonical(t.value).startswith("_"):
+            out.add("CLR006", t, f"The elaborated program does not use the parameter {t.value}.", u)
     return len(params)
 
 

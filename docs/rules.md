@@ -291,9 +291,9 @@ Group related arguments in a structure or give intermediates a domain-specific n
 
 Info · high confidence
 
-Lean identifies an explicit data parameter with no visible use after proof exclusion. Tactics may use it implicitly.
+An explicit data parameter has no use in the elaborated program after proof exclusion or in the rest of its signature.
 
-Remove the unused parameter if compatible with the API, or prefix an intentionally unused name with _.
+Check the API and any proof dependencies before removing the parameter. Prefix an intentionally unused name with _.
 
 ### CLR007 · Debug trace in a program
 

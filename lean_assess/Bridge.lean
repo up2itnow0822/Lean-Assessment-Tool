@@ -46,12 +46,6 @@ def classify (ctx : ContextInfo) (env : Environment) (info : Info) :
   | .ofCustomInfo ci => declaration ctx env ci.value
   | .ofTacticInfo ti => tactic ctx ti
   | .ofTermInfo ti =>
-    if ti.isBinder then
-      let .fvar id := ti.expr | return none
-      let dataParam ← ti.runMetaM ctx do
-        let decl ← id.getDecl
-        return decl.binderInfo.isExplicit && !(← Meta.isProp decl.type)
-      return if dataParam then spanOf "dataBinder" ti.stx else none
     let .original .. := ti.stx.getHeadInfo | return none
     let proof ← ti.runMetaM ctx do
       if let some expected := ti.expectedType? then
@@ -63,18 +57,188 @@ def classify (ctx : ContextInfo) (env : Environment) (info : Info) :
     return none
   | _ => return none
 
+/-- Only data uses count. A local proof's type can also mention an input. -/
+structure DataRefs where
+  ids : Std.HashSet FVarId := {}
+  incomplete : Bool := false
+
+private abbrev Helpers := Std.HashMap Name DataRefs
+
+structure Uses extends DataRefs where
+  seen : Std.HashSet Expr := {}
+
+private abbrev UsageM := StateRefT Uses MetaM
+
+private partial def observe (e : Expr) (checkHoles : Bool) (helpers : Helpers := {}) :
+    UsageM Unit := Meta.withIncRecDepth do
+  if (← get).incomplete || (!checkHoles && !e.hasFVar) || (← get).seen.contains e then return
+  (Core.checkSystem "LeanAssess.observe" : MetaM Unit)
+  modify fun s => { s with seen := s.seen.insert e }
+  if ← Meta.isProof e then return
+  if e.isSorry || e.isMVar then
+    modify fun s => { s with incomplete := true }
+    return
+  -- let rec is lifted into a closure. Its compiler-generated arguments include
+  -- proof-only captures. Use the helper's original body before closure conversion.
+  unless helpers.isEmpty do
+    if let .const name _ := e.getAppFn then
+      if let some refs := helpers[name]? then
+        modify fun s => { s with ids := s.ids.union refs.ids, incomplete := refs.incomplete }
+        return
+  let walk := fun x => observe x checkHoles helpers
+  match e with
+  | .fvar id => modify fun s => { s with ids := s.ids.insert id }
+  | .app f a => walk f; walk a
+  | .mdata _ v | .proj _ _ v => walk v
+  | .lam n type body bi | .forallE n type body bi =>
+    unless ← Meta.isProp type do walk type
+    Meta.withLocalDecl n bi type fun x => walk (body.instantiate1 x)
+  | .letE n type val body _ =>
+    unless ← Meta.isProp type do
+      walk type
+      walk val
+    Meta.withLetDecl n type val fun x => walk (body.instantiate1 x)
+  | _ => return
+
+/-- Lean creates new local IDs for the already elaborated header when entering the
+body. Associate these IDs with the original binder positions, never with spelling. -/
+structure Pending where
+  header : Option Span := none
+  lctx : LocalContext := {}
+  params : Array (FVarId × Span) := #[]
+
+structure BodyWork where
+  name : Name
+  ctx : ContextInfo
+  body : Term.BodyInfo
+  entry : Pending
+
+structure Evidence where
+  spans : Array Span := #[]
+  missing : Nat := 0
+  awaiting : Std.HashMap Name Pending := {}
+  bodies : List BodyWork := []
+
+def binder (s : Evidence) (ctx : ContextInfo) (ti : TermInfo) : IO Evidence := do
+  let some name := ctx.parentDecl? | return s
+  let some entry := s.awaiting[name]? | return s
+  let .fvar id := ti.expr | return s
+  if let some nested := ti.lctx.auxDeclToFullName.get? id then
+    if name != nested && name.isPrefixOf nested then
+      return { s with awaiting := s.awaiting.insert nested { lctx := ti.lctx } }
+  let some header := entry.header | return s
+  let some atBinder := spanOf "unusedDataBinder" ti.stx | return s
+  unless header.start ≤ atBinder.start && atBinder.stop ≤ header.stop do return s
+  let data ← ti.runMetaM ctx do
+    let decl ← id.getDecl
+    return decl.binderInfo.isExplicit && !(← Meta.isProp decl.type)
+  let params := if data then entry.params.push (id, atBinder) else entry.params
+  let updated := { entry with params, lctx := ti.lctx }
+  return { s with awaiting := s.awaiting.insert name updated }
+
+/-- BodyInfo can precede fixLevelParams for a lifted local recursive definition.
+Use the levels that Lean assigned to those constants before querying their types. -/
+private def restoreLevels (env : Environment) (v : Expr) : Expr :=
+  v.replace fun e => do
+    let .const name [] := e | none
+    let some info := env.find? name | none
+    guard (!info.levelParams.isEmpty)
+    return mkConst name (info.levelParams.map mkLevelParam)
+
+/-- A dependent type or an optParam default can select a binder with no use
+of its spelling. Preserve such dependencies in the published declaration type. -/
+private def signatureUses (type : Expr) : MetaM (Std.HashMap Name (List Bool)) :=
+  Meta.forallTelescope type fun xs result => do
+    let mut refs : Uses := {}
+    for x in xs do
+      let (_, more) ← (observe (← Meta.inferType x) false).run refs
+      refs := more
+    let (_, finalRefs) ← (observe result false).run refs
+    let mut deps : Std.HashMap Name (List Bool) := {}
+    for x in xs.reverse do
+      let decl ← x.fvarId!.getDecl
+      if decl.binderInfo.isExplicit && !(← Meta.isProp decl.type) then
+        let uses := finalRefs.ids.contains x.fvarId!
+        deps := deps.insert decl.userName (uses :: deps.getD decl.userName [])
+    return deps
+
+private def dataRefs (env : Environment) (work : BodyWork) (helpers : Helpers) : IO DataRefs := do
+  let some v := work.body.value? | return { incomplete := true }
+  work.ctx.runMetaM work.entry.lctx do
+    let expr := restoreLevels env (← instantiateMVars v)
+    let holes := expr.hasSorry || expr.hasExprMVar || !helpers.isEmpty
+    let (_, uses) ← (observe expr holes helpers).run {}
+    return uses.toDataRefs
+
+private def unused (env : Environment) (work : BodyWork) (refs : DataRefs) :
+    IO (Array Span) := do
+  if refs.incomplete || work.entry.params.all (refs.ids.contains ·.1) then return #[]
+  let some decl := env.find? work.name | return #[]
+  let ctx := work.ctx
+  let deps ← { ctx with env }.runMetaM {} (signatureUses decl.type)
+  -- Match explicit data binders in declaration order, even when names repeat.
+  -- Defer on a mismatch (for example, extra parameters from a section).
+  let mut params : Std.HashMap Name (List (FVarId × Span)) := {}
+  for (id, loc) in work.entry.params.reverse do
+    let some d := work.entry.lctx.find? id | continue
+    params := params.insert d.userName ((id, loc) :: params.getD d.userName [])
+  let mut spans := #[]
+  for (name, occurrences) in params do
+    let uses := deps.getD name []
+    if uses.length != occurrences.length then continue
+    for (id, loc) in occurrences, used in uses do
+      if !used && !refs.ids.contains id then spans := spans.push loc
+  return spans
+
+/-- The fold collects bodies in reverse visitation order. Inspect lifted helpers
+before their enclosing declarations, within this command only. -/
+def finishBodies (s : Evidence) (env : Environment) : IO Evidence := do
+  let mut helpers : Helpers := {}
+  let mut spans := s.spans
+  let mut missing := s.missing
+  for work in s.bodies do
+    let helper := work.entry.header.isNone
+    if !helper && work.entry.params.isEmpty then continue
+    -- Logical bodies cannot tell us how external implementations use parameters.
+    if isExtern env work.name || (Compiler.getImplementedBy? env work.name).isSome then continue
+    try
+      let refs ← dataRefs env work helpers
+      if helper then
+        helpers := helpers.insert work.name refs
+      else
+        spans := spans ++ (← unused env work refs)
+    catch _ =>
+      if helper then helpers := helpers.insert work.name { incomplete := true }
+      missing := missing + 1
+  return { spans, missing }
+
+def accumulate (s : Evidence) (ctx : ContextInfo) (env : Environment) (info : Info) :
+    IO Evidence := do
+  if let .ofTermInfo ti := info then
+    if ti.isBinder then return ← binder s ctx ti
+  if let some body := Term.getBodyInfo? info then
+    let some name := ctx.parentDecl? | return s
+    let some entry := s.awaiting[name]? | return s
+    return { s with bodies := ⟨name, ctx, body, entry⟩ :: s.bodies }
+  let some span ← classify ctx env info | return s
+  let s := { s with spans := s.spans.push span }
+  if span.kind == "program" then
+    if let .ofCustomInfo ci := info then
+      if let some d := ci.value.get? Term.DeclValueInfo then
+        return { s with awaiting := s.awaiting.insert d.declName { header := some span } }
+  return s
+
 def inspect (s : Command.State) : IO (Array Span × Nat) := do
-  let mut result := (#[], 0)
+  let mut result : Evidence := {}
   for tree in s.infoState.trees do
-    result ← tree.foldInfoM (init := result) fun ctx info (spans, missing) => do
+    result ← tree.foldInfoM (init := result) fun ctx info acc => do
       try
-        if let some span ← classify ctx s.env info then
-          return (spans.push span, missing)
-        return (spans, missing)
+        accumulate acc ctx s.env info
       catch _ =>
-        -- Recovery trees may contain unresolved metavariables. Report incomplete evidence.
-        return (spans, missing + 1)
-  return result
+        -- Unresolved metavariables on recovery trees are not evidence of non-use.
+        return { acc with missing := acc.missing + 1 }
+    result ← finishBodies result s.env
+  return (result.spans, result.missing)
 
 /-- Inspect the metavariables carried by a diagnostic before it becomes plain text.
 An error can cover the outer data-producing `by` while only proofs are outstanding. -/

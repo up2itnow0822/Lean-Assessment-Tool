@@ -62,6 +62,7 @@ class Emitter:
     counts: Counter = field(default_factory=Counter)
     by_line: dict[int, list[Token]] = field(default_factory=lambda: defaultdict(list))
     snippets: dict[int, str] = field(default_factory=dict)
+    incomplete: set[int] = field(default_factory=set)
 
     def __post_init__(self):
         for unit in self.program.units:
@@ -77,6 +78,10 @@ class Emitter:
         *,
         anchor: str = "",
     ) -> None:
+        # Missing or rejected program code cannot establish parameter non-use.
+        # This evidence boundary is independent of the display policy.
+        if unit is not None and code in {"COR001", "COR005", "COR006"}:
+            self.incomplete.add(unit.keyword.start)
         if code in self.policy.ignore:
             return
         source = self.program.source

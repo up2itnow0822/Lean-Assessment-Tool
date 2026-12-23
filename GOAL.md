@@ -335,3 +335,13 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   program. A 12-function check reproduced three incorrect reports of
   unused arguments and a shadowed binder. Recorded the comparison and
   opened v1.12 to use compiler evidence for data parameters.
+
+- 2026-12-23 — Replaced name matching in CLR006 with compiler local
+  identities and signature dependencies. The 21 targeted cases passed.
+  Direct execution confirmed different contexts for stored defaults
+  and automatic tactics. The 44-module study exposed native replacements
+  and incomplete universe information for lifted helpers. Rechecked all
+  1,539 parameters after handling these cases. A separate stress test
+  found all 704 expected locations in 1,025 declarations. Added precise
+  [review guidance](docs/parameter-review.md). Verify the installed
+  candidate against the independent exercises and library studies.

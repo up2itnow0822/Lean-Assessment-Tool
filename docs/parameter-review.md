@@ -1,0 +1,56 @@
+# Reviewing a parameter with CLR006
+
+Only trusted reviews can make this observation. Lean can execute source and
+imported code while checking it. Use the default source mode for unfamiliar
+projects. It counts parameters without claiming that any are unused.
+
+Consider two small functions.
+
+```lean
+def newest (first last : Nat) : Nat := by assumption
+
+def reset (load : Nat) : Nat :=
+  let load := 4
+  load + 1
+```
+
+With Lean 4.38.0-rc2, `newest 5 8` returns 8. The tactic picks the last local
+value of the requested type. Only `first` receives a finding. Both `reset 1`
+and `reset 7` return 5. The local binding hides the input, so the parameter
+receives a finding even though the spelling occurs twice more. Changing the
+binding to `let load := load + 4` uses the input.
+
+## What to do with a finding
+
+1. Check the intended behavior with two distinct inputs. A parameter that
+   should affect the result may reveal a missing computation or a typo.
+2. Check the public signature, named callers and any dependent proofs.
+   A parameter used only by a proof can still be necessary. Removing it
+   can break clients. Keep it when the interface requires it.
+3. If the omission is deliberate, a leading underscore documents that
+   choice. Check named calls before renaming a parameter. An explicit
+   [policy](guide.md) can also suppress CLR006 for the review.
+4. Rebuild with Lean, run the program tests and compare against a baseline.
+
+## Reading the evidence
+
+The bridge associates the source binder with Lean's local variable identity
+in the elaborated function body. Other bindings, named arguments and field
+labels can have the same text. It follows implicit uses and inspects local
+recursive helpers before counting compiler-generated captures. It skips
+terms and local bindings that establish propositions.
+
+An input can also be used in a later parameter type, a default argument or
+the result type. For example, `(x : Nat) (y : Nat := ‹Nat›)` uses `x` in
+the stored default. A tactic default `(y : Nat := by assumption)` runs at
+the call site and may choose a value from the caller's own context.
+
+The check covers named, explicit data parameters in parenthesized groups
+when the compiler supplies matching binder, declaration type and body data.
+It defers on unmatched occurrences, incomplete or rejected program bodies
+and separate `extern` or `implemented_by` implementations. Such boundaries
+can still produce SEC003. The rule does not test whether a value changes a
+specific runtime result. An expression such as `x - x` uses `x`.
+
+[Regression tests](../tests/test_parameter_usage.py) exercise real Lean
+execution, compiler recovery, proof edits, Unicode and repeated names.
