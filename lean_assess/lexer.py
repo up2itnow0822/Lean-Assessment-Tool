@@ -19,16 +19,10 @@ NUMBER = re.compile(
     r"(?:0[xX][a-fA-F0-9_]+|0[bB][01_]+|0[oO][0-7_]+|"
     r"[0-9][0-9_]*(?:\.(?!\.)[0-9_]*)?(?:[eE][+-]?[0-9][0-9_]*)?)"
 )
-# Longer keywords registered in Lean and common test extensions. A bare
-# underscore after #guard can instead begin an ordinary identifier.
-GUARD_DIRECTIVES = (
-    "#guard_msgs",
-    "#guard_expr",
-    "#guard_panic",
-    "#guard_msg_kind",
-    "#guard_widgets",
-    "#guard_infos",
-)
+# Fixed Init keywords have no whitespace requirement. The extra
+# #guard_msg_kind command from Lean's tests also has a required "in".
+GUARD_DIRECTIVES = ("#guard_msgs", "#guard_expr", "#guard_panic")
+MESSAGE_KIND = re.compile(r"#guard_msg_kind\s+[^\s()]+\s+in\b")
 BOOL_LITERALS = frozenset({"true", "false", "Bool.true", "Bool.false"})
 CHAR = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^'\\\n])'")
 OPERATORS = re.compile(r"::=|:=|::|=>|->|<-|==|!=|<=|>=|&&|\|\||<;>|\.\.|\|>|<\||\+\+|==>|--")
@@ -107,15 +101,16 @@ class Lexer:
         return self.emit(start, len(self.s), "literal")
 
     def hash_token(self, i: int) -> int:
-        # The leading # makes this a fixed keyword. Whitespace before the
-        # operand is optional. Preserve separate commands like #guard_expr
-        # and project extensions unless Lean confirms a Boolean check.
-        if self.s.startswith("#guard", i):
-            if i in self.guards:
-                return self.emit(i, i + 6, "command")
-            if not self.s.startswith(GUARD_DIRECTIVES, i):
-                return self.emit(i, i + 6, "ident")
-        return self.ident(i)
+        if not self.s.startswith("#guard", i):
+            return self.ident(i)
+        if i in self.guards:
+            return self.emit(i, i + 6, "command")
+        for directive in GUARD_DIRECTIVES:
+            if self.s.startswith(directive, i):
+                return self.emit(i, i + len(directive), "ident")
+        if MESSAGE_KIND.match(self.s, i):
+            return self.emit(i, i + len("#guard_msg_kind"), "ident")
+        return self.emit(i, i + 6, "ident")
 
     def ident(self, i: int) -> int:
         # Each dotted component is either one «escape» or one bare word.

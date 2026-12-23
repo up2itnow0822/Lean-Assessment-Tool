@@ -80,6 +80,38 @@ class SavedReportTests(BrowserSession):
         self.assertEqual(transfer.value.path().read_bytes(), raw)
         self.assertEqual(self.requests, [])
 
+    def test_long_paths_keep_same_line_locations_visible(self):
+        name = "Course/" + "Collection" * 8 + "/Readings.lean"
+        source = "\n" * 125 + "#guard false #guard false"
+        with TemporaryDirectory() as directory:
+            path = Path(directory, name)
+            path.parent.mkdir(parents=True)
+            path.write_text(source, encoding="utf-8")
+            result = cli(str(path), "--project-root", directory, "-f", "json", "--trusted-lean")
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.open_report(result.stdout.encode())
+        p = self.p
+        for width in (320, 375, 850, 1366):
+            p.set_viewport_size({"width": width, "height": 780})
+            for i, column in enumerate((1, 14)):
+                row = p.locator("#items button").nth(i)
+                position = f":126:{column}"
+                expect(row.locator(".coordinates")).to_have_text(position)
+                self.assertTrue(
+                    row.locator(".coordinates").evaluate(
+                        """e => {
+                            const rect = e.getBoundingClientRect();
+                            const parent = e.parentElement.getBoundingClientRect();
+                            return rect.width > 0 && rect.left >= parent.left - 1 &&
+                              rect.right <= parent.right + 1 && rect.right <= innerWidth;
+                        }"""
+                    )
+                )
+                row.click()
+                expect(p.locator("#detail code.path")).to_have_text(name + position)
+            self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), width)
+        self.assertEqual(self.requests, [])
+
     def test_check_scope_and_errors_without_program_declarations(self):
         p = self.p
         p.set_viewport_size({"width": 320, "height": 780})

@@ -69,9 +69,11 @@ a minimum even when an error is retained.
   consume an error. The trusted scan reports program failures visible to
   Lean after command processing. It omits diagnostics in recognized proofs.
 - Source mode recognizes standard command syntax. A macro or a custom
-  grammar can change the interpretation. Trusted mode requires a location
-  from Lean's built-in evaluator. `#guard_expr`, tactic checks and
-  `#guard_msgs` itself do not count as executable Boolean assertions.
+  grammar can change the interpretation. A user-defined command can use
+  a word that also names a function. The scanner checks up to 256 header
+  tokens for a declaration after an ambiguous name. Trusted mode uses the
+  command range from Lean's built-in evaluator. `#guard_expr`, tactic
+  checks and `#guard_msgs` itself do not count as executable assertions.
 - Bounds still apply. For projects that use Lake, use `--trusted-lake`
   only in a trusted, prepared project. See the [assessment guide](guide.md)
   for limits and module selection.

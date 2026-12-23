@@ -289,7 +289,12 @@ function row(item, index) {
     const heading = el("span", "finding-heading");
     heading.append(el("strong", "", item.title));
     if (item.state === "new") heading.append(el("span", "chip", "New"));
-    title.append(heading, el("span", "path", `${item.rule} · ${item.path}:${item.line}`));
+    const location = el("span", "path finding-location");
+    location.append(
+      el("span", "file-ref", `${item.rule} · ${item.path}`),
+      el("span", "coordinates", `:${item.line}:${item.column}`),
+    );
+    title.append(heading, location);
     b.append(title, tag(item.severity), el("span", "dim", cap(item.dimension)));
   }
   b.append(icon("arrow"));

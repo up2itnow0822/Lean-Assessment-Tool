@@ -28,25 +28,27 @@ META = {
     "postfix",
     "prefix",
 }
-ACTIONS = {"initialize", "builtin_initialize", "run_cmd", "run_meta", "#eval", "#eval!", "#html"}
+EVAL = {"#eval", "#eval!", "#html"}
+ACTIONS = EVAL | {"initialize", "builtin_initialize", "run_cmd", "run_meta"}
 NAMED = VALUES | TYPES | PROOF_KINDS
 PROGRAM_KINDS = VALUES | TYPES | META | ACTIONS
-CHECKS = {"#guard", *GUARD_DIRECTIVES}
-SAME_LINE = {
-    "def",
-    "theorem",
-    "lemma",
-    "abbrev",
-    "example",
-    "opaque",
-    "#eval",
-    "#eval!",
-    "#html",
-    *CHECKS,
-}
+CHECKS = {"#guard", "#guard_msg_kind", *GUARD_DIRECTIVES}
+SAME_LINE = CHECKS | EVAL | {"def", "theorem", "lemma", "abbrev", "example", "opaque"}
 # The result of #guard can be followed by another command on the same
 # line. Do not promote legal names such as 'constant' or 'fact' to keywords.
-AFTER_CHECK = (PROGRAM_KINDS - {"constant"}) | SAME_LINE
+AFTER_CHECK = PROGRAM_KINDS | SAME_LINE
+# These command names are available as identifiers with Init's grammar.
+ORDINARY = (PROOF_KINDS - {"theorem"}) | {
+    "constant",
+    "module",
+    "prelude",
+    "register_option",
+    "register_builtin_option",
+    "syntax_cat",
+    "universes",
+    "variable?",
+    "initialize_simps_projections",
+}
 DIRECTIVES = {
     *CHECKS,
     "end",
@@ -215,7 +217,29 @@ def _alias_allowed(tokens: list[Token], i: int, start: int) -> bool:
     return True
 
 
+def _after_operand(tokens: list[Token], i: int, start: int) -> bool:
+    # An extension such as "lemma" should end a check only with evidence
+    # of a fresh declaration. A function application can cross lines.
+    if tokens[i].value not in ORDINARY:
+        return True
+    if not start or tokens[start - 1].value == "#guard" or i + 2 >= len(tokens):
+        return False
+    if tokens[i].value not in NAMED or tokens[i + 1].kind != "ident":
+        return False
+    # Bound lookahead through grouped binders, even in unfinished input.
+    header = tokens[i + 2 : i + 258]
+    for j in outer_indices(header):
+        v = header[j].value
+        if v in {":", ":="}:
+            return True
+        if v not in OPEN and v not in CLOSE:
+            return False
+    return False
+
+
 def _candidate(tokens: list[Token], i: int, start: int, after_check: bool) -> bool:
+    if after_check and not _after_operand(tokens, i, start):
+        return False
     if not _alias_allowed(tokens, i, start):
         return False
     if not start:
@@ -236,10 +260,6 @@ def _candidate(tokens: list[Token], i: int, start: int, after_check: bool) -> bo
 
 
 def _recover(t: Token, first: Token) -> bool:
-    # #guard cannot be a continuation of a term, even inside an
-    # indented namespace. Complete quotations are already inert tokens.
-    if t.value in CHECKS:
-        return True
     return t.column == 1 and t.value in NAMED and first.value != "("
 
 
@@ -251,8 +271,9 @@ def _command_start(
     tokens: list[Token], i: int, stack: list[int], pairs: dict[int, int], after_check: bool
 ) -> int | None:
     t = tokens[i]
-    # Trust a command start from Lean even after parser recovery.
-    if t.kind == "command":
+    # Fixed command keywords survive parser recovery and indented wrappers.
+    # Complete quotations have already been reduced to inert tokens.
+    if t.value in CHECKS:
         return i
     if stack and not _recover(t, tokens[stack[0]]):
         return None
@@ -260,12 +281,17 @@ def _command_start(
     return start if _candidate(tokens, i, start, after_check) else None
 
 
-def _boundaries(tokens: list[Token]) -> Iterator[tuple[int, int]]:
+def _boundaries(tokens: list[Token], guards: dict[int, int]) -> Iterator[tuple[int, int]]:
     stack: list[int] = []
     pairs: dict[int, int] = {}
     help_line = 0
     after_check = False
+    check_end = 0
     for i, t in enumerate(tokens):
+        # Trust the complete command range. A legal operand name or a
+        # delimiter in a recovered check cannot open another declaration.
+        if t.start < check_end:
+            continue
         v = t.value
         if v in OPEN:
             stack.append(i)
@@ -280,7 +306,8 @@ def _boundaries(tokens: list[Token]) -> Iterator[tuple[int, int]]:
             start = _command_start(tokens, i, stack, pairs, after_check)
             if start is not None:
                 stack.clear()
-                after_check = v in CHECKS
+                check_end = guards.get(t.start, 0)
+                after_check = v == "#guard"
                 yield start, i
 
 
@@ -299,10 +326,10 @@ def _wrappers(tokens: list[Token], start: int, previous: int) -> list[int]:
     return indices
 
 
-def _command_ranges(tokens: list[Token]) -> list[tuple[int, int]]:
+def _command_ranges(tokens: list[Token], guards: dict[int, int]) -> list[tuple[int, int]]:
     bounds = []
     previous = -1
-    for start, head in _boundaries(tokens):
+    for start, head in _boundaries(tokens, guards):
         if tokens[head].value in CHECKS:
             for i in reversed(_wrappers(tokens, start, previous)):
                 bounds.append((i, i))
@@ -317,14 +344,14 @@ def _command_ranges(tokens: list[Token]) -> list[tuple[int, int]]:
     return bounds
 
 
-def commands(lexed: Lexed) -> Iterator[Command]:
+def commands(lexed: Lexed, guards: dict[int, int] | None = None) -> Iterator[Command]:
     tokens = lexed.tokens
     body = 0
     for part in header_parts(tokens):
         yield Command(tokens[part.start : part.end], part.head - part.start, False, part.name)
         body = part.end
     # Reset command boundaries at the first body token, even on the same line.
-    bounds = [(body + i, body + head) for i, head in _command_ranges(tokens[body:])]
+    bounds = [(body + i, body + head) for i, head in _command_ranges(tokens[body:], guards or {})]
     for j, (start, head) in enumerate(bounds):
         end = bounds[j + 1][0] if j + 1 < len(bounds) else len(tokens)
         if head >= end:

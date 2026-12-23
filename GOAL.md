@@ -363,3 +363,19 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   over 9,391 sources also caught ordinary uses of `constant` in Lean's
   own implementation. Limited the new command boundaries to checks
   and preserved ordinary names. Recheck the revised candidate.
+
+- 2026-12-23 — The third candidate `39d49cd` closed the reported
+  cases. Both reviewers found further ambiguity in compact keywords
+  and multiline operands. A change from one failing input to another
+  could escape the new-error gate. Compared command names with Lean's
+  Init token table, used full compiler ranges and separated ordinary
+  operands from fixed directives. The revised implementation matched
+  113 failures, identified all 113 changes and cleared all 113 after
+  repair. It preserved 22 units in all six reviews. Repeat the full
+  independent review before releasing.
+
+- 2026-12-23 — Inspected a saved comparison at 320 pixels. The file
+  label clipped the line number on all nine rows of the second page.
+  Keep the line and column visible when the file name is shortened.
+  Verified both checks on line 126 at columns 1 and 14 with a long path
+  at four viewport widths. All five print cases also passed.

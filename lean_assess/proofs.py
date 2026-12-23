@@ -242,7 +242,7 @@ def project(
     scope, props = Scope(), props or PropNames()
     literals = LiteralScope()
     documentation = []
-    for cmd in commands(lexed):
+    for cmd in commands(lexed, program.semantic.guards):
         scope.update(cmd)
         props.update(cmd, scope)
         if cmd.kind in PROGRAM_KINDS | PROOF_KINDS:
