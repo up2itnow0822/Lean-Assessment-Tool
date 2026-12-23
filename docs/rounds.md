@@ -339,3 +339,41 @@ Use the same mapping for predicate exports and graph edges. Show possible
 directories for unresolved imports without using speculative matches for
 classification. Avoid loading package configuration automatically or
 running project code. Reset the count and open v1.7.
+
+## Round 9 · Coursework with mixed program and proof exercises
+
+**New operating evidence.** The [course exercise](evidence/v1.7-classroom.json)
+installed the wheel in a new Python environment with Lean and Lake absent from
+PATH. A Unicode path, explicit course rubric and all six score floors worked
+without a build. All five exports passed their checks on each of five revisions.
+A draft scored 69 with 14 findings in six dimensions. Editing only a theorem
+kept all identities. Repairing the program scored 100 and resolved 14. A new
+program hole then failed the gate. Its repair restored 100.
+
+Next, the [17-file lab](evidence/v1.7-lab.json) used every Lean file from
+the [University of Cagliari programming languages lab](https://github.com/informatica-unica/pl-lean/tree/93b653419861de53fff995df8f14d847e7b787ce/PL_Lean).
+Verified the Git blob IDs and read the files as data. In the teaching material
+`sorry` can fill either a program or a proof exercise. Reviewed the types of
+23 examples that v1.7 treated as program units. Their signatures use local
+`let` bindings, Boolean values as propositions and course-specific notation.
+Three program errors landed within these examples. Changing only a typing
+derivation at line 448 of `PL11_TypedArith.lean` resolved one error. Reverting
+the edit failed the regression gate. Replacing all 23 proof bodies in a copy
+introduced 13 observations and resolved two, moving the score from 69 to 68.
+
+**Market and research.** The [GitHub Classroom command grader](https://github.com/github-education-resources/autograding-command-grader)
+uses command exit status to award points. The [Lean Quiz Template](https://github.com/Seasawher/lean-quiz-template)
+checks theorem submissions. [cLEANsheet](https://github.com/ANRGUSC/cLEANsheet)
+distinguishes static results from verified builds. The course's own directions
+and [Functional Programming in Lean](https://github.com/leanprover/fp-lean)
+give context for reviewing data and proofs side by side. Lean defines
+[Boolean coercions](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Init/Coe.lean#L306-L311)
+and [expands infix declarations](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/Mixfix.lean#L18-L31)
+as notation. The source scanner must infer only the cases supported by visible
+evidence. A broad rule that treats every `by` as proof would hide valid data
+exercises. Anvil's feedback queue was empty.
+
+**Decision.** Accept the signature and notation changes for v1.8 and reset
+the count. Require compiler comparisons on original typed controls, including
+data forms with visually similar syntax. Keep the course sources out of the
+distribution. No assignment was submitted or graded for an actual student.

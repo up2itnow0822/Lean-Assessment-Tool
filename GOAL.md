@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.7
+**Phase:** build
+**Current version:** v1.8
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -141,6 +141,14 @@ boundary, name resolution and navigation findings.
 - [x] Real projects — compare both Verso revisions with an independent path lookup. Account for every edge and any change in exclusions. Repeat compiler and proof invariance checks.
 - [x] Release audit — verified `e790cc8` with 138 automated tests, 22 browser journeys, 19 Anvil checks covering 26 requirements, all six preflight checks, quality and security review, a fresh installation, the prior-release rollback and ten matching exports across Python 3.11, 3.12 and 3.13.
 
+### v1.8 — Keep proof exercises out of coursework assessments
+
+- [ ] Reproduce and correct the gate failure across 17 course files. All 23 reviewed examples must land within proof regions. Replacing those proof bodies must preserve the six scores and every finding identity.
+- [ ] Recognize visible Boolean coercions in type position, including an explicitly specialized result, and separate assignments inside result-type `let` expressions from implementation bodies. Keep real data holes visible.
+- [ ] Recognize direct local notation for known predicate heads, including the typing judgment, infix and congruence exercises. Avoid treating arbitrary punctuation, overloaded notation or unrelated data constructors as proofs.
+- [ ] Compare both modes on original typed controls, replay the prior proof, library and corpus studies, and account for changes in findings and exclusions.
+- [ ] Audit the installed release, including independent review, browser parity, all automated checks, rollback, isolated installs and exact-revision preflight.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -181,6 +189,10 @@ boundary, name resolution and navigation findings.
   editing only an imported proof. Both modes missed three direct links.
   Adopt explicit library source directories and report uncertain layout
   information. Reset the count.
+
+- 2026-12-23 — [Round 9](docs/rounds.md) reproduced a false regression
+  on a proof-only edit in a public teaching lab. Reworking 23 proofs
+  changed the score and 15 findings. Opened v1.8 and reset the count.
 
 ## Blockers
 
@@ -344,3 +356,8 @@ boundary, name resolution and navigation findings.
   Verified five formats and three exit codes in a fresh environment,
   checked a real Lake build and retained the complete development history,
   source, prior versions, reports and acceptance records.
+
+- 2026-12-23 — The offline course assessment passed in five revisions.
+  Verified all 17 public Git blobs from the lab and four source-only
+  assessments of its examples. Retained the baseline, instrumented copies
+  and checks for comparison after the repair.

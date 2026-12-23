@@ -1,0 +1,310 @@
+{
+  "source": "informatica-unica/pl-lean",
+  "commit": "93b653419861de53fff995df8f14d847e7b787ce",
+  "files": 17,
+  "source_bytes": 385251,
+  "selected_examples": 23,
+  "reference_ranges": {
+    "PL02_Nat": [
+      [
+        277,
+        278,
+        "let-bool"
+      ],
+      [
+        350,
+        350,
+        "boolean"
+      ],
+      [
+        351,
+        351,
+        "boolean"
+      ],
+      [
+        352,
+        352,
+        "boolean"
+      ],
+      [
+        353,
+        353,
+        "boolean"
+      ],
+      [
+        354,
+        354,
+        "boolean"
+      ]
+    ],
+    "PL03_Induction": [
+      [
+        209,
+        211,
+        "let-equality"
+      ],
+      [
+        719,
+        721,
+        "let-equality"
+      ],
+      [
+        723,
+        725,
+        "let-equality"
+      ],
+      [
+        743,
+        745,
+        "let-equality"
+      ],
+      [
+        747,
+        749,
+        "let-equality"
+      ]
+    ],
+    "PL06_Poly": [
+      [
+        87,
+        87,
+        "specialized-boolean"
+      ]
+    ],
+    "PL08_PredEx": [
+      [
+        477,
+        477,
+        "infix"
+      ],
+      [
+        478,
+        478,
+        "infix"
+      ],
+      [
+        479,
+        479,
+        "infix"
+      ],
+      [
+        486,
+        491,
+        "infix"
+      ],
+      [
+        560,
+        560,
+        "mixfix"
+      ],
+      [
+        561,
+        561,
+        "mixfix"
+      ],
+      [
+        562,
+        562,
+        "mixfix"
+      ]
+    ],
+    "PL11_TypedArith": [
+      [
+        414,
+        415,
+        "judgment"
+      ],
+      [
+        431,
+        438,
+        "judgment"
+      ],
+      [
+        447,
+        448,
+        "judgment"
+      ],
+      [
+        456,
+        458,
+        "judgment"
+      ]
+    ]
+  },
+  "reviewed": [
+    {
+      "case": "raw",
+      "exit": 1,
+      "summary": {
+        "files": 17,
+        "scored_files": 17,
+        "findings": 621,
+        "unknown_commands": 0,
+        "units": 460,
+        "program_lines": 988,
+        "proofs_excluded": 808,
+        "embedded_excluded": 11,
+        "uncertain_regions": 10
+      },
+      "score": 69,
+      "errors": 182,
+      "rules": {
+        "CLR001": 356,
+        "CLR002": 16,
+        "COH002": 9,
+        "COH004": 2,
+        "CON001": 2,
+        "COR001": 182,
+        "FMT004": 6,
+        "FMT005": 5,
+        "SEC005": 43
+      },
+      "changes": {},
+      "covered": 0,
+      "findings_in_examples": [
+        [
+          "PL_Lean/PL02_Nat.lean",
+          "COR001",
+          277,
+          20
+        ],
+        [
+          "PL_Lean/PL11_TypedArith.lean",
+          "COR001",
+          448,
+          3
+        ],
+        [
+          "PL_Lean/PL11_TypedArith.lean",
+          "COR001",
+          458,
+          3
+        ]
+      ]
+    },
+    {
+      "case": "single",
+      "exit": 0,
+      "summary": {
+        "files": 17,
+        "scored_files": 17,
+        "findings": 620,
+        "unknown_commands": 0,
+        "units": 460,
+        "program_lines": 992,
+        "proofs_excluded": 808,
+        "embedded_excluded": 11,
+        "uncertain_regions": 10
+      },
+      "score": 69,
+      "errors": 181,
+      "rules": {
+        "CLR001": 356,
+        "CLR002": 16,
+        "COH002": 9,
+        "COH004": 2,
+        "CON001": 2,
+        "COR001": 181,
+        "FMT004": 6,
+        "FMT005": 5,
+        "SEC005": 43
+      },
+      "changes": {
+        "new": 0,
+        "resolved": 1,
+        "retained": 620,
+        "score_delta": 0
+      }
+    },
+    {
+      "case": "restore",
+      "exit": 1,
+      "summary": {
+        "files": 17,
+        "scored_files": 17,
+        "findings": 621,
+        "unknown_commands": 0,
+        "units": 460,
+        "program_lines": 988,
+        "proofs_excluded": 808,
+        "embedded_excluded": 11,
+        "uncertain_regions": 10
+      },
+      "score": 69,
+      "errors": 182,
+      "rules": {
+        "CLR001": 356,
+        "CLR002": 16,
+        "COH002": 9,
+        "COH004": 2,
+        "CON001": 2,
+        "COR001": 182,
+        "FMT004": 6,
+        "FMT005": 5,
+        "SEC005": 43
+      },
+      "changes": {
+        "new": 1,
+        "resolved": 0,
+        "retained": 620,
+        "score_delta": 0
+      },
+      "covered": 0,
+      "findings_in_examples": [
+        [
+          "PL_Lean/PL02_Nat.lean",
+          "COR001",
+          277,
+          20
+        ],
+        [
+          "PL_Lean/PL11_TypedArith.lean",
+          "COR001",
+          448,
+          3
+        ],
+        [
+          "PL_Lean/PL11_TypedArith.lean",
+          "COR001",
+          458,
+          3
+        ]
+      ]
+    },
+    {
+      "case": "bulk",
+      "exit": 1,
+      "summary": {
+        "files": 17,
+        "scored_files": 17,
+        "findings": 632,
+        "unknown_commands": 0,
+        "units": 460,
+        "program_lines": 991,
+        "proofs_excluded": 808,
+        "embedded_excluded": 11,
+        "uncertain_regions": 10
+      },
+      "score": 68,
+      "errors": 193,
+      "rules": {
+        "CLR001": 356,
+        "CLR002": 16,
+        "COH002": 9,
+        "COH004": 2,
+        "CON001": 2,
+        "COR001": 193,
+        "FMT004": 6,
+        "FMT005": 5,
+        "SEC005": 43
+      },
+      "changes": {
+        "new": 13,
+        "resolved": 2,
+        "retained": 619,
+        "score_delta": -1
+      }
+    }
+  ],
+  "version": "1.7.0"
+}

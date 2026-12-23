@@ -1,0 +1,145 @@
+{
+  "version": "1.7.0",
+  "without_lean": true,
+  "wheel_sha256": "2e1003fc3e9f5720af3c310ccd53a748481132828c3182fd424f4a2ad31f826f",
+  "results": [
+    {
+      "phase": "Draft",
+      "exit": 1,
+      "scores": {
+        "correctness": 55,
+        "conciseness": 98,
+        "formatting": 98,
+        "security": 92,
+        "clarity": 80,
+        "cohesion": 99
+      },
+      "overall": 69,
+      "units": 8,
+      "proofs": 1,
+      "rules": {
+        "CLR001": 8,
+        "COH002": 1,
+        "CON001": 1,
+        "COR001": 1,
+        "COR003": 1,
+        "FMT004": 1,
+        "SEC001": 1
+      },
+      "changes": {},
+      "reasons": [
+        "3 findings at warning or higher",
+        "overall is 69, minimum 90",
+        "correctness is 55, minimum 96",
+        "security is 92, minimum 96",
+        "clarity is 80, minimum 96"
+      ]
+    },
+    {
+      "phase": "Proof reflow",
+      "exit": 0,
+      "scores": {
+        "correctness": 55,
+        "conciseness": 98,
+        "formatting": 98,
+        "security": 92,
+        "clarity": 80,
+        "cohesion": 99
+      },
+      "overall": 69,
+      "units": 8,
+      "proofs": 1,
+      "rules": {
+        "CLR001": 8,
+        "COH002": 1,
+        "CON001": 1,
+        "COR001": 1,
+        "COR003": 1,
+        "FMT004": 1,
+        "SEC001": 1
+      },
+      "changes": {
+        "new": 0,
+        "resolved": 0,
+        "retained": 14,
+        "score_delta": 0
+      },
+      "reasons": []
+    },
+    {
+      "phase": "Resubmission",
+      "exit": 0,
+      "scores": {
+        "correctness": 100,
+        "conciseness": 100,
+        "formatting": 100,
+        "security": 100,
+        "clarity": 100,
+        "cohesion": 100
+      },
+      "overall": 100,
+      "units": 8,
+      "proofs": 1,
+      "rules": {},
+      "changes": {
+        "new": 0,
+        "resolved": 14,
+        "retained": 0,
+        "score_delta": 31
+      },
+      "reasons": []
+    },
+    {
+      "phase": "Later change",
+      "exit": 1,
+      "scores": {
+        "correctness": 55,
+        "conciseness": 100,
+        "formatting": 100,
+        "security": 100,
+        "clarity": 100,
+        "cohesion": 100
+      },
+      "overall": 69,
+      "units": 8,
+      "proofs": 1,
+      "rules": {
+        "COR001": 1
+      },
+      "changes": {
+        "new": 1,
+        "resolved": 0,
+        "retained": 0,
+        "score_delta": -31
+      },
+      "reasons": [
+        "1 new finding at warning or higher",
+        "overall is 69, minimum 90",
+        "correctness is 55, minimum 96"
+      ]
+    },
+    {
+      "phase": "Final",
+      "exit": 0,
+      "scores": {
+        "correctness": 100,
+        "conciseness": 100,
+        "formatting": 100,
+        "security": 100,
+        "clarity": 100,
+        "cohesion": 100
+      },
+      "overall": 100,
+      "units": 8,
+      "proofs": 1,
+      "rules": {},
+      "changes": {
+        "new": 0,
+        "resolved": 1,
+        "retained": 0,
+        "score_delta": 31
+      },
+      "reasons": []
+    }
+  ]
+}
