@@ -35,6 +35,9 @@
 
 - REQ-030 When selected modules re-export a predicate or a data type, use only the declarations visible through their imports. Reflect public signatures and private implementation scopes, ordinary and all imports, and legacy modules. Keep dependency counts direct and terminate on cycles.
 
+- REQ-031 When a reviewer chooses a supported assessment JSON file in the local app, display its results and comparison as saved read-only data. Preserve the original JSON values on export. Make no requests to read the report and offer no source actions for it. Verify with CLI and browser reports, trusted mode, proof-only results, keyboard navigation and narrow layouts.
+- REQ-032 When a chosen report is invalid, unsupported or beyond the documented limits, report the error without disturbing the current assessment or working copy. Treat strings as plain text, discard cancelled reads and never run code from a report. Test malformed inputs, late completion, large files and closed dialogs.
+
 ## Architecture and acceptance
 
 Parse first, project to program regions, apply declaration and graph rules, aggregate once

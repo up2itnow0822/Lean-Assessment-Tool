@@ -1,5 +1,11 @@
 # Change log
 
+## 1.10.0 — 2026-12-23
+
+- Reopen saved JSON assessments and comparisons in the local workbench.
+  Inspect scores, locations and exclusions without the original project.
+  The viewer keeps the selected report in the browser and marks it read-only.
+
 ## 1.9.0 — 2026-12-23
 
 - Recognize the module header before scanning declarations. Preserve

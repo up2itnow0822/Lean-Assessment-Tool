@@ -1,0 +1,272 @@
+{
+  "version": "1.9.0",
+  "checksums": 190,
+  "kit_sha256": "b863b733b1a5559670a1e533c79e1b27aa03ee88e1fd1e90a74e4fb8fe64331a",
+  "reports": {
+    "report.html": "b5d30985aa11ca53244e46ba9314fa4908975cf905861360fe7eb5b12b238283",
+    "report.json": "caea33665d43084ae0732be4ae2d3d83635b2e4048cae06560e9c530c38651bd",
+    "report.md": "ed80b31a424748b076d5a83983b07860562776d83d3a3f403e642ab14062f3b0",
+    "report.sarif": "e1125d22340a3ba80dd3ce4f0b3962ede5d9f482cea4aa31bc374333da3ea345",
+    "report.txt": "fee62d091fbdbdc098754e6294f5df1b847f8334ac444ae70c5f8fb590136fd8"
+  },
+  "views": [
+    {
+      "version": "4.14.1",
+      "passed": 36,
+      "incomplete": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ],
+      "violations": [],
+      "viewport": 320,
+      "width": 320,
+      "state": "project"
+    },
+    {
+      "version": "4.14.1",
+      "passed": 25,
+      "incomplete": [],
+      "violations": [],
+      "viewport": 320,
+      "width": 320,
+      "state": "editor"
+    },
+    {
+      "version": "4.14.1",
+      "passed": 36,
+      "incomplete": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ],
+      "violations": [],
+      "viewport": 320,
+      "width": 320,
+      "state": "proof"
+    },
+    {
+      "version": "4.14.1",
+      "passed": 36,
+      "incomplete": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ],
+      "violations": [],
+      "viewport": 320,
+      "width": 320,
+      "state": "repair"
+    },
+    {
+      "version": "4.14.1",
+      "passed": 16,
+      "incomplete": [],
+      "violations": [],
+      "viewport": 320,
+      "width": 320,
+      "state": "changes"
+    },
+    {
+      "version": "4.14.1",
+      "passed": 36,
+      "incomplete": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ],
+      "violations": [],
+      "viewport": 320,
+      "width": 320,
+      "state": "offline"
+    },
+    {
+      "version": "4.14.1",
+      "passed": 36,
+      "incomplete": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ],
+      "violations": [],
+      "viewport": 1366,
+      "width": 1366,
+      "state": "project"
+    },
+    {
+      "version": "4.14.1",
+      "passed": 25,
+      "incomplete": [],
+      "violations": [],
+      "viewport": 1366,
+      "width": 1366,
+      "state": "editor"
+    },
+    {
+      "version": "4.14.1",
+      "passed": 36,
+      "incomplete": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ],
+      "violations": [],
+      "viewport": 1366,
+      "width": 1366,
+      "state": "proof"
+    },
+    {
+      "version": "4.14.1",
+      "passed": 36,
+      "incomplete": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ],
+      "violations": [],
+      "viewport": 1366,
+      "width": 1366,
+      "state": "repair"
+    },
+    {
+      "version": "4.14.1",
+      "passed": 16,
+      "incomplete": [],
+      "violations": [],
+      "viewport": 1366,
+      "width": 1366,
+      "state": "changes"
+    },
+    {
+      "version": "4.14.1",
+      "passed": 36,
+      "incomplete": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ],
+      "violations": [],
+      "viewport": 1366,
+      "width": 1366,
+      "state": "offline"
+    }
+  ],
+  "installation": "Extracted source and isolated wheel",
+  "revisions": [
+    {
+      "score": 91,
+      "findings": 9,
+      "proofs": 2,
+      "comparison": {
+        "new": null,
+        "resolved": null,
+        "retained": null,
+        "score_delta": null
+      }
+    },
+    {
+      "score": 91,
+      "findings": 9,
+      "proofs": 2,
+      "comparison": {
+        "new": 0,
+        "resolved": 0,
+        "retained": 9,
+        "score_delta": 0
+      }
+    },
+    {
+      "score": 93,
+      "findings": 8,
+      "proofs": 2,
+      "comparison": {
+        "new": 0,
+        "resolved": 1,
+        "retained": 8,
+        "score_delta": 2
+      }
+    }
+  ],
+  "chromium": "156.0.8078.79",
+  "source_unchanged": true,
+  "zip_members_matched": 4,
+  "offline_network_requests": 0,
+  "external_requests": 0,
+  "comparison_equality": 6,
+  "offline_json_equal": 2,
+  "source_revision": "62a064bf18a439981b6a4391d6e5941e3c809d50",
+  "manual": [
+    {
+      "width": 320,
+      "selector": "#total",
+      "foreground": "rgb(255, 255, 255)",
+      "background": "rgb(23, 46, 62)",
+      "ratio": 14.03
+    },
+    {
+      "width": 320,
+      "selector": ".dial small",
+      "foreground": "rgb(195, 210, 217)",
+      "background": "rgb(23, 46, 62)",
+      "ratio": 9.05
+    },
+    {
+      "width": 320,
+      "selector": "#level",
+      "foreground": "rgb(195, 219, 233)",
+      "background": "rgb(23, 46, 62)",
+      "ratio": 9.77
+    },
+    {
+      "width": 320,
+      "selector": "#next",
+      "symbol": "›",
+      "accessible_name": "Next page",
+      "range": "13–24"
+    },
+    {
+      "width": 320,
+      "selector": "#prev",
+      "symbol": "‹",
+      "accessible_name": "Previous page",
+      "range": "1–12"
+    },
+    {
+      "width": 1366,
+      "selector": "#total",
+      "foreground": "rgb(255, 255, 255)",
+      "background": "rgb(23, 46, 62)",
+      "ratio": 14.03
+    },
+    {
+      "width": 1366,
+      "selector": ".dial small",
+      "foreground": "rgb(195, 210, 217)",
+      "background": "rgb(23, 46, 62)",
+      "ratio": 9.05
+    },
+    {
+      "width": 1366,
+      "selector": "#level",
+      "foreground": "rgb(195, 219, 233)",
+      "background": "rgb(23, 46, 62)",
+      "ratio": 9.77
+    },
+    {
+      "width": 1366,
+      "selector": "#next",
+      "symbol": "›",
+      "accessible_name": "Next page",
+      "range": "13–24"
+    },
+    {
+      "width": 1366,
+      "selector": "#prev",
+      "symbol": "‹",
+      "accessible_name": "Previous page",
+      "range": "1–12"
+    }
+  ],
+  "reviewed_controls": [
+    "#total",
+    ".dial small",
+    "#prev",
+    "#next"
+  ],
+  "focus_returned": true,
+  "browser_file_navigation": "ERR_BLOCKED_BY_ADMINISTRATOR",
+  "new_assessment_accepts": ".lean",
+  "saved_report_response": "Choose only .lean files."
+}

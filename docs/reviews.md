@@ -89,3 +89,42 @@ specifies one identifier per import, with optional `public`, `meta` and
 trusted reference. Keep the default source path independent of builds.
 An on-disk cache would add invalidation and privacy risks. The measured
 scans provide no evidence of a need for one. Reset the empty count.
+
+## 12 · Reopening a saved assessment · 2026-12-23
+
+**Operating evidence.** We extracted a [fresh v1.9 kit](evidence/v1.9-handoff.json)
+under a path containing spaces and a non-ASCII character. All 190 checksums
+matched. With an empty search path, the source and an isolated wheel
+reproduced all five sample reports. Chromium at 320 and 1,366 pixels
+matched the CLI on the original two files, a proof rewrite and a repair
+using a total lookup. The first two scored 91 with nine findings. The
+repair scored 93 with eight findings. Both working-copy downloads matched
+the edited files. The originals stayed unchanged.
+
+The 12 axe-core checks reported no automatic violations. The engine left
+contrast and two icon labels for manual verification. The lowest measured
+score-panel contrast was 9.05 to 1. The named pagination buttons worked
+with Enter. Dismissing change details returned focus. This covers the
+tested controls, with no claim of general accessibility conformance.
+
+The offline HTML content loaded without requests when supplied directly
+to the test browser. Browser policy blocked navigation to a local HTML
+file. The same reviewer with only a saved JSON report had no workbench
+entry point. **New assessment** accepts Lean files. Choosing the saved
+report returned “Choose only .lean files.” A new scan also cannot recreate
+a prior comparison if its sources or baseline are absent.
+
+**Market and research.** [Lean web](https://github.com/leanprover-community/lean4web)
+runs its language server remotely. [VS Code Lean](https://github.com/leanprover/vscode-lean4)
+offers an editor workflow. Microsoft's [SARIF Viewer](https://github.com/microsoft/sarif-vscode-extension)
+demonstrates reviewing existing analysis output. The [axe-core documentation](https://github.com/dequelabs/axe-core)
+explains when incomplete checks require manual review. The README blob
+prefixes were `6faaab19f789`, `56e9b1ad4d2e`, `fb81a604eafc` and `6fcd5b28ecbf`.
+Anvil reported no open feedback.
+
+**Decision.** Add a local read-only JSON report viewer to the workbench.
+A saved assessment must preserve the original scores, gate and comparison.
+The browser should read only a file chosen by the reviewer and make no
+request with its contents. Reject malformed or unsupported data before
+changing the active review. Keep the browser policy intact. Reset the
+empty count for v1.10.

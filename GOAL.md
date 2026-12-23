@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.9
+**Phase:** build
+**Current version:** v1.10
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -163,6 +163,14 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] The [v1.9 studies](docs/verification-continued.md#v19-imports-and-visible-names) matched 86,277 library positions, 15,658 project positions and 2,334 individual positions. Replayed the 9,391 source files, 1,752 library files and 20,000 proof edits. A new data error failed and its repair restored the score.
 - [x] [Release audit](docs/evidence/v1.9-release.json) at `cd19487` passed 231 automated tests, 24 browser journeys, 23 Anvil acceptance checks spanning 30 requirements and all six local release checks. Confirmed clean installation, restoration of v1.8, a successful upgrade and all five formats on three Python versions.
 
+### v1.10 — Read a saved review without the sources (live: not yet)
+
+- [ ] Open a local JSON report from the workbench, including a real CLI comparison, trusted compiler result and unscored proof-only report. Use the browser with no network, source or installed compiler needed for the saved result.
+- [ ] Preserve the file list, locations, scores, thresholds, finding states and comparison. Label the imported data as read-only, keep editing and working copies separate and reproduce the original JSON values.
+- [ ] Validate the file and limit resource use. Reject hostile, malformed and oversized inputs with a clear message. Keep the active assessment and any working files usable after failure or cancellation.
+- [ ] Verify compatibility with the published v1 reports, mobile and desktop use, keyboard controls and offline handoff. Use a fresh installation with no source project present.
+- [ ] Repeat independent reviews, all tests and Anvil checks on the release. Test rollback, upgrade and Python compatibility.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -217,6 +225,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   project-size checks. Seven extra import names on official source led to
   a false proof error and a hidden data hole in two compiled examples.
   Opened v1.9 and reset the count.
+
+- 2026-12-23 — [Round 12](docs/reviews.md) found a gap in the offline
+  handoff. A saved JSON comparison could not be reopened in the app.
+  Opened v1.10 for a read-only viewer. Keep the source editor separate
+  and the file in the browser. Reset the empty count.
 
 ## Blockers
 
@@ -375,3 +388,9 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   security and market checks had no open findings. The local Git bundle
   passed integrity verification. GitHub still lacks repository creation
   access. Begin the next review with a fresh offline installation.
+
+- 2026-12-23 — Extracted the portable kit twice in new directories and
+  compared the CLI and browser at two widths. Preserved the original files,
+  all 190 checksums and all five sample exports. Reproduced the report
+  selection failure in a fresh session. Recorded the operating comparison
+  and accepted the saved review task.
