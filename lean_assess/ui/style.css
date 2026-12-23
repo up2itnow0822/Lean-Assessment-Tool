@@ -133,7 +133,7 @@ select {padding:0 28px 0 12px; font-weight:500}
 #detail .link {color:var(--green); padding:0; font-size:12px; min-height:24px; margin-top:8px}
 #detail .path {white-space:normal}
 #coverage {margin-top:20px; padding:24px}
-.module-paths {margin-top:16px; padding:16px; background:#f2f7f6; border-radius:9px; overflow-wrap:anywhere}
+.module-paths {scroll-margin-top:16px; margin-top:16px; padding:16px; background:#f2f7f6; border-radius:9px; overflow-wrap:anywhere}
 .module-paths h3 {font-size:15px; margin:0 0 5px}
 .module-paths p + p {margin-top:6px}
 .module-paths code {display:block; margin:4px 0 10px; font-size:12px; line-height:1.55; white-space:pre-wrap}

@@ -18,6 +18,14 @@ CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u20
 DIRECTION = re.compile("[\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
 
 
+MAX_FILE_FINDINGS = 20_000
+
+
+def check_file_count(path: str, count: int) -> None:
+    if count > MAX_FILE_FINDINGS:
+        raise ValueError(f"Too many findings in {path} (limit {MAX_FILE_FINDINGS:,})")
+
+
 def visible(value: str) -> str:
     return CONTROLS.sub(lambda m: f"\\u{ord(m[0]):04x}", value)
 
@@ -71,9 +79,8 @@ class Emitter:
     ) -> None:
         if code in self.policy.ignore:
             return
-        if len(self.findings) >= 20000:
-            raise ValueError(f"Too many findings in {self.program.source.path} (limit 20,000)")
         source = self.program.source
+        check_file_count(source.path, len(self.findings) + 1)
         offset = where.start if isinstance(where, Token) else where
         line, column = source.at(offset)
         length = where.end - offset if isinstance(where, Token) else 1

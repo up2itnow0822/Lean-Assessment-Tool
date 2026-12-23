@@ -235,7 +235,7 @@ function reviewModulePaths() {
   $("inspect").click();
   const panel = $("module-paths");
   panel.focus({ preventScroll: true });
-  panel.scrollIntoView({ block: "center" });
+  panel.scrollIntoView({ block: "start" });
 }
 
 function messages(r, s) {

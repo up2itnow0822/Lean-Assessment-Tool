@@ -14,7 +14,7 @@ from pathlib import Path
 
 from . import __version__
 from .engine import SCHEMA, assess
-from .evidence import visible
+from .evidence import MAX_FILE_FINDINGS, visible
 from .policy import Policy
 from .rules import CATALOG
 from .scoring import CONFIDENCE, COST
@@ -78,7 +78,7 @@ def _previous(previous: dict, files: dict[str, str]) -> dict:
         raise ValueError("Revise the same set of files or start a new assessment")
     findings = []
     for name, rows in observations.items():
-        if not isinstance(rows, list) or len(rows) > 20000:
+        if not isinstance(rows, list) or len(rows) > MAX_FILE_FINDINGS:
             raise ValueError("Malformed revision summary")
         for row in rows:
             if not isinstance(row, list) or len(row) != 3:

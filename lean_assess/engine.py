@@ -9,7 +9,7 @@ from . import __version__
 from .checks import check_safety
 from .cohesion import check_cohesion, module_graph
 from .comparison import compare
-from .evidence import Emitter, visible
+from .evidence import Emitter, check_file_count, visible
 from .formatting import check_layout
 from .model import Program, Source
 from .policy import Policy
@@ -61,6 +61,8 @@ def _summary(files: list[dict], findings: list[dict], policy: Policy) -> dict:
         by_file[d["path"]].append(d)
     for row in files:
         items = by_file[row["path"]]
+        # Include findings added by the cross-file graph after individual checks.
+        check_file_count(row["path"], len(items))
         row["score"] = score(items, row["units"], policy)
         row["finding_count"] = len(items)
     metrics = (

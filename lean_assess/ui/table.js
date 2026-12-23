@@ -138,6 +138,14 @@ function modulePaths(r) {
   );
   if (m.ambiguous_imports)
     box.append(el("p", "", `${count(m.ambiguous_imports, "ambiguous module name")} left unresolved.`));
+  if (m.source_root_hints?.length)
+    box.append(
+      el(
+        "p",
+        "",
+        "Check possible directories against your Lake project. Set --source-root for each library to resolve imports. Suggestions alone do not change scores.",
+      ),
+    );
   const groups = [
     ["Source directories", r.policy.source_roots],
     ["No selected paths under", m.unmatched_source_roots],
@@ -151,14 +159,6 @@ function modulePaths(r) {
     line.append(el("code", "", JSON.stringify(paths, null, 2)));
     box.append(line);
   }
-  if (m.source_root_hints?.length)
-    box.append(
-      el(
-        "p",
-        "",
-        "Check these directories against your Lake project. Set --source-root for each library to resolve imports. Suggestions alone do not change scores.",
-      ),
-    );
   return box;
 }
 

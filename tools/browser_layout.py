@@ -82,3 +82,18 @@ class LayoutReports(BrowserSession):
         expect(box.locator("b")).to_have_count(0)
         self.fits()
         self.assertFalse(self.requests)
+
+    def test_tall_path_group_opens_at_its_heading(self):
+        self.p.set_viewport_size({"width": 320, "height": 660})
+        paths = {f"nested/{'α' * 130}/{i}/Sample{i}/Shape.lean": "def shape := 1" for i in range(6)}
+        paths["Main.lean"] = "".join(f"import Sample{i}.Shape\n" for i in range(6))
+        self.open_report(assess(paths))
+        self.p.get_by_role("button", name="Review paths").press("Enter")
+        box = self.p.locator(".module-paths")
+        expect(box).to_be_focused()
+        expect(box.locator("h3")).to_be_in_viewport(ratio=1)
+        expect(box.locator("p", has_text="--source-root")).to_be_in_viewport(ratio=1)
+        self.assertEqual(len(json.loads(box.locator("code").inner_text())), 6)
+        self.fits()
+        self.capture("paths-tall")
+        self.assertFalse(self.requests)

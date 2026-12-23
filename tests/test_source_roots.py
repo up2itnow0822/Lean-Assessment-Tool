@@ -89,6 +89,34 @@ class SourceRoots(unittest.TestCase):
         self.assertEqual(holes(r), [(USES, 4)])
         self.assertEqual(r["modules"]["local_edges"], 3)
 
+    def test_hint_for_checkout_root_and_ambiguity_in_import_only_modules(self):
+        settings = Policy(source_roots=("app",))
+        f = {"app/All.lean": "import Forms.Valid", "Forms/Valid.lean": "def count := 1"}
+        r = assess(f, settings)
+        self.assertEqual(r["modules"]["source_root_hints"], ["."])
+        self.assertEqual(r["modules"]["local_edges"], 0)
+        resolved = assess(f, Policy(source_roots=(".", "app")))
+        self.assertEqual(resolved["modules"], {"local_edges": 0, "cycle_groups": []})
+        f["nested/Forms/Valid.lean"] = "def doc := 2"
+        for src in ("import Forms.Valid", "import Forms.Valid\ndef use := count"):
+            r = assess({**f, "app/All.lean": src}, settings)
+            self.assertEqual(r["modules"]["ambiguous_imports"], 1)
+            self.assertNotIn("source_root_hints", r["modules"])
+            self.assertEqual(r["modules"]["local_edges"], 0)
+
+    def test_cross_file_cycle_counts_toward_the_file_limit(self):
+        from unittest.mock import patch
+
+        f = {"libs/A.lean": "import B\ndef q : Nat := sorry", "libs/B.lean": "def x := 1"}
+        p = Policy(source_roots=("libs",))
+        n = assess(f, p)["files"][0]["finding_count"]
+        self.assertGreater(n, 0)
+        with patch("lean_assess.evidence.MAX_FILE_FINDINGS", n):
+            self.assertEqual(assess(f, p)["files"][0]["finding_count"], n)
+            f["libs/B.lean"] = "import A\ndef x := 1"
+            with self.assertRaisesRegex(ValueError, "Too many findings in libs/A.lean"):
+                assess(f, p)
+
     def test_cycles_cross_roots_without_renaming_quoted_dots(self):
         a = "α team/sources/Routes/Day.One.lean"
         b = "core/lib/Depot/Schedule.lean"

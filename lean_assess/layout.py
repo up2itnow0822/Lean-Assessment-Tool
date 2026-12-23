@@ -63,20 +63,28 @@ class ModuleIndex:
         # Reverse once to look up a complete path suffix with binary search.
         return sorted(p.removesuffix(".lean")[::-1] for p in self.paths)
 
+    def _matches(self, key: str) -> list[str]:
+        """Two reversed paths suffice to distinguish an ambiguity from a unique hint."""
+        exact = key[::-1]
+        prefix = exact + "/"
+        paths = self._suffixes
+        i = bisect_left(paths, prefix)
+        matches = [p for p in paths[i : i + 2] if p.startswith(prefix)]
+        j = bisect_left(paths, exact)
+        if j < len(paths) and paths[j] == exact:
+            matches.append(exact)
+        return matches
+
     def _hint(self, key: str, importer: str) -> None:
         if "/" not in key:
             return
-        prefix = key[::-1] + "/"
-        suffixes = self._suffixes
-        i = bisect_left(suffixes, prefix)
-        if i == len(suffixes) or not suffixes[i].startswith(prefix):
-            return
-        if i + 1 < len(suffixes) and suffixes[i + 1].startswith(prefix):
+        matches = self._matches(key)
+        if len(matches) > 1:
             self.ambiguous.add(key)
             return
-        if suffixes[i][::-1] + ".lean" == importer:
+        if not matches or matches[0][::-1] + ".lean" == importer:
             return
-        folder = suffixes[i][len(prefix) :][::-1]
+        folder = matches[0][len(key) + 1 :][::-1] or "."
         try:
             self.hints.add(_root(folder))
         except ValueError:
