@@ -5,9 +5,11 @@ import os
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
+from lean_assess import __version__
 from lean_assess.inputs import MAX_FILE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +35,19 @@ class CLITests(unittest.TestCase):
         self.wd = Path(tmp.name)
         self.code = self.wd / "Counts.lean"
         self.code.write_text("def count:Nat := sorry\n", encoding="utf-8")
+
+    def test_version_matches_distribution_and_release_notes(self):
+        manifest = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["project"]["version"], __version__)
+        version = cli("--version")
+        self.assertEqual(version.returncode, 0, version.stderr)
+        self.assertEqual(version.stdout.strip(), f"Lean Code Assesser {__version__}")
+        notes = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        first_release = next(line for line in notes.splitlines() if line.startswith("## "))
+        self.assertEqual(first_release.split()[1], __version__)
+        product = (ROOT / ".agents/product-marketing.md").read_text(encoding="utf-8")
+        labels = [line for line in product.splitlines() if line.startswith("Version ")]
+        self.assertEqual(labels, [f"Version {__version__}"])
 
     def test_reports_and_exit_contract(self):
         out = self.wd / "result"

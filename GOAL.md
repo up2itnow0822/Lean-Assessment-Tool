@@ -363,3 +363,8 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   v1.8 report and found none on v1.9. The 23 proof edits in the teaching
   lab retained all 618 findings. Rollback and upgrade retained the nine
   example findings and all 15 Python compatibility exports matched.
+
+- 2026-12-23 — The first market audit of the packaged documentation
+  detected a stale version label. Reproduced the discrepancy in a CLI
+  regression test that also checks the manifest and change log. Updated
+  the label and repeated the test and market audit.
