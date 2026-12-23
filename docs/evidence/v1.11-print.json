@@ -1,0 +1,138 @@
+{
+  "date": "2026-12-23",
+  "candidate": "0cb05a02351f185a31f7fdd86e576390b8f9ed92",
+  "browser": "156.0.8078.79",
+  "verified_views": {
+    "saved": {
+      "checked": "2026-12-23",
+      "saved_report_version": "1.10.0",
+      "isolated_package_files": 51,
+      "viewports": [
+        1366,
+        320,
+        800
+      ],
+      "requests_after_offline": 0,
+      "errors": 0,
+      "identical_json_downloads": 9,
+      "print_views": 30,
+      "pdfs": 20,
+      "pages": 33,
+      "printout_has_query_or_private_proof_marker": false,
+      "paper": [
+        {
+          "view": "start",
+          "A4": 2,
+          "Letter": 2
+        },
+        {
+          "view": "compiler",
+          "A4": 1,
+          "Letter": 2
+        },
+        {
+          "view": "file",
+          "A4": 1,
+          "Letter": 1
+        },
+        {
+          "view": "files",
+          "A4": 1,
+          "Letter": 1
+        },
+        {
+          "view": "last-new",
+          "A4": 2,
+          "Letter": 2
+        },
+        {
+          "view": "no-match",
+          "A4": 1,
+          "Letter": 1
+        },
+        {
+          "view": "proof",
+          "A4": 1,
+          "Letter": 1
+        },
+        {
+          "view": "scope-all",
+          "A4": 5,
+          "Letter": 5
+        },
+        {
+          "view": "scope-private",
+          "A4": 1,
+          "Letter": 1
+        },
+        {
+          "view": "scope",
+          "A4": 1,
+          "Letter": 1
+        }
+      ]
+    },
+    "workbench_and_standalone": {
+      "widths": [
+        320,
+        1366
+      ],
+      "accessible_views": 20,
+      "axe": "4.14.1",
+      "violations": 0,
+      "horizontal_overflows": 0,
+      "supplemental_contrast_ratios": [
+        14.03,
+        9.05
+      ],
+      "verified_labels": [
+        "Previous page",
+        "Next page"
+      ],
+      "pdfs": 22,
+      "pages": 62,
+      "reviewed": {
+        "workbench": {
+          "file": 4,
+          "scope": 2,
+          "empty": 2,
+          "selection": 2,
+          "editor": 2
+        },
+        "standalone": {
+          "file": 4,
+          "scope": 2,
+          "empty": 2,
+          "selection": 2
+        }
+      },
+      "source_matches": 2,
+      "json_content_matches": 4,
+      "offline_requests": 0,
+      "browser_errors": 0
+    },
+    "deep_paths": {
+      "lengths": [
+        869,
+        2073,
+        3793
+      ],
+      "views": [
+        "findings",
+        "scope",
+        "files"
+      ],
+      "formats": [
+        "A4",
+        "Letter"
+      ],
+      "pdfs": 18,
+      "pages": 51,
+      "expected_paths": 54,
+      "full_paths_found": 54,
+      "header_only_first_page": false
+    }
+  },
+  "documents": 60,
+  "pages": 146
+}

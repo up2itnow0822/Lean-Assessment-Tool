@@ -173,9 +173,9 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 
 ### v1.11 — Print the part of the assessment under review
 
-- [ ] Reopen the 130-file comparison. Print the final six of 18 new findings, a single file with several filters and a no-match page. Distinguish the selection from all 146 findings. Preserve the decision, version, scores and selected detail.
-- [ ] Print Files and Scope, including a long list of declarations, the 100-file limit, an expanded proof range and a search. Show which evidence was selected. Verify the output contains no search input, proof text, source editor or inactive controls.
-- [ ] Exercise the workbench, saved JSON and standalone HTML offline. Compare printed pages, exported bytes, focus, layout and network behavior across narrow and wide views. Check long paths and both A4 and Letter.
+- [x] Reopened the 130-file comparison at `0cb05a0`. The printed view correctly identified rows 13–18 of 18 matching observations, 146 total, a single file with four filters and a search with no matches. Scores, decision and version remained visible.
+- [x] Checked the limit of 100 files, 100 declaration summaries, expanded proof exclusions, active searches and an unsaved draft. Both paper sizes excluded the private markers, controls and queries.
+- [x] The [print study](docs/verification-continued.md#v111-printed-selections) verified 60 documents covering 146 pages, 54 complete paths and 20 accessibility checks. Nine original saved exports, four JSON results and two working copies matched. No network requests occurred during the offline exercises.
 - [ ] Repeat independent review, automated and browser tests, Anvil acceptance and release gates. Verify packaged files, clean install, rollback, upgrade and cross-version output.
 
 ## Review log
@@ -299,3 +299,13 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   Lean checks, 180 exports and the two schema validators. Preserved
   the role of compiler evidence when rejecting an explicit literal.
   Continue with a reviewer's offline handoff using new reports.
+
+- 2026-12-23 — The first v1.11 candidate, `a0e34c4`, restored the
+  printed selection. A reviewer reproduced a header-only page on a
+  deeply nested file. I also found a score interrupting the path in
+  extracted text. The second installation at `0cb05a0` passed the five
+  browser print tests and 60-document study. The independent code review
+  recovered all 92 additional path occurrences and 700 expanded ranges.
+  The security review passed 24 documents across 46 pages, including
+  switching away from a saved review with a 2,076-character path.
+  Both reviews matched all 51 installed package files.

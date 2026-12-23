@@ -371,3 +371,48 @@ disagreements in the 86,277 selected library positions, 2,334 positions
 in 36 individual modules and 15,658 positions in 68 modules analyzed
 in context. These sets overlap. See the v1.9 study for selection limits
 and the remaining uncertainties in source-only assessment.
+
+## v1.11 printed selections
+
+Five durable Chromium tests cover the active editor, a saved comparison,
+the standalone document, a long list and a deeply nested directory.
+Run `python3 -m unittest -v tools.browser_print` with the test prerequisites.
+These tests inspect print media, the selection, editor contents, local
+exports and a real PDF response.
+
+For the [installed study](evidence/v1.11-print.json), send each A4 or
+Letter document through Chromium, extract its text with Poppler, check
+the selection and render pages for visual inspection. The operating
+comparison came from [round 14](evidence/v1.10-handoff.json). In a second
+group, use a Greek and Japanese file label, 103 programming declarations,
+one proof and an unsaved editor note. The last group uses legal, deeply
+nested paths in an actual directory. Only our original generated examples
+were used for the compiler cases in this study.
+
+| Candidate `0cb05a0` | Documents | Pages | Evidence |
+| --- | ---: | ---: | --- |
+| Reopened v1.10 assessments | 20 | 33 | Ranges, selected errors, filters, decisions and exclusions |
+| Workbench and exported HTML | 22 | 62 | 100 visible declaration summaries, expanded detail and private drafts |
+| Nested directory reports | 18 | 51 | 54 complete path occurrences across three views |
+
+At 320, 800 and 1366 pixels the saved viewer re-exported all nine JSON
+files byte for byte without requests. The workbench and standalone HTML
+retained four matching JSON results and the workbench preserved two original
+sources. No query or private proof marker was printed. An active editor
+kept its draft. Using the print command preserved the selected entry.
+These tests disable browser-provided headers. A user can enable them in
+the system dialog, where they can include a URL or local path.
+
+Axe 4.14.1 found no automated violations across 20 screen views. The
+remaining contrast checks measured 14.03 and 9.05 against the score
+background. The two pagination controls exposed the names **Previous
+page** and **Next page**. These checks cover Chromium and the recorded
+fixtures. They do not certify every platform, printer or assistive device.
+
+A reviewer found a header-only first sheet at 2,073 path characters.
+On very long rows the score could also interrupt a copied path. The
+revised print layout lets titles flow and moves the labels below long
+paths. For 869, 2,073 and 3,793 characters the first page showed the
+path and all 54 expected occurrences matched after removing page numbers
+and wrapping whitespace. The Lean analysis and scoring code is unchanged
+from v1.10.
