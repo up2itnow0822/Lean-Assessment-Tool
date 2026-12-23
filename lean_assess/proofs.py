@@ -72,8 +72,10 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
         body = cmd.head + 1
     semantic = _semantic_declaration(program.semantic, cmd, body)
     proof = _is_proof(cmd, typ, body, props) if semantic is None else semantic
-    if codomain(typ) == ["Prop"] and cmd.local_name():
-        props.known.add(scope.name(cmd))
+    if cmd.local_name():
+        props.declarations.add(scope.name(cmd))
+        if codomain(typ) == ["Prop"]:
+            props.known.add(scope.name(cmd))
     if cmd.kind in PROOF_KINDS or proof:
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
         return

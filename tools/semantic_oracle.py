@@ -1,0 +1,74 @@
+"""Compare offline classification to real Lean declaration metadata on a trusted checkout."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from collections import Counter
+from pathlib import Path
+
+from lean_assess import __version__
+from lean_assess.compiler import elaborate
+from lean_assess.inputs import MAX_FILE, decode
+from lean_assess.local_io import read_bytes
+from lean_assess.model import contains, merge_spans
+from lean_assess.proofs import project
+
+LIBRARY = (
+    "Init/Data/List/Count.lean",
+    "Init/Data/List/FinRange.lean",
+    "Init/Data/List/MinMax.lean",
+    "Init/Data/List/Erase.lean",
+    "Init/Data/List/Find.lean",
+    "Std/Data/TreeMap/Basic.lean",
+    "Std/Data/HashMap/Basic.lean",
+)
+
+
+def compare_one(root: Path, label: str) -> dict:
+    src = decode(label, read_bytes(root / "src" / label, MAX_FILE))
+    source = project(src)
+    lean = elaborate(src)
+    code = merge_spans([(unit.tokens[0].start, unit.tokens[-1].end) for unit in source.units])
+    counts = Counter()
+    mismatches = []
+    for point, proof in sorted(set(lean.declarations)):
+        covered = contains(source.proofs, point) if proof else contains(code, point)
+        counts["proofs" if proof else "programs"] += 1
+        if not covered:
+            mismatches.append(
+                {"line": src.at(point)[0], "expected": "proof" if proof else "program"}
+            )
+    return {
+        "module": label,
+        "lean": lean.version,
+        "compiler_errors": sum(m["severity"] == "error" for m in lean.messages),
+        "failed_metadata": lean.missing,
+        "proofs": counts["proofs"],
+        "programs": counts["programs"],
+        "mismatches": mismatches,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--trusted-reference",
+        required=True,
+        type=Path,
+        help="Lean v4.38.0-rc2 checkout. Elaboration may execute code.",
+    )
+    args = parser.parse_args()
+    rows = [compare_one(args.trusted_reference, label) for label in LIBRARY]
+    totals = {
+        key: sum(row[key] for row in rows)
+        for key in ("programs", "proofs", "compiler_errors", "failed_metadata")
+    }
+    totals["mismatches"] = sum(len(row["mismatches"]) for row in rows)
+    print(json.dumps({"version": __version__, "totals": totals, "modules": rows}, indent=2))
+    failed = totals["mismatches"] or totals["compiler_errors"] or totals["failed_metadata"]
+    return int(bool(failed or not totals["proofs"] or not totals["programs"]))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

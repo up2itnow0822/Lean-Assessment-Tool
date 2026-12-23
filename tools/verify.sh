@@ -12,6 +12,7 @@ ruff check lean_assess tests tools
 ruff format --check lean_assess tests tools
 cat lean_assess/ui/{common,table,app}.js | node --check
 lean lean_assess/Bridge.lean
+lean --run tools/ExportPredicates.lean | diff -u lean_assess/std-predicates.txt -
 python3 -m unittest discover -v
 python3 -m unittest tools.browser_test -v
 python3 -m tools.smoke --compiler

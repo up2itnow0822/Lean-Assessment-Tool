@@ -74,3 +74,16 @@ def twoHoles : Fin 3 := Fin.mk (by exact sorry) sorry
         r = report(code)
         self.assertEqual(r["summary"]["proofs_excluded"], 2)
         self.assertEqual([d["line"] for d in r["findings"] if d["severity"] == "error"], [8])
+
+    def test_standard_proposition_index_and_shadowing(self):
+        code = """instance : LawfulSingleton α β := by sorry
+instance : LawfulBEq Label := by sorry
+namespace Local
+structure LawfulSingleton where
+  x : Nat
+def data : LawfulSingleton := sorry
+end Local
+def proof : _root_.LawfulSingleton α β := sorry
+"""
+        self.assertEqual(names(code), ["Local.LawfulSingleton", "Local.data"])
+        self.assertEqual(rules(code).count("COR001"), 1)

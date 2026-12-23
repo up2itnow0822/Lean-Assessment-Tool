@@ -3,35 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from .lexer import CLOSE, OPEN
 from .model import Token
 from .syntax import Command, Scope
 
 RELATIONS = {"<=", ">=", "=", "≠", "≤", "≥", "<", ">", "∈", "∉", "⊆", "∧", "∨", "↔", "∣", "∼", "≃ₚ"}
-PROPS = {
-    "True",
-    "False",
-    "Nonempty",
-    "And",
-    "Or",
-    "Not",
-    "Iff",
-    "Exists",
-    "Eq",
-    "HEq",
-    "Ne",
+# Extracted from the pinned toolchain at release time. No import is executed here.
+STANDARD = frozenset(
+    Path(__file__).with_name("std-predicates.txt").read_text(encoding="utf-8").splitlines()
+)
+PROPS = STANDARD | {
     "∃",
     "¬",
     "Fact",
-    "Subsingleton",
     "Function.Injective",
     "Function.Surjective",
     "Function.Bijective",
     "IsEmpty",
-    "IsTrue",
-    "Acc",
-    "WellFounded",
 }
 PROOF_VALUES = {"rfl", "trivial", "True.intro", "Eq.refl", "And.intro", "Or.inl", "Or.inr"}
 DATA = {
@@ -133,6 +123,7 @@ class PropNames:
     """Declared predicates persist by qualified name. Section variables are scoped."""
 
     known: set[str] = field(default_factory=set)
+    declarations: set[str] = field(default_factory=set)
     variables: dict[str, int] = field(default_factory=dict)
     namespace: str = ""
 
@@ -146,17 +137,18 @@ class PropNames:
             self.variables = {k: v for k, v in self.variables.items() if v <= depth}
 
     def resolves(self, name: str) -> bool:
-        if name in PROPS or name in self.variables:
+        if name in self.variables:
             return True
         if name.startswith("_root_."):
-            return name[7:] in self.known
+            label = name[7:]
+            return label in self.known or (label not in self.declarations and label in PROPS)
         prefix = self.namespace
         while prefix:
-            if prefix + name in self.known:
-                return True
+            if prefix + name in self.declarations:
+                return prefix + name in self.known
             j = prefix.rfind(".", 0, -1)
             prefix = prefix[: j + 1]
-        return name in self.known
+        return name in self.known or (name not in self.declarations and name in PROPS)
 
     def proposition(self, tokens: list[Token], binders: set[str] | None = None) -> bool:
         tail = codomain(tokens)
