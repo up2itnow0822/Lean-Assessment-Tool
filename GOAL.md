@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.6
+**Phase:** build
+**Current version:** v1.7
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -127,6 +127,14 @@ coordinates. The compiler sample matched 1,406 of 1,406 positions.
 - [x] Library checks — repeat the revision study and original source corpus. Investigate any change in program coverage, exclusions or errors. Verify report determinism and the 1,406-position compiler comparison.
 - [x] Release audit — verified `b66a17d` with 120 tests, 17 browser journeys, 18 acceptance checks covering 24 requirements, six preflight checks, quality and security scans, a clean-room build and an isolated rollback. All ten example exports matched across Python 3.11, 3.12 and 3.13.
 
+### v1.7 — Resolve imports across library source directories
+
+- [ ] Project layouts — reproduce the imported proof regression with a two-library Lake package. With explicit source directories, both engines must resolve the three links, exclude both proofs and identify only the real program hole.
+- [ ] Configuration and scope — support CLI and TOML roots, stable labels, collision detection, quoted module names, subset scans and policy-safe baselines. Preserve the old default and keep project scripts inert.
+- [ ] Explain incomplete information — surface candidate directories, unmatched settings and ambiguous names in review reports. No guessed match may change scores. Test the offline HTML with the command-line results.
+- [ ] Real projects — compare both Verso revisions with an independent path lookup. Account for every edge and any change in exclusions. Repeat compiler and proof invariance checks.
+- [ ] Release audit — rerun the local suite, independent Anvil reviews, browser, installed commands, rollback, isolated builds and exact-revision preflight.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -162,6 +170,11 @@ coordinates. The compiler sample matched 1,406 of 1,406 positions.
   in real HTML syntax after comparing 1,752 file assessments. Confirmed the
   problem with Lean and reproduced a lost declaration after a quotation.
   Accepted the v1.6 boundary and verification work. Reset the empty count.
+
+- 2026-12-23 — [Round 8](docs/rounds.md) reproduced a 31-point loss after
+  editing only an imported proof. Both modes missed three direct links.
+  Adopt explicit library source directories and report uncertain layout
+  information. Reset the count.
 
 ## Blockers
 
@@ -280,3 +293,8 @@ coordinates. The compiler sample matched 1,406 of 1,406 positions.
   All 18 Anvil checks passed at this revision. The rollback retained the nine
   example finding identities with a zero score change. Preserved the wheel,
   source, Git history, five reports and verification records.
+
+- 2026-12-23 — Built four original two-library Lake packages. Validated all
+  eight assessments in both report schemas and checked their source locations.
+  A separate review of Verso's source layout established reference links.
+  Opened v1.7.

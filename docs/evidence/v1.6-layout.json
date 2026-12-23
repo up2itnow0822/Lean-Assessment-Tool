@@ -1,0 +1,352 @@
+{
+  "builds": [
+    {
+      "phase": "clean",
+      "files": 3,
+      "modules": [
+        "Transit.Station",
+        "Transit.Monitor",
+        "TransitTypes.Registry"
+      ],
+      "edges": 3,
+      "exit": 0
+    },
+    {
+      "phase": "proof",
+      "files": 3,
+      "modules": [
+        "Transit.Station",
+        "Transit.Monitor",
+        "TransitTypes.Registry"
+      ],
+      "edges": 3,
+      "exit": 0
+    },
+    {
+      "phase": "data",
+      "files": 3,
+      "modules": [
+        "Transit.Station",
+        "Transit.Monitor",
+        "TransitTypes.Registry"
+      ],
+      "edges": 3,
+      "exit": 0
+    },
+    {
+      "phase": "repair",
+      "files": 3,
+      "modules": [
+        "Transit.Station",
+        "Transit.Monitor",
+        "TransitTypes.Registry"
+      ],
+      "edges": 3,
+      "exit": 0
+    }
+  ],
+  "campus": [
+    {
+      "mode": "source",
+      "revision": "clean",
+      "release": "1.6.0",
+      "units": 6,
+      "proofs": 1,
+      "links": 0,
+      "score": 100,
+      "exit": 0,
+      "findings": [],
+      "changes": {},
+      "files": 3
+    },
+    {
+      "mode": "source",
+      "revision": "proof",
+      "release": "1.6.0",
+      "units": 6,
+      "proofs": 1,
+      "links": 0,
+      "score": 69,
+      "exit": 1,
+      "findings": [
+        [
+          "COR001",
+          "Transit.firstRegistered",
+          8,
+          52
+        ]
+      ],
+      "changes": {
+        "new": 1,
+        "resolved": 0,
+        "retained": 0,
+        "score_delta": -31
+      },
+      "files": 3
+    },
+    {
+      "mode": "source",
+      "revision": "data",
+      "release": "1.6.0",
+      "units": 6,
+      "proofs": 1,
+      "links": 0,
+      "score": 69,
+      "exit": 1,
+      "findings": [
+        [
+          "COR001",
+          "Transit.firstRegistered",
+          8,
+          52
+        ],
+        [
+          "COR001",
+          "Transit.sign",
+          11,
+          22
+        ]
+      ],
+      "changes": {
+        "new": 1,
+        "resolved": 0,
+        "retained": 1,
+        "score_delta": 0
+      },
+      "files": 3
+    },
+    {
+      "mode": "source",
+      "revision": "repair",
+      "release": "1.6.0",
+      "units": 6,
+      "proofs": 1,
+      "links": 0,
+      "score": 69,
+      "exit": 1,
+      "findings": [
+        [
+          "COR001",
+          "Transit.firstRegistered",
+          9,
+          9
+        ]
+      ],
+      "changes": {
+        "new": 1,
+        "resolved": 2,
+        "retained": 0,
+        "score_delta": 0
+      },
+      "files": 3
+    },
+    {
+      "mode": "trusted",
+      "revision": "clean",
+      "release": "1.6.0",
+      "units": 5,
+      "proofs": 2,
+      "links": 0,
+      "score": 100,
+      "exit": 0,
+      "findings": [],
+      "changes": {},
+      "files": 3
+    },
+    {
+      "mode": "trusted",
+      "revision": "proof",
+      "release": "1.6.0",
+      "units": 5,
+      "proofs": 2,
+      "links": 0,
+      "score": 100,
+      "exit": 0,
+      "findings": [],
+      "changes": {
+        "new": 0,
+        "resolved": 0,
+        "retained": 0,
+        "score_delta": 0
+      },
+      "files": 3
+    },
+    {
+      "mode": "trusted",
+      "revision": "data",
+      "release": "1.6.0",
+      "units": 5,
+      "proofs": 2,
+      "links": 0,
+      "score": 69,
+      "exit": 1,
+      "findings": [
+        [
+          "COR001",
+          "Transit.sign",
+          11,
+          22
+        ]
+      ],
+      "changes": {
+        "new": 1,
+        "resolved": 0,
+        "retained": 0,
+        "score_delta": -31
+      },
+      "files": 3
+    },
+    {
+      "mode": "trusted",
+      "revision": "repair",
+      "release": "1.6.0",
+      "units": 5,
+      "proofs": 2,
+      "links": 0,
+      "score": 100,
+      "exit": 0,
+      "findings": [],
+      "changes": {
+        "new": 0,
+        "resolved": 1,
+        "retained": 0,
+        "score_delta": 31
+      },
+      "files": 3
+    }
+  ],
+  "layout": [
+    {
+      "label": "VersoOld",
+      "sources": 800,
+      "scored": 569,
+      "distinct_edges": 1134,
+      "seen_modules": 764,
+      "collisions": {},
+      "roots": [
+        "bench/reuse",
+        "doc",
+        "src/cli",
+        "src/errata",
+        "src/errata-tests",
+        "src/multi-verso",
+        "src/tests",
+        "src/verso",
+        "src/verso-article",
+        "src/verso-blog",
+        "src/verso-fuzz",
+        "src/verso-gen",
+        "src/verso-html",
+        "src/verso-illuminate",
+        "src/verso-literate",
+        "src/verso-literate-code",
+        "src/verso-literate-html",
+        "src/verso-literate-plan",
+        "src/verso-manual",
+        "src/verso-search",
+        "src/verso-serve",
+        "src/verso-stem",
+        "src/verso-tutorial",
+        "src/verso-util",
+        "test-projects/article",
+        "test-projects/custom-genre",
+        "test-projects/package-manual",
+        "test-projects/textbook",
+        "test-projects/tutorial-test",
+        "test-projects/website"
+      ],
+      "prefixes": [
+        "ArticleExample",
+        "DemoSite",
+        "Errata",
+        "ErrataTests",
+        "MultiVerso",
+        "SimplePage",
+        "UsersGuide",
+        "Verso",
+        "VersoArticle",
+        "VersoBlog",
+        "VersoGen",
+        "VersoIlluminate",
+        "VersoLiterate",
+        "VersoLiterateCode",
+        "VersoManual",
+        "VersoSearch",
+        "VersoServe",
+        "VersoStem",
+        "VersoTests",
+        "VersoTutorial",
+        "VersoUtil"
+      ],
+      "direct_imports": 2159,
+      "quoted": [],
+      "quoted_count": 0
+    },
+    {
+      "label": "Verso",
+      "sources": 842,
+      "scored": 605,
+      "distinct_edges": 1227,
+      "seen_modules": 804,
+      "collisions": {},
+      "roots": [
+        "bench/reuse",
+        "doc",
+        "src/cli",
+        "src/errata",
+        "src/errata-tests",
+        "src/multi-verso",
+        "src/tests",
+        "src/verso",
+        "src/verso-article",
+        "src/verso-blog",
+        "src/verso-fuzz",
+        "src/verso-gen",
+        "src/verso-html",
+        "src/verso-illuminate",
+        "src/verso-literate",
+        "src/verso-literate-code",
+        "src/verso-literate-html",
+        "src/verso-literate-plan",
+        "src/verso-manual",
+        "src/verso-search",
+        "src/verso-serve",
+        "src/verso-stem",
+        "src/verso-tutorial",
+        "src/verso-util",
+        "test-projects/article",
+        "test-projects/custom-genre",
+        "test-projects/package-manual",
+        "test-projects/textbook",
+        "test-projects/tutorial-test",
+        "test-projects/website"
+      ],
+      "prefixes": [
+        "ArticleExample",
+        "DemoSite",
+        "Errata",
+        "ErrataTests",
+        "MultiVerso",
+        "SimplePage",
+        "UsersGuide",
+        "Verso",
+        "VersoArticle",
+        "VersoBlog",
+        "VersoGen",
+        "VersoIlluminate",
+        "VersoLiterate",
+        "VersoLiterateCode",
+        "VersoManual",
+        "VersoSearch",
+        "VersoServe",
+        "VersoStem",
+        "VersoTests",
+        "VersoTutorial",
+        "VersoUtil"
+      ],
+      "direct_imports": 2293,
+      "quoted": [],
+      "quoted_count": 0
+    }
+  ]
+}

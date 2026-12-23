@@ -294,3 +294,48 @@ visible. Recover the end of custom syntax quotations. Rely on compiler
 evidence for recognized, accepted declarations with unusual delimiters.
 Arbitrary custom grammar remains a source-mode limitation. Anvil had no
 open feedback. Open v1.6 and reset the count.
+
+## Round 8 · Library source directories
+
+**New operating evidence.** The [layout study](evidence/v1.6-layout.json)
+used installed v1.6.0 in four fresh, dependency-free Lake projects. Each
+had two `lean_lib` targets under `packages/domain` and `apps/mobile/logic`.
+All twelve modules built successfully. The same input files went through
+the source and trusted Lake CLI, with JSON baselines and a gate on errors.
+
+| Revision | Source result | Trusted result |
+| --- | --- | --- |
+| Clean | 100, six units, one proof | 100, five units, two proofs |
+| Change only evidence of an imported predicate to `sorry` | 69, gate failed | 100, gate passed |
+| Also omit a String value | Two unfinished values | One unfinished value |
+| Restore the String and reflow the proof | 69, gate failed | 100, gate passed |
+
+Both modes reported zero of the three local imports. The compiler knew
+the imported predicate from Lake. The source engine looked for
+`TransitTypes/Registry.lean` at the reported root, under `src` or under
+`lib`. The real label starts with `packages/domain/`.
+
+**Independent reference.** Reviewed the 30 distinct literal `srcDir`
+values in the pinned [Verso package](https://github.com/leanprover/verso/blob/95df61b455b669bba319f2b0600dfbae8c47fe79/lakefile.lean).
+Resolved its reported import names by joining each to each selected root,
+requiring a unique existing source and limiting the graph to files with
+program units. This gave 1,134 and 1,227 distinct direct edges on the two
+revisions. There were no quoted import names or alias collisions in this
+reference. No build script was executed. Computed paths require a separate
+check. These counts use the v1.6 unit classifications.
+
+**External check.** [Lake](https://github.com/leanprover/lean4/blob/master/src/lake/Lake/Config/LeanLib.lean)
+combines package and library source directories (blob `5396f3d21`).
+[importGraph](https://github.com/leanprover-community/import-graph)
+(`7d4796edf`) and [lean-metrics](https://github.com/AxiomMath/lean-metrics)
+(`6ffdc5a21`) emphasize real project dependencies.
+[Ruff](https://github.com/astral-sh/ruff/blob/main/docs/faq.md) (`5f2905105`)
+documents configuring source directories and the limits of guessing from a
+filename. Anvil had no open feedback.
+
+**Decision.** Accept project-relative source directory mappings for the
+CLI and explicit TOML. Keep report paths and selected files unchanged.
+Use the same mapping for predicate exports and graph edges. Show possible
+directories for unresolved imports without using speculative matches for
+classification. Avoid loading package configuration automatically or
+running project code. Reset the count and open v1.7.
