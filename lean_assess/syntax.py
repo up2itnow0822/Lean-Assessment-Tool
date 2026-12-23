@@ -31,10 +31,21 @@ META = {
 ACTIONS = {"initialize", "builtin_initialize", "run_cmd", "run_meta", "#eval", "#eval!", "#html"}
 NAMED = VALUES | TYPES | PROOF_KINDS
 PROGRAM_KINDS = VALUES | TYPES | META | ACTIONS
+CHECKS = {"#guard", "#guard_msgs", "#guard_expr"}
+SAME_LINE = {
+    "def",
+    "theorem",
+    "lemma",
+    "abbrev",
+    "example",
+    "opaque",
+    "#eval",
+    "#eval!",
+    "#html",
+    *CHECKS,
+}
 DIRECTIVES = {
-    "#guard",
-    "#guard_msgs",
-    "#guard_expr",
+    *CHECKS,
     "end",
     "namespace",
     "section",
@@ -213,25 +224,30 @@ def _candidate(tokens: list[Token], i: int, start: int) -> bool:
         return False
     if prev.line < tokens[start].line or prev.value == "in":
         return True
-    return tokens[i].value in {
-        "def",
-        "theorem",
-        "lemma",
-        "abbrev",
-        "example",
-        "opaque",
-        "#guard",
-        "#guard_msgs",
-        "#guard_expr",
-    }
+    return tokens[i].value in SAME_LINE
 
 
 def _recover(t: Token, first: Token) -> bool:
-    return t.column == 1 and t.value in NAMED and first.value != "("
+    # A statement at column one can begin a new assertion after a missing
+    # delimiter. Complete syntax quotations are already inert literal tokens.
+    return t.column == 1 and (t.value == "#guard" or (t.value in NAMED and first.value != "("))
 
 
 def _command_token(t: Token) -> bool:
     return t.value in COMMANDS or (t.column == 1 and len(t.value) > 1 and t.value.startswith("#"))
+
+
+def _command_start(
+    tokens: list[Token], i: int, stack: list[int], pairs: dict[int, int]
+) -> int | None:
+    t = tokens[i]
+    # Trust a command start from Lean even after parser recovery.
+    if t.kind == "command":
+        return i
+    if stack and not _recover(t, tokens[stack[0]]):
+        return None
+    start = _prefix(tokens, i, pairs)
+    return start if _candidate(tokens, i, start) else None
 
 
 def _boundaries(tokens: list[Token]) -> Iterator[tuple[int, int]]:
@@ -246,21 +262,40 @@ def _boundaries(tokens: list[Token]) -> Iterator[tuple[int, int]]:
             pairs[i] = stack.pop()
         elif _command_token(t):
             # #help accepts raw keywords, including "def" and "theorem".
-            if t.line == help_line:
+            if t.line == help_line and t.kind != "command":
                 continue
             if v == "#help" and not stack:
                 help_line = t.line
-            # Recover after a broken declaration without treating quoted commands as code.
-            if stack and not _recover(t, tokens[stack[0]]):
-                continue
-            start = _prefix(tokens, i, pairs)
-            if _candidate(tokens, i, start):
+            start = _command_start(tokens, i, stack, pairs)
+            if start is not None:
                 stack.clear()
                 yield start, i
 
 
+def _wrappers(tokens: list[Token], start: int, previous: int) -> list[int]:
+    # Indented open/set_option also occur inside expressions. A trailing
+    # "in" immediately before a command makes the wrapper unambiguous.
+    indices = []
+    i = start
+    while i > previous + 1 and tokens[i - 1].value == "in":
+        i -= 2
+        while i > previous and tokens[i].value not in COMMANDS:
+            i -= 1
+        if i <= previous or tokens[i].value not in {"open", "set_option"}:
+            break
+        indices.append(i)
+    return indices
+
+
 def _command_ranges(tokens: list[Token]) -> list[tuple[int, int]]:
-    bounds = list(_boundaries(tokens))
+    bounds = []
+    previous = -1
+    for start, head in _boundaries(tokens):
+        if tokens[head].value in CHECKS:
+            for i in reversed(_wrappers(tokens, start, previous)):
+                bounds.append((i, i))
+        bounds.append((start, head))
+        previous = head
     # Verso treats the remainder as documentation, including inline prose and illustrative code.
     doc = next((j for j, (_, i) in enumerate(bounds) if tokens[i].value == "#doc"), None)
     if doc is not None:

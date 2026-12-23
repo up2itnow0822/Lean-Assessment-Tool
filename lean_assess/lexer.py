@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from dataclasses import replace
 from functools import cached_property
 
@@ -29,7 +30,8 @@ COMMENT_MARK = re.compile(r"/-|-/")
 
 
 class Lexer:
-    def __init__(self, source: Source):
+    def __init__(self, source: Source, guards: Collection[int] = ()):
+        self.guards = guards
         self.source = source
         self.s = source.text
         self.out = Lexed()
@@ -94,6 +96,17 @@ class Lexer:
         self.out.errors.append((start, "Unclosed string"))
         return self.emit(start, len(self.s), "literal")
 
+    def hash_token(self, i: int) -> int:
+        # The leading # makes this a fixed keyword. Whitespace before the
+        # operand is optional. Preserve separate commands like #guard_expr
+        # and project extensions unless Lean confirms a Boolean check.
+        if self.s.startswith("#guard", i):
+            if i in self.guards:
+                return self.emit(i, i + 6, "command")
+            if not self.s.startswith("#guard_", i):
+                return self.emit(i, i + 6, "ident")
+        return self.ident(i)
+
     def ident(self, i: int) -> int:
         # Each dotted component is either one «escape» or one bare word.
         # The next word may be a command immediately after the closing ».
@@ -137,7 +150,9 @@ class Lexer:
             return self.emit(i, m.end(), "literal")
         if "0" <= c <= "9" and (m := NUMBER.match(self.s, i)):
             return self.emit(i, m.end(), "number")
-        if identifier_start(c) or c == "#":
+        if c == "#":
+            return self.hash_token(i)
+        if identifier_start(c):
             return self.ident(i)
         match = OPERATORS.match(self.s, i)
         return self.emit(i, match.end() if match else i + 1)
@@ -336,8 +351,8 @@ def _templates(tokens: list[Token]) -> list[Token]:
     return result
 
 
-def lex(source: Source) -> Lexed:
-    lexer = Lexer(source)
+def lex(source: Source, guards: Collection[int] = ()) -> Lexed:
+    lexer = Lexer(source, guards)
     lexer.scan()
     lexer.out.tokens = _templates(lexer.out.tokens)
     return lexer.out

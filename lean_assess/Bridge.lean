@@ -47,7 +47,7 @@ def classify (ctx : ContextInfo) (env : Environment) (info : Info) :
     -- Use the actual evaluator's command, including commands under a local
     -- option. A quotation or a command that merely mentions #guard is inert.
     if ci.elaborator == ``Lean.Elab.Tactic.GuardExpr.evalGuardCmd then
-      return spanOf "guard" ci.stx
+      return spanOf (if ci.stx.hasMissing then "incompleteGuard" else "guard") ci.stx
     return none
   | .ofCustomInfo ci => declaration ctx env ci.value
   | .ofTacticInfo ti => tactic ctx ti

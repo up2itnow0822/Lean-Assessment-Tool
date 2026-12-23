@@ -179,9 +179,12 @@ def _guard_at(program: Program, point: int) -> Unit | None:
     end = program.semantic.guards[guard.keyword.start]
     if point < end:
         return guard
-    # Missing terms at EOF have a zero-width diagnostic past the last token.
-    text = program.source.text
-    if point == len(text) and not text[end:].strip():
+    # The parser locates a missing term at the end of the last token,
+    # before a following command, or at EOF after trailing comments. Never
+    # extend a completed check or a missing term inside a proof.
+    if guard.keyword.start not in program.semantic.incomplete_guards:
+        return None
+    if point in (end, len(program.source.text)) and not contains(guard.excluded, end - 1):
         return guard
     return None
 

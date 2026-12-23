@@ -72,6 +72,7 @@ class Semantic:
     unused_data_binders: set[int] = field(default_factory=set)
     program_holes: set[int] = field(default_factory=set)
     guards: dict[int, int] = field(default_factory=dict)
+    incomplete_guards: set[int] = field(default_factory=set)
     messages: list[dict] = field(default_factory=list)
     missing: int = 0
 

@@ -181,3 +181,107 @@ example : False := by
             self.assertFalse(result["differences"])
             self.assertFalse(result["parse_errors"])
             self.assertEqual(result["matched_checks"], 2)
+
+
+ONE = "/-- One. -/\ndef one : Nat := 1"
+
+
+@unittest.skipUnless(shutil.which("lean"), "Lean 4.38.0-rc2 is optional")
+class CommandRecovery(unittest.TestCase):
+    def test_missing_terms_before_a_command_and_at_eof(self):
+        text = ONE + "\n#guard one ==\n#guard one == 1\n#guard one ==\n-- result\n"
+        report = evaluate(text)
+        self.assertEqual(failures(report), [(3, 1), (5, 1)])
+        self.assertFalse(gate(report, fail_on="error")["passed"])
+        self.assertEqual(report["summary"]["checks"], 3)
+
+    def test_incomplete_evidence_at_the_end_of_a_parser_range(self):
+        text = (
+            SLOT
+            + """#guard slot 0 (by exact ) == 0
+#guard slot 1 (show 1 < 10 from) == 1
+#guard slot 2 (by
+  exact
+) == 2
+#guard slot 3 (by
+#guard false
+"""
+        )
+        report = evaluate(text)
+        self.assertEqual(failures(report), [(9, 1)])
+        self.assertEqual(report["summary"]["findings"], 1)
+
+    def test_recover_after_open_delimiters_without_scoring_a_broken_proof(self):
+        text = (
+            ONE
+            + """
+theorem done : True := (by trivial
+#guard one == 2
+#guard 3 == 2
+#guard (one == 1
+#guard 3 == 7
+"""
+        )
+        report = evaluate(text)
+        self.assertEqual(failures(report), [(4, 1), (5, 1), (6, 1), (7, 1)])
+        self.assertEqual(report["summary"]["findings"], 4)
+        for r in (report, assess({"Input.lean": text})):
+            self.assertEqual(r["files"][0]["proof_ranges"], [[3, 3]])
+            self.assertEqual(r["summary"]["checks"], 4)
+
+    def test_following_executable_sits_outside_the_check(self):
+        text = ONE + " #guard one == 1 #eval (true : Nat)"
+        report = evaluate(text)
+        for r in (assess({"Input.lean": text}), report):
+            self.assertEqual(r["summary"]["checks"], 1)
+            self.assertEqual(r["summary"]["units"], 2)
+            self.assertIn("SEC005", {d["rule"] for d in r["findings"]})
+            self.assertEqual(failures(r), [])
+        error = report["findings"][0]
+        self.assertEqual((error["rule"], error["column"]), ("COR006", 42))
+        self.assertIn("#eval", error["declaration"])
+
+    def test_fixed_keywords_without_a_space_keep_their_identity(self):
+        text = (
+            ONE
+            + """
+#guard!(one == 1)
+#guardfalse
+#guardtrue
+#guard1 == 2
+#guardBool.false
+#guardone == 2
+#guard(.true == false)
+#guardr"example-983" == ""
+#guard_expr Bool = Bool
+#guard_msgs (drop error) in #guardfalse
+"""
+        )
+        report = evaluate(text)
+        self.assertEqual(failures(report), [(i, 1) for i in (3, 4, 6, 7, 8, 9, 10)])
+        for r in (assess({"Input.lean": text}), report):
+            self.assertEqual(r["summary"]["checks"], 9)
+            self.assertNotIn("example-983", render(r, "json"))
+        self.assertNotIn(
+            "checks", assess({"A.lean": "#guard_msg_kind trace in #check true"})["summary"]
+        )
+
+    def test_command_wrappers_do_not_lengthen_the_previous_function(self):
+        text = """namespace N
+  /-- One. -/
+  def one : Nat := 1
+  set_option pp.all true in
+  #guard one == 1
+  /-- Count. -/
+  def count : Nat := open Nat in succ 0
+  open Nat in
+  set_option pp.all true in
+  #guard count == 1
+end N
+"""
+        policy = Policy(declaration_lines=1)
+        for r in (assess({"Input.lean": text}, policy), evaluate(text, policy=policy)):
+            self.assertEqual(r["summary"]["checks"], 2)
+            self.assertEqual(r["summary"]["program_lines"], 2)
+            self.assertEqual([d["end_line"] for d in r["files"][0]["declarations"]], [3, 7])
+            self.assertTrue(gate(r, fail_on="info")["passed"])

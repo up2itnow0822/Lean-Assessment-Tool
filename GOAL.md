@@ -279,68 +279,7 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 
 ## Work log
 
-[Earlier entries through v1.9](docs/history.md) record setup, releases and audits.
-
-- 2026-12-23 — Extracted the portable kit twice in new directories and
-  compared the CLI and browser at two widths. Preserved the original files,
-  all 190 checksums and all five sample exports. Reproduced the report
-  selection failure in a fresh session. Recorded the operating comparison
-  and accepted the saved review task.
-
-- 2026-12-23 — The browser opened and re-exported 15 saved reports
-  at two widths without requests. The separate compatibility test accepted
-  all 2,304 previous reports and correctly rejected one incomplete preview.
-  Kept the workbench schema and local file reader out of standalone HTML.
-  Chromium demonstrated that injecting a downloaded document into the
-  existing page inherits both script policies. A fresh document reproduced
-  the saved result with its own script hash and no policy exceptions.
-
-- 2026-12-23 — Reviewed the first v1.10 candidate at `8c6dceb`.
-  Independent tests found reversed declarations, invalid cycle members,
-  references to prior observations on added paths, an impossible score
-  change and a missing source directory panel. Reproduced each failure.
-  Added the relevant consistency checks and navigation tests. The
-  corrections retained the active source and search filter in every
-  rejection case. All 2,304 complete earlier reports remained readable.
-
-- 2026-12-23 — Installed v1.10 candidate `0999ade` with 51 verified
-  package files. The code reviewer reopened 33 CLI reports and a browser
-  comparison. The security reviewer verified 24 byte-identical imports
-  and preservation of the working or saved review in all six prior
-  failure cases. Repeated compiler comparisons, the four source trees
-  and all 2,701 library module assessments. Kept three custom weight
-  cases for means exactly halfway between adjacent integer scores.
-
-- 2026-12-23 — Installed v1.10.0 from `34f582b` with SHA-256
-  `d84e3bda5aa3ed062ed4770259d8b7cb750ee8a938f02efb8ca48fd78af1a583`.
-  The reviewed, packaged and installed code agreed on all 51 files. All
-  five example exports matched. The full local history and release archive
-  passed integrity checks. Anvil's local preflight passed. GitHub denied
-  repository creation and no remote check or merge has taken place.
-  Begin the next operating review with one intervention per dimension.
-
-- 2026-12-23 — Verified 36 new program assessments against 18 direct
-  Lean checks, 180 exports and the two schema validators. Preserved
-  the role of compiler evidence when rejecting an explicit literal.
-  Continue with a reviewer's offline handoff using new reports.
-
-- 2026-12-23 — The first v1.11 candidate, `a0e34c4`, restored the
-  printed selection. A reviewer reproduced a header-only page on a
-  deeply nested file. I also found a score interrupting the path in
-  extracted text. The second installation at `0cb05a0` passed the five
-  browser print tests and 60-document study. The independent code review
-  recovered all 92 additional path occurrences and 700 expanded ranges.
-  The security review passed 24 documents across 46 pages, including
-  switching away from a saved review with a 2,076-character path.
-  Both reviews matched all 51 installed package files.
-
-- 2026-12-23 — Installed v1.11.0 from `b1209f6` with SHA-256
-  `54c1ab7cb926710abdfeafe259e5d92b7d5721598e48e6a923ea73336ea8281d`.
-  All 58 wheel members matched the reviewed candidate. Repeating the
-  print study from this installation produced the same results. The
-  GitHub query matched the live schema but the repository was unavailable.
-  The read-only gate declined to clear a merge. Begin operating review with
-  a fresh local Lake application spread across three libraries.
+[Earlier entries through v1.11](docs/history.md) record setup, releases and audits.
 
 - 2026-12-23 — Four Lake builds, 15 execution results and 14 installed
   assessments exposed an unnecessary clarity penalty in an unfinished
@@ -403,3 +342,14 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   the unused parameter reappeared without a proof error. The standard
   parser independently matched 1,881 check positions in 135 files and
   1,561 files without assertions. Set 340 parser recovery files aside.
+
+- 2026-12-23 — The first candidate `a8c8add` passed 258 tests and
+  38 browser journeys. Its security reviewer confirmed no child processes
+  or network calls in source mode and verified 25 exports. Independent
+  code review found five issues. Lean can recover from an open parenthesis
+  or a missing operand, split checks from following commands and accept
+  a condition immediately after `#guard`. Indented wrappers can also be
+  distinct from a neighboring definition. Reproduced each issue. Applied
+  Lean's command positions and incomplete syntax information, separated
+  command wrappers and added tests for each case and incomplete proofs.
+  Hold the release pending repeat review of the new revision.

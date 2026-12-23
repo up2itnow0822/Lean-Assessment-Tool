@@ -237,8 +237,8 @@ def project(
     *,
     props: PropNames | None = None,
 ) -> Program:
-    lexed = lex(source)
     program = Program(source, semantic=semantic or Semantic())
+    lexed = lex(source, program.semantic.guards)
     scope, props = Scope(), props or PropNames()
     literals = LiteralScope()
     documentation = []
