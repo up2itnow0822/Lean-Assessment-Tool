@@ -106,11 +106,14 @@ class Command:
     def signature(self) -> tuple[list[Token], int]:
         """Return explicit result type (if any) and first value index."""
         colon = None
+        matching_type = False
         for index in outer_indices(self.tokens, self.head + 1):
             value = self.tokens[index].value
             if value == ":" and colon is None:
                 colon = index
-            if value in {":=", "where", "|"}:
+            if value == "match" and colon is not None:
+                matching_type = True
+            if value in {":=", "where"} or value == "|" and not matching_type:
                 result = self.tokens[colon + 1 : index] if colon is not None else []
                 return result, index + int(value != "|")
         return (self.tokens[colon + 1 :] if colon is not None else []), len(self.tokens)

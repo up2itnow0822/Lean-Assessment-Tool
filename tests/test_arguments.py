@@ -101,12 +101,33 @@ def no (i n : Nat) : if i = n then Nat else UInt8 := sorry
 """
 
 
+VARIANTS = """def bound (n : Nat) : (match n with | 0 => n = 0 | _ => 0 < n) := by sorry
+def bound2 (n : Nat) : match n with | 0 => n = 0 | _ => 0 < n := by sorry
+def data (n : Nat) : (match n with | 0 => Nat | _ => UInt8) := by sorry
+def tag (n : Nat) : match n with | 0 => Nat | _ => UInt8 := sorry
+def flags (n : Nat) : (match n with | 0 | 1 => True | _ => False) := sorry
+def branch (n : Nat) : (match n with | 0 => True | _ => if n < 3 then True else False) := sorry
+def slot (capacity : Nat) : if capacity < 8 then Fin 2 else Fin 3 := by
+  split
+  · exact ⟨0, sorry⟩
+  · exact ⟨1, sorry⟩
+def missing (capacity : Nat) : if capacity < 8 then Fin 2 else Fin 3 := by
+  split
+  · exact ⟨by exact sorry, by sorry⟩
+  · exact ⟨1, by decide⟩
+"""
+
+
 def holes(r: dict) -> list[int]:
     return [d["line"] for d in r["findings"] if d["rule"] == "COR001"]
 
 
 class ArgumentTests(unittest.TestCase):
     def assert_roles(self, review):
+        variants = review(VARIANTS)
+        self.assertEqual(holes(variants), [3, 4, 13])
+        self.assertEqual(variants["summary"]["proofs_excluded"], 4)
+        self.assertNotIn("COR006", [d["rule"] for d in variants["findings"]])
         indices = review(INDEX)
         self.assertEqual(holes(indices), [11, 14, 19])
         self.assertEqual(indices["summary"]["proofs_excluded"], 3)

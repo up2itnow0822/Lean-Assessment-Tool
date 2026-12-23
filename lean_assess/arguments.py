@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from .lexer import CLOSE
 from .model import Token
-from .prop_types import Shape, typed_binders
+from .prop_types import Shape, result_forms, typed_binders
 from .records import Projection, entries
 from .syntax import outer_indices
 
@@ -21,6 +21,13 @@ BRANCH = {"=>", "then", "else", "exact", "refine", "return"}
 
 
 def _shape_name(typ: list[Token], tail: list[str]) -> tuple[str, bool]:
+    if tail in (["if"], ["match"]):
+        shapes = {_simple_shape(t, result) for t, result in result_forms(typ)}
+        return shapes.pop() if len(shapes) == 1 else ("", False)
+    return _simple_shape(typ, tail)
+
+
+def _simple_shape(typ: list[Token], tail: list[str]) -> tuple[str, bool]:
     if not tail:
         return "", False
     if tail[0] == "{" and any(t.value in {"∕", "/"} for t in typ):

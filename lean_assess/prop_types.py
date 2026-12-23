@@ -132,9 +132,38 @@ def _branches(tokens: list[Token]) -> tuple[list[Token], list[Token]] | None:
     return None
 
 
+def _match_results(tokens: list[Token]) -> list[list[Token]]:
+    """Collect branch results. Several patterns can share one right-hand side."""
+    first = None
+    arms = []
+    for i in _outer(tokens, matching_pairs(tokens), 0, len(tokens)):
+        if tokens[i].value == "|":
+            if first is not None:
+                arms.append(tokens[first:i])
+            first = None
+        elif tokens[i].value == "=>" and first is None:
+            first = i + 1
+    if first is not None:
+        arms.append(tokens[first:])
+    return arms
+
+
+def result_forms(tokens: list[Token], depth: int = 0) -> Iterator[tuple[list[Token], list[str]]]:
+    """Inspect result arms independently, keeping conditions and pattern syntax out."""
+    indices, end = _result_indices(tokens)
+    tail = [tokens[i].value for i in indices]
+    section = tokens[indices[0] : end] if indices else []
+    if depth < 16 and tail in (["if"], ["match"]):
+        arms = _branches(section) if tail == ["if"] else _match_results(section)
+        if arms:
+            for arm in arms:
+                yield from result_forms(arm, depth + 1)
+            return
+    yield section, tail
+
+
 def is_predicate_type(typ: list[Token]) -> bool:
-    tail = codomain(typ)
-    return tail == ["Prop"] or tail[:2] == ["Prop", "extends"]
+    return all(tail == ["Prop"] or tail[:2] == ["Prop", "extends"] for _, tail in result_forms(typ))
 
 
 def _bindings(group: list[Token]) -> Iterator[tuple[str, list[Token]]]:
@@ -277,18 +306,12 @@ class PropNames:
             return root
         return any(self._lookup(ns + "." + name) is True for ns in self.opened)
 
-    def proposition(
-        self, tokens: list[Token], binders: dict[str, bool] | None = None, *, depth: int = 0
-    ) -> bool:
-        indices, end = _result_indices(tokens)
-        tail = [tokens[i].value for i in indices]
+    def proposition(self, tokens: list[Token], binders: dict[str, bool] | None = None) -> bool:
+        return all(self._proposition_result(tail, binders) for _, tail in result_forms(tokens))
+
+    def _proposition_result(self, tail: list[str], binders: dict[str, bool] | None) -> bool:
         if not tail or tail == ["Prop"]:
             return False
-        if tail == ["if"] and depth < 16:
-            branches = _branches(tokens[indices[0] : end])
-            return bool(branches) and all(
-                self.proposition(branch, binders, depth=depth + 1) for branch in branches or ()
-            )
         if RELATIONS.intersection(tail):
             return True
         if binders and tail[0] in binders:

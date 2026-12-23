@@ -112,6 +112,24 @@ def d (xs : List Nat) : Nat := xs.head sorry
         print(r["mode"], "unfinished values on lines", holes, "with one proof excluded")
 
 
+def conditional(wd: Path) -> None:
+    code = """structure Buffer where
+  data : Array Nat
+instance : GetElem Buffer Nat Nat fun b i => i < b.data.size where
+  getElem _ _ _ := sorry
+def selected (i n : Nat) : if i < n then Nat else UInt8 := sorry
+def proof (i n : Nat) : if i < n then (i < n) else (n ≤ i) := by sorry
+"""
+    for mode in ([], ["--trusted-lean"]):
+        r = json.loads(
+            run(wd, "-", *mode, "-f", "json", "--fail-on", "error", stdin=code, expected=1)
+        )
+        errors = [(d["rule"], d["line"]) for d in r["findings"] if d["severity"] == "error"]
+        expect(errors == [("COR001", 4), ("COR001", 5)], f"Wrong data positions {errors}")
+        expect(r["summary"]["proofs_excluded"] == 1, "Missed a propositional conditional")
+        print(r["mode"], "found unfinished implementations in the instance and conditional", errors)
+
+
 def safety(wd: Path) -> None:
     code = '#eval IO.FS.writeFile "unexpected" "executed"\n'
     report = json.loads(run(wd, "-", "-f", "json", stdin=code))
@@ -158,6 +176,7 @@ JOURNEYS = {
     "compare": compare,
     "scope": scope,
     "arguments": arguments,
+    "conditional": conditional,
     "safety": safety,
     "trusted": trusted,
     "graph": graph,
