@@ -204,3 +204,47 @@ scope for the measured cases. Adding proof statistics would distract from
 the programming assessment. This run provided no need for an IDE service
 or a new compiler dependency. Anvil had no open feedback. No idea passed
 the evidence test. Empty round 1.
+
+## Round 6 · Can a reviewer act on a large assessment?
+
+**New operating evidence.** Two fresh installed workbench runs at 1,366
+and 320 pixels selected 100 files including 20 proof-only files, rejected
+a 101-file replacement and kept the full selection. Editing the last file
+cleared one of 80 partial-access warnings. Each run exported 100 matching
+ZIP members, three matching JSON results and a disconnected HTML view with
+no requests. The five requests made during each live journey were loopback
+only. The original files stayed byte-identical.
+
+**Decision gap.** Seeing “Good” beside a correctness score of 52 prompted
+a second test. A correctness floor of 80 correctly failed and returned 1
+but the HTML still displayed “Good”. A 36-unit program introduced a single
+new partial-access warning. The score rounded to 100 in both versions.
+The CLI returned 1 and the report listed the reason, yet the headline read
+“Strong” above a green “Score unchanged” comparison. A review decision can
+be lost in that presentation. Keep the documented arithmetic and give the
+gate and the actual severity precedence over subjective grades.
+
+**Input and accessibility.** The [Lean Web](https://github.com/leanprover-community/lean4web)
+and [CodeMirror](https://github.com/codemirror/dev) projects (blobs `6faaab19f`
+and `06ad2e48d`) provide useful comparisons for a browser editor. MDN's
+[file selection guide](https://github.com/mdn/content/blob/main/files/en-us/web/api/file_api/using_files_from_web_applications/index.md)
+(`61c06ef0e`) and the [OWASP file upload guidance](https://github.com/OWASP/CheatSheetSeries/blob/master/cheatsheets/File_Upload_Cheat_Sheet.md)
+(`b1fbc8d5f`) supported exercising count, labels and limits. No batch failure
+was reproduced that warrants adding external storage or changing the limits.
+
+The [W3C guidance](https://github.com/w3c/wcag/blob/main/understanding/21/label-in-name.html)
+and [axe rule](https://github.com/dequelabs/axe-core/blob/develop/lib/rules/label-content-name-mismatch.json)
+(blobs `0e0ff954a` and `815df84c9`) informed a separate check. axe-core
+4.14.1 flagged six controls on each of the overview, files and scope views
+at both widths. Chromium's accessible name contained “Correctness 99”.
+The DOM concatenated that visible label as “Correctness99”. Separating
+the words in a test copy removed all six alerts while preserving the
+accessible name. This is a reproducible discrepancy in the text
+representations. No screen reader failure was assumed.
+
+**Decision.** The [SonarQube quality gate](https://github.com/SonarSource/sonarqube)
+(`768eedad2`) is relevant to this demonstrated conflict. Present failed
+gates with the score, keep reasons visible, make additions stand out
+when rounding hides them and keep all six control labels consistent in
+the document and accessibility tree. Anvil had no open feedback. Open v1.5
+and reset the empty count.

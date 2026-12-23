@@ -2,9 +2,9 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.4
-**Empty review rounds:** 1
+**Phase:** build
+**Current version:** v1.5
+**Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
 **Set:** 2026-12-23
@@ -103,6 +103,13 @@ was repeated after correcting the empty-root case. All results matched.
 - [x] Input boundary — tested outside, missing, file, empty and symlink roots, malformed inputs, stdin, anchored exclusions, punctuation, non-ASCII names and repeated inputs. Both modes found all six quoted and plain local import edges. Independent review confirmed the last empty root fix and its positive control.
 - [x] Release audit — 38 package files matched. All 104 tests, ten browser journeys, 16 acceptance checks across 20 requirements, six preflight checks and clean-room compilation passed. An isolated rollback reproduced the previous JSON. Ten offline exports matched on Python 3.11, 3.12 and 3.13.
 
+### v1.5 — Put gate failures and findings next to the score
+
+- [ ] Decision clarity — preserve numerical scores and gate semantics. Show a failed gate on the dial, with the reason in the report, even when the result rounds to 100 or cannot be scored. Otherwise summarize the highest severity, clean result or empty scope.
+- [ ] Changes — make any new finding or failed gate visible independently of a rounded score change. Verify a single added warning at score 100 and a repair under an unchanged aggregate.
+- [ ] Accessible labels — align each dimension's visible and accessible text, maintain keyboard filtering, and repeat the automated accessibility check on seven views at two widths.
+- [ ] Release audit — repeat 100-file comparisons at desktop and mobile widths, validate CLI reports, browser exports, local-only requests and prior-version rollback, and pass Anvil and clean-room tests on the exact installed revision.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -128,6 +135,11 @@ was repeated after correcting the empty-root case. All results matched.
   stable across 108 proof edits. Each engine caught the 12 data controls
   and their repairs. Fresh market and feedback checks supported no new work.
   Empty round 1.
+
+- 2026-12-23 — [Round 6](docs/rounds.md) reproduced two positive ratings on
+  failed gates, including a score of 100, and six control label discrepancies.
+  The two 100-file browser round trips passed. Accepted the decision and
+  accessibility changes. Reset the empty count.
 
 ## Blockers
 
@@ -195,3 +207,6 @@ was repeated after correcting the empty-root case. All results matched.
 - 2026-12-23 — Installed and verified v1.4.0 at `e848077` with wheel SHA-256
   `fc05049cbe9e3f39165f33635c2c9df9d94b7fbb47403a5420fdf7795fa7b254`.
   Preserved release outputs, checks, Git history, source and the UAT ledger.
+
+- 2026-12-23 — Opened v1.5 after testing the installed v1.4.0 at the browser
+  file limit, in disconnected reports and against three gate failures.
