@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from bisect import bisect_left
 from collections.abc import Iterable, Iterator
+from dataclasses import replace
 
 from .catalog import declaration_index, module_key
 from .lexer import lex
@@ -93,10 +94,12 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
     if cmd.kind in PROOF_KINDS or proof or (semantic is None and record.inferred):
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
         return None
-    nested = Nested(program, cmd.tokens, body, props)
-    # The public result type has been resolved. Ordinary implementations
-    # can refer to private names even when their signatures cannot.
-    props.exporting = props.exporting and scope.exported_body(cmd)
+    # Binder defaults and the declared return type retain signature visibility
+    # even when an implementation can see additional private names.
+    implementation = props
+    if props.exporting and not scope.exported_body(cmd):
+        implementation = replace(props, exporting=False)
+    nested = Nested(program, cmd.tokens, body, props, implementation)
     for start, end, evidence in record.defaults:
         nested.argument(start, end, evidence)
     spans = nested.regions(typ)

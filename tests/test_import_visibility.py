@@ -14,8 +14,10 @@ from lean_assess.scoring import gate
 
 BASE = """module
 public def Live : Prop := True
+public abbrev Amount := Nat
 namespace Bank
 abbrev Live := Nat
+def Amount : Prop := True
 end Bank
 def ExtraProof : Prop := True
 private def PrivateProof : Prop := True
@@ -50,6 +52,16 @@ public abbrev posted : Nat := let evidence : Live := sorry; 5
 end Bank
 """
 PUBLIC_ALL = "module public import Account import all Account\n"
+DEFAULTS = """namespace Bank
+public def rate (amount : Amount := sorry) : Nat := amount + 1
+public def signer (_proof : Live := sorry) : Nat := 10
+public def balance (fee : Amount := let paid : Amount := sorry; paid) : Nat :=
+  let amount : Live := sorry
+  amount + fee
+#check (show Nat → Nat from @rate)
+#check (show _root_.Live → Nat from @signer)
+end Bank
+"""
 MISSING_DATA = "module import all Account\nnamespace Bank\ndef value : Live := sorry\nend Bank"
 MISSING_PROOF = (
     "module import all Account\ndef check : ExtraProof := sorry\ndef quantity : Nat := 1"
@@ -111,6 +123,18 @@ class VisibilityTests(unittest.TestCase):
         r = use(PUBLIC_ALL + BODIES)
         self.assertEqual(errors(r), [("COR001", "Bank.use")])
 
+    def test_binder_defaults_resolve_with_the_signature_and_not_the_body(self):
+        r = use(PUBLIC_ALL + DEFAULTS)
+        self.assertEqual(
+            errors(r),
+            [("COR001", "Bank.rate"), ("COR001", "Bank.balance"), ("COR001", "Bank.balance")],
+        )
+        self.assertEqual([f["line"] for f in r["findings"] if f["rule"] == "COR001"], [3, 5, 6])
+        revised = use(PUBLIC_ALL + DEFAULTS.replace(": Live := sorry)", ": Live := by sorry)"), r)
+        self.assertEqual(revised["score"], r["score"])
+        self.assertEqual(revised["comparison"]["new"], 0)
+        self.assertEqual(revised["comparison"]["resolved"], 0)
+
     def test_proof_only_revisions_and_program_gates(self):
         r = use(MISSING_PROOF)
         self.assertTrue(gate(r, fail_on="error")["passed"])
@@ -162,6 +186,7 @@ class CompiledVisibility(unittest.TestCase):
                 PUBLIC_ALL + SECTIONS,
                 "module import all Account\n" + ROWS,
                 PUBLIC_ALL + BODIES,
+                PUBLIC_ALL + DEFAULTS,
             ):
                 with self.subTest(text=source):
                     (directory / "Use.lean").write_text(source, encoding="utf-8")

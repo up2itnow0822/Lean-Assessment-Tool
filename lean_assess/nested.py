@@ -69,6 +69,7 @@ class Nested:
     tokens: list[Token]
     body: int
     props: PropNames
+    implementation: PropNames
     spans: list[Span] = field(default_factory=list)
     data: set[int] = field(default_factory=set)
 
@@ -77,6 +78,9 @@ class Nested:
         self.native = _semantic_terms(self.program.semantic, self.tokens)
         self.spans.extend(self.native)
         self.binders = self.props.binders(self.tokens[: self.body])
+
+    def scope_at(self, index: int) -> PropNames:
+        return self.props if index < self.body else self.implementation
 
     def hide(self, a: int, b: int) -> None:
         if a < b:
@@ -167,7 +171,7 @@ class Nested:
         rhs = self.tokens[assign + 1 : assign + 33]
         for j in outer_indices(head):
             if head[j].value == ":":
-                return self.props.proposition(head[j + 1 :], self.binders)
+                return self.scope_at(i).proposition(head[j + 1 :], self.binders)
         if proof_value(rhs) or contains(self.native, rhs[0].start):
             return True
         if self.tokens[i].value == "let" or rhs[0].value not in {"by", "sorry", "admit"}:
@@ -189,7 +193,7 @@ class Nested:
         if self.program.semantic.version:
             return
         start = next((k + 1 for k in outer_indices(head[:j]) if head[k].value == ":"), 0)
-        if self.props.proposition(head[start:j], self.binders):
+        if self.scope_at(i).proposition(head[start:j], self.binders):
             end = _end(t, i, local=True)
             self.hide(end, len(t))
 

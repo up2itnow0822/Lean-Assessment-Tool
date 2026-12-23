@@ -137,7 +137,7 @@ class Arguments:
             self.receivers.pop(self._word(i + 1), None)
         elif "." in name and self.t[i].kind == "ident":
             owner, _, member = name.rpartition(".")
-            shape = self.n.props.shape(owner)
+            shape = self.n.scope_at(i).shape(owner)
             if shape and shape.constructor == canonical(member):
                 self._apply(i + 1, shape, self._word(i - 1) == "@")
             else:

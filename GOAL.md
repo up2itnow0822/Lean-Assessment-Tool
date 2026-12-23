@@ -313,3 +313,14 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   modules, separate from scored dependency edges. The expanded 58 tests
   passed, including three real forwarding projects, a 1,450-module
   chain, two routes to one declaration and a cycle.
+
+- 2026-12-23 — Public defaults retained the visibility of a private body.
+  Reproduced a missed data hole and a spurious proof error. Separated
+  signature and implementation scopes and checked direct, nested and
+  re-exported parameter defaults against Lean. The import suite passed
+  59 tests and an expanded forwarding suite passed all ten checks.
+
+- 2026-12-23 — Comparing the two whole-project reports revealed 130
+  additional scored declarations and two delimiter errors. Lean classified
+  the first 53 positions as proofs. Held the release for a broader comparison
+  of how imported declarations affect downstream classification.

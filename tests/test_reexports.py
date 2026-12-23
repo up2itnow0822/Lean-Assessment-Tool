@@ -12,7 +12,7 @@ from pathlib import Path
 from lean_assess.engine import assess
 from lean_assess.policy import Policy
 from lean_assess.scoring import gate
-from tests.test_import_visibility import BASE, errors
+from tests.test_import_visibility import BASE, DEFAULTS, PUBLIC_ALL, errors
 
 FORWARDED = "module\npublic import Account\n"
 CLIENT = """module
@@ -88,6 +88,20 @@ end Bank
             self.assertEqual(errors(r), [("COR001", "Bank.count")])
             self.assertEqual(r["summary"]["proofs_excluded"], 1)
 
+    def test_default_and_implementation_visibility_through_several_routes(self):
+        report = assess(
+            {
+                "Account.lean": BASE,
+                "Channel.lean": PUBLIC_ALL,
+                "Gateway.lean": PUBLIC_ALL.replace("Account", "Channel"),
+                "Client.lean": PUBLIC_ALL.replace("Account", "Gateway") + DEFAULTS,
+            }
+        )
+        self.assertEqual(
+            errors(report),
+            [("COR001", "Bank.rate"), ("COR001", "Bank.balance"), ("COR001", "Bank.balance")],
+        )
+
     def test_legacy_chain_with_diamond_reports_direct_edges_once(self):
         code = {
             "Domain.lean": "def IsGood : Prop := True",
@@ -131,6 +145,11 @@ class CompiledRoutes(unittest.TestCase):
             (FORWARDED, CLIENT, []),
             ("module import Account", client, []),
             ("module import all Account", client, [("COR001", "Bank.accepted")]),
+            (
+                PUBLIC_ALL,
+                PUBLIC_ALL.replace("Account", "Gateway") + DEFAULTS,
+                [("COR001", "Bank.rate"), ("COR001", "Bank.balance"), ("COR001", "Bank.balance")],
+            ),
         ]
         with tempfile.TemporaryDirectory() as wd:
             folder = Path(wd)
