@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from .names import Declaration, ModuleNames
@@ -28,6 +29,7 @@ class ImportIndex:
 
     modules: dict[str, Visible] = field(default_factory=dict)
     providers: dict[str, dict[Declaration, int]] = field(default_factory=dict)
+    aliases: dict[str, dict[str, int]] = field(default_factory=dict)
 
     def provide(self, names: ModuleNames, ordinal: int) -> Visible:
         shared = 1 << (2 * ordinal)
@@ -36,7 +38,17 @@ class ImportIndex:
             variants = self.providers.setdefault(name, {})
             mask = shared if name in names.public else private
             variants[decl] = variants[decl] | mask if decl in variants else mask
+        for label, targets in names.aliases.items():
+            bindings = self.aliases.setdefault(label, {})
+            for target in targets:
+                bindings[target] = bindings.get(target, 0) | shared
         return Visible(shared, shared | private)
+
+    def exports(self, label: str, mask: int) -> Iterator[str]:
+        if mask and label in self.aliases:
+            for name, providers in self.aliases[label].items():
+                if providers & mask:
+                    yield name
 
     def find(self, name: str, mask: int) -> Declaration | None:
         if not mask or name not in self.providers:

@@ -333,3 +333,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   The library scan went from 106 to 49 seconds in these two runs, with
   no syntax errors. A comparison across 14,478 positions found two missed
   exports and nine pre-existing misses. Continue the compiler comparison.
+
+- 2026-12-23 — Preserved export targets and theorem aliases and closed
+  each dotted namespace one component at a time. All 92 focused tests
+  passed. In 71 modules the compiler confirmed all 254 newly excluded
+  declarations were proofs and all 296 renamed units were programs. It
+  left 18 other metadata items unclassified. A second pass using the
+  installed library records showed 22 additional proof and eight program
+  differences across the wider project. Continue the comparison.

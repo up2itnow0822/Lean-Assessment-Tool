@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Iterator
 from pathlib import Path
 
 # Only a bare unquoted occurrence is a token. Its spelling in a qualified name can be legal.
@@ -23,6 +24,15 @@ def first_component(name: str) -> str:
     if name.startswith("«") and (end := name.find("»")) >= 0:
         return name[: end + 1]
     return name.partition(".")[0]
+
+
+def components(name: str) -> Iterator[str]:
+    """Read one namespace component per frame, retaining quoted dots."""
+    start = 0
+    while start < len(name):
+        part = first_component(name[start:])
+        yield part
+        start += len(part) + 1
 
 
 def parent_name(name: str) -> str:

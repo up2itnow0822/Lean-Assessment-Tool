@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from .headers import header_parts
+from .identifiers import canonical, components
 from .lexer import CLOSE, OPEN
 from .model import Lexed, Token
 
@@ -288,13 +289,7 @@ class Scope:
             self.module = True
             self.public = False
         elif cmd.kind in {"namespace", "section", "mutual"}:
-            if len(self.stack) >= 256:
-                raise ValueError("Scope nesting exceeds 256 levels")
-            self.stack.append((self.namespace, self.public, self.expose))
-            if cmd.kind == "namespace" and cmd.rest:
-                if len(self.namespace) + len(cmd.rest[0].value) >= 1024:
-                    raise ValueError("Namespace exceeds 1,024 characters")
-                self.namespace += cmd.rest[0].value + "."
+            self._open(cmd)
             if "public" in cmd.modifiers:
                 self.public = True
             if "expose" in cmd.modifiers:
@@ -302,18 +297,27 @@ class Scope:
         elif cmd.kind == "end" and self.stack:
             self._close(cmd)
 
+    def _open(self, cmd: Command) -> None:
+        name = cmd.rest[0].value if cmd.kind == "namespace" and cmd.rest else ""
+        if len(self.namespace) + len(name) >= 1024:
+            raise ValueError("Namespace exceeds 1,024 characters")
+        for part in components(name) if name else ("",):
+            if len(self.stack) >= 256:
+                raise ValueError("Scope nesting exceeds 256 levels")
+            self.stack.append((self.namespace, self.public, self.expose))
+            if part:
+                self.namespace += part + "."
+
     def _close(self, cmd: Command) -> None:
+        # Both "namespace A.B / end B" and "namespace A / namespace B /
+        # end A.B" are valid. A quoted component can itself contain dots.
         target = cmd.rest[0].value if cmd.rest else ""
-        before = self.namespace
-        self.namespace, self.public, self.expose = self.stack.pop()
-        while (
-            target
-            and self.stack
-            and before != self.namespace
-            and ("." + before).endswith("." + target + ".")
-        ):
-            if before == self.namespace + target + ".":
-                break
+        count = 1
+        if target and self.stack[-1][0] != self.namespace:
+            prefix = "." + canonical(self.namespace)
+            if prefix.endswith("." + canonical(target) + "."):
+                count = sum(1 for _ in components(target))
+        for _ in range(min(count, len(self.stack))):
             self.namespace, self.public, self.expose = self.stack.pop()
 
     def name(self, cmd: Command) -> str:

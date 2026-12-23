@@ -9,10 +9,10 @@ from .arguments import Arguments
 from .lexer import CLOSE, OPEN
 from .model import Program, Semantic, Span, Token, contains, merge_spans
 from .prop_types import (
-    DATA,
     PropNames,
     proof_value,
 )
+from .resolution import DATA
 from .syntax import outer_indices
 from .type_terms import codomain, matching_pairs, value_range
 

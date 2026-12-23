@@ -37,6 +37,7 @@ class Declaration:
     builtin_bool: bool = False
     receiver_type: str = ""
     shape: Shape | None = None
+    witness: bool = False
 
 
 Exports = dict[str, Declaration]
@@ -48,6 +49,7 @@ class ModuleNames:
 
     public: Exports = field(default_factory=dict)
     internal: Exports = field(default_factory=dict)
+    aliases: dict[str, set[str]] = field(default_factory=dict)
 
     def register(self, key: str, decl: Declaration, fields: Exports, public: bool) -> None:
         self.internal[key] = decl

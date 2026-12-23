@@ -49,7 +49,7 @@ def _is_proof(cmd: Command, typ: list[Token], body: int, props: PropNames) -> bo
         return True
     if not typ and body < len(cmd.tokens):
         rhs = cmd.tokens[body:]
-        if proof_value(rhs):
+        if proof_value(rhs) or props.proof_alias(rhs, cmd.tokens[:body]):
             return True
         if cmd.kind == "example" and rhs[0].value == "by":
             return True
@@ -89,7 +89,7 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
         body = cmd.head + 1
     semantic = _semantic_declaration(program.semantic, cmd, body)
     proof = _is_proof(cmd, typ, body, props) if semantic is None else semantic
-    record = register(cmd, scope, typ, body, props)
+    record = register(cmd, scope, typ, body, props, witness=proof and cmd.kind not in TYPES)
     if cmd.kind in PROOF_KINDS or proof or (semantic is None and record.inferred):
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
         return None

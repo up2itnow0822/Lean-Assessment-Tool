@@ -188,10 +188,12 @@ def _describe(cmd: Command, typ: list[Token], body: int, props: PropNames, name:
     return record
 
 
-def register(cmd: Command, scope: Scope, typ: list[Token], body: int, props: PropNames) -> Record:
+def register(
+    cmd: Command, scope: Scope, typ: list[Token], body: int, props: PropNames, *, witness: bool
+) -> Record:
     """Remember both a record's constructor details and the types of its projections."""
     if not cmd.local_name():
         return Record()
     record = _describe(cmd, typ, body, props, canonical(scope.name(cmd)))
-    props.register(cmd, scope, typ, body, record)
+    props.register(cmd, scope, typ, body, record, witness)
     return record

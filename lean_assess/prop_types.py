@@ -3,21 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from pathlib import Path
 
-from .identifiers import canonical, first_component, parent_name
-from .lexer import BOOL_LITERALS
+from .identifiers import canonical, first_component
 from .model import Token
 from .names import (
     Declaration,
     Exports,
-    ModuleNames,
-    OpenNames,
     Record,
     Shape,
-    TypeParameter,
 )
 from .notation import Judgments
+from .resolution import Resolution
 from .specialization import declared_result, specialized, type_argument
 from .syntax import LOCAL_BINDINGS, VALUES, Command, Scope, outer_indices
 from .type_terms import (
@@ -31,68 +27,9 @@ from .type_terms import (
     result_forms,
     typed_binders,
 )
-from .visibility import ImportIndex, Visible
 
 RELATIONS = {"<=", ">=", "=", "≠", "≤", "≥", "<", ">", "∈", "∉", "⊆", "∧", "∨", "↔", "∣", "∼", "≃ₚ"}
-# Extracted from the pinned toolchain at release time. No import is executed here.
-STANDARD = frozenset(
-    Path(__file__).with_name("std-predicates.txt").read_text(encoding="utf-8").splitlines()
-)
-PROPS = (
-    STANDARD
-    | BOOL_LITERALS
-    | {
-        "!",
-        "decide",
-        "Bool.not",
-        "Option.isSome",
-        "Option.isNone",
-        "∃",
-        "¬",
-        "Fact",
-        "Function.Injective",
-        "Function.Surjective",
-        "Function.Bijective",
-        "IsEmpty",
-    }
-)
 PROOF_VALUES = {"rfl", "trivial", "True.intro", "Eq.refl", "And.intro", "Or.inl", "Or.inr"}
-DATA = {
-    "Nat",
-    "Int",
-    "String",
-    "Char",
-    "Bool",
-    "Float",
-    "Float32",
-    "UInt16",
-    "USize",
-    "Int8",
-    "Int16",
-    "Int32",
-    "Int64",
-    "ISize",
-    "Unit",
-    "List",
-    "Array",
-    "Option",
-    "Fin",
-    "IO",
-    "EIO",
-    "Except",
-    "Decidable",
-    "Inhabited",
-    "Type",
-    "Prop",
-    "Sort",
-    "UInt64",
-    "Subtype",
-    "Prod",
-    "Vector",
-    "UInt8",
-    "UInt32",
-    "Rat",
-}
 
 
 def proof_value(tokens: list[Token]) -> bool:
@@ -125,23 +62,8 @@ def _standard_bool(cmd: Command, name: str, body: int) -> bool:
     ]
 
 
-BUILTINS = {
-    "Fin": Shape((("val", False), ("isLt", True)), 1),
-    "Subtype": Shape((("val", False), ("property", True)), 2),
-}
-
-
 @dataclass
-class PropNames:
-    """Declared predicates persist by qualified name. Section variables are scoped."""
-
-    names: ModuleNames = field(default_factory=ModuleNames)
-    exporting: bool = False
-    variables: dict[str, list[tuple[int, Declaration]]] = field(default_factory=dict)
-    namespace: str = ""
-    index: ImportIndex = field(default_factory=ImportIndex)
-    imported: Visible = field(default_factory=Visible)
-    opened: OpenNames = field(default_factory=OpenNames)
+class PropNames(Resolution):
     notation: Judgments = field(default_factory=Judgments)
 
     def _bool_visible(self, binders: Exports | None = None) -> bool:
@@ -185,6 +107,8 @@ class PropNames:
         depth = len(scope.stack)
         self.opened.update(cmd, depth)
         self.notation.update(cmd, scope, self.opened, self.resolves)
+        if cmd.kind == "export":
+            self.export(cmd)
         if cmd.kind == "variable":
             for name, predicate in self.binders(cmd.rest).items():
                 self.variables.setdefault(name, []).append((depth, predicate))
@@ -194,62 +118,6 @@ class PropNames:
                     bindings.pop()
             self.variables = {k: v for k, v in self.variables.items() if v}
 
-    def import_module(self, module: str, public: bool, include_private: bool) -> None:
-        if source := self.index.modules.get(module):
-            self.imported.include(source, public, include_private)
-
-    def _visible(self, name: str) -> Declaration | None:
-        if self.exporting:
-            return self.names.public.get(name) or self.index.find(name, self.imported.public)
-        return self.names.internal.get(name) or self.index.find(name, self.imported.internal)
-
-    def _lookup(self, label: str, protected: bool = True) -> Declaration | None:
-        if decl := self._visible(label):
-            return decl if protected or not decl.protected else None
-        if label in BUILTINS:
-            return Declaration(False, shape=BUILTINS[label])
-        if label == "Bool":
-            return Declaration(False, builtin_bool=True)
-        if label in PROPS:
-            return Declaration(True)
-        if label == "Trans":
-            # Init.Prelude uses Sort (imax a b c u v w). The target
-            # relation, not the input relations, determines proof status.
-            target = TypeParameter("t", ("r", "s"), ("α", "β", "γ", "r", "s"), relation=True)
-            return Declaration(False, parameter=target)
-        if label == "id":
-            return Declaration(False, parameter=TypeParameter("α", None, ()))
-        return Declaration(False) if label in DATA else None
-
-    def _resolve(self, name: str) -> Declaration:
-        if name in self.variables:
-            return self.variables[name][-1][1]
-        if name.startswith("_root_."):
-            return self._lookup(name[7:]) or Declaration(False)
-        qualified = first_component(name) != name
-        prefix = canonical(self.namespace.removesuffix("."))
-        while prefix:
-            decision = self._lookup(prefix + "." + name, qualified)
-            if decision is not None:
-                return decision
-            prefix = parent_name(prefix)
-        root = self._lookup(name)
-        if qualified and root is not None:
-            return root
-        return self._opened_result(name, root, qualified)
-
-    def _opened_result(self, name: str, root: Declaration | None, qualified: bool) -> Declaration:
-        possible = {root} if root else set()
-        for label, selected in self.opened.candidates(name):
-            if decl := self._lookup(label, qualified or selected):
-                possible.add(decl)
-        if len(possible) == 1:
-            return possible.pop()
-        return Declaration(bool(possible) and all(d.predicate for d in possible))
-
-    def resolves(self, name: str) -> bool:
-        return self._resolve(canonical(name)).predicate
-
     def register(
         self,
         cmd: Command,
@@ -257,6 +125,7 @@ class PropNames:
         typ: list[Token],
         body: int,
         record: Record,
+        witness: bool,
     ) -> None:
         protected = "protected" in cmd.modifiers
         header = cmd.header(typ, body)
@@ -280,7 +149,18 @@ class PropNames:
             decl = replace(decl, builtin_bool=True)
         if record.shape:
             decl = replace(decl, shape=record.shape)
+        if witness:
+            decl = replace(decl, witness=True)
         self.names.register(name, decl, record.projections, scope.exposed(cmd))
+
+    def proof_alias(self, rhs: list[Token], header: list[Token]) -> bool:
+        """A direct reference to an earlier proof may have no explicit type."""
+        if len(rhs) == 2 and rhs[0].value == "@":
+            rhs = rhs[1:]
+        if len(rhs) != 1 or rhs[0].kind != "ident":
+            return False
+        name = canonical(rhs[0].value)
+        return self._head(name, self.binders(header)).witness
 
     def proposition(
         self, tokens: list[Token], binders: Exports | None = None, depth: int = 0

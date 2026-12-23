@@ -9,10 +9,11 @@ from pathlib import Path
 
 from lean_assess import __version__
 from lean_assess.compiler import elaborate
-from lean_assess.inputs import MAX_FILE, decode
+from lean_assess.inputs import MAX_FILE, decode, read_sources
 from lean_assess.local_io import read_bytes
-from lean_assess.model import contains, merge_spans
-from lean_assess.proofs import project
+from lean_assess.model import Program, contains, merge_spans
+from lean_assess.proofs import project, project_sources
+from tools.header_study import ROOTS
 
 LIBRARY = (
     "Init/Data/List/Count.lean",
@@ -68,7 +69,11 @@ RECORDS = (
 
 def compare_one(root: Path, label: str) -> dict:
     src = decode(label, read_bytes(root / "src" / label, MAX_FILE))
-    source = project(src)
+    return compare_program(project(src))
+
+
+def compare_program(source: Program) -> dict:
+    src = source.source
     lean = elaborate(src)
     code = merge_spans([(unit.tokens[0].start, unit.tokens[-1].end) for unit in source.units])
     counts = Counter()
@@ -81,7 +86,7 @@ def compare_one(root: Path, label: str) -> dict:
                 {"line": src.at(point)[0], "expected": "proof" if proof else "program"}
             )
     return {
-        "module": label,
+        "module": src.path,
         "lean": lean.version,
         "compiler_errors": sum(m["severity"] == "error" for m in lean.messages),
         "failed_metadata": lean.missing,
@@ -91,7 +96,22 @@ def compare_one(root: Path, label: str) -> dict:
     }
 
 
-def main() -> int:
+def compare_project(root: Path) -> list[dict]:
+    """Keep all module context while checking the predefined cross-file sample."""
+    src = root.resolve() / "src"
+    manifest = Path(__file__).with_name("typed-project.txt")
+    selected = set(manifest.read_text(encoding="utf-8").splitlines())
+    sources = read_sources([str(src / d) for d in ROOTS], (), src)
+    rows = {}
+    for program in project_sources(sources):
+        if program.source.path in selected:
+            rows[program.source.path] = compare_program(program)
+    if selected != rows.keys():
+        raise ValueError(f"Missing project modules: {sorted(selected - rows.keys())}")
+    return [rows[k] for k in sorted(rows)]
+
+
+def arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--trusted-reference",
@@ -112,13 +132,29 @@ def main() -> int:
         action="store_true",
         help="Include ten modules containing mixed records and quantified law fields",
     )
+    parser.add_argument(
+        "--project",
+        action="store_true",
+        help="Check the selected import regressions in the context of Init, Std and Lean",
+    )
     args = parser.parse_args()
+    if args.project and (args.extended or args.relations or args.records):
+        parser.error("Use --project separately from the individual-file suites")
+    return args
+
+
+def main() -> int:
+    args = arguments()
     labels = LIBRARY + EXTENDED if args.extended else LIBRARY
     if args.relations:
         labels += RELATIONS
     if args.records:
         labels += RECORDS
-    rows = [compare_one(args.trusted_reference, label) for label in labels]
+    rows = (
+        compare_project(args.trusted_reference)
+        if args.project
+        else [compare_one(args.trusted_reference, label) for label in labels]
+    )
     totals = {
         key: sum(row[key] for row in rows)
         for key in ("programs", "proofs", "compiler_errors", "failed_metadata")

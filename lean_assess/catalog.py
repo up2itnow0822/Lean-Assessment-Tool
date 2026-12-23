@@ -84,7 +84,7 @@ class Catalog:
         header = self.headers[path]
         if not header.module:
             # Legacy files never expose private names, even through import all.
-            names = ModuleNames(names.public, names.public)
+            names = ModuleNames(names.public, names.public, names.aliases)
         view = self.index.provide(names, self.ordinals[path])
         for edge in header.imports:
             target = self.aliases.get(edge.target)
