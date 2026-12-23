@@ -31,6 +31,8 @@
 - REQ-027 When a type contains a simple local binding, a visible Boolean test or a direct type specialization, the assessment shall distinguish evidence of that test from ordinary program data. Proof edits shall preserve all scores, identities and gates. An adjacent data hole shall remain actionable in both modes.
 - REQ-028 When visible local notation expands directly to a recognized predicate, exclude declarations proving the judgment. Preserve patterns in equations, data of the same shape in a separate section, and overloads whose sort is unknown. Recognize standard assertion pairs around a program in a Hoare triple.
 
+- REQ-029 When reading a Lean module, the tool shall use its explicit import declarations for module links, duplicate checks and proof classification. Preserve one identifier per import, modifiers, order and location, including adjacent imports on one line. Ignore words from subsequent commands and attributes.
+
 ## Architecture and acceptance
 
 Parse first, project to program regions, apply declaration and graph rules, aggregate once

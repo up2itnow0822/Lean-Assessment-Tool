@@ -1,0 +1,244 @@
+{
+  "cohort": {
+    "version": "Lean Code Assesser 1.8.0",
+    "python": "3.12.14",
+    "platform": "linux",
+    "cohort": "100 rooms of 200 files with 100 direct imports per room. First of each 20 has a partial lookup. Every file has a theorem.",
+    "runs": [
+      {
+        "case": "cohort",
+        "elapsed_seconds": 15.447,
+        "peak_rss_kib": 311000,
+        "exit": 1,
+        "report_bytes": 34332552,
+        "sha256": "34499db0c061db327054b12a717283b5087541591bdc56425e2ba264017bd61c",
+        "score": 99,
+        "dimensions": {
+          "correctness": 98,
+          "conciseness": 100,
+          "formatting": 100,
+          "security": 100,
+          "clarity": 100,
+          "cohesion": 100
+        },
+        "units": 20000,
+        "proofs": 20000,
+        "files": 20000,
+        "links": 10000,
+        "findings": 1000,
+        "rule_counts": {
+          "COR003": 1000
+        }
+      },
+      {
+        "case": "different-seed",
+        "elapsed_seconds": 15.681,
+        "peak_rss_kib": 310980,
+        "exit": 1,
+        "report_bytes": 34332552,
+        "sha256": "34499db0c061db327054b12a717283b5087541591bdc56425e2ba264017bd61c",
+        "score": 99,
+        "dimensions": {
+          "correctness": 98,
+          "conciseness": 100,
+          "formatting": 100,
+          "security": 100,
+          "clarity": 100,
+          "cohesion": 100
+        },
+        "units": 20000,
+        "proofs": 20000,
+        "files": 20000,
+        "links": 10000,
+        "findings": 1000,
+        "rule_counts": {
+          "COR003": 1000
+        }
+      },
+      {
+        "case": "proofs",
+        "elapsed_seconds": 16.983,
+        "peak_rss_kib": 382712,
+        "exit": 0,
+        "report_bytes": 34342710,
+        "sha256": "5917de3d627d91e949e756302b04f774d02febf50b2d615a8dc80dd2d50b0c87",
+        "score": 99,
+        "dimensions": {
+          "correctness": 98,
+          "conciseness": 100,
+          "formatting": 100,
+          "security": 100,
+          "clarity": 100,
+          "cohesion": 100
+        },
+        "units": 20000,
+        "proofs": 20000,
+        "files": 20000,
+        "links": 10000,
+        "findings": 1000,
+        "rule_counts": {
+          "COR003": 1000
+        },
+        "new": 0,
+        "retained": 1000,
+        "resolved": 0,
+        "score_delta": 0
+      },
+      {
+        "case": "one-new-error",
+        "elapsed_seconds": 18.495,
+        "peak_rss_kib": 382644,
+        "exit": 1,
+        "report_bytes": 34343500,
+        "sha256": "fa237af62f45635512eb1d1c17ea411833444da652753af0a0580bb1a98cc0d7",
+        "score": 69,
+        "dimensions": {
+          "correctness": 55,
+          "conciseness": 100,
+          "formatting": 100,
+          "security": 100,
+          "clarity": 100,
+          "cohesion": 100
+        },
+        "units": 20000,
+        "proofs": 20000,
+        "files": 20000,
+        "links": 10000,
+        "findings": 1001,
+        "rule_counts": {
+          "COR001": 1,
+          "COR003": 1000
+        },
+        "new": 1,
+        "retained": 1000,
+        "resolved": 0,
+        "score_delta": -30
+      },
+      {
+        "case": "repair",
+        "elapsed_seconds": 19.175,
+        "peak_rss_kib": 383032,
+        "exit": 0,
+        "report_bytes": 34342955,
+        "sha256": "0991dafcabcba56de4801032b1b1a4d3fa87f224b664da1082d685aa5ad7516c",
+        "score": 99,
+        "dimensions": {
+          "correctness": 98,
+          "conciseness": 100,
+          "formatting": 100,
+          "security": 100,
+          "clarity": 100,
+          "cohesion": 100
+        },
+        "units": 20000,
+        "proofs": 20000,
+        "files": 20000,
+        "links": 10000,
+        "findings": 1000,
+        "rule_counts": {
+          "COR003": 1000
+        },
+        "new": 0,
+        "retained": 1000,
+        "resolved": 1,
+        "score_delta": 30
+      },
+      {
+        "case": "one-extra",
+        "elapsed_seconds": 0.754,
+        "peak_rss_kib": 115172,
+        "exit": 2,
+        "diagnostic": "More than 20000 Lean files"
+      }
+    ]
+  },
+  "volume": {
+    "version": "Lean Code Assesser 1.8.0",
+    "python": "3.12.14",
+    "platform": "linux",
+    "profile": "Original annotated reference tables with one documented program and one proof per file. Byte volume primarily consists of block comments.",
+    "runs": [
+      {
+        "case": "single",
+        "bytes": 2097152,
+        "elapsed_seconds": 0.166,
+        "peak_rss_kib": 20224,
+        "exit": 0,
+        "score": 100,
+        "units": 1,
+        "proofs_excluded": 1,
+        "sha256": "f00701eef2497b0e3d55f5e7c55e3e2043b4626377cccc921df933b480ced8ca"
+      },
+      {
+        "case": "rewrite-proof",
+        "bytes": 2097152,
+        "elapsed_seconds": 0.153,
+        "peak_rss_kib": 20224,
+        "exit": 0,
+        "score": 100,
+        "units": 1,
+        "proofs_excluded": 1,
+        "sha256": "6443a7276e5758debc55472441293f613103b006e849880dc44539800145c84b"
+      },
+      {
+        "case": "file-limit",
+        "bytes": 2097153,
+        "elapsed_seconds": 0.087,
+        "peak_rss_kib": 17352,
+        "exit": 2,
+        "diagnostic": "exceeds the 2097152-byte input limit"
+      },
+      {
+        "case": "project",
+        "bytes": 134217728,
+        "elapsed_seconds": 6.891,
+        "peak_rss_kib": 279516,
+        "exit": 0,
+        "score": 100,
+        "units": 64,
+        "proofs_excluded": 64,
+        "sha256": "5208e2a8ff3acc97a3b6c8f0664a337f5ad42750a6d6b9479d41bf3faee0d1d8"
+      },
+      {
+        "case": "project-limit",
+        "bytes": 134217729,
+        "elapsed_seconds": 0.466,
+        "peak_rss_kib": 278620,
+        "exit": 2,
+        "diagnostic": "Project exceeds 128 MiB"
+      }
+    ]
+  },
+  "table": [
+    {
+      "case": "table",
+      "elements": 174993,
+      "tokens": 350000,
+      "file_bytes": 1320751,
+      "exit": 0,
+      "elapsed_seconds": 2.322,
+      "summary": {
+        "files": 1,
+        "scored_files": 1,
+        "findings": 1,
+        "unknown_commands": 0,
+        "units": 1,
+        "program_lines": 15910,
+        "proofs_excluded": 1,
+        "embedded_excluded": 0,
+        "uncertain_regions": 0
+      },
+      "rules": {
+        "CLR004": 1
+      }
+    },
+    {
+      "case": "extra",
+      "elements": 174993,
+      "tokens": 350001,
+      "file_bytes": 1320752,
+      "exit": 2,
+      "elapsed_seconds": 1.485
+    }
+  ]
+}

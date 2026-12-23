@@ -1,0 +1,312 @@
+{
+  "version": "Lean Code Assesser 1.8.0",
+  "source": "leanprover/lean4 v4.38.0-rc2",
+  "roots": [
+    "Init",
+    "Std",
+    "Lean",
+    "Init.lean",
+    "Std.lean",
+    "Lean.lean"
+  ],
+  "pythonhashseed": 610,
+  "elapsed_seconds": 71.046,
+  "peak_rss_kib": 431392,
+  "report_bytes": 47074573,
+  "sha256": "038b69a241d9c20a113543459ae8acbdf23b540c4a9ca8952e8b588da903ae57",
+  "summary": {
+    "files": 2701,
+    "scored_files": 2105,
+    "findings": 32965,
+    "unknown_commands": 0,
+    "units": 40380,
+    "program_lines": 258595,
+    "proofs_excluded": 48097,
+    "embedded_excluded": 2576,
+    "uncertain_regions": 1561
+  },
+  "module_graph": {
+    "local_edges": 7173,
+    "cycle_groups": []
+  },
+  "rule_counts": {
+    "SEC003": 1495,
+    "SEC001": 358,
+    "SEC002": 96,
+    "COR003": 2434,
+    "COR002": 839,
+    "CLR003": 975,
+    "COR004": 1763,
+    "CON003": 83,
+    "SEC005": 869,
+    "COR009": 13,
+    "SEC008": 5,
+    "SEC004": 5,
+    "SEC007": 1,
+    "FMT003": 8317,
+    "CLR001": 11966,
+    "COH002": 222,
+    "CLR002": 1842,
+    "FMT004": 416,
+    "COH004": 148,
+    "CLR005": 264,
+    "CLR004": 405,
+    "FMT005": 294,
+    "CLR007": 15,
+    "CON005": 2,
+    "COH003": 130,
+    "CON004": 4,
+    "CON001": 2,
+    "FMT001": 2
+  },
+  "severity": {
+    "error": 0,
+    "warning": 8936,
+    "info": 24029
+  },
+  "repeat": {
+    "elapsed_seconds": 67.575,
+    "peak_rss_kib": 431244,
+    "pythonhashseed": 621,
+    "sha256": "038b69a241d9c20a113543459ae8acbdf23b540c4a9ca8952e8b588da903ae57"
+  },
+  "headers": {
+    "files": 2701,
+    "program_files": 2105,
+    "qualifiers_collapsed_to_names": true,
+    "official_explicit_imports": 11973,
+    "observed_explicit_imports": 11980,
+    "files_with_different_headers": 4,
+    "missing_references": 0,
+    "extra_references": 7,
+    "expected_program_edges": 7173,
+    "actual_program_edges": 7173,
+    "missing_edges": 0,
+    "additional_edges": 0
+  },
+  "fixtures": [
+    {
+      "case": "proof",
+      "source": {
+        "mode": "source",
+        "gate_exit": 1,
+        "imports": [
+          "Base",
+          "deprecated_module",
+          "since"
+        ],
+        "links": [
+          "Base.lean",
+          "since.lean"
+        ],
+        "proofs": 0,
+        "error_names": [
+          "pass"
+        ],
+        "cor_incomplete": [
+          "pass"
+        ],
+        "score": 69,
+        "cycles": [],
+        "duplicate_imports": 0
+      },
+      "trusted": {
+        "mode": "trusted",
+        "gate_exit": 0,
+        "imports": [
+          "Base",
+          "deprecated_module",
+          "since"
+        ],
+        "links": [
+          "Base.lean",
+          "since.lean"
+        ],
+        "proofs": 1,
+        "error_names": [],
+        "cor_incomplete": [],
+        "score": 99,
+        "cycles": [],
+        "duplicate_imports": 0
+      }
+    },
+    {
+      "case": "data",
+      "source": {
+        "mode": "source",
+        "gate_exit": 0,
+        "imports": [
+          "Base",
+          "deprecated_module",
+          "since"
+        ],
+        "links": [
+          "since.lean"
+        ],
+        "proofs": 1,
+        "error_names": [],
+        "cor_incomplete": [],
+        "score": 99,
+        "cycles": [],
+        "duplicate_imports": 0
+      },
+      "trusted": {
+        "mode": "trusted",
+        "gate_exit": 1,
+        "imports": [
+          "Base",
+          "deprecated_module",
+          "since"
+        ],
+        "links": [
+          "since.lean"
+        ],
+        "proofs": 0,
+        "error_names": [
+          "pass"
+        ],
+        "cor_incomplete": [
+          "pass"
+        ],
+        "score": 69,
+        "cycles": [],
+        "duplicate_imports": 0
+      }
+    },
+    {
+      "case": "dedup",
+      "source": {
+        "mode": "source",
+        "gate_exit": 0,
+        "imports": [
+          "since",
+          "Base",
+          "deprecated_module",
+          "since"
+        ],
+        "links": [
+          "Base.lean",
+          "since.lean"
+        ],
+        "proofs": 1,
+        "error_names": [],
+        "cor_incomplete": [],
+        "score": 98,
+        "cycles": [],
+        "duplicate_imports": 1
+      },
+      "trusted": {
+        "mode": "trusted",
+        "gate_exit": 0,
+        "imports": [
+          "since",
+          "Base",
+          "deprecated_module",
+          "since"
+        ],
+        "links": [
+          "Base.lean",
+          "since.lean"
+        ],
+        "proofs": 1,
+        "error_names": [],
+        "cor_incomplete": [],
+        "score": 98,
+        "cycles": [],
+        "duplicate_imports": 1
+      }
+    },
+    {
+      "case": "cycle",
+      "source": {
+        "mode": "source",
+        "gate_exit": 0,
+        "imports": [
+          "Base",
+          "deprecated_module",
+          "since"
+        ],
+        "links": [
+          "Base.lean",
+          "since.lean"
+        ],
+        "proofs": 1,
+        "error_names": [],
+        "cor_incomplete": [],
+        "score": 96,
+        "cycles": [
+          [
+            "Study.lean",
+            "since.lean"
+          ]
+        ],
+        "duplicate_imports": 0
+      },
+      "trusted": {
+        "mode": "trusted",
+        "gate_exit": 0,
+        "imports": [
+          "Base",
+          "deprecated_module",
+          "since"
+        ],
+        "links": [
+          "Base.lean",
+          "since.lean"
+        ],
+        "proofs": 1,
+        "error_names": [],
+        "cor_incomplete": [],
+        "score": 96,
+        "cycles": [
+          [
+            "Study.lean",
+            "since.lean"
+          ]
+        ],
+        "duplicate_imports": 0
+      }
+    },
+    {
+      "case": "same-line",
+      "source": {
+        "mode": "source",
+        "gate_exit": 0,
+        "imports": [
+          "since",
+          "import",
+          "Base"
+        ],
+        "links": [
+          "Base.lean",
+          "since.lean"
+        ],
+        "proofs": 1,
+        "error_names": [],
+        "cor_incomplete": [],
+        "score": 99,
+        "cycles": [],
+        "duplicate_imports": 0
+      },
+      "trusted": {
+        "mode": "trusted",
+        "gate_exit": 0,
+        "imports": [
+          "since",
+          "import",
+          "Base"
+        ],
+        "links": [
+          "Base.lean",
+          "since.lean"
+        ],
+        "proofs": 1,
+        "error_names": [],
+        "cor_incomplete": [],
+        "score": 99,
+        "cycles": [],
+        "duplicate_imports": 0
+      }
+    }
+  ]
+}
