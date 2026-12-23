@@ -128,3 +128,44 @@ The browser should read only a file chosen by the reviewer and make no
 request with its contents. Reject malformed or unsupported data before
 changing the active review. Keep the browser policy intact. Reset the
 empty count for v1.10.
+
+## 13 · One repair per programming dimension · 2026-12-23
+
+**Operating evidence.** The [installed release study](evidence/v1.10-repairs.json)
+used six original programs about venue bookings. For each, run the first
+version, rewrite only a complete theorem and then fix one programming
+issue. Compare each revision against the last one, gating on any new
+finding. The table shows the affected scores before repair.
+
+| Dimension | Change | Source | Compiler | After, both |
+| --- | --- | ---: | ---: | ---: |
+| Correctness | Give a natural number instead of a string | 90 | 55 | 100 |
+| Conciseness | Return the Boolean flag directly | 96 | 96 | 100 |
+| Formatting | Add spaces around a binder colon | 96 | 96 | 100 |
+| Security | Remove an unnecessary unsafe declaration | 88 | 88 | 100 |
+| Clarity | Document the public ticket-price function | 96 | 96 | 100 |
+| Cohesion | Split eleven direct dependencies into two floor totals | 99 | 99 | 100 |
+
+The compiler rejected the incorrect literal and returned 12 after repair.
+The other five programs gave identical answers before and after their
+repairs on the exercised inputs. All 12 proof-only comparisons preserved
+the scores and finding identities. Each repair resolved one finding
+without changing other dimensions. All 36 JSON and SARIF pairs validated.
+All 24 reported locations and fingerprints matched. The 36 HTML payloads
+and 72 text and Markdown decisions agreed. The proof-only marker was
+absent from all 180 outputs. A rounded overall 100 still displayed the
+failed gate when a new finding was present.
+
+**Market and research.** Rechecked [Lean's linter API](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Linter/Basic.lean),
+[lean-fmt](https://github.com/jcreinhold/lean-fmt),
+[lean-cyclo](https://github.com/alok/lean-cyclo),
+[lean-metrics](https://github.com/AxiomMath/lean-metrics) and the
+[functional programming textbook](https://github.com/leanprover/fp-lean).
+The evidence file records the source revisions. Anvil feedback was empty.
+
+**Decision.** The decision, specific score and suggested repair were
+consistent on each case. The exercises showed no need for automatic
+rewrites, an additional complexity score or a dependency on a Lake build.
+These small cases test sensitivity and isolation. They cannot establish
+that the weights predict maintainability across teams. No supported
+change emerged. Empty round 1.

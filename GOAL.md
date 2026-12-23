@@ -4,7 +4,7 @@
 **Status:** active
 **Phase:** operating
 **Current version:** v1.10
-**Empty review rounds:** 0
+**Empty review rounds:** 1
 **Next review:** none
 **Schedule reviews:** no
 **Set:** 2026-12-23
@@ -231,6 +231,12 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   Opened v1.10 for a read-only viewer. Keep the source editor separate
   and the file in the browser. Reset the empty count.
 
+- 2026-12-23 — [Round 13](docs/reviews.md) checked six programming
+  interventions in both modes. All 12 proof-only comparisons preserved
+  their scores. The 12 repairs affected only the intended dimension and
+  cleared the gate. The market and feedback checks yielded no supported
+  addition. Empty round 1.
+
 ## Blockers
 
 - GitHub's integration refused repository creation with HTTP 403. Local Git remains usable.
@@ -277,3 +283,8 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   passed integrity checks. Anvil's local preflight passed. GitHub denied
   repository creation and no remote check or merge has taken place.
   Begin the next operating review with one intervention per dimension.
+
+- 2026-12-23 — Verified 36 new program assessments against 18 direct
+  Lean checks, 180 exports and the two schema validators. Preserved
+  the role of compiler evidence when rejecting an explicit literal.
+  Continue with a reviewer's offline handoff using new reports.

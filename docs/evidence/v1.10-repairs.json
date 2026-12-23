@@ -1,0 +1,435 @@
+{
+  "release": "Lean Code Assesser 1.10.0",
+  "lean": "Lean (version 4.38.0-rc2, x86_64-unknown-linux-gnu, commit f0762daa887268d43a6198ba4c4eed7f8e3ad59b, Release)",
+  "cases": [
+    {
+      "dimension": "correctness",
+      "stages": [
+        {
+          "phase": "before",
+          "sha256": "96af7144618d2c62ae602b37824db4bf4739212b0674e4aee55e9ea0dd3921f4",
+          "lean": "type mismatch"
+        },
+        {
+          "phase": "proof",
+          "sha256": "c635eb9aed7875f10b8aa5fd5bc2f5a6567b17d83879ede86f31f9d0c3a8df1c",
+          "lean": "type mismatch"
+        },
+        {
+          "phase": "after",
+          "sha256": "ad463f970717431a5eb13df492e4cfd9d8e8772cc80c182e5911af8122a0c170",
+          "lean": "12"
+        }
+      ],
+      "assessments": [
+        {
+          "mode": "source",
+          "rules": [
+            "COR010"
+          ],
+          "rating": [
+            90,
+            90,
+            100
+          ],
+          "overall": [
+            97,
+            97,
+            100
+          ],
+          "exits": [
+            1,
+            0,
+            0
+          ],
+          "retained_after_proof": 1,
+          "resolved_after_repair": 1
+        },
+        {
+          "mode": "trusted",
+          "rules": [
+            "COR006"
+          ],
+          "rating": [
+            55,
+            55,
+            100
+          ],
+          "overall": [
+            69,
+            69,
+            100
+          ],
+          "exits": [
+            1,
+            0,
+            0
+          ],
+          "retained_after_proof": 1,
+          "resolved_after_repair": 1
+        }
+      ]
+    },
+    {
+      "dimension": "conciseness",
+      "stages": [
+        {
+          "phase": "before",
+          "sha256": "b76d4728c81406f538bff4705f24443585f4bedd1b314b961d0ffc6b905a84b5",
+          "lean": "[true, false]"
+        },
+        {
+          "phase": "proof",
+          "sha256": "f652cf22750c7b364ddb7cd9eb16425dc36848b422f15bb486211b1cab6df652",
+          "lean": "[true, false]"
+        },
+        {
+          "phase": "after",
+          "sha256": "b34ddc97fb29bf79e0cf212440391b4311f80c0dae3fba5ef0f2c62485785a7f",
+          "lean": "[true, false]"
+        }
+      ],
+      "assessments": [
+        {
+          "mode": "source",
+          "rules": [
+            "CON001"
+          ],
+          "rating": [
+            96,
+            96,
+            100
+          ],
+          "overall": [
+            100,
+            100,
+            100
+          ],
+          "exits": [
+            1,
+            0,
+            0
+          ],
+          "retained_after_proof": 1,
+          "resolved_after_repair": 1
+        },
+        {
+          "mode": "trusted",
+          "rules": [
+            "CON001"
+          ],
+          "rating": [
+            96,
+            96,
+            100
+          ],
+          "overall": [
+            100,
+            100,
+            100
+          ],
+          "exits": [
+            1,
+            0,
+            0
+          ],
+          "retained_after_proof": 1,
+          "resolved_after_repair": 1
+        }
+      ]
+    },
+    {
+      "dimension": "formatting",
+      "stages": [
+        {
+          "phase": "before",
+          "sha256": "41df9c1343c8d8bccc71f3087e1fc15c2c3d63d927cc1cac047e18104579a67b",
+          "lean": "[1, 5]"
+        },
+        {
+          "phase": "proof",
+          "sha256": "2c78e77efe1f2479233c1a535426efd956e72bdf920f26837e7a1cb1ee337231",
+          "lean": "[1, 5]"
+        },
+        {
+          "phase": "after",
+          "sha256": "75fa00646fb912cfa043276a0f11395c7131f4766b57e2f2b3c05adcdba7bc7a",
+          "lean": "[1, 5]"
+        }
+      ],
+      "assessments": [
+        {
+          "mode": "source",
+          "rules": [
+            "FMT004"
+          ],
+          "rating": [
+            96,
+            96,
+            100
+          ],
+          "overall": [
+            100,
+            100,
+            100
+          ],
+          "exits": [
+            1,
+            0,
+            0
+          ],
+          "retained_after_proof": 1,
+          "resolved_after_repair": 1
+        },
+        {
+          "mode": "trusted",
+          "rules": [
+            "FMT004"
+          ],
+          "rating": [
+            96,
+            96,
+            100
+          ],
+          "overall": [
+            100,
+            100,
+            100
+          ],
+          "exits": [
+            1,
+            0,
+            0
+          ],
+          "retained_after_proof": 1,
+          "resolved_after_repair": 1
+        }
+      ]
+    },
+    {
+      "dimension": "security",
+      "stages": [
+        {
+          "phase": "before",
+          "sha256": "46f97433668121e70ea17d206f3c1d7971f221f2fad3fddc47678829b3dbf07d",
+          "lean": "[1, 9]"
+        },
+        {
+          "phase": "proof",
+          "sha256": "6841c6c3e4354c7deba4fd9ea988553aa6848e77f36f66dab7dcc9616e0cb880",
+          "lean": "[1, 9]"
+        },
+        {
+          "phase": "after",
+          "sha256": "d908fc9a3fffbfe1d67c1ddc3d74830347e273d504a05283c31b3581de04108c",
+          "lean": "[1, 9]"
+        }
+      ],
+      "assessments": [
+        {
+          "mode": "source",
+          "rules": [
+            "SEC001"
+          ],
+          "rating": [
+            88,
+            88,
+            100
+          ],
+          "overall": [
+            98,
+            98,
+            100
+          ],
+          "exits": [
+            1,
+            0,
+            0
+          ],
+          "retained_after_proof": 1,
+          "resolved_after_repair": 1
+        },
+        {
+          "mode": "trusted",
+          "rules": [
+            "SEC001"
+          ],
+          "rating": [
+            88,
+            88,
+            100
+          ],
+          "overall": [
+            98,
+            98,
+            100
+          ],
+          "exits": [
+            1,
+            0,
+            0
+          ],
+          "retained_after_proof": 1,
+          "resolved_after_repair": 1
+        }
+      ]
+    },
+    {
+      "dimension": "clarity",
+      "stages": [
+        {
+          "phase": "before",
+          "sha256": "6d43d0c900ffcb3aacd571e41b17f5f3e7d6d6a61cc8b55b44d2c0b8cd346e09",
+          "lean": "[0, 28]"
+        },
+        {
+          "phase": "proof",
+          "sha256": "3694e94bcfd504e2e720c24cd18a1eeca8c26680d3daa6fdc6dc01be577ec9b9",
+          "lean": "[0, 28]"
+        },
+        {
+          "phase": "after",
+          "sha256": "ebdef70728e00065331025e7a562d7e1dbbdf4658355f1a79e5e7d5eb099b6b6",
+          "lean": "[0, 28]"
+        }
+      ],
+      "assessments": [
+        {
+          "mode": "source",
+          "rules": [
+            "CLR001"
+          ],
+          "rating": [
+            96,
+            96,
+            100
+          ],
+          "overall": [
+            99,
+            99,
+            100
+          ],
+          "exits": [
+            1,
+            0,
+            0
+          ],
+          "retained_after_proof": 1,
+          "resolved_after_repair": 1
+        },
+        {
+          "mode": "trusted",
+          "rules": [
+            "CLR001"
+          ],
+          "rating": [
+            96,
+            96,
+            100
+          ],
+          "overall": [
+            99,
+            99,
+            100
+          ],
+          "exits": [
+            1,
+            0,
+            0
+          ],
+          "retained_after_proof": 1,
+          "resolved_after_repair": 1
+        }
+      ]
+    },
+    {
+      "dimension": "cohesion",
+      "stages": [
+        {
+          "phase": "before",
+          "sha256": "ca985d173f817783072d54e1c9f83597cb5cacb3c8c95d189dada8d79bdedbd8",
+          "lean": "66"
+        },
+        {
+          "phase": "proof",
+          "sha256": "032b856cf2f6aa0cf0f3fb753884e3ca73290c70b8e1a590c52a800a31733f86",
+          "lean": "66"
+        },
+        {
+          "phase": "after",
+          "sha256": "97840f72ae0e4ab816d4cb57d6a9c4a6df2e95fbbf3c0f5ff33e549ecfd65d19",
+          "lean": "66"
+        }
+      ],
+      "assessments": [
+        {
+          "mode": "source",
+          "rules": [
+            "COH003"
+          ],
+          "rating": [
+            99,
+            99,
+            100
+          ],
+          "overall": [
+            100,
+            100,
+            100
+          ],
+          "exits": [
+            1,
+            0,
+            0
+          ],
+          "retained_after_proof": 1,
+          "resolved_after_repair": 1
+        },
+        {
+          "mode": "trusted",
+          "rules": [
+            "COH003"
+          ],
+          "rating": [
+            99,
+            99,
+            100
+          ],
+          "overall": [
+            100,
+            100,
+            100
+          ],
+          "exits": [
+            1,
+            0,
+            0
+          ],
+          "retained_after_proof": 1,
+          "resolved_after_repair": 1
+        }
+      ]
+    }
+  ],
+  "assessments": 36,
+  "executions": 18,
+  "exports": 180,
+  "unchanged_proof_pairs": 12,
+  "independent_checks": {
+    "json_valid": 36,
+    "sarif_valid": 36,
+    "matching_embedded_reports": 36,
+    "decisions_in_text_and_markdown": 72,
+    "exact_locations_and_identities": 24
+  },
+  "revision": "d58f1992962a3f6bafb0446301125525777a2075",
+  "wheel_sha256": "d84e3bda5aa3ed062ed4770259d8b7cb750ee8a938f02efb8ca48fd78af1a583",
+  "market": {
+    "leanprover/lean4": "ca1e8ac7e7c2aeeb9092c5958016668e37973cbc",
+    "jcreinhold/lean-fmt": "27092c763fa287b50dc25be323185f3a714e1b4a",
+    "AxiomMath/lean-metrics": "6ffdc5a21b36761e9dd7f2b1f529c3f7f5ade3aa",
+    "alok/lean-cyclo": "e424cc6e3fff10863439542f584f494bb03a8a52",
+    "leanprover/fp-lean": "b9f9868126e56878807a52d0208d2279fb2536dc"
+  },
+  "open_feedback": 0
+}
