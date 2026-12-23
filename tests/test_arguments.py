@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import subprocess
 import unittest
 
 from .test_projection import report
@@ -141,17 +142,53 @@ class ArgumentTests(unittest.TestCase):
         self.assertIn("CON005", codes)
         self.assertNotIn("CLR006", codes)
         self.assertNotIn("COR006", codes)
-        self.assertEqual(holes(review(RECORDS)), [12, 14])
         getters = review(GETTERS)
         self.assertEqual(holes(getters), [6, 7, 11, 12, 13, 19])
         self.assertNotIn("COR006", [d["rule"] for d in getters["findings"]])
 
     def test_static(self):
         self.assert_roles(report)
+        self.assertEqual(holes(report(RECORDS)), [12, 14])
 
     @unittest.skipUnless(shutil.which("lean"), "Lean provides typed position evidence")
     def test_compiler(self):
         self.assert_roles(trusted)
+        # The tactic in JobCount.count is also run at the use site on line 16.
+        result = trusted(RECORDS)
+        self.assertEqual(holes(result), [12, 14, 16])
+        self.assertEqual(
+            [(f["line"], f["evidence"]) for f in result["findings"] if f["rule"] == "COR001"],
+            [(12, "source"), (14, "source"), (16, "compiler")],
+        )
+
+    @unittest.skipUnless(shutil.which("lean"), "Lean provides the expanded record")
+    def test_default_at_use_distinguishes_data_and_proof_fields(self):
+        for count, proof, value, expanded, expected in (
+            ("sorry", "sorry", "{ count := 4 }", "4", [2]),
+            ("sorry", "sorry", "{}", "sorry", [2, 4]),
+            ("sorry", "by rfl", "{}", "sorry", [2, 4]),
+            ("4", "sorry", "{}", "4", []),
+        ):
+            code = f"""structure JobCount where
+  count : Nat := by exact {count}
+  valid : count = count := {proof}
+def initial : JobCount := {value}
+"""
+            with self.subTest(count=count, proof=proof, value=value):
+                run = subprocess.run(
+                    ["lean", "--stdin"],
+                    input=code + "#print initial\n",
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                self.assertIn("def initial", run.stdout)
+                self.assertIn(f"count := {expanded}", run.stdout.split("def initial")[-1])
+                self.assertEqual(holes(report(code)), [2] if count == "sorry" else [])
+                assessed = trusted(code)
+                self.assertEqual(holes(assessed), expected)
+                self.assertNotIn("COR006", [d["rule"] for d in assessed["findings"]])
 
     def test_section_shadowing_and_ungrouped_binders(self):
         code = """section

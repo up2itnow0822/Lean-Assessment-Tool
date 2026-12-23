@@ -138,7 +138,7 @@ def _generated_hole(out: Emitter, u: Unit) -> None:
         out.add(
             "COR001",
             u.keyword,
-            "Lean found a placeholder in the elaborated program. Check this declaration and its macros.",
+            "Lean found a placeholder after elaboration. Check default values, arguments and macros used here.",
             u,
             compiler=True,
         )

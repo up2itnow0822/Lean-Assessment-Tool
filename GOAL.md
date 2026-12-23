@@ -364,3 +364,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   returns 99 for both induction variants and reports the unconstructed
   structure's default at its declaration, with no finding on the proof
   field. Added regression cases and kept the release on hold for review.
+
+- 2026-12-23 — Both specialists cleared `157a1f9`. The full suite then
+  exposed one older expectation that treated a source review and an
+  expanded default identically. Lean's `#print` confirmed `count := sorry`
+  in the caller that omitted the field. Supplying 4 removed the extra
+  finding. Editing just the proof had no effect. Kept this evidence for
+  regressions introduced at a call site, clarified the advice and added
+  a test that checks Lean's own expansion. Recheck the complete suite.

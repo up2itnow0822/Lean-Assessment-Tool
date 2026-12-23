@@ -9,6 +9,7 @@
 - Separate declaration-wide lint messages from program errors, including
   when Lean promotes warnings to errors. Report a generated program
   placeholder at its declaration if it has no more precise location.
+  This includes data supplied by a default tactic at the call site.
 
 ## 1.11.0 — 2026-12-23
 

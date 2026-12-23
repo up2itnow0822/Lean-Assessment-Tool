@@ -84,3 +84,22 @@ assessor checks those definitions for structures and classes, even if
 there are no uses of the structure yet. It attributes an overridden
 default to the child and an inherited default to its original declaration.
 Call-site tactics are checked only when Lean elaborates their result.
+
+For example, consider this record and two uses.
+
+```lean
+structure JobCount where
+  count : Nat := by exact sorry
+  valid : count = count := sorry
+
+def initial : JobCount := {}
+def specified : JobCount := { count := 4 }
+```
+
+Both modes report the unfinished data default. Trusted mode also finds
+the generated data hole in `initial`. Lean runs that tactic when it fills
+the omitted field. The additional finding lets a regression gate catch
+a new use of an existing unfinished default. `specified` supplies the data
+explicitly. Neither review charges for the proof in `valid`. When an error
+points at a declaration without a visible placeholder, inspect its defaults
+and the result of `#print` in a trusted development environment.
