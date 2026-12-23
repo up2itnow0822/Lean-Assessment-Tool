@@ -83,7 +83,7 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
         return
     nested = Nested(program, cmd.tokens, body, props)
-    if cmd.kind in {"structure", "class"} and cmd.local_name():
+    if cmd.kind in {"structure", "class"}:
         register(nested, scope.name(cmd))
     spans = nested.regions(typ)
     projected = [t for t in cmd.tokens if not contains(spans, t.start)]

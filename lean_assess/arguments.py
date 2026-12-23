@@ -3,16 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING
 
 from .lexer import CLOSE
 from .model import Token
-from .prop_types import typed_binders
-from .records import Shape, entries
+from .prop_types import Shape, typed_binders
+from .records import Projection, entries
 from .syntax import outer_indices
-
-if TYPE_CHECKING:
-    from .nested import Nested
 
 CHECKED = {"Option": {"get"}, "List": {"head", "getLast"}, "Array": {"back"}}
 FUNCTIONS = {f"{key}.{method}" for key, methods in CHECKED.items() for method in methods}
@@ -33,7 +29,7 @@ def _shape_name(typ: list[Token], tail: list[str]) -> tuple[str, bool]:
 
 
 class Arguments:
-    def __init__(self, nested: Nested, term_end: Callable[[list[Token], int], int]):
+    def __init__(self, nested: Projection, term_end: Callable[[list[Token], int], int]):
         self.n = nested
         self.t = nested.tokens
         self.pairs = nested.pairs

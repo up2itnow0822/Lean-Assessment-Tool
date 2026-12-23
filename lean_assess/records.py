@@ -3,26 +3,22 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import Protocol
 
 from .model import Token
+from .prop_types import PropNames, Shape, typed_binders
 from .syntax import outer_indices
 
-if TYPE_CHECKING:
-    from .nested import Nested
 
+class Projection(Protocol):
+    tokens: list[Token]
+    pairs: dict[int, int]
+    body: int
+    props: PropNames
+    binders: dict[str, bool]
 
-@dataclass(frozen=True)
-class Shape:
-    fields: tuple[tuple[str, bool], ...]
-    implicits: int = 0
-
-
-BUILTINS = {
-    "Fin": Shape((("val", False), ("isLt", True)), 1),
-    "Subtype": Shape((("val", False), ("property", True)), 2),
-}
+    def argument(self, first: int, end: int, proof: bool) -> None: ...
+    def hide(self, a: int, b: int) -> None: ...
 
 
 def entries(t: list[Token], start: int, end: int) -> Iterator[tuple[int, int]]:
@@ -45,7 +41,7 @@ def entries(t: list[Token], start: int, end: int) -> Iterator[tuple[int, int]]:
         yield first, end
 
 
-def _field(n: Nested, start: int, end: int) -> tuple[str, bool] | None:
+def _field(n: Projection, start: int, end: int) -> tuple[str, bool] | None:
     t = n.tokens
     if start + 2 >= end or t[start].kind != "ident" or t[start + 1].value != ":":
         return None
@@ -57,7 +53,7 @@ def _field(n: Nested, start: int, end: int) -> tuple[str, bool] | None:
     return t[start].value, proof
 
 
-def register(n: Nested, name: str) -> None:
+def register(n: Projection, name: str) -> None:
     """Validate defaults even for structures whose full constructor is unknown."""
     t = n.tokens
     fields = [_field(n, a, b) for a, b in entries(t, n.body, len(t))]
@@ -68,7 +64,5 @@ def register(n: Nested, name: str) -> None:
         return
     # Constructor parameters on a parametric structure may be inferred. Named and
     # positional field syntax still follows the declaration's field order.
-    from .prop_types import typed_binders
-
     count = sum(1 for _ in typed_binders(header))
     n.props.records[name] = Shape(tuple(field for field in fields if field is not None), count)

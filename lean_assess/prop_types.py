@@ -8,7 +8,6 @@ from pathlib import Path
 
 from .lexer import CLOSE, OPEN
 from .model import Token
-from .records import BUILTINS, Shape
 from .syntax import Command, Scope
 
 RELATIONS = {"<=", ">=", "=", "≠", "≤", "≥", "<", ">", "∈", "∉", "⊆", "∧", "∨", "↔", "∣", "∼", "≃ₚ"}
@@ -161,6 +160,18 @@ def proof_value(tokens: list[Token]) -> bool:
     while start < len(tokens) and tokens[start].value in {"by", "exact", "(", "show_term"}:
         start += 1
     return start < len(tokens) and tokens[start].value in PROOF_VALUES
+
+
+@dataclass(frozen=True)
+class Shape:
+    fields: tuple[tuple[str, bool], ...]
+    implicits: int = 0
+
+
+BUILTINS = {
+    "Fin": Shape((("val", False), ("isLt", True)), 1),
+    "Subtype": Shape((("val", False), ("property", True)), 2),
+}
 
 
 @dataclass
