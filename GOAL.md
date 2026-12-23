@@ -253,3 +253,11 @@ was repeated with the installed wheel. Results matched the previous candidate.
 - 2026-12-23 — Opened v1.6 with two compiler-accepted reproductions. The new
   library study used the four upstream projects read as data. Only original
   fixtures and official toolchain material were trusted.
+
+- 2026-12-23 — At `6228409` the browser and original privacy controls passed.
+  Independent review exposed raw attributes, unpaired punctuation, data
+  tactics and record modulo in additional accepted inputs. At `9f90eae`
+  all ten proof-only comparisons and 60 privacy checks passed. Source review
+  still inferred delimiter errors in nine valid local grammar examples.
+  ProofWidgets displayed JSX text in an evaluation excerpt. Added regression
+  cases for both issues and separate adjacent quotations.

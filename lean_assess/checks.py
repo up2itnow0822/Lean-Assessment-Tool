@@ -8,6 +8,7 @@ from .evidence import Emitter, context
 from .lexer import CLOSE, OPEN
 from .literals import check_literals
 from .model import Token, Unit, contains, merge_spans
+from .notation import Notation
 from .syntax import ACTIONS, META
 
 DANGEROUS = {
@@ -48,9 +49,9 @@ MODIFIERS = {
 }
 
 
-def _delimiters(out: Emitter, u: Unit) -> None:
+def _delimiters(out: Emitter, u: Unit, notation: Notation) -> None:
     stack: list[Token] = []
-    for t in u.tokens:
+    for t in notation.ordinary(u.tokens):
         if t.value in OPEN:
             stack.append(t)
         elif t.value in CLOSE and (not stack or stack.pop().value != CLOSE[t.value]):
@@ -178,10 +179,13 @@ def check_safety(out: Emitter) -> None:
     # A user grammar can accept standalone punctuation as part of a custom token.
     # Only defer delimiter inference when Lean actually recognized this declaration.
     errors = _diagnostics(out)
+    notation = Notation()
     for unit in out.program.units:
+        if unit.kind == "syntax":
+            notation.register(unit)
         _declaration(out, unit)
         if unit.kind not in META and (not unit.semantic or unit.keyword.start in errors):
-            _delimiters(out, unit)
+            _delimiters(out, unit, notation)
         _body(out, unit)
     _duplicate_names(out)
     check_literals(out)

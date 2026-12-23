@@ -10,8 +10,8 @@ The optional compiler mode targets Lean 4.38.0-rc2. Source mode flags likely
 literal mistakes such as `def count : Nat := false`. A clean report cannot
 establish that the code compiles.
 
-The scanner distinguishes text in Lean’s `html%{…}` literals from the Lean
-expressions inside them. For example, `html%{<p>sorry {(sorry : String)}</p>}`
+The scanner distinguishes markup in `html%{…}` and ProofWidgets `jsx%{…}`
+from the Lean expressions inside them. For example, `html%{<p>sorry {(sorry : String)}</p>}`
 has one unfinished program value. See [what counts](docs/guide.md#what-counts)
 for proof boundaries and limits on custom syntax.
 

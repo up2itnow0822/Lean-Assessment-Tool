@@ -38,7 +38,7 @@ class Lexer:
         self.source = source
         self.s = source.text
         self.out = Lexed()
-        self.imported_html = False
+        self.markup_imports: set[str] = set()
 
     def emit(self, i: int, end: int, kind: str = "symbol") -> int:
         if end > i:
@@ -113,13 +113,15 @@ class Lexer:
                 j += 1
             else:
                 break
-        if (
-            self.s.startswith("Lean.Data.Html", i)
-            and self.out.tokens
-            and self.out.tokens[-1].value in {"import", "all"}
-        ):
-            self.imported_html = True
+        if self.out.tokens and self.out.tokens[-1].value in {"import", "all"}:
+            self._markup_import(self.s[i:j])
         return self.emit(i, j, "ident")
+
+    def _markup_import(self, name: str) -> None:
+        if name == "Lean.Data.Html" or name.startswith("Lean.Data.Html."):
+            self.markup_imports.add("html")
+        if name == "ProofWidgets" or name.startswith("ProofWidgets."):
+            self.markup_imports.add("jsx")
 
     def token(self, i: int, depth: int) -> int:
         c = self.s[i]
@@ -141,19 +143,19 @@ class Lexer:
         if len(tokens) < 2:
             return False
         name, sign = tokens[-2:]
-        if name.value != "html" or sign.value != "%" or name.end != sign.start:
+        if name.value not in {"html", "jsx"} or sign.value != "%" or name.end != sign.start:
             return False
         # In the absence of the HTML grammar, html%{field := value} can
         # instead be the remainder of a local value modulo a record.
-        if self.imported_html or not HTML_FIELD.match(self.s, i + 1):
+        if name.value in self.markup_imports or not HTML_FIELD.match(self.s, i + 1):
             return True
-        return not self._record_modulo()
+        return not self._record_modulo(name.value)
 
-    def _record_modulo(self) -> bool:
+    def _record_modulo(self, name: str) -> bool:
         for token in reversed(self.out.tokens[-98:-2]):
             if token.value in {"def", "example", "instance", "Html", "Lean.Html"}:
                 break
-            if token.value == "html":
+            if token.value == name:
                 return True
         return False
 
@@ -177,11 +179,17 @@ class Lexer:
         match = HTML_ATTRIBUTE.match(self.s, i)
         return match.end() if match else i + 1
 
+    def _tag_kind(self, introducer: Token, i: int) -> str:
+        if introducer.value == "jsx" and self.s[i + 1].isupper():
+            return "component"
+        return "element"
+
     def html(self, i: int, depth: int) -> int:
-        """Keep html% text as literal segments. Recursively scan only Lean splices."""
+        """Keep html% and jsx% text as literal segments. Recursively scan only Lean splices."""
         self.out.tokens.pop()
-        begin = start = self.out.tokens.pop().start
-        tag = False
+        introducer = self.out.tokens.pop()
+        begin = start = introducer.start
+        tag = ""
         i += 1
         while i < len(self.s):
             c = self.s[i]
@@ -189,11 +197,13 @@ class Lexer:
                 return self.emit(start, i + 1, "literal")
             if c == "{":
                 self.emit(start, i, "literal")
-                self.emit(i, i + 1, "html_splice")
+                # A component field can expect proof evidence. Only assume data
+                # for ordinary HTML attributes and interpolated content.
+                self.emit(i, i + 1, "symbol" if tag == "component" else "html_splice")
                 i = self.scan(i + 1, depth + 1)
                 start = i
             elif c == ">":
-                tag = False
+                tag = ""
                 i += 1
             elif tag:
                 i = self._tag_piece(i)
@@ -203,7 +213,7 @@ class Lexer:
                     break
                 i = end + 3
             elif c == "<" and (match := HTML_TAG.match(self.s, i)):
-                tag = True
+                tag = self._tag_kind(introducer, i)
                 i = match.end()
             else:
                 i += 1
@@ -234,13 +244,24 @@ class Lexer:
         return i
 
 
+def _quotation_boundary(tokens: list[Token], i: int) -> bool:
+    """Do not pair stray punctuation with a delimiter in a later alternative."""
+    if tokens[i].value != ")" or i + 1 == len(tokens):
+        return False
+    following = tokens[i + 1]
+    return following.line > tokens[i].line or following.value in {"=>", "|", ";"}
+
+
 def _groups(tokens: list[Token], start: int) -> dict[int, int]:
     """Pair other delimiters independently. An unmatched token can be user syntax."""
     stacks: dict[str, list[int]] = {k: [] for k in OPEN if k != "("}
     pairs = {}
     for i in range(start, len(tokens)):
         value = tokens[i].value
-        if value in stacks:
+        if _quotation_boundary(tokens, i):
+            for stack in stacks.values():
+                stack.clear()
+        elif value in stacks:
             stacks[value].append(i)
         elif (opening := CLOSE.get(value)) in stacks and stacks[opening]:
             pairs[stacks[opening].pop()] = i

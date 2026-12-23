@@ -71,7 +71,7 @@ The same projected tokens feed rule checks, line counts, fingerprints and excerp
 | Proof arguments of recognized checked getters and explicit indexing bounds | Exclude the proof, retain the lookup |
 | Predicate parameters with an explicit `Prop` result | Recognize evidence of their applications, including shared and higher-order binders |
 | Termination and decreasing hints | Exclude from programming metrics |
-| Built-in `html%{…}` text, comments, tag names and literal attributes | Treat as data. Inspect Lean expressions inside content and attribute interpolations |
+| Built-in `html%{…}` and ProofWidgets `jsx%{…}` text, comments, tag names and literal attributes | Treat as data. Inspect Lean expressions inside content and attribute interpolations |
 | Verso `#doc` sections | Report as outside the assessment scope |
 | No program declarations | Report null scores, displayed as N/A |
 
@@ -80,7 +80,10 @@ notice about execution and their expressions are assessed. Source review
 never evaluates either command. For a local parameter `html` and a record
 operand, the scanner can recognize `html%{ value := 2 }` as ordinary modulo.
 An explicit import of `Lean.Data.Html` takes priority. Aliases and indirect
-imports can still make custom notation ambiguous.
+imports can still make custom notation ambiguous. Ordinary HTML content
+and attribute interpolations expect data. A ProofWidgets component with a
+capitalized tag can expect a proof in a property. The source scanner leaves
+an untyped tactic there uncertain.
 
 A program unit is one recognized command, including an anonymous instance or
 evaluation command. Line counts use lines with surviving token starts. Newlines
@@ -149,9 +152,14 @@ ambiguous exclusions. It cannot count every classification error. Missing or
 malformed commands can disrupt later boundaries. Code with no observations can
 still have type errors.
 
-The source check for unmatched delimiters assumes standard Lean grouping.
-A syntax extension can make a parenthesis part of a grammar symbol. In
-trusted mode the tool skips this inference on a declaration recognized by
+The delimiter check recognizes some simple syntax declarations earlier in
+the same file. For instance, `syntax "piece%" "{" "(" num "}" : term` makes
+`piece%{(4}` valid even though the parenthesis has no matching close. This
+requires an unambiguous `name%` prefix, up to 16 parts, and a complete match
+using literal punctuation and `num`, `ident`, `str` or `char` atoms. The rule
+affects delimiter inference alone. Overloaded, imported, scoped and more
+complex grammar can still lead to a false positive. In trusted mode the
+tool skips this inference on a declaration recognized by
 Lean with no program error there. A broken proof elsewhere does not change
 that decision. A missing literal closure still produces a scanner diagnostic.
 Lean reports mismatched tag names and other typing or syntax errors when

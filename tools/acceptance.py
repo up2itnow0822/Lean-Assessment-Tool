@@ -245,8 +245,7 @@ def stamp : Html := html%{<p>PRIVATE_MARKER sorry (<!-- } -->{(by exact sorry : 
             ("SEC005", 9, 1) in items and ("COR003", 9, 27) in items, "Missing evaluated command"
         )
         expect(r["summary"]["proofs_excluded"] == 1, "Lost an excluded proof")
-        if flags:
-            expect(not any(x[0] in {"COR005", "COR006"} for x in items), "Misattributed error")
+        expect(not any(x[0] in {"COR005", "COR006"} for x in items), "Misattributed error")
         print(r["mode"], items)
     print("Both engines retained one program hole and the declarations after the quotation.")
 

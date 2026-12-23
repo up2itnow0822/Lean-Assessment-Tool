@@ -3,6 +3,8 @@
 import shutil
 import unittest
 
+from lean_assess.lexer import lex
+from lean_assess.model import Source
 from lean_assess.render import render
 
 from .test_projection import report, rules
@@ -208,6 +210,7 @@ def keep := sorry
                 original = punctuation(mark)
                 for text in (original, original.replace("by rfl", "sorry")):
                     r = report(text)
+                    self.assertFalse(any(f["rule"] == "COR005" for f in r["findings"]))
                     self.assertEqual(r["summary"]["proofs_excluded"], 1)
                     self.assertEqual(
                         [d["kind"] for d in r["files"][0]["declarations"]],
@@ -226,6 +229,61 @@ def checkPiece : Nat := sorry
         r = report(open_piece)
         self.assertEqual(r["summary"]["proofs_excluded"], 1)
         self.assertEqual(r["summary"]["units"], 4)
+
+    def test_only_complete_declared_syntax_controls_delimiters(self):
+        self.assertNotIn("COR005", rules(CUSTOM))
+        for replacement in (
+            "fragment%{(4",
+            "fragment%{(4}]",
+            "fragment%{(x}",
+            "other%{(4}",
+            "fragment % {(4}",
+            "(fragment%{(4}",
+            "fragment%{(4.2}",
+        ):
+            with self.subTest(replacement=replacement):
+                self.assertIn("COR005", rules(CUSTOM.replace("fragment%{(4}", replacement)))
+        self.assertIn("COR005", rules("def unrelated : Nat := fragment%{(4}"))
+        earlier = "def unrelated : Nat := fragment%{(4}\n"
+        self.assertIn("COR005", rules(earlier + CUSTOM))
+        twice = 'syntax "fragment%" "{" ident "}" : term\n' + CUSTOM
+        self.assertIn("COR005", rules(twice))
+        literals = """syntax "key%" "[" ident : term
+syntax "label%" "{" ")" str "}" : term
+def key : Nat := key%[ hello
+def label : String := label%{)"PRIVATE_MARKER"}
+def pending : Nat := sorry
+"""
+        r = report(literals)
+        self.assertEqual([d["rule"] for d in r["findings"] if d["severity"] == "error"], ["COR001"])
+        self.assertNotIn("PRIVATE_MARKER", render(r, "json"))
+
+    def test_distinct_quotations_with_unpaired_delimiters(self):
+        for left, right in (("{{", "}}"), ("[", "]")):
+            forms = f"""  | `(openPiece%{left} $n:num) => `($n)
+  | `(closedPiece%{right} $n:num) => `($n)"""
+            tokens = lex(Source("Example.lean", forms)).tokens
+            self.assertEqual(sum(t.value.startswith("template:") for t in tokens), 4)
+        # Lean's formatter accepts both spellings of a strict implicit binder.
+        forms = """| `(binder| { { $ids* ⦄)
+| `(binder| ⦃ $ids* } }) => true"""
+        tokens = lex(Source("Example.lean", forms)).tokens
+        self.assertEqual([t.line for t in tokens if t.value.startswith("template:")], [1, 2])
+
+    def test_proofwidgets_uses_the_lean_html_parser(self):
+        text = """import ProofWidgets
+#html jsx%{<b>What, HTML in Lean?! PRIVATE_MARKER sorry</b>}
+def badge := jsx%{<Widget count={xs.head!} valid={by sorry}>sorry</Widget>}
+def title := jsx%{<div title={by sorry}>PRIVATE_MARKER {by sorry}</div>}
+def item := jsx%{{toString (Fin.mk 0 (n := 1) (by sorry)).val}}
+"""
+        r = report(text)
+        self.assertEqual([line for code, line, _ in locations(r) if code == "COR001"], [4, 4])
+        self.assertEqual([line for code, line, _ in locations(r) if code == "COR003"], [3])
+        self.assertEqual(r["summary"]["uncertain_regions"], 1)
+        self.assertIn(("SEC005", 2, 1), locations(r))
+        for kind in ("text", "json", "html", "sarif", "markdown"):
+            self.assertNotIn("PRIVATE_MARKER", render(r, kind))
 
     def test_html_evaluation_is_code(self):
         text = """import Lean.Data.Html

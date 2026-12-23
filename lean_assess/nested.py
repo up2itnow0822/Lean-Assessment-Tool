@@ -227,8 +227,6 @@ class Nested:
 
     def _step(self, i: int) -> int:
         t = self.tokens[i]
-        if t.kind == "html_splice" and not self.program.semantic.version:
-            self._html_term(i)
         if t.value in HINTS:
             return _hint_end(self.tokens, i)
         if t.value in {"have", "let"}:
@@ -253,6 +251,9 @@ class Nested:
         # implicit parameters are supplied explicitly or reordered by name.
         if not self.program.semantic.version:
             self._grouped_value(tail)
+            for i, t in enumerate(self.tokens):
+                if t.kind == "html_splice":
+                    self._html_term(i)
             Arguments(self, _end).classify(typ, tail)
         initial = merge_spans(self.spans)
         i = 0

@@ -7,6 +7,8 @@
 - Cover `#html` execution and data-producing tactics in content and
   attributes. Distinguish common uses of a local `html` parameter with
   the modulo operator from the markup notation.
+- Treat ProofWidgets `jsx%` markup as data while retaining Lean terms.
+  Recognize simple local `syntax` declarations when checking delimiters.
 - End multiline declaration ranges on the last line of the final retained
   token. Verify Unicode edit selection inside a markup interpolation.
 - Preserve subsequent definitions after quotations with custom braced
