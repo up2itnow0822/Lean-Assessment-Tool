@@ -10,6 +10,7 @@ from .lexer import CLOSE
 from .model import Semantic, Token
 from .prop_types import proof_value
 from .records import Projection
+from .recursive_layout import Body, Scope
 from .resolution import DATA
 from .syntax import BINDER_PREFIXES, LOCAL_BINDINGS, outer_indices
 from .type_terms import codomain
@@ -40,67 +41,6 @@ def _header(tokens: list[Token], first: int) -> tuple[int, int] | None:
     return None
 
 
-def _layout_end(t: Token, base: Token, column: int) -> bool:
-    if t.value in CLOSE:
-        return True
-    if base.value == t.value == "|" and (t.line == base.line or t.column <= base.column):
-        return True
-    if t.line <= base.line or t.column > column:
-        return False
-    return t.column < column or t.value not in {"|", "termination_by", "decreasing_by"}
-
-
-def _out_of_scope(t: Token, indent: int, continuation: bool) -> bool:
-    # A comma inside a member can still belong to an equation pattern.
-    return t.value in CLOSE or (continuation and (t.value == "," or t.column < indent))
-
-
-@dataclass
-class _Body:
-    """One member's outer terms. Balanced expressions are skipped as units."""
-
-    first: Token
-    column: int
-    pattern: bool = False
-    tactic: bool = False
-    pending: int = 0
-
-    def line_ends(self, t: Token, previous: Token) -> bool:
-        if t.line <= self.first.line or t.line == previous.line:
-            return False
-        # Branches and incomplete terms continue across a line break, even
-        # when the first line also holds the surrounding definition.
-        if previous.value in {":=", "=>", "by", "from", "then", "else", "with", ";"}:
-            return False
-        if t.value in {"else", "then", "with"}:
-            return False
-        if t.value in {"|", "termination_by", "decreasing_by"}:
-            self.column = min(self.column, t.column)
-            return False
-        if self.pending and t.column <= previous.column:
-            self.pending -= 1
-            return False
-        return t.column <= self.column
-
-    def ended(self, t: Token, previous: Token, following: str) -> bool:
-        v = t.value
-        if v in CLOSE or self.line_ends(t, previous):
-            return True
-        if v in {"|", "match", "match?"}:
-            self.pattern = True
-        elif v in {":=", "=>"}:
-            self.pattern = False
-        elif v in {"by", "do"}:
-            self.tactic = following != "{"
-        elif v in LOCAL_BINDINGS and not self.tactic:
-            self.pending += 1
-        elif v == ";" and not self.tactic:
-            if not self.pending:
-                return True
-            self.pending -= 1
-        return v == "," and not self.pattern
-
-
 class RecursiveGroups:
     def __init__(self, projection: Projection, semantic: Semantic):
         self.n = projection
@@ -129,7 +69,7 @@ class RecursiveGroups:
         # line. Respect the first term or pattern before testing indentation.
         first = self._body_start(separator)
         column = min(self.t[base].column, self.t[first].column)
-        body = _Body(self.t[first], column)
+        body = Body(self.t[first], column)
         i = separator
         while i < len(self.t):
             self.remaining -= 1
@@ -235,25 +175,23 @@ class RecursiveGroups:
 
     def _shadow_end(self, binder: int, i: int, end: int) -> int:
         """A lambda owns indented lines and nested let continuations."""
-        if self.t[binder].value in {"intro", "for"}:
-            return end
-        if self.t[binder].value in LOCAL_BINDINGS and i == binder + 1:
-            return end
-        column = self._indent(binder)
-        nested = 0
+        kind = self.t[binder].value
+        local = kind in LOCAL_BINDINGS and i == binder + 1
+        indent = self._indent(binder)
+        own_line = kind == "intro" and self.t[binder].column == indent
+        scope = Scope(
+            indent + int(not local and not own_line),
+            pending=int(local),
+            block=kind == "intro",
+            pattern=kind == "|",
+        )
         j = binder + 1
         while j < end:
             self.remaining -= 1
             if self.remaining < 0:
                 return end
-            if j > i and _layout_end(self.t[j], self.t[binder], column):
+            if j > i and scope.ended(self.t[j], self._word(j - 1)):
                 break
-            if self.t[j].value in LOCAL_BINDINGS:
-                nested += 1
-            elif self.t[j].value == ";":
-                if not nested:
-                    break
-                nested -= 1
             j = self.n.pairs.get(j, j) + 1
         return j
 
@@ -278,13 +216,14 @@ class RecursiveGroups:
         if not names:
             return
         depth = 0
+        scope = Scope(indent) if indent else None
         shadowed: dict[str, int] = {}
         for j in range(first, end):
             self.remaining -= 1
             if self.remaining < 0:
                 return
             t = self.t[j]
-            if not depth and _out_of_scope(t, indent, indent > 0):
+            if not depth and scope and scope.ended(t, self._word(j - 1)):
                 return
             depth += int(j in self.n.pairs) - int(t.value in CLOSE)
             name = canonical(t.value)

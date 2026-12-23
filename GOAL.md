@@ -413,3 +413,10 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   binders and named arguments separate from proof uses. Check explicit
   and implicit separators against Lean and repeat the proof renames
   with a saved baseline.
+
+- 2026-12-23 — Held `fa11860` after testing callbacks outside a proof's
+  branch. Source review found 19 of 42 missing arguments when the
+  callback and the proof shared a name. It found all 42 with distinct
+  names. Track which expression owns an alternative or separator.
+  A match can take multiple inputs, a tactic can own a match and a
+  loop variable can stop hiding a proof at the end of the loop.

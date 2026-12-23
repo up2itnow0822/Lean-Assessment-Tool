@@ -136,11 +136,24 @@ reuse the name of a proof, including in a sibling function, a lambda
 or a pattern. Its arguments still count as program code. A named
 argument such as `(step := increment)` uses the parameter name of the
 callee. Renaming a proof called `step` should leave that call intact.
-The scanner looks up to
-96 tokens into a local header and limits repeated inspection of nested
-terms. Custom syntax, complex shadowing or incomplete code can leave
-a boundary uncertain. Check the excluded ranges and avoid sharing
-raw reports containing sensitive names or compiler output.
+
+A local proof in the first branch of an `if` or `match` does not bind
+names in the second branch. The placeholder below belongs to the
+program because `step` in the `else` branch calls the original callback.
+
+```lean
+def keep (n : Nat) (_h : True) : Nat := n
+
+def choose (ready : Bool) (step : Nat → Nat) : Nat :=
+  if ready then let rec step : True := trivial; keep 1 step
+  else step sorry
+```
+
+The scanner looks up to 96 tokens into a local header and limits
+repeated inspection of nested terms. Custom syntax, complex shadowing
+or incomplete code can leave a boundary uncertain. Check the excluded
+ranges and avoid sharing raw reports containing sensitive names or
+compiler output.
 
 ## Source text and locations
 
