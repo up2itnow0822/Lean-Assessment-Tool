@@ -281,12 +281,26 @@ def _groups(tokens: list[Token], start: int) -> dict[int, int]:
     return pairs
 
 
+def _captured_paren(tokens: list[Token], i: int) -> bool:
+    """A parenthesis captured with %$ is a parser token and can appear alone."""
+    return (
+        i + 2 < len(tokens)
+        and tokens[i + 1].value == "%"
+        and tokens[i + 2].value == "$"
+        and tokens[i].end == tokens[i + 1].start
+        and tokens[i + 1].end == tokens[i + 2].start
+    )
+
+
 def _quotation_end(tokens: list[Token], start: int, pairs: dict[int, int]) -> int | None:
     """Parentheses inside complete non-parenthesis groups cannot close a quotation."""
     depth = 0
     i = start
     while i < len(tokens):
         value = tokens[i].value
+        if i != start and value in {"(", ")"} and _captured_paren(tokens, i):
+            i += 1
+            continue
         if value == "(":
             depth += 1
         elif value == ")":

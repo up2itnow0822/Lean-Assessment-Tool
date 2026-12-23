@@ -7,6 +7,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import replace
 
 from .catalog import Catalog, module_key
+from .identifiers import parent_name
 from .lexer import lex
 from .literals import LiteralScope
 from .model import Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
@@ -137,6 +138,11 @@ def _imports(cmd: Command, program: Program, props: PropNames) -> None:
 def _record(
     program: Program, cmd: Command, scope: Scope, props: PropNames, literals: LiteralScope
 ) -> None:
+    if "." in cmd.local_name():
+        # Lean enters the namespace of a qualified declaration for the
+        # signature, binder defaults and implementation of this command.
+        namespace = parent_name(scope.name(cmd))
+        props = replace(props, namespace=namespace + "." if namespace else "")
     unit = _project(program, cmd, scope, props)
     if unit is not None:
         if not program.semantic.version:

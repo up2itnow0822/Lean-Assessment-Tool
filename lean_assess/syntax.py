@@ -105,7 +105,7 @@ class Command:
 
     def local_name(self) -> str:
         rest = self.rest
-        if self.kind == "class" and rest and rest[0].value == "inductive":
+        if self.kind == "class" and rest and rest[0].value in {"inductive", "abbrev"}:
             rest = rest[1:]
         if self.kind == "instance" and len(rest) > 1 and rest[1].value == "priority":
             rest = rest[next((i + 1 for i, t in enumerate(rest) if t.value == ")"), len(rest)) :]
@@ -174,6 +174,9 @@ def outer_indices(tokens: list[Token], start: int = 0) -> Iterator[int]:
 def _prefix(tokens: list[Token], i: int, pairs: dict[int, int]) -> int:
     while i:
         if tokens[i - 1].value in MODIFIERS:
+            # A previous value like .local is part of that expression.
+            if i > 1 and tokens[i - 2].value in {".", "`", "|"}:
+                break
             i -= 1
         elif (p := pairs.get(i - 1, 0)) and tokens[p - 1].value == "@":
             i = p - 1

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field, replace
 
-from .identifiers import canonical, first_component
+from .identifiers import canonical, components, first_component, parent_name
 from .model import Token
 from .syntax import Command
 
@@ -44,16 +44,43 @@ Exports = dict[str, Declaration]
 
 
 @dataclass(slots=True)
+class Namespaces:
+    """Store each namespace component once, including the parents of dotted names."""
+
+    children: dict[tuple[int, str], int] = field(default_factory=dict)
+    masks: list[int] = field(default_factory=lambda: [0])
+
+    def add(self, name: str, mask: int = 1) -> None:
+        node = 0
+        for part in components(name):
+            node = self.children.setdefault((node, part), len(self.masks))
+            if node == len(self.masks):
+                self.masks.append(mask)
+            else:
+                self.masks[node] |= mask
+
+    def contains(self, name: str, mask: int = 1) -> bool:
+        node = 0
+        for part in components(name):
+            node = self.children.get((node, part), 0)
+            if not node:
+                return False
+        return bool(self.masks[node] & mask)
+
+
+@dataclass(slots=True)
 class ModuleNames:
     """A public signature and a private implementation can see different types."""
 
     public: Exports = field(default_factory=dict)
     internal: Exports = field(default_factory=dict)
     aliases: dict[str, set[str]] = field(default_factory=dict)
+    namespaces: Namespaces = field(default_factory=Namespaces)
 
     def register(self, key: str, decl: Declaration, fields: Exports, public: bool) -> None:
         self.internal[key] = decl
         self.internal.update(fields)
+        self.namespaces.add(key if fields else parent_name(key))
         if public:
             self.public[key] = decl
             self.public.update(fields)
@@ -104,9 +131,7 @@ def _rename(tokens: list[Token]) -> dict[str, str]:
 def _unrestricted(tokens: list[Token], depth: int, scoped: bool = False) -> Iterator[Opening]:
     if all(t.kind == "ident" for t in tokens):
         for t in tokens:
-            yield Opening(
-                canonical(t.value).removeprefix("_root_.") + ".", depth, scoped_only=scoped
-            )
+            yield Opening(canonical(t.value) + ".", depth, scoped_only=scoped)
 
 
 def _openings(tokens: list[Token], depth: int) -> Iterator[Opening]:
@@ -115,7 +140,7 @@ def _openings(tokens: list[Token], depth: int) -> Iterator[Opening]:
     if tokens[0].value == "scoped":
         yield from _unrestricted(tokens[1:], depth, True)
         return
-    prefix = canonical(tokens[0].value).removeprefix("_root_.") + "."
+    prefix = canonical(tokens[0].value) + "."
     mode = tokens[1].value if len(tokens) > 1 else ""
     if mode == "(" and tokens[-1].value == ")":
         yield Opening(
@@ -135,7 +160,7 @@ class OpenNames:
     current: list[Opening] = field(default_factory=list)
     pending: list[Opening] = field(default_factory=list)
 
-    def update(self, cmd: Command, depth: int) -> None:
+    def update(self, cmd: Command, depth: int, resolve: Callable[[str], list[str]]) -> None:
         """An 'open … in' applies to just the following command, including chained opens."""
         self.current, self.pending = self.pending, []
         if cmd.kind == "end":
@@ -149,9 +174,10 @@ class OpenNames:
             self.pending = self.current
         dest = self.pending if temporary else self.active
         for entry in _openings(tokens, depth):
-            if len(dest) >= 128:
-                break
-            dest.append(entry)
+            for prefix in resolve(entry.prefix[:-1]):
+                if len(dest) >= 128:
+                    return
+                dest.append(replace(entry, prefix=prefix + "."))
 
     def scopes(self) -> set[str]:
         """Plain opens and hiding activate syntax. Selective lists and renaming do not."""

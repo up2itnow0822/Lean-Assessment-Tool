@@ -341,3 +341,10 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   left 18 other metadata items unclassified. A second pass using the
   installed library records showed 22 additional proof and eight program
   differences across the wider project. Continue the comparison.
+
+- 2026-12-23 — Corrected eight missing program boundaries and 22 proof
+  positions, plus the qualified name of a class abbreviation. The new
+  independent library check matched 38,005 program and 48,272 proof
+  positions across 2,333 files. It selects explicit names and anonymous
+  instances from compiler records before consulting the review. All 58
+  related tests and both deterministic Anvil reviews passed.

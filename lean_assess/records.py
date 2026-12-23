@@ -12,7 +12,7 @@ from .model import Token
 from .names import Declaration, Exports, Record, Shape
 from .prop_types import PropNames
 from .syntax import Command, Scope, outer_indices, signature_tokens
-from .type_terms import typed_binders
+from .type_terms import is_predicate_type, typed_binders
 
 
 class Projection(Protocol):
@@ -188,12 +188,30 @@ def _describe(cmd: Command, typ: list[Token], body: int, props: PropNames, name:
     return record
 
 
+def _constructors(cmd: Command, start: int, name: str) -> Exports:
+    """The constructors of a Prop-valued inductive are proof witnesses."""
+    result = {}
+    for i in outer_indices(cmd.tokens, start):
+        if cmd.tokens[i].value != "|" or i + 1 >= len(cmd.tokens):
+            continue
+        token = cmd.tokens[i + 1]
+        if token.kind != "ident" or token.value in {"private", "protected"}:
+            continue
+        if len(name) + len(token.value) > 2048:
+            raise ValueError("Qualified constructor name exceeds 2,048 characters")
+        result[name + "." + canonical(token.value)] = Declaration(False, witness=True)
+    return result
+
+
 def register(
     cmd: Command, scope: Scope, typ: list[Token], body: int, props: PropNames, *, witness: bool
 ) -> Record:
     """Remember both a record's constructor details and the types of its projections."""
     if not cmd.local_name():
         return Record()
-    record = _describe(cmd, typ, body, props, canonical(scope.name(cmd)))
+    name = canonical(scope.name(cmd))
+    record = _describe(cmd, typ, body, props, name)
+    if cmd.kind == "inductive" and is_predicate_type(typ):
+        record.projections.update(_constructors(cmd, body, name))
     props.register(cmd, scope, typ, body, record, witness)
     return record

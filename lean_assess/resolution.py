@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .identifiers import canonical, first_component, parent_name
 from .lexer import BOOL_LITERALS
-from .names import Declaration, ModuleNames, OpenNames, Shape, TypeParameter
+from .names import Declaration, ModuleNames, Namespaces, OpenNames, Shape, TypeParameter
 from .syntax import Command
 from .visibility import ImportIndex, Visible
 
@@ -77,6 +77,9 @@ BUILTINS = {
     "Fin": Shape((("val", False), ("isLt", True)), 1),
     "Subtype": Shape((("val", False), ("property", True)), 2),
 }
+STANDARD_SPACES = Namespaces()
+for _name in STANDARD:
+    STANDARD_SPACES.add(parent_name(_name))
 
 
 @dataclass
@@ -94,6 +97,36 @@ class Resolution:
     def import_module(self, module: str, public: bool, include_private: bool) -> None:
         if source := self.index.modules.get(module):
             self.imported.include(source, public, include_private)
+
+    def _namespace_exists(self, name: str) -> bool:
+        return (
+            STANDARD_SPACES.contains(name)
+            or self.names.namespaces.contains(name)
+            or self.index.namespaces.contains(name, self.imported.internal)
+        )
+
+    def open_targets(self, name: str) -> list[str]:
+        """Resolve a namespace in its lexical parent and earlier simple opens."""
+        if name.startswith("_root_."):
+            return [name[7:]]
+        found = set()
+        prefix = canonical(self.namespace.removesuffix("."))
+        while True:
+            relative = prefix + "." + name if prefix else name
+            if self._namespace_exists(relative):
+                found.add(relative)
+                break
+            if not prefix:
+                break
+            prefix = parent_name(prefix)
+        for entry in (*self.opened.active, *self.opened.current):
+            if (
+                entry.selected is None
+                and (target := entry.target(name))
+                and self._namespace_exists(target)
+            ):
+                found.add(target)
+        return sorted(found or {name})
 
     def _visible(self, name: str) -> Declaration | None:
         if self.exporting:
@@ -194,3 +227,4 @@ class Resolution:
             if target := self._target(origin + "." + name):
                 label = canonical(self.namespace) + name
                 self.names.aliases.setdefault(label, set()).add(target)
+                self.names.namespaces.add(parent_name(label))

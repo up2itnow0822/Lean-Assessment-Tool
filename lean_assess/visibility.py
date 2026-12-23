@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
-from .names import Declaration, ModuleNames
+from .identifiers import parent_name
+from .names import Declaration, ModuleNames, Namespaces
 
 
 @dataclass(slots=True)
@@ -30,6 +31,7 @@ class ImportIndex:
     modules: dict[str, Visible] = field(default_factory=dict)
     providers: dict[str, dict[Declaration, int]] = field(default_factory=dict)
     aliases: dict[str, dict[str, int]] = field(default_factory=dict)
+    namespaces: Namespaces = field(default_factory=Namespaces)
 
     def provide(self, names: ModuleNames, ordinal: int) -> Visible:
         shared = 1 << (2 * ordinal)
@@ -37,8 +39,10 @@ class ImportIndex:
         for name, decl in names.internal.items():
             variants = self.providers.setdefault(name, {})
             mask = shared if name in names.public else private
+            self.namespaces.add(parent_name(name), mask)
             variants[decl] = variants[decl] | mask if decl in variants else mask
         for label, targets in names.aliases.items():
+            self.namespaces.add(parent_name(label), shared)
             bindings = self.aliases.setdefault(label, {})
             for target in targets:
                 bindings[target] = bindings.get(target, 0) | shared

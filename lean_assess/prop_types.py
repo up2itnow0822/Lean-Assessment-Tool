@@ -105,7 +105,7 @@ class PropNames(Resolution):
         self.namespace = scope.namespace
         self.exporting = scope.exported_signature(cmd)
         depth = len(scope.stack)
-        self.opened.update(cmd, depth)
+        self.opened.update(cmd, depth, self.open_targets)
         self.notation.update(cmd, scope, self.opened, self.resolves)
         if cmd.kind == "export":
             self.export(cmd)
@@ -203,13 +203,24 @@ class PropNames(Resolution):
         decision = self.notation.classify(section, tail, relations)
         if decision is not None:
             return decision
-        if relations:
+        if relations or self._standard_relation(tail):
             return True
         if tail[0] == "(":
             if tail[1:2] == ["."]:
                 return self._method_result(section, binders)
             return self._local(section, binders, depth)
         return self._application(section, tail, binders, depth)
+
+    def _standard_relation(self, tail: list[str]) -> bool:
+        """Recognize standard order and assertion notation only in their scopes."""
+        if "⊑" in tail:
+            return self._scope_active("Lean.Order.")
+        if "⊢" not in tail or not self._scope_active("Std.Do."):
+            return False
+        return any(a == "⊢" and b == "ₛ" for a, b in zip(tail, tail[1:], strict=False))
+
+    def _scope_active(self, prefix: str) -> bool:
+        return canonical(self.namespace).startswith(prefix) or prefix in self.opened.scopes()
 
     def _method_result(self, section: list[Token], binders: Exports | None) -> bool:
         """Recognize (f x).test when both the result type and the method are known."""

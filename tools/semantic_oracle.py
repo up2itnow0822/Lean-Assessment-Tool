@@ -143,18 +143,21 @@ def arguments() -> argparse.Namespace:
     return args
 
 
-def main() -> int:
-    args = arguments()
+def sample(args: argparse.Namespace) -> list[dict]:
     labels = LIBRARY + EXTENDED if args.extended else LIBRARY
     if args.relations:
         labels += RELATIONS
     if args.records:
         labels += RECORDS
-    rows = (
+    return (
         compare_project(args.trusted_reference)
         if args.project
         else [compare_one(args.trusted_reference, label) for label in labels]
     )
+
+
+def main() -> int:
+    rows = sample(arguments())
     totals = {
         key: sum(row[key] for row in rows)
         for key in ("programs", "proofs", "compiler_errors", "failed_metadata")
