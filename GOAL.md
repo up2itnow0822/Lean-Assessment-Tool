@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.2
 **Empty review rounds:** 0
 **Next review:** none
@@ -75,12 +75,14 @@ revisions listed in [the verification record](docs/verification.md).
 - [x] Changed file sets — a v1.0 baseline showed +3, one retained and one resolved for the same pair. Omitting Queue.lean changed the comparison to one out of scope, one resolved and no score delta.
 - [x] Release audit — matched 37 package files, 78 automated tests, eight browser tests, 12/12 UAT checks across 15 requirements, 6/6 preflight checks and a clean-room compiler smoke run. Separate v1.0 rollback reproduced the original example JSON.
 
-### v1.2 — See, assess and keep the corrected program (live: not yet)
+### v1.2 — See, assess and keep the corrected program (live: 2026-12-23, local)
 
-- [ ] Keep selections visible at 320 and 390 pixels under ASCII, Unicode and multiline input. Check focused text and actual scroll positions.
-- [ ] Save a working copy on explicit request without storing source in reports or changing original files. Check single and multi-file round trips and archive safety.
-- [ ] Keep program implementations whose type includes a predicate argument or condition. Confirm the 808-position extension, original compiler sample and paired regressions.
-- [ ] Repeat quality, security, browser and installed acceptance checks on the same revision and test the downgrade path.
+Verified on 2026-12-23 at `36a6965`, including the [independent cases](docs/verification.md).
+
+- [x] Visible locations — four touch reproductions and two long examples displayed the selected token correctly. Chromium checked offsets and exact replacements at 320 and 390 pixels.
+- [x] Working copies — single-file and ZIP downloads matched the assessed UTF-8 text. Full report exports omitted marker text. Reserved-name, path and normalized-alias rejection tests passed.
+- [x] Result types — matched 869 programs and 537 proofs against Lean. Both modes retained 15 data holes and excluded 22 proof placeholders across thirteen additional examples.
+- [x] Release audit — 80 automated cases, nine browser journeys, 14/14 UAT checks covering 18 requirements, 6/6 preflight checks and clean-room compilation passed. Reinstalling the previous wheel in isolation reproduced its original output.
 
 ## Review log
 
@@ -124,3 +126,5 @@ revisions listed in [the verification record](docs/verification.md).
   positions. Independent review led to two more archive name exclusions and
   explicit coverage for `match` results and shared conditional constructor shapes.
   Both modes retained the unfinished data argument in a Fin branch.
+- 2026-12-23 — Installed and audited v1.2.0 at `36a6965`. Preserved the full local
+  release and test evidence. The repeat source scan covered 9,246 files.
