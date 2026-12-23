@@ -65,15 +65,19 @@ def _baseline(report: dict, baseline: dict) -> tuple[set[str], dict[str, dict], 
     return paths, before, old
 
 
-def compare(report: dict, baseline: dict) -> dict:
-    paths, before, old_score = _baseline(report, baseline)
-    scope = {file["path"] for file in report["files"]}
-    current = {d["fingerprint"] for d in report["findings"]}
+def _classify(report: dict, before: dict[str, dict]) -> None:
     for d in report["findings"]:
         previous = before.get(d["fingerprint"])
         if previous and (d["path"], d["rule"]) != (previous["path"], previous["rule"]):
             raise ValueError("Baseline fingerprint belongs to a different path or rule")
         d["state"] = "retained" if previous else "new"
+
+
+def compare(report: dict, baseline: dict) -> dict:
+    paths, before, old_score = _baseline(report, baseline)
+    scope = {file["path"] for file in report["files"]}
+    current = {d["fingerprint"] for d in report["findings"]}
+    _classify(report, before)
     missing = paths - scope
     absent = before.keys() - current
     resolved = sorted(fp for fp in absent if before[fp]["path"] not in missing)

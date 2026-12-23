@@ -27,36 +27,42 @@ function changeDetail(c) {
     for (const path of c[key].slice(0, 50)) box.append(el("p", "mono hint", path));
     if (c[key].length > 50) box.append(el("p", "hint", "Showing the first 50. Full list in JSON."));
   }
-  if (c.resolved_findings?.length) {
-    box.append(el("h3", "", count(c.resolved, "resolved finding")));
-    const records = [...c.resolved_findings].sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line);
-    const rules = new Map(boot.rules.map((r) => [r.id, r.title]));
-    const more = button("Show more", () => append(), "link");
-    let offset = 0;
-    function append() {
-      for (const d of records.slice(offset, offset + 25)) {
-        const item = el("div", "resolved");
-        item.append(
-          el("strong", "", [d.rule, rules.get(d.rule)].filter(Boolean).join(" · ")),
-          el("div", "mono hint", `${d.path}:${d.line}`),
-        );
-        box.append(item);
-      }
-      offset += 25;
-      if (offset < records.length) box.append(more);
-      else more.remove();
+  if (c.resolved_findings?.length) showResolved(c, box);
+}
+
+function showResolved(c, box) {
+  box.append(el("h3", "", count(c.resolved, "resolved finding")));
+  const records = [...c.resolved_findings].sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line);
+  const rules = new Map(boot.rules.map((r) => [r.id, r.title]));
+  const more = button("Show more", () => append(), "link");
+  let offset = 0;
+  function append() {
+    for (const d of records.slice(offset, offset + 25)) {
+      const item = el("div", "resolved");
+      item.append(
+        el("strong", "", [d.rule, rules.get(d.rule)].filter(Boolean).join(" · ")),
+        el("div", "mono hint", `${d.path}:${d.line}`),
+      );
+      box.append(item);
     }
-    append();
+    offset += 25;
+    if (offset < records.length) box.append(more);
+    else more.remove();
   }
+  append();
+}
+
+function changeLabel(delta, changed) {
+  if (changed) return "Scope changed";
+  if (delta === 0) return "Score unchanged";
+  if (delta == null) return "No score comparison";
+  return `Score ${delta > 0 ? "+" : ""}${delta}`;
 }
 
 function changeSummary(c) {
   const row = el("div", "changes");
   const changed = c.missing_files?.length || c.added_files?.length;
-  let delta = "No score comparison";
-  if (changed) delta = "Scope changed";
-  else if (c.score_delta === 0) delta = "Score unchanged";
-  else if (c.score_delta != null) delta = `Score ${c.score_delta > 0 ? "+" : ""}${c.score_delta}`;
+  const delta = changeLabel(c.score_delta, changed);
   row.classList.toggle("caution", Boolean(changed || c.score_delta < 0));
   const label = el("strong", "", delta);
   label.prepend(icon("compare"));
