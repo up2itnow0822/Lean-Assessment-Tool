@@ -118,6 +118,16 @@ def _imports(cmd: Command, program: Program, props: PropNames) -> None:
             program.import_forms[t.start] = form
 
 
+def _record(
+    program: Program, cmd: Command, scope: Scope, props: PropNames, literals: LiteralScope
+) -> None:
+    unit = _project(program, cmd, scope, props)
+    if unit is not None:
+        if not program.semantic.version:
+            literals.record(unit, cmd, scope)
+        program.units.append(unit)
+
+
 def project_sources(sources: Iterable[Source]) -> Iterator[Program]:
     """Keep normalized input text stable across both passes. Release each file as it is used."""
     texts = {}
@@ -141,11 +151,8 @@ def project(
     for cmd in commands(lexed):
         scope.update(cmd)
         props.update(cmd, scope)
-        if cmd.kind in PROGRAM_KINDS or cmd.kind in PROOF_KINDS:
-            if unit := _project(program, cmd, scope, props):
-                if not program.semantic.version:
-                    literals.record(unit, cmd, scope)
-                program.units.append(unit)
+        if cmd.kind in PROGRAM_KINDS | PROOF_KINDS:
+            _record(program, cmd, scope, props, literals)
         elif cmd.kind in {"variable", "variable?", "namespace", "end"}:
             literals.directive(cmd, scope)
         elif cmd.kind == "import":

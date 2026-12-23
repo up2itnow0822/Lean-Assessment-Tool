@@ -65,12 +65,17 @@ def _unwrapped(tokens: list[Token]) -> list[Token]:
     return tokens[left:right]
 
 
+def _two_token_kind(first: Token, second: Token) -> str | None:
+    if first.value == "(" and second.value == ")":
+        return "Unit"
+    if first.value == "-" and second.kind == "number":
+        return "decimal" if "." in second.value else "negative numeral"
+    return None
+
+
 def _kind(body: list[Token]) -> str | None:
     if len(body) == 2:
-        if body[0].value == "(" and body[1].value == ")":
-            return "Unit"
-        if body[0].value == "-" and body[1].kind == "number":
-            return "decimal" if "." in body[1].value else "negative numeral"
+        return _two_token_kind(*body)
     if len(body) != 1:
         return None
     t = body[0]
@@ -150,7 +155,7 @@ def _value(unit: Unit, target: str) -> list[Token]:
     return body
 
 
-def _mismatch(unit: Unit) -> tuple[list[Token], str, str] | None:
+def _annotation(unit: Unit) -> tuple[str, int] | None:
     header = unit.header
     if not unit.signature or not header or header[-1].value != ":=":
         return None
@@ -160,12 +165,19 @@ def _mismatch(unit: Unit) -> tuple[list[Token], str, str] | None:
     result = _unwrapped(header[colon + 1 : -1])
     if len(result) != 1 or result[0].value not in TYPES:
         return None
-    target = result[0].value
+    return result[0].value, colon
+
+
+def _mismatch(unit: Unit) -> tuple[list[Token], str, str] | None:
+    annotation = _annotation(unit)
+    if not annotation:
+        return None
+    target, colon = annotation
     body = _value(unit, target)
     kind = _kind(body)
     if not kind or target in ACCEPTS[kind]:
         return None
-    shadowed = unit.literal_overrides | _rebindings(header[:colon])
+    shadowed = unit.literal_overrides | _rebindings(unit.tokens[:colon])
     if target in shadowed or body[0].value in shadowed:
         return None
     return body, target, kind
