@@ -40,22 +40,38 @@ def tactic (ctx : ContextInfo) (ti : TacticInfo) : IO (Option Span) := do
   if wrapper then return spanOf "dataTactic" ti.stx
   return none
 
-/-- Lean.Elab.Term.elabLetRec applies a lambda to one placeholder per lifted
-declaration. Inspect those arguments alone. A tactic continuation also has
-open goals and a helper returning a proposition is a proof. -/
-private def pendingDataHelper (ctx : ContextInfo) (ti : TermInfo) : IO (Option Span) :=
-  ti.runMetaM ctx do
-    let e ← instantiateMVars ti.expr
+/-- BodyInfo can precede fixLevelParams for a lifted local recursive definition.
+Use the levels that Lean assigned to those constants before querying their types. -/
+private def restoreLevels (env : Environment) (v : Expr) : Expr :=
+  v.replace fun e => do
+    let .const name [] := e | none
+    let some info := env.find? name | none
+    guard (!info.levelParams.isEmpty)
+    return mkConst name (info.levelParams.map mkLevelParam)
+
+/-- Lean.Elab.Term.elabLetRec applies a lambda to one placeholder per
+declaration. Match those arguments to their original identifiers even in
+synthetic do or tactic wrappers. A continuation may also have open goals. -/
+private def localHelpers (ctx : ContextInfo) (env : Environment) (ti : TermInfo) :
+    IO (Array Span) :=
+  ti.runMetaM { ctx with env } do
+    let e := restoreLevels env (← instantiateMVars ti.expr)
     let args := e.consumeMData.getAppArgs
     let decls := ti.stx[1][0].getSepArgs
-    unless args.size == decls.size do return none
+    unless args.size == decls.size do return #[]
+    if ← Meta.isProof e then return #[]
+    let mut spans := #[]
     for arg in args, decl in decls do
-      if arg.isMVar && !(← Meta.isProof arg) then
-        -- Use the original declaration identifier even in a synthetic
-        -- wrapper, including when a proof precedes it in a mutual group.
-        let id := decl[2][0][0][0]
-        if id.isIdent then return spanOf "unresolvedRecursion" id
-    return none
+      let id := decl[2][0][0][0]
+      unless id.isIdent do continue
+      let some name := spanOf "" id | continue
+      let some body := spanOf "" decl | continue
+      -- A proof helper's equations are hidden together, including every
+      -- pattern. Unresolved data helpers can prevent #guard evaluation.
+      let kind := if ← Meta.isProof arg then "recursiveProof"
+        else if arg.isMVar then "unresolvedRecursion" else "recursiveData"
+      spans := spans.push ⟨kind, name.start, body.stop⟩
+    return spans
 
 def classify (ctx : ContextInfo) (env : Environment) (info : Info) :
     IO (Option Span) := do
@@ -69,19 +85,13 @@ def classify (ctx : ContextInfo) (env : Environment) (info : Info) :
   | .ofCustomInfo ci => declaration ctx env ci.value
   | .ofTacticInfo ti => tactic ctx ti
   | .ofTermInfo ti =>
-    -- Both do notation and tactics expand into synthetic letrec terms.
-    let localRec := ti.stx.isOfKind ``Lean.Parser.Term.letrec && ti.expr.hasExprMVar
-    let original := ti.stx.getHeadInfo matches .original ..
-    unless original || localRec do return none
+    let .original .. := ti.stx.getHeadInfo | return none
     let proof ← ti.runMetaM ctx do
       if let some expected := ti.expectedType? then
         let target ← instantiateMVars expected
         if !target.isMVar then return ← Meta.isProp target
       Meta.isProof ti.expr
-    if proof then return if original then spanOf "term" ti.stx else none
-    -- #guard skips evaluation with pending metavariables.
-    if localRec then return ← pendingDataHelper ctx ti
-    return none
+    return if proof then spanOf "term" ti.stx else none
   | _ => return none
 
 /-- Only data uses count. A local proof's type can also mention an input. -/
@@ -197,15 +207,6 @@ def binder (s : Evidence) (ctx : ContextInfo) (ti : TermInfo) : IO Evidence := d
   let updated := { entry with params, lctx := ti.lctx }
   return { s with awaiting := s.awaiting.insert name updated }
 
-/-- BodyInfo can precede fixLevelParams for a lifted local recursive definition.
-Use the levels that Lean assigned to those constants before querying their types. -/
-private def restoreLevels (env : Environment) (v : Expr) : Expr :=
-  v.replace fun e => do
-    let .const name [] := e | none
-    let some info := env.find? name | none
-    guard (!info.levelParams.isEmpty)
-    return mkConst name (info.levelParams.map mkLevelParam)
-
 /-- Replay the elaborated header on the very locals that Lean introduced for the
 body. Stop when the header ends, even when the function returns a function.
 The type of the auxiliary declaration still contains optParam defaults. -/
@@ -281,8 +282,11 @@ def finishBodies (s : Evidence) (env : Environment) : IO Evidence := do
 
 def accumulate (s : Evidence) (ctx : ContextInfo) (env : Environment) (info : Info) :
     IO Evidence := do
+  let mut s := s
   if let .ofTermInfo ti := info then
     if ti.isBinder then return ← binder s ctx ti
+    if ti.stx.isOfKind ``Lean.Parser.Term.letrec then
+      s := { s with spans := s.spans ++ (← localHelpers ctx env ti) }
   if let some body := Term.getBodyInfo? info then
     let some name := ctx.parentDecl? | return s
     let some entry := s.awaiting[name]? | return s
@@ -295,7 +299,7 @@ def accumulate (s : Evidence) (ctx : ContextInfo) (env : Environment) (info : In
     if let .ofTermInfo ti := info then
       if ti.stx.hasMissing then
         return { s with spans := s.spans.push { span with kind := "incompleteProof" } }
-  let s := { s with spans := s.spans.push span }
+  s := { s with spans := s.spans.push span }
   if span.kind == "incompleteGuard" then
     return { s with unfinishedCheckEnd := span.stop }
   if span.kind == "program" then

@@ -396,3 +396,12 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   placeholder type distinguishes data from a proof even when the local
   proof uses equations. Test mixed recursive groups, reject duplicate
   failure locations and keep finding counts visible alongside notices.
+
+- 2026-12-23 — Held `c1142fc` after a test found an unclassified
+  polymorphic helper. The two reviews also found changed regression
+  identities for a renamed proof in a mutual group or after a pattern
+  comma. Restore the universe levels Lean assigned to lifted constants.
+  Use each helper's own range and proof type. Source checks now cover
+  comma placement, proof references, shadowed callbacks and early
+  rejection of a declaration. The five exercise files and their answer
+  keys can be regenerated from `tools/assertion_study.py`.

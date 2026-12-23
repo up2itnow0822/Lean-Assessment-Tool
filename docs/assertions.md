@@ -121,6 +121,22 @@ command. The notice requires compiler evidence in visible program
 tokens. It does not establish that all other checks ran. An unresolved
 value confined to a proof stays outside the report.
 
+## Proof helpers in a group
+
+Trusted review uses the compiler’s declaration boundaries when they
+are available. Editing a helper that supplies a proof should preserve
+the identity of a neighboring failed check. Commas inside a pattern
+are part of the same equation. A comma after its body can begin a
+different local helper. The group may include both kinds of function.
+
+Source review and declarations rejected before elaboration rely on
+local syntax. The scanner recognizes explicit proposition results,
+common proof terms and simple uses in the same scope. It looks up to
+96 tokens into a local header and limits repeated inspection of nested
+terms. Custom syntax, complex shadowing or incomplete code can leave
+a boundary uncertain. Check the excluded ranges and avoid sharing
+raw reports containing sensitive names or compiler output.
+
 ## Source text and locations
 
 The scanner strips one leading UTF-8 byte order mark and reads CRLF

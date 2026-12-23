@@ -33,6 +33,30 @@ def _offsets(source: Source, spans: list[dict]) -> dict[int, int]:
     return offsets
 
 
+def _span(result: Semantic, kind: str, start: int, end: int) -> None:
+    match kind:
+        case "term" | "incompleteProof":
+            result.terms.append((start, end))
+            if kind == "incompleteProof":
+                result.incomplete_proof_ends.add(end)
+        case "recursiveProof" | "recursiveData" | "unresolvedRecursion":
+            result.recursive_bindings[start] = (end, kind == "recursiveProof")
+            if kind == "unresolvedRecursion":
+                result.unresolved_recursions.add(start)
+        case "unusedDataBinder":
+            result.unused_data_binders.add(start)
+        case "programHole":
+            result.program_holes.add(start)
+        case "guard" | "incompleteGuard":
+            result.guards[start] = end
+            if kind == "incompleteGuard":
+                result.incomplete_guards.add(start)
+        case "dataTactic":
+            result.data_tactics.add(start)
+        case "program" | "proof":
+            result.declarations.append((start, kind == "proof"))
+
+
 def decode(source: Source, obj: dict) -> Semantic:
     if obj["headerFailed"]:
         detail = next((m["data"] for m in obj["messages"] if m["severity"] == "error"), "")
@@ -41,25 +65,7 @@ def decode(source: Source, obj: dict) -> Semantic:
     offsets = _offsets(source, obj["spans"])
     for span in obj["spans"]:
         start, end = offsets[span["start"]], offsets[span["stop"]]
-        match span["kind"]:
-            case "term" | "incompleteProof":
-                result.terms.append((start, end))
-                if span["kind"] == "incompleteProof":
-                    result.incomplete_proof_ends.add(end)
-            case "unresolvedRecursion":
-                result.unresolved_recursions.add(start)
-            case "unusedDataBinder":
-                result.unused_data_binders.add(start)
-            case "programHole":
-                result.program_holes.add(start)
-            case "guard" | "incompleteGuard":
-                result.guards[start] = end
-                if span["kind"] == "incompleteGuard":
-                    result.incomplete_guards.add(start)
-            case "dataTactic":
-                result.data_tactics.add(start)
-            case "program" | "proof":
-                result.declarations.append((start, span["kind"] == "proof"))
+        _span(result, span["kind"], start, end)
     result.declarations.sort()
     result.terms = merge_spans(result.terms)
     return result

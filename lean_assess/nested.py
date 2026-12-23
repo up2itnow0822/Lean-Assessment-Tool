@@ -12,6 +12,7 @@ from .prop_types import (
     PropNames,
     proof_value,
 )
+from .recursion import RecursiveGroups
 from .resolution import DATA
 from .syntax import outer_indices
 from .type_terms import codomain, matching_pairs, value_range
@@ -86,6 +87,7 @@ class Nested:
 
     def __post_init__(self):
         self.pairs = matching_pairs(self.tokens)
+        self.recursive: set[int] = set()
         self.native = _semantic_terms(self.program.semantic, self.tokens)
         self.spans.extend(self.native)
         self.binders = self.props.binders(self.tokens[: self.body])
@@ -245,6 +247,8 @@ class Nested:
         t = self.tokens[i]
         if t.value in HINTS:
             return _hint_end(self.tokens, i)
+        if i in self.recursive:
+            return i + 1
         if t.value in {"have", "let"}:
             return self._hypothesis(i)
         if t.value == "suffices":
@@ -271,6 +275,7 @@ class Nested:
                 if t.kind == "html_splice":
                     self._html_term(i)
             Arguments(self, _end).classify(typ, tail)
+        self.recursive = RecursiveGroups(self, self.program.semantic).project()
         initial = merge_spans(self.spans)
         i = 0
         while i < len(self.tokens):

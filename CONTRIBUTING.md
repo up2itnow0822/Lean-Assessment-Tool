@@ -52,7 +52,15 @@ Run `python3 -m tools.guard_study /path/to/lean4 /path/to/cslib` with
 the trusted compiler. This compares `#guard` start positions with the
 standard parser, using only the toolchain's Init grammar. It never loads
 the projects' imports. Inspect files with parse errors separately. Run
-`python3 -m unittest -v tests.test_assertions` for the executable cases.
+`python3 -m unittest -v tests.test_assertions tests.test_readings
+tests.test_recursive_groups` for the executable cases.
+
+From the checkout, `python3 -m tools.assertion_study regression` prints a
+Lean file with 131 checks on six definitions. Append `--answers` to obtain
+the independent answer key by line. Compare `original`, `proof-only`,
+`regression`, `bad-proof` and `repair`. The generator runs no Lean code.
+The integration tests run both the source scanner and the trusted bridge
+on those generated files.
 
 Run `python3 -m tools.literal_study` to compare COR010 against 19 independent
 batches with the pinned Lean executable. The [verification record](docs/verification.md)
