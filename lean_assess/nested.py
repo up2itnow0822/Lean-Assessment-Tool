@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from .lexer import CLOSE, OPEN
 from .model import Program, Semantic, Span, Token, contains, merge_spans
-from .prop_types import DATA, PropNames, codomain, proof_value, prop_binders
+from .prop_types import DATA, PropNames, codomain, matching_pairs, proof_value, prop_binders
 from .syntax import outer_indices
 
 HINTS = {"decreasing_by", "termination_by", "termination_by?", "monotonicity_by"}
@@ -66,6 +66,7 @@ class Nested:
     data: set[int] = field(default_factory=set)
 
     def __post_init__(self):
+        self.pairs = matching_pairs(self.tokens)
         self.native = _semantic_terms(self.program.semantic, self.tokens)
         self.spans.extend(self.native)
         self.binders = prop_binders(self.tokens[: self.body])
@@ -98,6 +99,31 @@ class Nested:
         else:
             self.data.add(a + assign + 1)
 
+    def _argument_end(self, index: int) -> int:
+        if index >= len(self.tokens):
+            return len(self.tokens)
+        if self.tokens[index].value == "by":
+            return _end(self.tokens, index)
+        return self.pairs.get(index, index) + 1
+
+    def _explicit_constructor(self, i: int) -> None:
+        second = self._argument_end(i)
+        if i >= len(self.tokens) or second >= len(self.tokens):
+            return
+        value = i
+        while value < second and self.tokens[value].value == "(":
+            value += 1
+        self.data.add(value)
+        if self.tokens[second].value not in CLOSE and self.tokens[second].value not in {",", ";"}:
+            self.hide(second, self._argument_end(second))
+
+    def _proof_arguments(self) -> None:
+        for i, t in enumerate(self.tokens):
+            if t.value in {"Fin.mk", "Subtype.mk"}:
+                self._explicit_constructor(i + 1)
+            elif t.value == "'" and i and self.tokens[i - 1].value == "]":
+                self.hide(i + 1, self._argument_end(i + 1))
+
     def constructor(self, typ: list[Token]) -> None:
         tail = codomain(typ)
         if not tail:
@@ -120,8 +146,7 @@ class Nested:
             if self.tokens[i].value == ",":
                 self.data.update({self.body + 1, i + 1})
 
-    def _subtype(self) -> None:
-        """In a Fin or Subtype constructor only the second field is a proof."""
+    def _constructor_start(self) -> tuple[int, bool]:
         t = self.tokens
         first = self.body
         if first < len(t) and t[first].value == "by":
@@ -129,15 +154,22 @@ class Nested:
         refine = first < len(t) and t[first].value == "refine"
         if first < len(t) and t[first].value in {"refine", "exact"}:
             first += 1
-        if first >= len(t) or t[first].value != "⟨":
+        return first, refine
+
+    def _subtype(self) -> None:
+        """In a Fin or Subtype constructor only the second field is a proof."""
+        t = self.tokens
+        first, refine = self._constructor_start()
+        if first + 1 < len(t) and t[first].value == "." and t[first + 1].value == "mk":
+            self._explicit_constructor(first + 2)
+        if first not in self.pairs or t[first].value != "⟨":
             return
-        comma = None
+        end = self.pairs[first]
         for i in outer_indices(t, first + 1):
+            if i >= end:
+                return
             if t[i].value == ",":
-                comma = i
-            if t[i].value == "⟩":
-                if comma is not None:
-                    self._fields(first, comma, i, refine)
+                self._fields(first, i, end, refine)
                 return
 
     def _fields(self, first: int, comma: int, end: int, refine: bool) -> None:
@@ -220,6 +252,7 @@ class Nested:
 
     def regions(self, typ: list[Token]) -> list[Span]:
         self.defaults()
+        self._proof_arguments()
         self.constructor(typ)
         initial = merge_spans(self.spans)
         i = 0

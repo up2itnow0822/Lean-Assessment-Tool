@@ -62,3 +62,38 @@ def f (x : Nat) : Nat := older 1
             (d["rule"], d["line"]) for d in result["findings"] if d["evidence"] == "compiler"
         }
         self.assertEqual(diagnostics, {("COR007", 3), ("CLR006", 3)})
+
+    def test_data_slots_and_unfinished_proof_targets(self):
+        r = trusted("""def wrong : Nat := True.intro
+def wrong2 (h : True) : Nat := h
+def proofFail : Fin 3 := ⟨1, True.intro⟩
+def bounded : Fin 3 := by
+  refine ⟨1, ?_⟩
+def mixed : Fin 3 := by
+  refine ⟨?_, ?_⟩
+def ordinary : Nat := by
+  refine ?_
+""")
+        errors = [d for d in r["findings"] if d["severity"] == "error"]
+        self.assertEqual(
+            [(d["line"], d["rule"]) for d in errors],
+            [(1, "COR006"), (2, "COR006"), (6, "COR006"), (8, "COR006")],
+        )
+        self.assertIn("⊢ Nat", errors[2]["message"])
+        self.assertNotIn("< 3", str(errors))
+
+    def test_proof_insertion_and_proof_only_references_preserve_variable_score(self):
+        r = trusted("""def one (n : Nat) : Nat := by
+  exact 1
+def two (n : Nat) : Nat := by
+  have h : True := by trivial
+  exact 1
+def three (n : Nat) : Nat := by
+  have h : n = n := by rfl
+  exact 1
+def four (n : Nat) : Nat := by
+  exact n
+def five (_n : Nat) : Nat := 1
+def useProof (h : True) : Nat := 1
+""")
+        self.assertEqual([d["line"] for d in r["findings"] if d["rule"] == "CLR006"], [1, 3, 6])

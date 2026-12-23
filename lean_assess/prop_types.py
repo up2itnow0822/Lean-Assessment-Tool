@@ -8,7 +8,7 @@ from .lexer import CLOSE, OPEN
 from .model import Token
 from .syntax import Command, Scope
 
-RELATIONS = {"=", "≠", "≤", "≥", "<", ">", "∈", "∉", "⊆", "∧", "∨", "↔", "∣", "∼", "≃ₚ"}
+RELATIONS = {"<=", ">=", "=", "≠", "≤", "≥", "<", ">", "∈", "∉", "⊆", "∧", "∨", "↔", "∣", "∼", "≃ₚ"}
 PROPS = {
     "True",
     "False",
@@ -67,7 +67,7 @@ DATA = {
 ARROWS = {"→", "->"}
 
 
-def _pairs(tokens: list[Token]) -> dict[int, int]:
+def matching_pairs(tokens: list[Token]) -> dict[int, int]:
     stack, matches = [], {}
     for i, t in enumerate(tokens):
         if t.value in OPEN:
@@ -87,7 +87,7 @@ def _outer(tokens: list[Token], pairs: dict[int, int], start: int, end: int) -> 
 
 def codomain(tokens: list[Token]) -> list[str]:
     """Peel outer grouping and take the result after arrows and universal binders."""
-    pairs = _pairs(tokens)
+    pairs = matching_pairs(tokens)
     start, end = 0, len(tokens)
     while start < end:
         if tokens[start].value == "(" and pairs.get(start) == end - 1:

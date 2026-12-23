@@ -46,9 +46,19 @@ def classify (ctx : ContextInfo) (env : Environment) (info : Info) :
   | .ofCustomInfo ci => declaration ctx env ci.value
   | .ofTacticInfo ti => tactic ctx ti
   | .ofTermInfo ti =>
-    if ti.isBinder then return none
+    if ti.isBinder then
+      let .fvar id := ti.expr | return none
+      let dataParam ← ti.runMetaM ctx do
+        let decl ← id.getDecl
+        return decl.binderInfo.isExplicit && !(← Meta.isProp decl.type)
+      return if dataParam then spanOf "dataBinder" ti.stx else none
     let .original .. := ti.stx.getHeadInfo | return none
-    if ← ti.runMetaM ctx (Meta.isProof ti.expr) then
+    let proof ← ti.runMetaM ctx do
+      if let some expected := ti.expectedType? then
+        let target ← instantiateMVars expected
+        if !target.isMVar then return ← Meta.isProp target
+      Meta.isProof ti.expr
+    if proof then
       return spanOf "term" ti.stx
     return none
   | _ => return none
@@ -65,6 +75,41 @@ def inspect (s : Command.State) : IO (Array Span × Nat) := do
         -- Recovery trees may contain unresolved metavariables. Report incomplete evidence.
         return (spans, missing + 1)
   return result
+
+/-- Inspect the metavariables carried by a diagnostic before it becomes plain text.
+An error can cover the outer data-producing `by` while only proofs are outstanding. -/
+partial def goalMessages (d : MessageData) (context? : Option MessageDataContext := none) :
+    Array (MessageDataContext × MVarId) :=
+  match d with
+  | .withContext ctx part => goalMessages part (some ctx)
+  | .ofGoal id => match context? with
+    | some ctx => #[(ctx, id)]
+    | none => #[]
+  | .compose a b => goalMessages a context? ++ goalMessages b context?
+  | .tagged _ v | .withNamingContext _ v | .nest _ v | .ofWidget _ v
+  | .ofOriginatingSyntax _ v | .group v => goalMessages v context?
+  | _ => #[]
+
+def dataGoal? (context : MessageDataContext) (id : MVarId) : IO (Option String) := do
+  let info : ContextInfo := {
+    env := context.env, mctx := context.mctx, options := context.opts
+    fileMap := default, ngen := {}, parentDecl? := none }
+  info.runMetaM context.lctx <| id.withContext do
+    let type ← instantiateMVars (← id.getType)
+    if ← Meta.isProp type then return none
+    return some ("⊢ " ++ toString (← Meta.ppExpr type))
+
+def diagnostic? (msg : Message) : IO (Option Json) := do
+  if !msg.data.hasTag (· == `Tactic.unsolvedGoals) then
+    return some (← msg.toJson)
+  let goals := goalMessages msg.data
+  if goals.isEmpty then return some (← msg.toJson)
+  let mut targets := #[]
+  for (context, id) in goals do
+    if let some ty ← dataGoal? context id then targets := targets.push ty
+  if targets.isEmpty then return none
+  let detail := "Unsolved program goal.\n" ++ String.intercalate "\n" targets.toList
+  return some ((← msg.toJson).setObjVal! "data" (toJson detail))
 
 def analyze (input fileName moduleName : String) : IO Json := do
   let ctx := Parser.mkInputContext input fileName
@@ -84,7 +129,11 @@ def analyze (input fileName moduleName : String) : IO Json := do
   let mut diagnostics := #[]
   for msg in messages.toList do
     if msg.severity != .information then
-      diagnostics := diagnostics.push (← msg.toJson)
+      try
+        if let some diagnostic ← diagnostic? msg then diagnostics := diagnostics.push diagnostic
+      catch _ =>
+        missing := missing + 1
+        diagnostics := diagnostics.push (← msg.toJson)
   return Json.mkObj [("lean", toJson Lean.versionString), ("headerFailed", toJson failed),
     ("spans", toJson spans), ("missing", toJson missing), ("messages", toJson diagnostics)]
 

@@ -17,9 +17,8 @@ def decisions(u: Unit) -> int:
     )
 
 
-def parameters(u: Unit) -> int:
+def _parameters(u: Unit) -> Iterator[Token]:
     header = u.header
-    count = 0
     for i in outer_indices(header):
         if header[i].value == ":":
             break
@@ -27,8 +26,27 @@ def parameters(u: Unit) -> int:
             for j in range(i + 1, len(header)):
                 if header[j].kind != "ident":
                     break
-                count += 1
-    return count
+                yield header[j]
+
+
+def parameters(out: Emitter, u: Unit) -> int:
+    params = list(_parameters(u))
+    sem = out.program.semantic
+    if not sem.data_binders or not u.body or u.kind not in {"def", "abbrev", "instance", "example"}:
+        return len(params)
+    # Compute uses after projection. Using a parameter only in a proof must
+    # neither create nor remove an observation on the program.
+    last = {t.value.partition(".")[0]: t.start for t in u.tokens if t.kind == "ident"}
+    for t in params:
+        if (
+            t.start in sem.data_binders
+            and not t.value.startswith("_")
+            and last.get(t.value) == t.start
+        ):
+            out.add(
+                "CLR006", t, f"No explicit program reference follows the parameter {t.value}.", u
+            )
+    return len(params)
 
 
 def _limits(out: Emitter, u: Unit, branches: int, args: int) -> None:
@@ -123,7 +141,7 @@ def check_readability(out: Emitter) -> list[dict]:
     if out.program.units:
         _imports(out)
     for u in out.program.units:
-        branches, args = decisions(u), parameters(u)
+        branches, args = decisions(u), parameters(out, u)
         _limits(out, u, branches, args)
         if u.kind not in META | TYPES:
             _bindings(out, u, u.body)

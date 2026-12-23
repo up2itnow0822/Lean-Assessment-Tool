@@ -60,3 +60,17 @@ end Right
 """
         rows = report(code)["files"][0]["declarations"]
         self.assertEqual([row["references"] for row in rows], [[], ["Left.n"], [], ["Left.n"]])
+
+    def test_ascii_relations_and_explicit_proof_arguments(self):
+        code = """def p : 1 <= 2 := sorry
+def q : 2 >= 1 := sorry
+def upper : Fin 3 := Fin.mk 1 sorry
+def upper2 : Fin 3 := .mk 1 sorry
+def upper3 : { n : Nat // n < 3 } := Subtype.mk 1 sorry
+def getAt (xs : List Nat) (i : Nat) : Nat := xs[i]'sorry
+def getAt2 (xs : List Nat) (i : Nat) : Nat := xs[i]'(by sorry)
+def twoHoles : Fin 3 := Fin.mk (by exact sorry) sorry
+"""
+        r = report(code)
+        self.assertEqual(r["summary"]["proofs_excluded"], 2)
+        self.assertEqual([d["line"] for d in r["findings"] if d["severity"] == "error"], [8])

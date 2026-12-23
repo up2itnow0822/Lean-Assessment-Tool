@@ -61,6 +61,7 @@ class Semantic:
     declarations: list[tuple[int, bool]] = field(default_factory=list)
     terms: list[Span] = field(default_factory=list)
     data_tactics: set[int] = field(default_factory=set)
+    data_binders: set[int] = field(default_factory=set)
     messages: list[dict] = field(default_factory=list)
     missing: int = 0
 

@@ -125,7 +125,8 @@ def _diagnostic_code(msg: dict) -> str | None:
     if msg["severity"] == "error":
         return "COR006"
     if msg["kind"] == "linter.unusedVariables" or msg["data"].startswith("unused variable"):
-        return "CLR006"
+        # Unused parameter checks use Lean binder metadata after proof projection.
+        return None
     if msg["kind"] in {"hasSorry", "linter.defProp"} or msg.get("isSilent"):
         return None
     return "COR007"
@@ -161,9 +162,6 @@ def _diagnostics(out: Emitter) -> None:
         if point > last.end and p.source.text[last.end : point].strip():
             continue
         if code := _diagnostic_code(msg):
-            # A variable used only in a proof changes Lean's unused-variable linter.
-            if code == "CLR006" and unit.excluded:
-                continue
             detail = _diagnostic_detail(msg, unit)
             identity = msg["kind"] + " " + context(unit, point)
             out.add(code, point, detail, unit, anchor=identity)

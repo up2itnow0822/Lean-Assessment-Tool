@@ -269,7 +269,7 @@ CATALOG = (
         "CLR006",
         "info",
         "Unused program variable",
-        "Lean reports an unused variable in a declaration without embedded exclusions.",
+        "Lean identifies an explicit data parameter with no visible use after proof exclusion. Tactics may use it implicitly.",
         "Remove the unused parameter if compatible with the API, or prefix an intentionally unused name with _.",
     ),
     Rule(
