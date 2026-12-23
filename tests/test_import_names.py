@@ -152,6 +152,20 @@ structure Batch where
         self.assertEqual(refs["«match»"], ["moduleName"])
         self.assertEqual(refs["number"], [])
 
+    def test_loop_uses_the_collection_and_shadows_local_names(self):
+        text = """def values : List Nat := [1, 2, 3]
+def item : Nat := 42
+def total : Nat := 5
+def size : Nat := Id.run do
+  let mut total := 0
+  for item in values do
+    total := total + item
+  return total
+"""
+        r = assess({"Loops.lean": text})
+        refs = {d["name"]: d["references"] for d in r["files"][0]["declarations"]}
+        self.assertEqual(refs["size"], ["values"])
+
     def test_separate_data_module_contains_no_prop_keyword(self):
         more = "modules/registry/Tickets/Collection.lean"
         files = {

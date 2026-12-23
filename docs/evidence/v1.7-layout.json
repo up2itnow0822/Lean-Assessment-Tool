@@ -1,0 +1,312 @@
+{
+  "builds": [
+    {
+      "phase": "clean",
+      "files": 3,
+      "modules": [
+        "Transit.Station",
+        "Transit.Monitor",
+        "TransitTypes.Registry"
+      ],
+      "edges": 3,
+      "exit": 0
+    },
+    {
+      "phase": "proof",
+      "files": 3,
+      "modules": [
+        "Transit.Station",
+        "Transit.Monitor",
+        "TransitTypes.Registry"
+      ],
+      "edges": 3,
+      "exit": 0
+    },
+    {
+      "phase": "data",
+      "files": 3,
+      "modules": [
+        "Transit.Station",
+        "Transit.Monitor",
+        "TransitTypes.Registry"
+      ],
+      "edges": 3,
+      "exit": 0
+    },
+    {
+      "phase": "repair",
+      "files": 3,
+      "modules": [
+        "Transit.Station",
+        "Transit.Monitor",
+        "TransitTypes.Registry"
+      ],
+      "edges": 3,
+      "exit": 0
+    }
+  ],
+  "campus": [
+    {
+      "mode": "source",
+      "revision": "clean",
+      "release": "1.7.0",
+      "units": 5,
+      "proofs": 2,
+      "links": 3,
+      "score": 100,
+      "exit": 0,
+      "findings": [],
+      "changes": {},
+      "files": 3
+    },
+    {
+      "mode": "source",
+      "revision": "proof",
+      "release": "1.7.0",
+      "units": 5,
+      "proofs": 2,
+      "links": 3,
+      "score": 100,
+      "exit": 0,
+      "findings": [],
+      "changes": {
+        "new": 0,
+        "resolved": 0,
+        "retained": 0,
+        "score_delta": 0
+      },
+      "files": 3
+    },
+    {
+      "mode": "source",
+      "revision": "data",
+      "release": "1.7.0",
+      "units": 5,
+      "proofs": 2,
+      "links": 3,
+      "score": 69,
+      "exit": 1,
+      "findings": [
+        [
+          "COR001",
+          "Transit.sign",
+          11,
+          22
+        ]
+      ],
+      "changes": {
+        "new": 1,
+        "resolved": 0,
+        "retained": 0,
+        "score_delta": -31
+      },
+      "files": 3
+    },
+    {
+      "mode": "source",
+      "revision": "repair",
+      "release": "1.7.0",
+      "units": 5,
+      "proofs": 2,
+      "links": 3,
+      "score": 100,
+      "exit": 0,
+      "findings": [],
+      "changes": {
+        "new": 0,
+        "resolved": 1,
+        "retained": 0,
+        "score_delta": 31
+      },
+      "files": 3
+    },
+    {
+      "mode": "trusted",
+      "revision": "clean",
+      "release": "1.7.0",
+      "units": 5,
+      "proofs": 2,
+      "links": 3,
+      "score": 100,
+      "exit": 0,
+      "findings": [],
+      "changes": {},
+      "files": 3
+    },
+    {
+      "mode": "trusted",
+      "revision": "proof",
+      "release": "1.7.0",
+      "units": 5,
+      "proofs": 2,
+      "links": 3,
+      "score": 100,
+      "exit": 0,
+      "findings": [],
+      "changes": {
+        "new": 0,
+        "resolved": 0,
+        "retained": 0,
+        "score_delta": 0
+      },
+      "files": 3
+    },
+    {
+      "mode": "trusted",
+      "revision": "data",
+      "release": "1.7.0",
+      "units": 5,
+      "proofs": 2,
+      "links": 3,
+      "score": 69,
+      "exit": 1,
+      "findings": [
+        [
+          "COR001",
+          "Transit.sign",
+          11,
+          22
+        ]
+      ],
+      "changes": {
+        "new": 1,
+        "resolved": 0,
+        "retained": 0,
+        "score_delta": -31
+      },
+      "files": 3
+    },
+    {
+      "mode": "trusted",
+      "revision": "repair",
+      "release": "1.7.0",
+      "units": 5,
+      "proofs": 2,
+      "links": 3,
+      "score": 100,
+      "exit": 0,
+      "findings": [],
+      "changes": {
+        "new": 0,
+        "resolved": 1,
+        "retained": 0,
+        "score_delta": 31
+      },
+      "files": 3
+    }
+  ],
+  "source_roots": [
+    "bench/reuse",
+    "doc",
+    "src/cli",
+    "src/errata",
+    "src/errata-tests",
+    "src/multi-verso",
+    "src/tests",
+    "src/verso",
+    "src/verso-article",
+    "src/verso-blog",
+    "src/verso-fuzz",
+    "src/verso-gen",
+    "src/verso-html",
+    "src/verso-illuminate",
+    "src/verso-literate",
+    "src/verso-literate-code",
+    "src/verso-literate-html",
+    "src/verso-literate-plan",
+    "src/verso-manual",
+    "src/verso-search",
+    "src/verso-serve",
+    "src/verso-stem",
+    "src/verso-tutorial",
+    "src/verso-util",
+    "test-projects/article",
+    "test-projects/custom-genre",
+    "test-projects/package-manual",
+    "test-projects/textbook",
+    "test-projects/tutorial-test",
+    "test-projects/website"
+  ],
+  "comparison": [
+    {
+      "label": "VersoOld",
+      "roots": 30,
+      "files": 800,
+      "eligible_direct_links": 1134,
+      "verified_links": 1134,
+      "reference_sha256": "4b2e29e47572fdd9bb64d48328df2f6450b8c454f37838b61adc5a052494842b",
+      "old_links": 0,
+      "changes": [
+        {
+          "path": "src/verso-stem/VersoStem/AnyStem.lean",
+          "proof_range": [
+            40,
+            40
+          ]
+        }
+      ],
+      "unchanged_fingerprints": 5123,
+      "added_findings": [
+        {
+          "path": "src/verso-literate-code/VersoLiterateCode.lean",
+          "rule": "COH002",
+          "line": 34,
+          "declaration": "<module>"
+        },
+        {
+          "path": "src/verso/Verso/Output/Html/ContentSecurityPolicy.lean",
+          "rule": "COH003",
+          "line": 379,
+          "declaration": "Verso.Output.Html.ContentSecurityPolicy.Scripts.visit"
+        }
+      ],
+      "additional_directory_hints": [
+        "src/errata-tests/fixtures/driver-configured",
+        "test-projects/anchor-examples",
+        "test-projects/literate-config",
+        "test-projects/literate-multi-root",
+        "test-projects/website-examples"
+      ]
+    },
+    {
+      "label": "Verso",
+      "roots": 30,
+      "files": 842,
+      "eligible_direct_links": 1227,
+      "verified_links": 1227,
+      "reference_sha256": "757f4c6b001198b1c25d907334caa3bd2511ebbff5a139af5ab9dda43ce8148a",
+      "old_links": 0,
+      "changes": [
+        {
+          "path": "src/verso-stem/VersoStem/AnyStem.lean",
+          "proof_range": [
+            40,
+            40
+          ]
+        }
+      ],
+      "unchanged_fingerprints": 5375,
+      "added_findings": [
+        {
+          "path": "src/verso-literate-code/VersoLiterateCode.lean",
+          "rule": "COH002",
+          "line": 34,
+          "declaration": "<module>"
+        },
+        {
+          "path": "src/verso/Verso/Output/Html/ContentSecurityPolicy.lean",
+          "rule": "COH003",
+          "line": 379,
+          "declaration": "Verso.Output.Html.ContentSecurityPolicy.Scripts.visit"
+        }
+      ],
+      "additional_directory_hints": [
+        "src/errata-tests/fixtures/driver-configured",
+        "test-projects/anchor-examples",
+        "test-projects/literate-config",
+        "test-projects/literate-multi-root",
+        "test-projects/website-examples"
+      ]
+    }
+  ]
+}

@@ -129,10 +129,16 @@ coordinates. The compiler sample matched 1,406 of 1,406 positions.
 
 ### v1.7 — Resolve imports across library source directories
 
-- [ ] Project layouts — reproduce the imported proof regression with a two-library Lake package. With explicit source directories, both engines must resolve the three links, exclude both proofs and identify only the real program hole.
-- [ ] Configuration and scope — support CLI and TOML roots, stable labels, collision detection, quoted module names, subset scans and policy-safe baselines. Preserve the old default and keep project scripts inert.
-- [ ] Explain incomplete information — surface candidate directories, unmatched settings and ambiguous names in review reports. No guessed match may change scores. Test the offline HTML with the command-line results.
-- [ ] Real projects — compare both Verso revisions with an independent path lookup. Account for every edge and any change in exclusions. Repeat compiler and proof invariance checks.
+The [v1.7 study](docs/verification.md#v17-library-directories-and-proof-names)
+at `764f72e` covered four matched Lake projects, 2,361 local links, 11,617
+SARIF locations and 30 identical replayed reports. Direct comparison with
+Lean matched all 1,406 test positions. Independent retests covered the
+boundary, name resolution and navigation findings.
+
+- [x] Project layouts — reproduce the imported proof regression with a two-library Lake package. With explicit source directories, both engines must resolve the three links, exclude both proofs and identify only the real program hole.
+- [x] Configuration and scope — support CLI and TOML roots, stable labels, collision detection, quoted module names, subset scans and policy-safe baselines. Preserve the old default and keep project scripts inert.
+- [x] Explain incomplete information — surface candidate directories, unmatched settings and ambiguous names in review reports. No guessed match may change scores. Test the offline HTML with the command-line results.
+- [x] Real projects — compare both Verso revisions with an independent path lookup. Account for every edge and any change in exclusions. Repeat compiler and proof invariance checks.
 - [ ] Release audit — rerun the local suite, independent Anvil reviews, browser, installed commands, rollback, isolated builds and exact-revision preflight.
 
 ## Review log
@@ -326,3 +332,8 @@ coordinates. The compiler sample matched 1,406 of 1,406 positions.
   gave the same 140 bare keywords under Init, Std and Lean. Added a pinned
   export and field-scope checks. All seven name tests and the Anvil quality
   audit passed.
+
+- 2026-12-23 — Matched every direct Verso link against an independent
+  lookup and inspected every changed finding across 9,391 individually
+  scanned files. Verified operations under all five formats, 108 proof
+  edits and twelve data changes with repairs. All 23 focused checks passed.

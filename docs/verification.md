@@ -393,3 +393,57 @@ python3 -m unittest tests.test_markup -v
 python3 -m tools.acceptance markup
 python3 -m unittest tools.browser_test -v
 ```
+
+## v1.7 library directories and proof names
+
+The [layout study](evidence/v1.7-layout.json) repeats the four builds in
+[round 8](rounds.md) using two explicit
+source directories. Each of the eight installed CLI reviews, including four
+through Lake, counted three imports, five units and two excluded proofs.
+
+| Revision | Score in both modes | Gate on errors |
+| --- | ---: | --- |
+| Complete program | 100 | Passed |
+| Replace the imported predicate proof with `sorry` | 100 | Passed, zero changes |
+| Also remove the station sign's String value | 69 | Failed, one COR001 at 11:22 |
+| Repair the value and reflow the proof | 100 | Passed, one resolved |
+
+The [library replay](evidence/v1.7-library-revisions.json) tested 1,752 files.
+Every local program edge matched the separate file lookup using 30 source
+directories from Verso. That included 1,134 earlier links and 1,227 later
+links. Both revisions gained the same proof exclusion at `AnyStem.lean`
+line 40. The directly imported `StemGenre` class explicitly returns `Prop`.
+Both revisions kept all previous finding identities. Two additional
+cohesion observations on each revision reflect a call to `flatten` inside
+a loop and a field called `definitionIds` previously mistaken for a
+function reference. All 11,617 SARIF
+locations matched, and reversing input order under a different hash seed
+reproduced the 30 report files byte for byte. Five additional possible
+directories remain unconfirmed, including fixtures and separate test packages.
+
+The [corpus](evidence/v1.7-corpus.json) and
+[compiler study](evidence/v1.7-compiler.json) used the same inputs as v1.6.
+The updated handling of `open … in` recognized two more proofs in Lean's
+tests. The compiler-derived predicate list includes `Lean.Grind.OrderedRing`
+in `tests/elab/grind_nat_semiring.lean` line 7 and
+`Std.WP.MonadicWP.IsLaxDistrib` in `tests/verif/Verif/Init/Data/Nat/Big/Newton.lean`
+line 61. [Five files](evidence/v1.7-cohesion.json) had changes in findings across
+9,391 individually assessed files, including 145 programming examples.
+Four had fields named like local definitions. One gained a real `evalAlt`
+call as a dependency. All 1,406 compiler comparison positions still agreed.
+The 108-proof edit replay kept all 194 findings. Twelve data holes and
+twelve repairs produced the expected changes in both modes.
+
+Independent retests covered a closer imported data type, selective opens,
+optional quotes, scoped variables and a proof named like an imported type.
+The [two-module test](../tests/test_import_names.py) checks seven data
+holes and eleven proofs directly against Lean. Real CLI and loopback
+reviews accepted 20,000 findings in one file, including a cycle observation.
+One more failed on initial review. Ten focused navigation checks located
+the path heading and guidance by keyboard or touch. Twelve browser journeys
+and eight JSON re-exports also passed.
+
+```sh
+python3 -m unittest tests.test_source_roots tests.test_import_names tools.browser_layout -v
+python3 -m tools.acceptance layout
+```

@@ -1,0 +1,57 @@
+[
+  {
+    "file": "lean4-4.38.0-rc2/src/Init/Prelude.lean",
+    "removed": [
+      [
+        "COH003",
+        "Lean.Macro.Methods",
+        6126
+      ]
+    ],
+    "added": []
+  },
+  {
+    "file": "lean4-4.38.0-rc2/src/Lean/Elab/Tactic/Induction.lean",
+    "removed": [],
+    "added": [
+      [
+        "COH003",
+        "Lean.Elab.Tactic.ElimApp.evalAlts",
+        341
+      ]
+    ]
+  },
+  {
+    "file": "lean4-4.38.0-rc2/src/Lean/Meta/Tactic/Grind/Anchor.lean",
+    "removed": [],
+    "added": [
+      [
+        "COH002",
+        "<module>",
+        21
+      ]
+    ]
+  },
+  {
+    "file": "lean4-4.38.0-rc2/src/Lean/Util/PPExt.lean",
+    "removed": [],
+    "added": [
+      [
+        "COH002",
+        "<module>",
+        32
+      ]
+    ]
+  },
+  {
+    "file": "lean4-4.38.0-rc2/tests/elab/grind_cat.lean",
+    "removed": [],
+    "added": [
+      [
+        "COH002",
+        "<module>",
+        9
+      ]
+    ]
+  }
+]
