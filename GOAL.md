@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.3
 **Empty review rounds:** 0
 **Next review:** none
@@ -84,12 +84,14 @@ Verified on 2026-12-23 at `36a6965`, including the [independent cases](docs/veri
 - [x] Result types — matched 869 programs and 537 proofs against Lean. Both modes retained 15 data holes and excluded 22 proof placeholders across thirteen additional examples.
 - [x] Release audit — 80 automated cases, nine browser journeys, 14/14 UAT checks covering 18 requirements, 6/6 preflight checks and clean-room compilation passed. Reinstalling the previous wheel in isolation reproduced its original output.
 
-### v1.3 — Explain direct literal mismatches before a build
+### v1.3 — Explain direct literal mismatches before a build (live: 2026-12-23, local)
 
-- [ ] Source review — locate each of the five rejected booking values without a compiler. Leave the repaired program and the implicit Option conversion unflagged.
-- [ ] Compiler comparison — compare the warning positions against all 209 annotated values across 19 built-in types in Lean 4.38.0-rc2. Check explicit local conversions and shadowing separately.
-- [ ] Proof boundary and evidence — preserve proof-only invariance, mask literal excerpts and defer to actual Lean diagnostics in trusted mode. Review any new findings in the source collections.
-- [ ] Release audit — verify the installed release, automated and browser journeys, Anvil checks and clean installation, and a separate rollback to v1.2.
+Verified at `96780b5` on 2026-12-23. See [study details](docs/verification.md).
+
+- [x] Source review — all five booking mistakes were found. The repaired program scored 100 in both modes. The implicit Option conversion was accepted.
+- [x] Compiler comparison — in 209 cases the scanner warned on all 141 rejected declarations, once each, and on none of the 68 accepted cases. The replay exercised scoped instances, local aliases, typed and inferred defaults and coercion direction.
+- [x] Proof boundary and evidence — trusted review matched 67 error positions with no duplicate literal warnings. The paired edits preserved scores and findings. The privacy recheck covered 77 masked excerpts. Reviewed the four new findings in 9,246 upstream files and compared 145 additional textbook files.
+- [x] Release audit — 38 installed assets matched. All 94 automated tests, 10 Chromium journeys, 15 UAT checks covering 19 requirements, six preflight checks and a clean compiler smoke passed. The previous version reinstalled in isolation and reproduced its saved report.
 
 ## Review log
 
@@ -154,3 +156,7 @@ Verified on 2026-12-23 at `36a6965`, including the [independent cases](docs/veri
   77 masked excerpts per export and all 21 original fingerprint identities.
   Documented all four new findings in Lean's tests and added a regression
   for command recovery after a trailing decimal point.
+
+- 2026-12-23 — Verified and installed v1.3.0 at `96780b5`. Archived the complete
+  release, CLI reports, Anvil ledger, test runs, source and Git history. The
+  wheel SHA-256 is `93b0071698c50398e46a6b0ff39dc828ae68d0d58f8e5f00895ab300582b754f`.

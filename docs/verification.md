@@ -190,5 +190,7 @@ A separate review identified exposure of numeric and Boolean tokens in
 excerpts. After the repair, 77 excerpts in each of the JSON and HTML outputs
 masked these values, including 58 other observations on the same lines.
 Turning COR010 off left those 58 masked. A ten-case check preserved all 21
-earlier ordered fingerprints. Identifiers, file paths and compiler messages
+earlier ordered fingerprints. In a larger exercise, seven of the earlier 71
+fingerprints changed when octal and scientific forms became single tokens.
+Use the same engine version for regression gates. Identifiers, file paths and compiler messages
 can still disclose sensitive information.
