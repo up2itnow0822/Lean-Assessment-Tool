@@ -7,6 +7,9 @@
   compiler authority in trusted mode.
 - Select a complete negative numeral or unit value when repairing it in the
   browser. Keep the new-assessment button readable as its role changes.
+- Mask numeric and Boolean tokens in program excerpts. Recognize scientific
+  and octal syntax. Retain grouped tactic values in default arguments,
+  explicitly typed expressions, pairs and local bindings.
 - Add an independent comparison with Lean across 209 annotated programs.
 
 ## 1.2.0 — 2026-12-23

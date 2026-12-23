@@ -11,7 +11,11 @@ OPEN = {"(": ")", "[": "]", "{": "}", "⟨": "⟩", "⦃": "⦄", "⟪": "⟫"}
 CLOSE = {v: k for k, v in OPEN.items()}
 RAW = re.compile(r'r(#+)?"')
 SPACE = re.compile(r"\s+")
-NUMBER = re.compile(r"(?:0[xX][a-fA-F0-9_]+|0[bB][01_]+|[0-9][0-9_]*(?:\.[0-9]+)?)")
+NUMBER = re.compile(
+    r"(?:0[xX][a-fA-F0-9_]+|0[bB][01_]+|0[oO][0-7_]+|"
+    r"[0-9][0-9_]*(?:\.(?!\.)[0-9_]*)?(?:[eE][+-]?[0-9][0-9_]*)?)"
+)
+BOOL_LITERALS = frozenset({"true", "false", "Bool.true", "Bool.false"})
 CHAR = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^'\\\n])'")
 OPERATORS = re.compile(r"::=|:=|::|=>|->|<-|==|!=|<=|>=|&&|\|\||<;>|\.\.|\|>|<\||\+\+|==>|--")
 COMMENT_MARK = re.compile(r"/-|-/")

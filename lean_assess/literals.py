@@ -5,8 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .evidence import Emitter
+from .lexer import BOOL_LITERALS
 from .model import Token, Unit
-from .prop_types import typed_binders
+from .prop_types import matching_pairs, typed_binders, value_range
 from .syntax import Command, Scope, outer_indices
 
 INTEGER = frozenset(
@@ -35,7 +36,6 @@ ACCEPTS = {
     "decimal": FRACTIONAL,
 }
 TYPES = frozenset().union(*ACCEPTS.values())
-BOOLS = {"true", "false", "Bool.true", "Bool.false"}
 EXAMPLES = {
     "String": 'a quoted string such as "ready"',
     "Char": "a single character such as 'x'",
@@ -43,17 +43,12 @@ EXAMPLES = {
     "Unit": "()",
     "Nat": "a nonnegative whole number such as 2",
 }
-CONVERSIONS = {
-    "Coe",
-    "CoeHead",
-    "CoeTail",
-    "CoeOut",
-    "CoeDep",
-    "CoeT",
-    "OfNat",
-    "OfScientific",
-    "Neg",
+NUMERIC_INSTANCES = {
+    "OfNat": ("numeral", "negative numeral"),
+    "OfScientific": ("decimal",),
+    "Neg": ("negative numeral",),
 }
+CONVERSIONS = {"Coe", "CoeHead", "CoeTail", "CoeOut", "CoeDep", "CoeT"} | NUMERIC_INSTANCES.keys()
 
 
 def _unwrapped(tokens: list[Token]) -> list[Token]:
@@ -65,11 +60,18 @@ def _unwrapped(tokens: list[Token]) -> list[Token]:
     return tokens[left:right]
 
 
+def _number_kind(token: Token, negative: bool = False) -> str:
+    raw = token.value
+    if "." in raw or not raw.startswith(("0x", "0X")) and ("e" in raw or "E" in raw):
+        return "decimal"
+    return "negative numeral" if negative else "numeral"
+
+
 def _two_token_kind(first: Token, second: Token) -> str | None:
     if first.value == "(" and second.value == ")":
         return "Unit"
     if first.value == "-" and second.kind == "number":
-        return "decimal" if "." in second.value else "negative numeral"
+        return _number_kind(second, negative=True)
     return None
 
 
@@ -79,10 +81,10 @@ def _kind(body: list[Token]) -> str | None:
     if len(body) != 1:
         return None
     t = body[0]
-    if t.value in BOOLS:
+    if t.value.removeprefix("_root_.") in BOOL_LITERALS:
         return "Bool"
     if t.kind == "number":
-        return "decimal" if "." in t.value else "numeral"
+        return _number_kind(t)
     if t.value.startswith(('literal:"', "literal:r")):
         return "String"
     if t.value.startswith("literal:'"):
@@ -90,18 +92,33 @@ def _kind(body: list[Token]) -> str | None:
     return None
 
 
+def _instances(tokens: list[Token]) -> set[str]:
+    """Summarize visible conversion directions without retaining literal payloads."""
+    result = set()
+    for i, t in enumerate(tokens):
+        name = t.value.removeprefix("_root_.")
+        if name not in CONVERSIONS or i + 1 >= len(tokens):
+            continue
+        first = tokens[i + 1].value.removeprefix("_root_.")
+        if first not in TYPES:
+            continue
+        if name.startswith("Coe"):
+            rest = [
+                a.value.removeprefix("_root_.")
+                for a in tokens[i + 2 : i + 5 if name == "CoeDep" else i + 3]
+            ]
+            result.update(f"{first} to {target}" for target in rest if target in TYPES)
+        else:
+            result.update(f"{kind} to {first}" for kind in NUMERIC_INSTANCES[name])
+    return result
+
+
 def _rebindings(tokens: list[Token]) -> set[str]:
-    """Prefer silence if a binder shadows a name or a conversion is in scope."""
-    names = {name for name, _ in typed_binders(tokens) if name in TYPES or name in BOOLS}
-    conversion = False
-    for t in tokens:
-        if t.value.removeprefix("_root_.") in CONVERSIONS:
-            conversion = True
-        elif t.value in {"]", "where", ":="}:
-            conversion = False
-        elif conversion and t.value in TYPES:
-            names.add(t.value)
-    return names
+    names = {name for name, _ in typed_binders(tokens) if name in TYPES or name in BOOL_LITERALS}
+    for i, t in enumerate(tokens):
+        if t.value == ":=" and i and tokens[i - 1].value in BOOL_LITERALS:
+            names.add(tokens[i - 1].value)
+    return names | _instances(tokens)
 
 
 @dataclass
@@ -110,6 +127,8 @@ class LiteralScope:
 
     sections: dict[int, set[str]] = field(default_factory=dict)
     aliases: dict[str, set[str]] = field(default_factory=dict)
+    scoped: dict[str, set[str]] = field(default_factory=dict)
+    named: dict[str, set[str]] = field(default_factory=dict)
     visible: frozenset[str] = frozenset()
 
     def _refresh(self, namespace: str) -> None:
@@ -118,7 +137,40 @@ class LiteralScope:
             active.update(names)
         for prefix in ("", *(namespace[: i + 1] for i, c in enumerate(namespace) if c == ".")):
             active.update(self.aliases.get(prefix, ()))
+            active.update(self.scoped.get(prefix, ()))
         self.visible = frozenset(active)
+
+    def _open(self, cmd: Command, depth: int) -> None:
+        words = [t.value for t in cmd.rest]
+        if not words or "in" in words:
+            return
+        for name in words:
+            if name == "scoped":
+                continue
+            prefix = name + "."
+            if prefix in self.scoped:
+                self.sections.setdefault(depth, set()).update(self.scoped[prefix])
+            if words[0] != "scoped" and prefix in self.aliases:
+                self.sections.setdefault(depth, set()).update(self.aliases[prefix])
+
+    def _activate(self, names: set[str], modifiers: set[str], scope: Scope) -> None:
+        if "scoped" in modifiers:
+            self.scoped.setdefault(scope.namespace, set()).update(names)
+        else:
+            depth = len(scope.stack) if "local" in modifiers else 0
+            self.sections.setdefault(depth, set()).update(names)
+
+    def _attribute(self, cmd: Command, scope: Scope) -> None:
+        words = [t.value for t in cmd.rest]
+        if "]" not in words:
+            return
+        end = words.index("]")
+        flags = set(words[:end])
+        if "instance" not in flags or "-" in flags:
+            return
+        for name in words[end + 1 :]:
+            if names := self.named.get(scope.namespace + name) or self.named.get(name):
+                self._activate(names, flags, scope)
 
     def directive(self, cmd: Command, scope: Scope) -> None:
         depth = len(scope.stack)
@@ -126,29 +178,33 @@ class LiteralScope:
             names = _rebindings(cmd.rest)
             if names:
                 self.sections.setdefault(depth, set()).update(names)
+        elif cmd.kind == "attribute":
+            self._attribute(cmd, scope)
+        elif cmd.kind == "open":
+            self._open(cmd, depth)
         elif cmd.kind == "end":
             self.sections = {i: s for i, s in self.sections.items() if i <= depth}
-        if self.sections or self.aliases or self.visible:
+        if self.sections or self.aliases or self.scoped or self.visible:
             self._refresh(scope.namespace)
 
     def record(self, unit: Unit, cmd: Command, scope: Scope) -> None:
         prefix, dot, name = unit.name.rpartition(".")
-        if name in TYPES or name in BOOLS:
+        if name in TYPES or name in BOOL_LITERALS:
             self.aliases.setdefault(prefix + dot, set()).add(name)
             self._refresh(scope.namespace)
-        if unit.kind == "instance" and (names := _rebindings(unit.header)):
-            depth = len(scope.stack) if "local" in cmd.modifiers else 0
-            self.sections.setdefault(depth, set()).update(names)
-            self._refresh(scope.namespace)
+        if unit.signature and (names := _instances(unit.header)):
+            self.named[unit.name] = names
+            if unit.kind == "instance" or "instance" in cmd.modifiers:
+                self._activate(names, cmd.modifiers, scope)
+                self._refresh(scope.namespace)
         unit.literal_overrides = self.visible
 
 
 def _value(unit: Unit, target: str) -> list[Token]:
-    body = _unwrapped(unit.body)
-    if len(body) >= 2 and body[0].value == "by" and body[1].value == "exact":
-        body = _unwrapped(body[2:])
-    if len(body) >= 3 and body[-2].value == ":" and body[-1].value == target:
-        body = _unwrapped(body[:-2])
+    body = unit.body
+    if len(body) > 2 and body[0].value in {"(", "by"}:
+        first, end = value_range(body, matching_pairs(body), 0, len(body), {target})
+        body = body[first:end]
     # Erasure can leave empty parentheses. They are not a unit value.
     if len(body) == 2 and any(body[0].end <= a < body[1].start for a, _ in unit.excluded):
         return []
@@ -163,7 +219,7 @@ def _annotation(unit: Unit) -> tuple[str, int] | None:
     if colon is None:
         return None
     result = _unwrapped(header[colon + 1 : -1])
-    if len(result) != 1 or result[0].value not in TYPES:
+    if len(result) != 1 or result[0].value.removeprefix("_root_.") not in TYPES:
         return None
     return result[0].value, colon
 
@@ -172,13 +228,14 @@ def _mismatch(unit: Unit) -> tuple[list[Token], str, str] | None:
     annotation = _annotation(unit)
     if not annotation:
         return None
-    target, colon = annotation
+    spelling, colon = annotation
+    target = spelling.removeprefix("_root_.")
     body = _value(unit, target)
     kind = _kind(body)
     if not kind or target in ACCEPTS[kind]:
         return None
     shadowed = unit.literal_overrides | _rebindings(unit.tokens[:colon])
-    if target in shadowed or body[0].value in shadowed:
+    if {spelling, body[0].value, f"{kind} to {target}"}.intersection(shadowed):
         return None
     return body, target, kind
 

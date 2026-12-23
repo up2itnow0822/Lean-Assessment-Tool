@@ -8,7 +8,15 @@ from dataclasses import dataclass, field
 from .arguments import Arguments
 from .lexer import CLOSE, OPEN
 from .model import Program, Semantic, Span, Token, contains, merge_spans
-from .prop_types import DATA, PropNames, codomain, matching_pairs, proof_value, prop_binders
+from .prop_types import (
+    DATA,
+    PropNames,
+    codomain,
+    matching_pairs,
+    proof_value,
+    prop_binders,
+    value_range,
+)
 from .syntax import outer_indices
 
 HINTS = {"decreasing_by", "termination_by", "termination_by?", "monotonicity_by"}
@@ -98,7 +106,7 @@ class Nested:
         if self.props.proposition(group[colon + 1 : assign], self.binders):
             self.hide(a + assign + 1, b)
         else:
-            self.data.add(a + assign + 1)
+            self.argument(a + assign + 1, b, False)
 
     def argument(self, first: int, end: int, proof: bool) -> None:
         if first >= end:
@@ -114,11 +122,16 @@ class Nested:
     def _pair(self) -> None:
         if self.body >= len(self.tokens) or self.tokens[self.body].value != "(":
             return
-        for i in outer_indices(self.tokens, self.body + 1):
-            if self.tokens[i].value == ")":
+        end = self.pairs.get(self.body, len(self.tokens))
+        first = self.body + 1
+        for i in outer_indices(self.tokens, first):
+            if i >= end:
                 break
             if self.tokens[i].value == ",":
-                self.data.update({self.body + 1, i + 1})
+                self.argument(first, i, False)
+                first = i + 1
+        if first > self.body + 1:
+            self.argument(first, end, False)
 
     def _hypothesis(self, i: int) -> int:
         tokens = self.tokens
@@ -140,7 +153,7 @@ class Nested:
             end = _end(tokens, i, local=True)
             if end > assign:
                 return end + int(end < len(tokens) and tokens[end].value == ";")
-        self.data.add(assign + 1)
+        self.argument(assign + 1, len(tokens), False)
         return i + 1
 
     def _binding_is_proof(self, i: int, assign: int) -> bool:
@@ -178,18 +191,25 @@ class Nested:
         """Parentheses around a data result do not turn its tactic into a proof."""
         if not tail or tail[0] not in DATA:
             return
-        i, end = self.body, len(self.tokens) - 1
-        while i < end and self.tokens[i].value == "(" and self.pairs.get(i) == end:
-            i, end = i + 1, end - 1
-        if i <= end and self.tokens[i].value == "by":
+        i, end = value_range(self.tokens, self.pairs, self.body, len(self.tokens), DATA, self.data)
+        if i < end and self.tokens[i].value == "by":
             self.data.add(i)
 
     def _ascribed_value(self, i: int) -> bool:
-        """Retain a nested (by … : Nat) even without a recognized enclosing function."""
-        end = self.pairs.get(i - 1)
-        if end is None or end <= i + 2 or self.tokens[i - 1].value != "(":
-            return False
-        return self.tokens[end - 2].value == ":" and self.tokens[end - 1].value in DATA
+        """A grouped (by … : Nat) can also be an argument to an unknown function."""
+        first = i - 1
+        while first >= 0 and self.tokens[first].value == "(" and first in self.pairs:
+            end = self.pairs[first]
+            if (
+                end > i + 2
+                and self.tokens[end - 2].value == ":"
+                and self.tokens[end - 1].value in DATA
+            ):
+                return True
+            if self.pairs.get(first - 1) not in {end + 1, end + 3}:
+                break
+            first -= 1
+        return False
 
     def _step(self, i: int) -> int:
         t = self.tokens[i]

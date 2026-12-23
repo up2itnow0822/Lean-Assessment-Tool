@@ -153,7 +153,7 @@ def project(
         props.update(cmd, scope)
         if cmd.kind in PROGRAM_KINDS | PROOF_KINDS:
             _record(program, cmd, scope, props, literals)
-        elif cmd.kind in {"variable", "variable?", "namespace", "end"}:
+        elif cmd.kind in {"variable", "variable?", "namespace", "end", "open", "attribute"}:
             literals.directive(cmd, scope)
         elif cmd.kind == "import":
             _imports(cmd, program, props)

@@ -79,7 +79,8 @@ evaluation command. Line counts use lines with surviving token starts. Newlines
 within a removed proof do not split a logical program line. Findings retain
 physical line numbers and one-based Unicode code-point columns. End columns are
 exclusive. A multiline literal is represented by its first line for line metrics.
-Comments and literal contents are omitted from excerpts. A Unicode direction
+Excerpts hide comments, string and character contents, numeric tokens and
+recognized Boolean constants. Some labels and syntax can still reveal values. A Unicode direction
 control on a program line can still trigger a security observation.
 
 ### Source review
@@ -107,14 +108,17 @@ count from the program's requirements. The rule checks a single literal,
 optionally parenthesized or returned by `by exact`, against an explicit
 primitive result in `def`, `abbrev`, `opaque` and data-valued `example`.
 It recognizes Boolean, character, ordinary or raw string, unit, integer and
-decimal forms. The supported types are `Bool`, `Char`, `String`, `Unit`, `Nat`,
+decimal forms, including scientific notation and binary, octal and hexadecimal
+integers. The supported types are `Bool`, `Char`, `String`, `Unit`, `Nat`,
 `Int`, `Float`, `Float32`, `Rat`, the 8-, 16-, 32- and 64-bit signed and
 unsigned integer types, `ISize` and `USize`.
 
 Assumptions follow the default instances in Lean 4.38.0-rc2. Negative values
 can be valid for unsigned machine integers. Generic targets such as
 `Option String` and compound expressions are left to Lean. Visible local
-instances and name rebindings conservatively suppress some warnings.
+instances and name rebindings conservatively suppress some warnings. For
+example, `OfNat Bool 3` suppresses numeric warnings for `Bool` within its
+recognized scope. This does not check each numeral's separate instance.
 Other modules can define extra conversions, and the source engine does not
 resolve every name or scope. The rule is advisory and never runs in trusted
 mode. A real compiler error there is reported as COR006.

@@ -114,6 +114,93 @@ def nested : Nat := by exact (by exact 1)
         )
         self.assertEqual(conflicts("def x : Nat := by exact (by exact 1)"), [])
 
+    def test_externally_grouped_ascriptions(self):
+        code = """def groupedData : Nat := ((by exact sorry) : Nat)
+def nestedGrouped : Nat := id ((by exact sorry) : Nat)
+def nestedExact : Nat := by exact (by exact sorry)
+def annotated : Nat := ((by exact false) : Nat)
+def exactData : Nat := by exact (by exact false)
+def ascribed : Nat := ((false) : Nat)
+def withProof : Fin 2 := ⟨0, ((by sorry) : 0 < 2)⟩
+"""
+        rows = [i for i in report(code)["findings"] if i["dimension"] == "correctness"]
+        self.assertEqual(
+            [(i["line"], i["rule"]) for i in rows],
+            [
+                (1, "COR001"),
+                (2, "COR001"),
+                (3, "COR001"),
+                (4, "COR010"),
+                (5, "COR010"),
+                (6, "COR010"),
+            ],
+        )
+
+    def test_scoped_instance_expires_and_can_be_reopened(self):
+        code = """namespace Flags
+scoped instance : OfNat Bool 3 where ofNat := true
+def inside : Bool := 3
+end Flags
+def outside : Bool := 3
+section
+open scoped Flags
+def reactivated : Bool := 3
+end
+def outsideAgain : Bool := 3
+"""
+        self.assertEqual([i["line"] for i in conflicts(code)], [5, 10])
+
+    def test_defaults_activation_and_conversion_direction(self):
+        code = """def countWeight (true := 3) : Nat := true
+def chooseLabel (false := "name") : String := false
+@[instance_reducible] def alternate : OfNat Bool 2 where ofNat := true
+section
+attribute [local instance] alternate
+def accepted : Bool := 2
+end
+def rejected : Bool := 2
+section
+local instance : Coe Bool Nat where
+  coe b := if b then 1 else 0
+def forward : Nat := true
+def unrelated : Nat := "text"
+def reverse : Bool := 5
+def unrelated2 : Bool := "text"
+end
+def outside : Nat := true
+"""
+        self.assertEqual([i["line"] for i in conflicts(code)], [8, 13, 14, 15, 17])
+
+    def test_root_names_and_numeric_spellings(self):
+        code = """def a : _root_.Nat := false
+def b : Nat := _root_.Bool.false
+def c : String := _root_.Bool.true
+def d : _root_.Bool := 5
+def sci : Nat := 1.5e2
+def sci2 : Nat := 1e3
+def oct : String := 0o17
+def frac : Bool := 1.23_45
+def ok : Int := 0xFE
+def ok2 : Rat := 3.2E-2
+"""
+        self.assertEqual([i["line"] for i in conflicts(code)], list(range(1, 9)))
+
+    def test_grouped_values_in_defaults_and_pairs(self):
+        code = """def fromLocal : Nat := (by
+  let n : Nat := (by exact sorry)
+  exact n)
+def defaultValue (n : Nat := (by exact sorry)) : Nat := n
+def pair : Nat × Nat := ((by exact sorry), (by exact sorry))
+def sample : Nat := (by
+  have h : True := (by sorry)
+  exact 3)
+"""
+        result = report(code)
+        self.assertEqual(
+            [i["line"] for i in result["findings"] if i["rule"] == "COR001"], [2, 4, 5, 5]
+        )
+        self.assertFalse(conflicts(code))
+
     def test_erased_proofs_cannot_add_or_suppress_warnings(self):
         base = "def broken : Bool := 42\n"
         r = report(base)

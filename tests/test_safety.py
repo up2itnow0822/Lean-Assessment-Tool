@@ -25,6 +25,31 @@ class SafetyTests(unittest.TestCase):
         self.real = self.root / "real"
         self.real.mkdir()
 
+    def test_masked_numeric_and_boolean_excerpts(self):
+        code = """def seats:Bool:=987654321
+def internalCode : Bool := 0xDEADCAFE
+def octCode : Bool := 0o127544
+def largeCount : Bool := 1.2376e+47
+def flag : Nat := Bool.false
+def privateLabel : Nat := "contents to omit"
+def emitted : Bool := -1e4
+def invitation : String := true
+def hexValue : UInt32 := 0xE1E2
+def floatValue : Float := 1.0e-10
+"""
+        result = assess({"Values.lean": code})
+        errors = [d["line"] for d in result["findings"] if d["rule"] == "COR010"]
+        self.assertEqual(errors, list(range(1, 9)))
+        for d in result["findings"]:
+            if d["line"] <= 8:
+                self.assertIn("…", d["excerpt"])
+                for token in ("true", "false", "987654321", "DEADCAFE", "127544", "2376", "e4"):
+                    self.assertNotIn(token, d["excerpt"])
+        for kind in ("json", "html", "text", "markdown", "sarif"):
+            body = render(result, kind)
+            for marker in ("987654321", "DEADCAFE", "127544", "2376e", "contents to omit"):
+                self.assertNotIn(marker, body)
+
     def test_read_and_output_paths_reject_symlink_ancestors(self):
         link = self.root / "link"
         link.symlink_to(self.real, target_is_directory=True)

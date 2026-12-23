@@ -9,6 +9,7 @@ from bisect import bisect_left
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
+from .lexer import BOOL_LITERALS
 from .model import Program, Token, Unit
 from .policy import Policy
 from .rules import RULES
@@ -25,8 +26,14 @@ def digest(parts: list) -> str:
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()[:32]
 
 
+def _display_token(t: Token) -> str:
+    if t.kind in {"literal", "number"} or t.value.removeprefix("_root_.") in BOOL_LITERALS:
+        return "…"
+    return t.value
+
+
 def excerpt(tokens: list[Token]) -> str:
-    return visible(" ".join("…" if t.kind == "literal" else t.value for t in tokens)[:180])
+    return visible(" ".join(_display_token(t) for t in tokens)[:180])
 
 
 def context(unit: Unit | None, point: int) -> str:
@@ -34,7 +41,9 @@ def context(unit: Unit | None, point: int) -> str:
     if unit is None:
         return ""
     index = bisect_left(unit.tokens, point, key=lambda t: t.start)
-    return excerpt(unit.tokens[max(0, index - 3) : index + 4])
+    # Preserve the original identity for baselines. Only its digest enters the report.
+    nearby = unit.tokens[max(0, index - 3) : index + 4]
+    return visible(" ".join("…" if t.kind == "literal" else t.value for t in nearby)[:180])
 
 
 @dataclass

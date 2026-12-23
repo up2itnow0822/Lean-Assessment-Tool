@@ -74,6 +74,29 @@ def matching_pairs(tokens: list[Token]) -> dict[int, int]:
     return matches
 
 
+def value_range(
+    tokens: list[Token],
+    pairs: dict[int, int],
+    first: int,
+    end: int,
+    targets: set[str],
+    data: set[int] | None = None,
+) -> tuple[int, int]:
+    """Peel only groups, type ascriptions and exact steps that span the whole value."""
+    while end - first > 2:
+        if tokens[first].value == "(" and pairs.get(first) == end - 1:
+            first, end = first + 1, end - 1
+        elif tokens[end - 2].value == ":" and tokens[end - 1].value in targets:
+            end -= 2
+        elif tokens[first].value == "by" and tokens[first + 1].value == "exact":
+            if data is not None:
+                data.add(first)
+            first += 2
+        else:
+            break
+    return first, end
+
+
 def _outer(tokens: list[Token], pairs: dict[int, int], start: int, end: int) -> list[int]:
     indices = []
     while start < end:
