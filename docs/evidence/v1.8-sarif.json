@@ -1,0 +1,267 @@
+{
+  "versions": {
+    "sarif-tools": "3.0.5",
+    "sarif-om": "1.0.4",
+    "jschema-to-python": "1.2.3"
+  },
+  "checks": [
+    {
+      "case": "source_before",
+      "exit": 1,
+      "overall": 94,
+      "files": 4,
+      "proofs": 3,
+      "findings": 20,
+      "dimensions": 6,
+      "status_counts": {
+        "observed": 20
+      },
+      "counts": {
+        "warning": 3,
+        "note": 17
+      },
+      "same_after_serialization": true,
+      "same_csv_rows": true,
+      "sha256": "a1d8cb7c3f6260617f340ad9b894395bf192deb87a0d491e065b90955ddb8730"
+    },
+    {
+      "case": "source_proofs",
+      "exit": 0,
+      "overall": 94,
+      "files": 4,
+      "proofs": 3,
+      "findings": 20,
+      "dimensions": 6,
+      "status_counts": {
+        "retained": 20
+      },
+      "counts": {
+        "warning": 3,
+        "note": 17
+      },
+      "same_after_serialization": true,
+      "same_csv_rows": true,
+      "sha256": "f7564e93a6f5105c99ea5d4523e90dbf2bb4c3e16d18477294f845141b40033c"
+    },
+    {
+      "case": "source_changed",
+      "exit": 1,
+      "overall": 69,
+      "files": 4,
+      "proofs": 3,
+      "findings": 20,
+      "dimensions": 5,
+      "status_counts": {
+        "new": 2,
+        "retained": 18
+      },
+      "counts": {
+        "error": 1,
+        "warning": 3,
+        "note": 16
+      },
+      "same_after_serialization": true,
+      "same_csv_rows": true,
+      "sha256": "b390d3d68b9448b76081b9c765ab170e59314c8fb0d32c4b2b1fcb76440e7d3c"
+    },
+    {
+      "case": "source_subset",
+      "exit": 0,
+      "overall": 69,
+      "files": 1,
+      "proofs": 1,
+      "findings": 14,
+      "dimensions": 4,
+      "status_counts": {
+        "retained": 14
+      },
+      "counts": {
+        "error": 1,
+        "note": 13
+      },
+      "same_after_serialization": true,
+      "same_csv_rows": true,
+      "sha256": "fc5c6b1ab9c5d7a58c25eb6316993a17dbfbf9993479985c8149952fa5933ea0"
+    },
+    {
+      "case": "source_repaired",
+      "exit": 0,
+      "overall": 94,
+      "files": 4,
+      "proofs": 3,
+      "findings": 19,
+      "dimensions": 5,
+      "status_counts": {
+        "retained": 18,
+        "new": 1
+      },
+      "counts": {
+        "warning": 3,
+        "note": 16
+      },
+      "same_after_serialization": true,
+      "same_csv_rows": true,
+      "sha256": "cc8217a49f0905c7ab4969135757faca6720c4eca58543bf576b1675b37e8d66"
+    },
+    {
+      "case": "source_proofonly",
+      "exit": 0,
+      "overall": null,
+      "files": 1,
+      "proofs": 1,
+      "findings": 0,
+      "dimensions": 0,
+      "status_counts": {},
+      "counts": {},
+      "same_after_serialization": true,
+      "same_csv_rows": true,
+      "sha256": "19f599b09e5820c90091818c6bff444ff712326a23b642321fd5073c17f1306d"
+    },
+    {
+      "case": "source_clean",
+      "exit": 0,
+      "overall": 100,
+      "files": 1,
+      "proofs": 0,
+      "findings": 0,
+      "dimensions": 0,
+      "status_counts": {},
+      "counts": {},
+      "same_after_serialization": true,
+      "same_csv_rows": true,
+      "sha256": "439948cafe8b36225e0b44d49dcfa35700388977ab54a0bbe01fbb83e19b39ea"
+    },
+    {
+      "case": "trusted_before",
+      "exit": 1,
+      "overall": 94,
+      "files": 4,
+      "proofs": 3,
+      "findings": 20,
+      "dimensions": 6,
+      "status_counts": {
+        "observed": 20
+      },
+      "counts": {
+        "warning": 3,
+        "note": 17
+      },
+      "same_after_serialization": true,
+      "same_csv_rows": true,
+      "sha256": "b909d3639ef840087019e03bb835703f942ee1cab3ae3a7faf7b3757a9d70f9b"
+    },
+    {
+      "case": "trusted_proofs",
+      "exit": 0,
+      "overall": 94,
+      "files": 4,
+      "proofs": 3,
+      "findings": 20,
+      "dimensions": 6,
+      "status_counts": {
+        "retained": 20
+      },
+      "counts": {
+        "warning": 3,
+        "note": 17
+      },
+      "same_after_serialization": true,
+      "same_csv_rows": true,
+      "sha256": "86435c2ba0d1a908465d6e9554c076f311ea4f5950233b6ce8d8ab1d26df532b"
+    },
+    {
+      "case": "trusted_changed",
+      "exit": 1,
+      "overall": 69,
+      "files": 4,
+      "proofs": 3,
+      "findings": 21,
+      "dimensions": 5,
+      "status_counts": {
+        "new": 3,
+        "retained": 18
+      },
+      "counts": {
+        "error": 1,
+        "warning": 3,
+        "note": 17
+      },
+      "same_after_serialization": true,
+      "same_csv_rows": true,
+      "sha256": "19da878398bebbfae21395e5e7286e7dff93793ebe8495870cbd2f1ced820183"
+    },
+    {
+      "case": "trusted_subset",
+      "exit": 0,
+      "overall": 69,
+      "files": 1,
+      "proofs": 1,
+      "findings": 15,
+      "dimensions": 4,
+      "status_counts": {
+        "retained": 15
+      },
+      "counts": {
+        "error": 1,
+        "note": 14
+      },
+      "same_after_serialization": true,
+      "same_csv_rows": true,
+      "sha256": "4781771aeecc4077095173c71eb124f540267f39eec1c7d5575bb50b814be364"
+    },
+    {
+      "case": "trusted_repaired",
+      "exit": 0,
+      "overall": 94,
+      "files": 4,
+      "proofs": 3,
+      "findings": 19,
+      "dimensions": 5,
+      "status_counts": {
+        "retained": 18,
+        "new": 1
+      },
+      "counts": {
+        "warning": 3,
+        "note": 16
+      },
+      "same_after_serialization": true,
+      "same_csv_rows": true,
+      "sha256": "ad4c6ad7a37ddc34bba7b139b2e35c6820a71a8182b7033e56a488ba00ed338e"
+    },
+    {
+      "case": "trusted_proofonly",
+      "exit": 0,
+      "overall": null,
+      "files": 1,
+      "proofs": 1,
+      "findings": 0,
+      "dimensions": 0,
+      "status_counts": {},
+      "counts": {},
+      "same_after_serialization": true,
+      "same_csv_rows": true,
+      "sha256": "169768366e2b1497637904e41c61210e1d53b10c6e40da9511435fe607f73579"
+    },
+    {
+      "case": "trusted_clean",
+      "exit": 0,
+      "overall": 100,
+      "files": 1,
+      "proofs": 0,
+      "findings": 0,
+      "dimensions": 0,
+      "status_counts": {},
+      "counts": {},
+      "same_after_serialization": true,
+      "same_csv_rows": true,
+      "sha256": "d1a482d635944f00a4869b2d70adc486ba1eee3e5eb343dc484c7ad3977fb1b1"
+    }
+  ],
+  "version": "1.8.0",
+  "total_results": 188,
+  "sarif_schema_sha256": "c96eb2d311c37b0a38cbd18c52d79a68f778bbd2d831abed7412d9850740f785",
+  "summary_counts_match": true,
+  "schema_conformant": true,
+  "exact_locations_and_baseline_states": true
+}

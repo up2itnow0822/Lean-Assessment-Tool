@@ -4,6 +4,8 @@ The review unit is the installed application. Every round uses new observations
 and fresh external material. Local exercises and selected upstream projects do
 not measure adoption, competitor quality or the prevalence of errors.
 
+Continue to [round 10 and subsequent reviews](reviews.md).
+
 ## 1 · Repairing programs and recognizing predicates · 2026-12-23
 
 **Installed version** 1.0.0, commit `5643784`. A second reviewer matched all 33

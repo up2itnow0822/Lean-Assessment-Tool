@@ -4,7 +4,7 @@
 **Status:** active
 **Phase:** operating
 **Current version:** v1.8
-**Empty review rounds:** 0
+**Empty review rounds:** 1
 **Next review:** none
 **Schedule reviews:** no
 **Set:** 2026-12-23
@@ -199,6 +199,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - 2026-12-23 — [Round 9](docs/rounds.md) reproduced a false regression
   on a proof-only edit in a public teaching lab. Reworking 23 proofs
   changed the score and 15 findings. Opened v1.8 and reset the count.
+
+- 2026-12-23 — [Round 10](docs/reviews.md) checked 14 SARIF bundles in
+  two independent tools. Every result matched across 188 locations.
+  Both modes retained 20 findings through proof edits and caught the new
+  program error. No actionable gap emerged. Empty round 1.
 
 ## Blockers
 
