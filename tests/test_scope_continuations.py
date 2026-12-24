@@ -126,3 +126,55 @@ class ScopeContinuations(unittest.TestCase):
                 self.assertFalse(any(i["severity"] == "error" for i in r["findings"]))
                 self.assertFalse(r["files"][0]["unknown_commands"])
                 self.assertEqual(r["summary"]["units"], 2 + int(head.startswith("def")))
+
+    def test_scoped_ordinary_names_are_values_and_proof_inputs(self):
+        from tests.test_guard_operands import WORDS
+
+        for name in WORDS:
+            decl = f"def {name} (n : Nat) := n\n"
+            for wrapper in WRAPS:
+                for sep in (" ", "\n"):
+                    with self.subTest(name=name, wrapper=wrapper, sep=sep):
+                        body = wrapper + sep + name
+                        r = report(decl + "def mark : Nat := " + body + " 7\n#guard mark == 7")
+                        self.assertEqual(r["summary"]["units"], 2)
+                        self.assertEqual(r["summary"]["checks"], 1)
+                        self.assertFalse(r["files"][0]["unknown_commands"])
+                        self.assertTrue(gate(r, fail_on="error")["passed"])
+                        proof = "theorem ok : True := (fun (_ : Nat) => trivial) <| 1 +\n"
+                        r = report(decl + proof + body + " sorry")
+                        self.assertEqual(r["summary"]["units"], 1)
+                        self.assertFalse(r["files"][0]["unknown_commands"])
+                        self.assertEqual(r["score"], report(decl)["score"])
+
+    def test_prefixed_and_anonymous_declarations_after_an_unfinished_title(self):
+        for title in ('verso (.none) "Trip', 'verso r#"Trip', '#doc (.none) "Trip'):
+            for declaration in (
+                "@[inline] def late",
+                "@[inline] private def late",
+                "nonrec def late",
+                "example",
+                "def late",
+                "/-- Time. -/ def late",
+            ):
+                with self.subTest(title=title, declaration=declaration):
+                    self.assert_recovers(title, declaration + " : Nat := sorry")
+
+    def test_outer_parenthesis_around_a_document_draft(self):
+        for outer in ("some (", "some (id (", "[(", "((("):
+            for start in ("verso (.", "verso (.none", 'verso (.none) "Trip', 'verso r##"Trip'):
+                for after in (
+                    "@[inline] def late : Nat := sorry",
+                    "example : Nat := sorry",
+                    "#eval (sorry : Nat)",
+                ):
+                    with self.subTest(outer=outer, start=start, after=after):
+                        self.assert_recovers(outer + start, after)
+
+    def assert_recovers(self, start: str, after: str):
+        code = "def trips := 3\n#guard true\ntheorem ok : True := by\n  let page := "
+        r = report(code + start + "\n  trivial\n\n" + after)
+        self.assertEqual([i["line"] for i in r["findings"] if i["rule"] == "COR001"], [7])
+        self.assertEqual(r["summary"]["units"], 2)
+        self.assertEqual(r["files"][0]["proof_ranges"], [[3, 5]])
+        self.assertFalse(gate(r, fail_on="error")["passed"])
