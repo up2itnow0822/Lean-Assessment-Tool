@@ -39,6 +39,18 @@ class Arity:
     def accepts(self, supplied: int) -> bool:
         return self.required <= supplied <= self.total
 
+    def applied(self, supplied: int) -> Arity | None:
+        """Defaulted trailing positions are filled once the call is complete."""
+        if supplied > self.total:
+            return None
+        if supplied >= self.required:
+            return Arity(0, 0)
+        return Arity(self.required - supplied, self.total - supplied)
+
+    def followed_by(self, rest: Arity) -> Arity:
+        last = self.total + rest.required if rest.required else self.required
+        return Arity(last, self.total + rest.total)
+
 
 @dataclass(frozen=True, slots=True)
 class Declaration:

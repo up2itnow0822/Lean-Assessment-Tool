@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .identifiers import canonical, first_component, parent_name
 from .lexer import BOOL_LITERALS
-from .names import Declaration, ModuleNames, Namespaces, OpenNames, Shape, TypeParameter
+from .names import Arity, Declaration, ModuleNames, Namespaces, OpenNames, Shape, TypeParameter
 from .syntax import Command
 from .visibility import ImportIndex, Visible
 
@@ -77,6 +77,20 @@ DATA = {
 BUILTINS = {
     "Fin": Shape((("val", False), ("isLt", True)), 1),
     "Subtype": Shape((("val", False), ("property", True)), 2),
+}
+
+# Ordinary type arguments of the primitive data names above. For example
+# Subtype takes the property explicitly and infers the carrier.
+DATA_INPUTS = dict.fromkeys(DATA, 0)
+DATA_INPUTS.update(
+    dict.fromkeys(("Array", "Decidable", "Fin", "IO", "Inhabited", "List", "Option", "Subtype"), 1)
+)
+DATA_INPUTS.update(dict.fromkeys(("EIO", "Except", "Prod", "Vector"), 2))
+PRIMITIVES = {
+    name: Declaration(
+        False, builtin_bool=name == "Bool", shape=BUILTINS.get(name), arity=Arity(n, n)
+    )
+    for name, n in DATA_INPUTS.items()
 }
 STANDARD_SPACES = Namespaces()
 for _name in STANDARD:
@@ -152,10 +166,8 @@ class Resolution:
     def _direct(self, label: str) -> Declaration | None:
         if decl := self._visible(label):
             return decl
-        if label in BUILTINS:
-            return Declaration(False, shape=BUILTINS[label])
-        if label == "Bool":
-            return Declaration(False, builtin_bool=True)
+        if label in PRIMITIVES:
+            return PRIMITIVES[label]
         if label in PROPS:
             return Declaration(True)
         if label == "Trans":
@@ -165,7 +177,7 @@ class Resolution:
             return Declaration(False, parameter=target)
         if label == "id":
             return Declaration(False, parameter=TypeParameter("α", None, ()))
-        return Declaration(False) if label in DATA else None
+        return None
 
     def _resolve(self, name: str, supplied: int | None = None) -> Declaration:
         if name in self.variables:

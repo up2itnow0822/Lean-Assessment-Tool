@@ -11,31 +11,14 @@ from .recursion import RecursiveGroups
 from .resolution import DATA
 from .statements import statements
 from .syntax import LOCAL_BINDINGS, outer_indices
-from .type_terms import ARROWS, codomain, matching_pairs, typed_binders
+from .type_terms import ARROWS, arrow_domains, codomain, matching_pairs, typed_binders
 
 
 def domains(typ: list[Token]) -> list[list[Token]]:
     """Split a right-associative arrow spine, keeping each domain intact."""
     if len(typ) > 96 or any(t.value in {"∀", "forall", "⦃", "{", ":"} for t in typ):
         return []
-    pairs = matching_pairs(typ)
-    fields = []
-    first, end = 0, len(typ)
-    while first < end:
-        if typ[first].value == "(" and pairs.get(first) == end - 1:
-            first += 1
-            end -= 1
-            continue
-        i = first
-        while i < end and typ[i].value not in ARROWS:
-            i = pairs.get(i, i) + 1
-        if i == first or i + 1 == end:
-            return []
-        if i == end:
-            break
-        fields.append(typ[first:i])
-        first = i + 1
-    return fields
+    return arrow_domains(typ)
 
 
 def explicit_domains(head: list[Token]) -> list[list[Token]]:

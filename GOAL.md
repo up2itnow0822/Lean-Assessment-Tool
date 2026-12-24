@@ -375,3 +375,11 @@ eleven candidates, the review findings and the regression studies.
   The revision kept the 1,179 expected program errors and excluded all
   437. The 2,701-file library report and the per-file summaries for all
   9,391 inputs stayed identical to the build under review.
+- 2026-12-24 — Held `8c2ca56`. An independent review reproduced a
+  missed `return sorry` after a multiline initializer, two false proof
+  errors on `first` and a default with an inferred type. Built
+  [overload and layout tests](tools/callback_families.py). Across
+  672 cases the earlier revision missed 48 program values and charged
+  502 proofs. The corrected scanner and Lean agreed on all 704 program
+  locations. Verified grouped arrows, defaults before required inputs,
+  partial aliases, lambda shadowing and identifiers shared with tactics.

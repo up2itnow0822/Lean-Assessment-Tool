@@ -240,6 +240,12 @@ def next (xs : Option Nat) (check : True → IO Unit) : IO Nat := do
   return x
 ```
 
+The initializer can also end with a name such as `first`. Outside a
+tactic block that name has no special meaning for the fallback. An
+inner `let` can continue after a semicolon or on the next aligned
+line. Once the inner term has its continuation, a later semicolon can
+start a new action in the outer `do` block.
+
 A predicate such as `def Ready (n : Nat) : Prop := n = 0` needs an
 argument before it can serve as a proposition. A callback expecting
 `Ready 0` takes a proof. If a library also provides a data type named
@@ -247,7 +253,13 @@ argument before it can serve as a proposition. A callback expecting
 the required and optional inputs of simple signatures separately.
 In `def Fits (n : Nat) (limit : Nat := 5) : Prop := n ≤ limit`,
 `Fits 2` is a proposition. Only `limit` has a default. Lean also
-accepts the explicit type `optParam Nat 5` for that parameter. When
+accepts `(limit := 5)` and `(limit : optParam Nat 5)`. The scanner
+counts all positions through the last required argument of an
+ordinary positional call. It follows simple aliases. For example,
+`abbrev Items := List` still takes a type. The alias
+`abbrev Counts := List Nat` already specifies that type.
+Grouping the result in `Nat → (Nat → Prop)` leaves two inputs,
+just as in `Nat → Nat → Prop`. When
 two visible names accept the same number of arguments, the types of
 the arguments can determine which one Lean uses. A relation such as
 `Trans` can take a predicate function directly. For ambiguous names,

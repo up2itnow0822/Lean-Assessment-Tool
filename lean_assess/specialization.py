@@ -12,6 +12,7 @@ from .names import Arity, Declaration, TypeParameter
 from .syntax import LOCAL_BINDINGS
 from .type_terms import (
     ARROWS,
+    arrow_domains,
     group_indices,
     let_parts,
     matching_pairs,
@@ -39,22 +40,30 @@ def _default(typ: list[Token]) -> bool:
 def _group(tokens: list[Token]) -> Iterator[Argument]:
     """One binder can name several parameters with the same type."""
     visible = tokens[0].value == "("
+    indices = group_indices(tokens, matching_pairs(tokens), 1, len(tokens) - 1)
+    assigned = visible and any(tokens[i].value == ":=" for i in indices)
     named = False
-    optional = False
+    optional = assigned
     for label, typ in typed_binders(tokens):
         if not named and visible:
-            indices = group_indices(tokens, matching_pairs(tokens), 1, len(tokens) - 1)
-            optional = _default(typ) or any(tokens[i].value == ":=" for i in indices)
+            optional = assigned or _default(typ)
         named = True
         sort = bool(typ) and typ[0].value in {"Type", "Sort"}
         yield Argument(canonical(label), visible, sort, optional)
     if not named:
-        yield Argument("", visible, optional=_default(tokens))
+        # In "(n := 0)" the type is inferred. The default is still explicit.
+        name = canonical(tokens[1].value) if assigned else ""
+        yield Argument(name, visible, optional=assigned or _default(tokens))
 
 
-def _parameters(header: list[Token]) -> Iterator[Argument]:
+def _parameters(header: list[Token], bare: bool = False) -> Iterator[Argument]:
     pairs = matching_pairs(header)
     for i in group_indices(header, pairs, 0, len(header)):
+        if bare and header[i].value in {":", ":=", "where", "extends", "|", "deriving"}:
+            break
+        if bare and header[i].kind == "ident":
+            yield Argument(canonical(header[i].value), True)
+            continue
         if i not in pairs or header[i].value not in {"(", "{", "⦃", "["}:
             continue
         if i and header[i - 1].value in {".", "@"}:
@@ -64,26 +73,38 @@ def _parameters(header: list[Token]) -> Iterator[Argument]:
 
 def _domains(typ: list[Token]) -> Iterator[Argument]:
     """Count unnamed arrow domains too, as in Nat → (T : Type) → T → T."""
-    pairs = matching_pairs(typ)
-    start = 0
-    for i in group_indices(typ, pairs, 0, len(typ)):
-        if typ[i].value not in ARROWS:
-            continue
-        if pairs.get(start) == i - 1:
-            yield from _group(typ[start:i])
+    for domain in arrow_domains(typ):
+        if domain[0].value in {"∀", "forall"}:
+            yield from _parameters(domain[1:], bare=True)
+        elif matching_pairs(domain).get(0) == len(domain) - 1:
+            yield from _group(domain)
         else:
-            yield Argument("", True, optional=_default(typ[start:i]))
-        start = i + 1
+            yield Argument("", True, optional=_default(domain))
 
 
 def arity(header: list[Token], typ: list[Token]) -> Arity:
     """A default can supply its own parameter, never a required sibling."""
     required = total = 0
-    for param in chain(_parameters(header), _domains(ungroup(typ))):
+    for param in chain(_parameters(header, bare=True), _domains(typ)):
         if param.visible:
             total += 1
-            required += int(not param.optional)
+            if not param.optional:
+                # Only trailing defaults can be omitted in a positional call.
+                required = total
     return Arity(required, total)
+
+
+def lambda_parts(rhs: list[Token]) -> tuple[list[Token], list[Token]] | None:
+    """Treat a short direct lambda alias like the equivalent declaration header."""
+    if len(rhs) > 96 or not rhs or rhs[0].value not in {"fun", "λ", "("}:
+        return None
+    term = ungroup(rhs)
+    if len(term) < 4 or term[0].value not in {"fun", "λ"} or term[1].value == "|":
+        return None
+    for pos in group_indices(term, matching_pairs(term), 1, len(term) - 1):
+        if term[pos].value == "=>":
+            return term[1:pos], term[pos + 1 :]
+    return None
 
 
 def _type_parameter(

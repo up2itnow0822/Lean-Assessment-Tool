@@ -18,8 +18,36 @@ BIND = {"←", "<-"}
 LET = {"let", "let_expr"}
 ASSIGN = BIND | {":="}
 MATCH = {"match", "match?", "match_expr"}
-PATTERNS = CHOICES | {"with", "fun", "λ"}
+PATTERNS = {"with", "fun", "λ"}
 ARMS = MATCH | {"catch"}
+
+
+@dataclass(slots=True)
+class Initializers:
+    """Pending inner term bindings, each with a single continuation."""
+
+    nested: list[Token] = field(default_factory=list)
+
+    def separator(self, t: Token, previous: str, newline: bool) -> bool:
+        """Return true only for an action separator, never for an inner let."""
+        if previous == ";":
+            if not self.nested:
+                return True
+            self.nested.pop()
+        elif (
+            self.nested
+            and newline
+            and t.column <= self.nested[-1].column
+            and t.value not in CLAUSES
+            and previous not in {":=", "=>", "by", "then", "else"}
+        ):
+            # A continuation that starts on another line needs no semicolon.
+            self.nested.pop()
+        return False
+
+    def observe(self, t: Token, previous: str) -> None:
+        if t.value in LOCAL_BINDINGS and previous not in {"if", "unless"}:
+            self.nested.append(t)
 
 
 @dataclass(slots=True)
@@ -30,14 +58,18 @@ class Sequence:
     action: str = ""
     conditions: int = 0
     fallback: bool = False
-    terms: int = 0
+    terms: Initializers = field(default_factory=Initializers)
+    tactic: int = 0
+    choice: bool = False
     arms: list[Token] = field(default_factory=list)
 
     def start(self, word: str) -> bool:
         """Only a do element can introduce an action block without 'do'."""
         self.action = word
         self.conditions = 0
-        self.terms = 0
+        self.terms.nested.clear()
+        self.tactic = 0
+        self.choice = False
         self.arms.clear()
         return word in {"try", "repeat"}
 
@@ -45,9 +77,24 @@ class Sequence:
         """Look through nested actions to the matching pattern or failure branch."""
         while self.arms and t.line > self.arms[-1].line and t.column < self.arms[-1].column:
             self.arms.pop()
-        if previous in PATTERNS or (self.action in LET and not self.fallback and not self.arms):
+        if (
+            previous in PATTERNS
+            or self.choice
+            or (self.action in LET and not self.fallback and not self.arms)
+        ):
             self.arms.append(t)
         return bool(self.arms) or self.fallback
+
+    def _tactic(self, t: Token, previous: str, newline: bool) -> None:
+        """The identifier 'first' owns bars only when it starts a tactic."""
+        if previous == "by":
+            self.tactic = t.column
+        elif newline and t.column < self.tactic:
+            self.tactic = 0
+        start = previous in {"by", ";", "<;>", "·", "|", "=>"} or (
+            newline and t.column == self.tactic
+        )
+        self.choice = bool(self.tactic) and start and t.value in CHOICES
 
     def _let_else(self, word: str) -> bool:
         # A pattern let can have a failure action, as in
@@ -92,18 +139,13 @@ class Sequence:
     def observe(self, t: Token, previous: str, new: bool, newline: bool) -> tuple[bool, bool]:
         """Distinguish a sibling statement from the right side of a bind."""
         aligned = newline and t.column == self.column and t.value not in CLAUSES
-        first = new or aligned
-        if previous == ";" and not first:
-            # In "let a := let b := v; if ...", the semicolon
-            # introduces a pure term, not an action in the do block.
-            first = not self.terms
-            self.terms -= int(not first)
+        first = new or aligned or self.terms.separator(t, previous, newline)
         if first:
             self.fallback = False
         if first or previous in BIND:
             return first, self.start(t.value)
-        if t.value in LOCAL_BINDINGS and previous not in {"if", "unless"}:
-            self.terms += 1
+        self._tactic(t, previous, newline)
+        self.terms.observe(t, previous)
         return first, self.branch(t.value)
 
 

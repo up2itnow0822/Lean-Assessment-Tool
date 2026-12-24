@@ -7,6 +7,7 @@ import json
 from collections.abc import Iterator
 from textwrap import indent
 
+from .callback_families import choices, families, resumed
 from .callback_sequences import actions, continuations, expressions, fallbacks, nested_terms
 
 
@@ -276,6 +277,9 @@ def _inline() -> Iterator[tuple[str, str]]:
 
 
 CASES = {
+    "families": families,
+    "choices": choices,
+    "resumed": resumed,
     "expression": expressions,
     "fallbacks": fallbacks,
     "terms": nested_terms,
@@ -301,6 +305,7 @@ def generate(case: str, revision: str) -> tuple[str, list[tuple[str, int, int]]]
     lines: list[str] = []
     expected: list[tuple[str, int, int]] = []
     for name, template in CASES[case]():
+        template = template.replace("@slot", "_item" if revision == "repair" else "@data")
         for raw in template.replace("@proof", proof).splitlines():
             line, *chunks = raw.split("@data")
             for chunk in chunks:

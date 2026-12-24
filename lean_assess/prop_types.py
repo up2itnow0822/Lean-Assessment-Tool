@@ -15,11 +15,12 @@ from .names import (
 )
 from .notation import Judgments
 from .resolution import Resolution
-from .specialization import arity, declared_result, specialized, type_argument
+from .specialization import arity, declared_result, lambda_parts, specialized, type_argument
 from .syntax import LOCAL_BINDINGS, TYPES, VALUES, Command, Scope, outer_indices
 from .type_terms import (
     applied_lambda,
     codomain,
+    group_indices,
     hoare_triple,
     is_predicate_type,
     let_parts,
@@ -58,11 +59,14 @@ def _receiver(decl: Declaration, typ: list[Token]) -> Declaration:
 
 def _inputs(decl: Declaration, cmd: Command, header: list[Token], typ: list[Token]) -> Declaration:
     """Keep the arity of a direct alias when it introduces no inputs of its own."""
-    if cmd.kind in TYPES or (cmd.kind in VALUES and (typ or decl.predicate)):
-        inputs = arity(header[cmd.head + 2 :], typ)
-        if decl.arity is None or inputs.total:
-            return replace(decl, arity=inputs)
-    return decl
+    if cmd.kind not in TYPES and cmd.kind not in VALUES:
+        return decl
+    inputs = arity(header[cmd.head + 2 :], typ)
+    if decl.arity is not None:
+        inputs = inputs.followed_by(decl.arity)
+    elif not (typ or decl.predicate or inputs.total or cmd.kind in TYPES):
+        return decl
+    return replace(decl, arity=inputs)
 
 
 def _standard_bool(cmd: Command, name: str, body: int) -> bool:
@@ -120,6 +124,22 @@ class PropNames(Resolution):
     def shape(self, name: str) -> Shape | None:
         return self._resolve(canonical(name)).shape
 
+    def _function_binders(self, head: list[Token], outer: Exports | None = None) -> Exports:
+        """A bare binder in a lambda or inferred definition also shadows outer names."""
+        local = self.binders(head, outer)
+        bare = []
+        binding = Declaration(False)
+        for i in outer_indices(head):
+            if head[i].value == ":":
+                binding = self.binding(head[i + 1 :], local)
+                break
+            if head[i].value in {":=", "where", "|"}:
+                break
+            if head[i].kind == "ident":
+                bare.append(canonical(head[i].value))
+        local.update(dict.fromkeys(bare, binding))
+        return local
+
     def update(self, cmd: Command, scope: Scope) -> None:
         self.namespace = scope.namespace
         self.exporting = scope.exported_signature(cmd)
@@ -154,7 +174,8 @@ class PropNames(Resolution):
             else self._declared(typ, header, protected)
         )
         if cmd.kind in VALUES and not typ and body < len(cmd.tokens):
-            decl = self._inferred(cmd.tokens[body:], self.binders(header), protected)
+            local = self._function_binders(header[cmd.head + 2 :])
+            decl = self._inferred(cmd.tokens[body:], local, protected)
         decl = _inputs(decl, cmd, header, typ)
         name = canonical(scope.name(cmd))
         if cmd.kind in VALUES and "." in name:
@@ -184,9 +205,36 @@ class PropNames(Resolution):
     ) -> Declaration:
         if not rhs or rhs[0].value in {"by", "do", "|"}:
             return Declaration(False, protected)
-        if inputs := self._unapplied(rhs, local):
-            return Declaration(True, protected, arity=inputs)
-        return Declaration(self.proposition(rhs, local, depth), protected)
+        if depth < 16 and (parts := lambda_parts(rhs)):
+            head, body = parts
+            result = self._inferred(body, self._function_binders(head, local), protected, depth + 1)
+            inputs = arity(head, [])
+            if result.arity is not None:
+                inputs = inputs.followed_by(result.arity)
+            return replace(result, arity=inputs)
+        inputs = self._alias_inputs(rhs, local)
+        predicate = bool(self._unapplied(rhs, local)) or self.proposition(rhs, local, depth)
+        return Declaration(predicate, protected, arity=inputs)
+
+    def _alias_inputs(self, rhs: list[Token], local: Exports | None) -> Arity | None:
+        """An abbreviation of List takes a type. An abbreviation of List Nat does not."""
+        if len(rhs) > 96:
+            return None
+        body = ungroup(rhs)
+        if not body or body[0].kind != "ident":
+            return None
+        pairs = matching_pairs(body)
+        args = group_indices(body, pairs, 1, len(body))
+        if any(i not in pairs and body[i].kind not in {"ident", "number"} for i in args):
+            return None
+        name = canonical(body[0].value)
+        # A method reference already supplies the receiver.
+        if local and first_component(name) in local and name not in local:
+            return None
+        target = self._head(name, local, len(args))
+        if target.arity is None:
+            return None
+        return target.arity.applied(len(args))
 
     def proof_alias(self, rhs: list[Token], header: list[Token]) -> bool:
         """A direct reference to an earlier proof may have no explicit type."""

@@ -65,6 +65,29 @@ def group_indices(tokens: list[Token], pairs: dict[int, int], start: int, end: i
     return indices
 
 
+def arrow_domains(typ: list[Token]) -> list[list[Token]]:
+    """Split a right-associative type, keeping domains and ∀ binders intact."""
+    pairs = matching_pairs(typ)
+    fields = []
+    first, end = 0, len(typ)
+    while first < end:
+        if typ[first].value == "(" and pairs.get(first) == end - 1:
+            first += 1
+            end -= 1
+            continue
+        separator = {","} if typ[first].value in {"∀", "forall"} else ARROWS
+        i = first
+        while i < end and typ[i].value not in separator:
+            i = pairs.get(i, i) + 1
+        if i == first or i + 1 == end:
+            return []
+        if i == end:
+            break
+        fields.append(typ[first:i])
+        first = i + 1
+    return fields
+
+
 def _result_step(tokens: list[Token], indices: list[int], start: int) -> tuple[list[int], int]:
     cut = start
     binder = False
