@@ -49,11 +49,37 @@ def _binder(tokens: list[Token], left: int, split: int, end: int) -> bool:
         return False
     if not all(t.kind == "ident" for t in tokens[left + 1 : split]):
         return False
-    if end + 1 < len(tokens) and tokens[end + 1].value in {"→", "->", "×", "×'"}:
+    # A lone name can be a field or parameter, including immediately after
+    # := in older class declarations. Only applications need disambiguation.
+    if split == left + 2:
+        return True
+    if end + 1 < len(tokens) and tokens[end + 1].value in {
+        "→",
+        "->",
+        "×",
+        "×'",
+        ":",
+        ":=",
+        "=>",
+        "↦",
+    }:
         return True
     for j in range(left - 1, max(-1, left - 97), -1):
         word = tokens[j].value
-        if word in {"let", "have", "fun", "λ", "∀", "forall", "∃", "exists", "Σ", "Σ'", "|"}:
+        if word in {
+            "let",
+            "have",
+            "fun",
+            "λ",
+            "∀",
+            "forall",
+            "∃",
+            "exists",
+            "Σ",
+            "Σ'",
+            "|",
+            "where",
+        }:
             return True
         if word in {":=", ";", "=>", "↦", "from", "return", "exact", ",", "by", "←", "<-"}:
             return False

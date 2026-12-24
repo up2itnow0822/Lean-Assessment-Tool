@@ -161,6 +161,30 @@ def product (n : Nat) : Nat × Nat :=
 """
 
 
+PARAMETERS = """def threshold := 4
+def bounded (i : Nat) : Prop := i ≤ threshold
+structure Sensor where
+  reading : Nat
+  accepts (ok : bounded reading) : Nat
+structure Package where
+  (reading : Nat)
+  (ok : bounded reading)
+def withHelper : Nat := aux 3 (by decide)
+where
+  aux (i : Nat) (_ok : i ≤ threshold) : Nat := i + i
+def several : Nat := first 2 (by decide) + second 3 (by decide) (by decide)
+where
+  first (i : Nat) (_ok : i ≤ threshold) : Nat := i
+  second (j : Nat) (_below _also : j ≤ threshold) : Nat := j
+def insideBlock : Nat :=
+  let accept (i : Nat) (_below _also : i ≤ threshold) := i
+  accept 4 (by decide) (by decide)
+#guard withHelper == 6
+#guard several == 5
+#guard insideBlock == 4
+"""
+
+
 def scan(text):
     return assess({"Rates.lean": text})
 
@@ -201,6 +225,25 @@ class LocalFamilies(unittest.TestCase):
                 if "sorry" in line
             ],
         )
+
+    def check_parameters(self, reader):
+        report = reader(PARAMETERS)
+        self.assertFalse([f for f in report["findings"] if f["severity"] == "error"])
+        file = report["files"][0]
+        rows = {u["name"]: u["references"] for u in file["declarations"]}
+        for name in ("withHelper", "several", "insideBlock"):
+            self.assertEqual(rows[name], ["threshold"])
+        for name in ("Sensor", "Package"):
+            self.assertIn("bounded", rows[name])
+        for line, column, _, _ in file["embedded_ranges"]:
+            self.assertIn("by decide", PARAMETERS.splitlines()[line - 1][column - 1 :])
+
+    def test_signatures_remain_visible(self):
+        self.check_parameters(scan)
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_signatures_compiler(self):
+        self.check_parameters(evaluate)
 
     def test_evidence(self):
         self.check_evidence(scan)
