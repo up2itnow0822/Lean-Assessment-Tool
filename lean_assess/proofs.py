@@ -106,7 +106,7 @@ def _project_body(
     program: Program, cmd: Command, scope: Scope, props: PropNames, sig: Registration
 ) -> tuple[list[Token], int, list[Span], Registration]:
     """Use the written signature for recursion, then publish the program's inputs."""
-    inputs = props.inputs(cmd, scope, sig.typ, sig.body, [])
+    inputs = props.inputs(cmd, scope, sig.typ, sig.body, [], set())
     nested = _nested(program, cmd, sig.body, scope, props, inputs)
     for start, end, evidence in sig.record.defaults:
         nested.argument(start, end, evidence)
@@ -114,7 +114,7 @@ def _project_body(
     projected, body = _without_proofs(cmd.tokens, sig.body, spans)
     if props.variables:
         # An operation inside an excluded proof must not shift later calls.
-        inputs = props.inputs(cmd, scope, sig.typ, sig.body, projected[body:])
+        inputs = props.inputs(cmd, scope, sig.typ, sig.body, projected[body:], nested.captured)
     return projected, body, spans, replace(sig, inputs=inputs)
 
 

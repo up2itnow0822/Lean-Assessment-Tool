@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from .arguments import Arguments, lambda_value
 from .callbacks import Callbacks
 from .delayed import Delayed
+from .free_names import Captures
 from .lexer import CLOSE, OPEN
 from .local_scopes import LocalScopes
 from .model import Program, Span, Token, contains, merge_spans
@@ -94,6 +95,7 @@ class Nested:
         self.pairs = matching_pairs(self.tokens)
         self.permutations: list[list[tuple[int, int]]] = []
         self.recursive: set[int] = set()
+        self.captured: set[str] = set()
         self.native = _within(self.program.semantic.terms, self.tokens)
         self.spans.extend(self.native)
         self.binders = self.props.binders(self.tokens[: self.body])
@@ -390,4 +392,8 @@ class Nested:
         if delayed:
             Delayed(self, self.initial, self.data, self.permutations).project()
             self.initial = merge_spans(self.spans)
+        if self.props.variables:
+            # Even a local proof can introduce a section parameter. Keep
+            # only its free variable names, never proof tokens for scoring.
+            self.captured = Captures(self).collect(self.props.variables, bindings)
         return self._finish(bindings)

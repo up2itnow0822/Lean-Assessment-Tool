@@ -131,3 +131,44 @@ directly. The sets contain 328 program positions and 179 proof positions.
 Lean accepted both proof variants of each set with the expected `sorry`
 warnings. The tests compare exact locations and scores under these edits.
 They also check two imported signatures, repairs and partial editor input.
+
+## Independent review of `e4f7e47`
+
+The reviewers verified all 277 files of archive SHA-256
+`51214cb0ce1c5a72b7f77e4facde83980e38fb3b346d65a18f930d02d649fa55`.
+All 63 newly excluded ranges in the library comparison were within
+compiler proof ranges. The reviewers still found a problem with
+section variables in original Lean programs.
+
+```lean
+section
+variable (shipment : Nat)
+def weigh (load : Nat) (_checked : True) (fee : Nat) : Nat :=
+  let subtotal := shipment + load
+  subtotal + fee
+end
+
+def measured : Nat := weigh 12 sorry trivial 3
+```
+
+Lean gives `weigh` four inputs. The earlier scanner counted three
+because it skipped names in bodies containing local declarations.
+This hid the missing load. With the load repaired, changing only
+the proof could take the overall score from 100 to 69 and put a
+proof identifier into a report. Conversely, it counted a named
+argument or field label such as `shipment := 12` as a reference.
+
+The revised scanner follows the bindings inside each body. A name in
+an initializer can refer to an outer parameter. A local name can then
+hide it until the end of its scope. Even if a local proof is the only
+place using a section variable, Lean can add a parameter. For this
+decision the scanner retains the captured name. The proof text stays
+outside the measurements.
+
+The source replay now matches all 265 expected locations across 33
+reviewer files. Previously 26 files matched and a proof marker reached
+an excerpt. The [expanded cases](../tests/test_captured_inputs.py)
+also compare names in dependent types, conditional hypotheses, loop
+bodies and tuple patterns. Lean's printed signatures confirm that 51
+of the 92 definitions take the extra argument. Both proof variants
+have 235 data positions and 92 proof positions.

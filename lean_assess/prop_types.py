@@ -201,12 +201,20 @@ class PropNames(Resolution):
             self.variables = {k: v for k, v in self.variables.items() if v}
 
     def inputs(
-        self, cmd: Command, scope: Scope, typ: list[Token], body: int, visible: list[Token]
+        self,
+        cmd: Command,
+        scope: Scope,
+        typ: list[Token],
+        body: int,
+        visible: list[Token],
+        captured: set[str],
     ) -> Parameters:
         if cmd.kind not in {"def", "abbrev", "opaque", "axiom", "constant"}:
             return ()
         header = cmd.header(typ, body)
-        return parameters(self, canonical(scope.name(cmd)), header[cmd.head + 2 :], typ, visible)
+        return parameters(
+            self, canonical(scope.name(cmd)), header[cmd.head + 2 :], typ, visible, captured
+        )
 
     def _signature(self, cmd: Command, sig: Registration) -> Declaration:
         typ, body = sig.typ, sig.body

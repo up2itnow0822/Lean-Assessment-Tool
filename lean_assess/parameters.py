@@ -238,7 +238,11 @@ def _dependencies(
 
 
 def _section(
-    props: ParameterScope, groups: tuple[Group, ...], typ: list[Token], body: list[Token]
+    props: ParameterScope,
+    groups: tuple[Group, ...],
+    typ: list[Token],
+    body: list[Token],
+    captured: set[str],
 ) -> list[Parameter] | None:
     """A binder can shadow a section variable after its own type is read."""
     if not props.variables:
@@ -252,11 +256,7 @@ def _section(
             required.update(_class_uses(props, fields[0][1]))
             bound.update(canonical(name) for name, _ in fields)
     used.update(_mentioned(typ) - bound)
-    # A simple expression can reference a section variable absent from
-    # the header. A local binder can shadow that name in a larger block.
-    binding = {"let", "have", "fun", "λ", "do", "by", "=>", "←", "<-", ":", "where"}
-    if body and not any(t.value in binding for t in body):
-        used.update(_mentioned(body) - bound)
+    used.update(captured - bound)
     return _dependencies(props, used, body, required)
 
 
@@ -340,7 +340,12 @@ class _Binders:
 
 
 def parameters(
-    props: ParameterScope, name: str, head: list[Token], typ: list[Token], body: list[Token]
+    props: ParameterScope,
+    name: str,
+    head: list[Token],
+    typ: list[Token],
+    body: list[Token],
+    captured: set[str],
 ) -> Parameters:
     """Keep only positions whose order follows from the written declaration."""
     if len(head) + len(typ) > 192:
@@ -348,7 +353,7 @@ def parameters(
     if head and head[-1].value in {":=", "|", "where"}:
         head = head[:-1]
     groups = (*_groups(head), *_arrows(typ))
-    section = _section(props, groups, typ, body)
+    section = _section(props, groups, typ, body, captured)
     if section is None:
         return ()
     binders = _Binders(props, parent_name(name), [])

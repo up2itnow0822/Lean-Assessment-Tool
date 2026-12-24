@@ -52,6 +52,11 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   to one command with `variable (α) in`. A nearby class instance need
   not be an input. For example, using `xs.length` on a list does
   not require `Inhabited α`, but `xs.headD default` does.
+* A name used in the body can add an argument to the function, even
+  when used only in a local proof. A field label or a name introduced
+  by a local pattern has a different scope. On trusted code, use Lean's
+  `#check @functionName` to inspect the full order. See the
+  [delivery example](input-development.md#independent-review-of-e4f7e47).
 * In `0#8` the width is a program input. In `0#'(by decide)` the
   parenthesized argument proves that the value fits. A chain such
   as `row.1.items` supplies one value. The next proof argument

@@ -394,3 +394,9 @@ intermediate candidates, the review findings and the regression studies.
   proof positions. A [separate comparison](docs/function-inputs.md#how-often-does-source-review-identify-the-proof-inputs)
   found no hidden program inputs across four call patterns and 23,948
   library signatures. It records the missing proof exclusions as well.
+
+- 2026-12-24 — Held `e4f7e47` for missing and spurious section arguments
+  and a proof identifier reaching a report. Used the scopes of local
+  variables and helpers to track captured names. Matched all 33
+  [reviewer examples](docs/input-development.md#independent-review-of-e4f7e47)
+  and checked the types of 92 additional definitions with Lean.
