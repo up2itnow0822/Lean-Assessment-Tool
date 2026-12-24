@@ -24,7 +24,7 @@ from .working_copy import check_labels, unassigned_boundaries
 UI = Path(__file__).with_name("ui")
 MAX_REQUEST = 2 * 1024 * 1024
 LIVE_SCRIPTS = ("integrity", "report", "selection")
-SCRIPTS = ("common", "policy", "table", "revision", *LIVE_SCRIPTS, "app")
+SCRIPTS = ("common", "policy", "pages", "programs", "table", "revision", *LIVE_SCRIPTS, "app")
 RESOURCES = ("index.html", "style.css", "demo.lean", *(f"{name}.js" for name in SCRIPTS))
 
 

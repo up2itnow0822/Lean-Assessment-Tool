@@ -280,6 +280,7 @@ function boundary(r, s, trusted) {
   }
   $("countFindings").textContent = s.findings.toLocaleString();
   $("countFiles").textContent = s.files.toLocaleString();
+  $("countPrograms").textContent = s.units.toLocaleString();
   $("version").textContent = `Lean Code Assesser ${r.version}`;
   $("printVersion").textContent = `Assessment v${r.version}`;
   $("tally").replaceChildren(

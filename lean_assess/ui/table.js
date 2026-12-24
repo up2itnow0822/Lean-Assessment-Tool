@@ -65,6 +65,7 @@ function showFile(f) {
     el("span", "label", "Declarations"),
   );
   if (state.files) side.prepend(button("Edit file", () => view.revise(f), "edit file-edit"));
+  if (f.units) side.append(button("Browse all programs", () => browsePrograms(f.path), "browse"));
   const blocks = el("div", "declarations");
   for (const u of f.declarations.slice(0, 100)) {
     const item = el("details", "entry");
@@ -79,7 +80,8 @@ function showFile(f) {
     );
     blocks.append(item);
   }
-  if (f.units > 100) blocks.append(el("p", "", "Showing the first 100 units. Full list in JSON."));
+  if (f.units > 100)
+    blocks.append(el("p", "", "Showing the first 100 units. See Programs for the full list."));
   if (!f.units) blocks.append(el("p", "", "No detected program code."));
   side.append(blocks);
   if (f.finding_count)
@@ -219,24 +221,16 @@ function showScope() {
     ),
   );
   if (s.files > 1 || r.policy.source_roots || view.hasModuleNotes(r)) box.append(modulePaths(r));
-  const search = el("input");
-  search.type = "search";
-  search.placeholder = "Find a file";
-  search.style.marginTop = "15px";
-  search.setAttribute("aria-label", "Search scope");
-  const list = el("div");
-  function draw() {
-    const matches = files.filter((f) => f.path.toLowerCase().includes(search.value.toLowerCase()));
-    const shown = matches.slice(0, 100);
-    list.replaceChildren(...shown.map(fileScope));
-    printContext(0, shown.length, matches.length, search.value, []);
-    if (matches.length > shown.length)
-      list.append(el("p", "scope-limit", "Showing 100 files. Narrow your search to see more."));
-    if (!matches.length) list.append(el("p", "empty", "No matching file."));
-  }
-  search.addEventListener("input", draw);
-  draw();
-  box.append(search, list);
+  box.append(
+    filePages(
+      files,
+      "scope",
+      100,
+      (file) => file.path,
+      fileScope,
+      (start, length, matches, search) => printContext(start, length, matches, search, []),
+    ),
+  );
 }
 
 function printCounts(start, length, matches, total, filtered) {
@@ -249,7 +243,12 @@ function printCounts(start, length, matches, total, filtered) {
 // Describe the rendered selection without copying free-form search text to paper.
 function printContext(start, length, matches, search, filters) {
   const heading = state.view === "scope" ? "Scope · Files" : cap(state.view);
-  const total = state.view === "findings" ? state.report.findings.length : state.report.files.length;
+  const total =
+    state.view === "programs"
+      ? state.report.summary.units
+      : state.view === "findings"
+        ? state.report.findings.length
+        : state.report.files.length;
   const labels = filters.filter((item) => item.value).map((item) => item.selectedOptions[0].textContent);
   if (search) labels.push("Search active");
   if (state.path) labels.push(`File · ${state.path}`);
@@ -260,6 +259,7 @@ function printContext(start, length, matches, search, filters) {
 
 function visibleItems() {
   const q = $("search").value.trim().toLowerCase();
+  if (state.view === "programs") return visiblePrograms(q);
   if (state.view === "files") return state.report.files.filter((f) => f.path.toLowerCase().includes(q));
   const level = $("severity").value,
     dim = $("dimension").value,
@@ -275,24 +275,23 @@ function visibleItems() {
   );
 }
 
-function selectRow(i, selected, item) {
+function selectRow(i, selected, item, restore = null) {
   for (const b of $("items").children) b.setAttribute("aria-pressed", String(b === selected));
   state.selected = i;
   state.current = item;
   $("detail").replaceChildren();
   if (state.view === "files") showFile(item);
+  else if (state.view === "programs") showProgram(item, restore);
   else showFinding(item);
 }
 
 function row(item, index) {
   const b = button(
     "",
-    () => {
+    (event) => {
+      programTrail.length = 0;
       selectRow(index, b, item);
-      if (window.innerWidth <= 840) {
-        $("detail").focus({ preventScroll: true });
-        $("detail").scrollIntoView({ block: "start" });
-      }
+      if (window.innerWidth <= 840 || (state.view === "programs" && event.detail === 0)) focusDetail();
     },
     "row",
   );
@@ -307,6 +306,8 @@ function row(item, index) {
       el("span", "file-score", num(item.score.overall)),
       el("span", "dim", count(item.proofs_excluded, "proof")),
     );
+  } else if (state.view === "programs") {
+    programRow(b, title, item);
   } else {
     const heading = el("span", "finding-heading");
     heading.append(el("strong", "", item.title));
@@ -347,23 +348,31 @@ function noMatches(filtered) {
   $("items").append(empty);
 }
 
-function drawList() {
+function drawList(selected = 0, restore = null) {
   if (state.view === "scope") return;
   const all = visibleItems();
   const start = state.page * pageSize;
   const entries = all.slice(start, start + pageSize);
   const isFiles = state.view === "files";
   const search = $("search").value.trim();
-  const filters = isFiles ? [] : [$("dimension"), $("severity"), $("status")];
+  const isPrograms = state.view === "programs";
+  const filters = isFiles
+    ? []
+    : isPrograms
+      ? [$("visibility")]
+      : [$("dimension"), $("severity"), $("status")];
   const filtered = Boolean(state.path || search || filters.some((x) => x.value));
   printContext(start, entries.length, all.length, search, filters);
+  $("activePath").hidden = !state.path;
+  $("activePath").textContent = state.path ? `File · ${state.path}` : "";
   $("reset").hidden = !filtered;
   $("reset").textContent = state.path ? "Clear file filter" : "Clear filters";
-  $("listHead").replaceChildren(
-    el("span", "", isFiles ? "File" : "Finding"),
-    el("span", "", isFiles ? "Score" : "Severity"),
-    el("span", "dim", isFiles ? "Excluded" : "Dimension"),
-  );
+  const labels = isFiles
+    ? ["File", "Score", "Excluded"]
+    : isPrograms
+      ? ["Program", "Visibility", "Decisions"]
+      : ["Finding", "Severity", "Dimension"];
+  $("listHead").replaceChildren(...labels.map((label, i) => el("span", i === 2 ? "dim" : "", label)));
   $("items").replaceChildren(...entries.map(row));
   $("results").classList.toggle("single", !entries.length);
   $("results").classList.toggle(
@@ -371,19 +380,21 @@ function drawList() {
     entries.some((item) => longPrintPath(item.path)),
   );
   $("detail").hidden = !entries.length;
-  if (entries.length) selectRow(0, $("items").firstChild, entries[0]);
+  if (entries.length) selectRow(selected, $("items").children[selected], entries[selected], restore);
   else {
     state.current = null;
     noMatches(filtered);
   }
+  showPageNumber(Math.ceil(all.length / pageSize));
   $("prev").disabled = start === 0;
   $("next").disabled = start + entries.length >= all.length;
   $("showing").textContent = entries.length
-    ? `${start + 1}–${start + entries.length} of ${all.length}${isFiles ? " files" : " findings"}`
+    ? `${start + 1}–${start + entries.length} of ${all.length} ${isFiles ? "files" : isPrograms && all.length === 1 ? "program" : state.view}`
     : "0 results";
 }
 
 function refresh() {
+  programTrail.length = 0;
   state.page = 0;
   for (const tile of $("dimensions").children) {
     tile.setAttribute("aria-pressed", String(tile.dataset.dimension === $("dimension").value));
@@ -395,12 +406,13 @@ function switchTo(view) {
   state.view = view;
   state.path = "";
   for (const b of $("tabs").children) b.setAttribute("aria-pressed", String(b.dataset.view === view));
-  for (const id of ["search", "severity", "dimension", "status"]) $(id).value = "";
+  for (const id of ["search", "severity", "dimension", "status", "visibility"]) $(id).value = "";
   $("panel").hidden = view === "scope";
   $("coverage").hidden = view !== "scope";
   $("severity").hidden = $("dimension").hidden = view !== "findings";
   $("status").hidden = view !== "findings" || !state.report.comparison;
-  $("search").placeholder = view === "files" ? "Search files" : "Search findings";
+  $("visibility").hidden = view !== "programs";
+  $("search").placeholder = view === "programs" ? "Search programs or files" : `Search ${view}`;
   if (view === "scope") showScope();
   refresh();
 }

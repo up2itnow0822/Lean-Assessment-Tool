@@ -208,6 +208,27 @@ dialog::backdrop {background:#0c21355c; backdrop-filter:blur(3px)}
 #body .edit-note {margin:14px 0 0; padding:11px 13px; border-radius:9px; color:#184b40; background:#eff8f4; font-size:13px}
 #body textarea {line-height:20px; tab-size:2; caret-color:#0e6350}
 #body textarea::selection {background:#b4e8d3; color:#0b3e35}
+/* Program details and paged path lists share the same narrow layouts. */
+.pages {flex-wrap:wrap}
+#activePath {margin:-4px 0 14px; color:var(--muted); font-size:12px; overflow-wrap:anywhere}
+#detail #programList {display:block; margin-top:14px}
+#jump, .paging {display:flex; align-items:center; gap:6px; color:var(--muted); font-size:12px}
+#jump label {display:flex; align-items:center; gap:6px}
+#pageNumber {width:67px; min-height:30px; padding:0 5px}
+#goPage {font-size:13px; padding:0 8px; width:auto; color:var(--green)}
+#detail .browse {color:var(--green); min-height:32px; margin:3px 0 11px}
+.access {justify-self:start; color:#36586d; background:#eaf1f5; font-size:12px}
+#detail #programBack {margin:0 0 13px}
+#detail .program-edit {margin-left:0}
+#detail .unit-facts {margin-top:13px; border-radius:8px; background:#f2f7f6; padding:10px 12px; line-height:1.8}
+#detail .edge .link {display:block; text-align:left; white-space:normal; overflow-wrap:anywhere; max-width:100%; margin-top:2px; min-height:30px}
+#detail .edge + .edge {border-top:1px solid #e8edef}
+.paging {margin:10px 0 6px}
+.paging .hint {margin-right:auto; font-size:12px}
+.paging button {min-height:30px; width:30px; font-size:18px; padding:0}
+.path-query {margin:14px 0 6px; max-width:100%; width:310px}
+.changed-paths {margin:19px 0; padding-top:17px; border-top:1px solid var(--line)}
+.changed-paths p {overflow-wrap:anywhere; margin:6px 0}
 @media(max-width:1050px){
   .overview {grid-template-columns:32% 1fr}
   .dimensions {gap:2px; padding:10px}
@@ -280,6 +301,12 @@ dialog::backdrop {background:#0c21355c; backdrop-filter:blur(3px)}
   .dialog-title,#body {padding:16px}
   .method-grid {grid-template-columns:1fr}
 }
+@media screen and (max-width:526px) {
+  #tabs {gap:10px; justify-content:space-between}
+  #tabs span {display:none}
+  .pages:has(#jump:not([hidden])) #showing {flex-basis:100%}
+  #jump {margin-right:auto}
+}
 @media(max-width:435px){
   .actions button svg {display:none}
 }
@@ -292,6 +319,12 @@ dialog::backdrop {background:#0c21355c; backdrop-filter:blur(3px)}
 }
 .declarations {max-height:310px; overflow:auto}
 .print-only {display:none}
+@media screen and (max-width:355px) {
+  #tabs {gap:6px}
+  #tabs button {font-size:13px}
+  #jump, #jump label {gap:4px}
+  #pageNumber {width:58px}
+}
 @media print{
   @page {
     margin:12mm;
@@ -347,6 +380,10 @@ dialog::backdrop {background:#0c21355c; backdrop-filter:blur(3px)}
   #detail:has(.declarations) {break-inside:auto}
   #detail::before {display:block; content:"Selected finding"; font-weight:650; color:var(--green); margin-bottom:7px}
   #detail:has(.declarations)::before {content:"Selected file"}
+  #detail:has(.program-name)::before {content:"Selected program"}
+  #detail:has(.program-name) {break-inside:auto}
+  .paging button, #coverage .paging {display:none}
+  .edge {break-inside:avoid}
   .title-line, #detail h2 {margin-bottom:6px}
   #detail .label {margin:11px 0 3px}
   #detail pre, #detail .suggest, #detail .meta {margin-top:8px; padding:8px 10px}

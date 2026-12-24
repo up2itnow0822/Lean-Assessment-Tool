@@ -31,10 +31,7 @@ function changeDetail(c) {
     ["missing_files", "Missing files"],
     ["added_files", "Added files"],
   ]) {
-    if (!c[key]?.length) continue;
-    box.append(el("h3", "", text));
-    for (const path of c[key].slice(0, 50)) box.append(el("p", "mono hint", path));
-    if (c[key].length > 50) box.append(el("p", "hint", "Showing the first 50. Full list in JSON."));
+    if (c[key]?.length) changePaths(box, key, text, c[key]);
   }
   if (c.resolved_findings?.length) showResolved(c, box);
 }

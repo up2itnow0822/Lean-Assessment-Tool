@@ -288,19 +288,14 @@ for (const tab of $("tabs").children) {
   };
 }
 for (const k of dims) $("dimension").add(new Option(cap(k), k));
-for (const id of ["search", "severity", "dimension", "status"]) $(id).addEventListener("input", refresh);
+for (const id of ["search", "severity", "dimension", "status", "visibility"])
+  $(id).addEventListener("input", refresh);
 $("reset").onclick = () => {
   if (!state.path) return switchTo(state.view);
   state.path = "";
   refresh();
 };
-$("prev").onclick = () => {
-  state.page--;
-  drawList();
-};
-$("next").onclick = () => {
-  state.page++;
-  drawList();
-};
+$("prev").onclick = () => viewPage(state.page - 1);
+$("next").onclick = () => viewPage(state.page + 1);
 view.overview();
 switchTo("findings");

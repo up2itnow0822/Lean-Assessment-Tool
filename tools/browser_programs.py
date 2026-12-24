@@ -32,7 +32,7 @@ class ProgramTests(BrowserSession):
 
     def select_tab(self, name):
         control = self.p.locator(f"[data-view={name}]")
-        expect(control).to_have_count(1, timeout=400)
+        expect(control).to_have_count(1)
         control.press("Enter")
 
     def no_overflow(self):
@@ -48,6 +48,10 @@ class ProgramTests(BrowserSession):
         self.press("Browse all programs")
         expect(p.locator("#showing")).to_have_text("1–12 of 126 programs")
         number = p.get_by_label("Page number", exact=True)
+        for invalid in ("", "0", "1.5", "12"):
+            number.fill(invalid)
+            number.press("Enter")
+            expect(p.locator("#showing")).to_have_text("1–12 of 126 programs")
         number.fill("11")
         number.press("Enter")
         expect(p.locator("#showing")).to_have_text("121–126 of 126 programs")
@@ -73,6 +77,12 @@ class ProgramTests(BrowserSession):
         expect(p.locator("#reset")).to_have_text("Clear file filter")
         self.no_overflow()
         self.capture("programs-return")
+        self.press("Return to program list")
+        expect(p.locator(".row[aria-pressed=true]")).to_be_focused()
+        expect(p.locator("#activePath")).to_contain_text("Night.lean")
+        p.locator("#reset").press("Enter")
+        expect(p.locator("#activePath")).to_be_hidden()
+        expect(p.locator("#showing")).to_have_text("1–12 of 127 programs")
         self.assertFalse(self.requests)
 
     def test_saved_search_access_print_and_json_are_independent(self):

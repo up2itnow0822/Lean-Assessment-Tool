@@ -74,6 +74,7 @@
       <fieldset id="tabs" aria-label="Report section">
         <button type="button" data-view="findings" aria-pressed="true">Findings <span id="countFindings"></span></button>
         <button type="button" data-view="files" aria-pressed="false">Files <span id="countFiles"></span></button>
+        <button type="button" data-view="programs" aria-pressed="false">Programs <span id="countPrograms"></span></button>
         <button type="button" data-view="scope" aria-pressed="false">Scope</button>
       </fieldset>
       <span id="tally"></span>
@@ -81,16 +82,21 @@
     <div id="panel">
       <div class="toolbar">
         <label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="search" placeholder="Search findings" aria-label="Search results"></label>
+        <select id="visibility" hidden aria-label="Filter visibility"><option value="">All visibility</option><option value="public">Public</option><option value="internal">Internal</option><option value="unnamed">Unnamed</option></select>
         <select id="severity" aria-label="Filter severity"><option value="">All severities</option><option value="error">Errors</option><option value="warning">Warnings</option><option value="info">Info</option></select>
         <select id="dimension" aria-label="Filter dimension"><option value="">All dimensions</option></select>
         <select id="status" hidden aria-label="Filter changes"><option value="">All changes</option><option value="new">New</option><option value="retained">Retained</option></select>
         <button type="button" id="reset" class="link" hidden>Clear filters</button>
       </div>
+      <p class="mono" id="activePath" hidden></p>
       <div id="results">
         <div class="list">
           <div id="listHead"></div>
           <div id="items"></div>
-          <div class="pages"><span id="showing" aria-live="polite"></span><button type="button" id="prev" aria-label="Previous page">‹</button><button type="button" id="next" aria-label="Next page">›</button></div>
+          <div class="pages">
+            <span id="showing" aria-live="polite"></span>
+            <span id="jump" hidden><label>Page <input type="number" required min="1" step="1" inputmode="numeric" id="pageNumber" aria-label="Page number"></label> <span id="pageCount"></span> <button type="button" id="goPage" aria-label="Go to page">Go</button></span>
+            <button type="button" id="prev" aria-label="Previous page">‹</button><button type="button" id="next" aria-label="Next page">›</button></div>
         </div>
         <aside id="detail" aria-live="polite" tabindex="-1"></aside>
       </div>
