@@ -175,6 +175,8 @@ security. Inspect errors and important warnings before comparing scores.
   pricing faults, 25 simplifications and 119 missing program values.
   The [folder study](docs/verification-folders.md) compares 49 files,
   32 local program links and three repairs across browsers and the CLI.
+  The [notation study](docs/verification-notation.md) checks 97 course
+  markers and tests whether the enclosing type needs a program or a proof.
 - [Source review](docs/sources.md) records source provenance and research.
 - [Security policy](SECURITY.md) describes the trust boundaries.
 - [Developer guide](CONTRIBUTING.md) covers verification and the merge gate.

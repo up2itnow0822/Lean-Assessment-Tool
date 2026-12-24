@@ -1,0 +1,733 @@
+{
+  "date": "2026-12-24",
+  "version": "1.18.0",
+  "revision": "74c3453a3d9d6dcb1a980b23de3e518f10a87873",
+  "wheel_sha256": "27a996c221d0ae693f63d0b78f7bb051459f8af0a4a89d71cbeefd96fa41d664",
+  "programs": {
+    "revision": "74c3453a3d9d6dcb1a980b23de3e518f10a87873",
+    "measurements": {
+      "source-accepted": {
+        "name": "source-accepted",
+        "mode": "source",
+        "exit": 1,
+        "score": 69,
+        "proofs": 706,
+        "holes": 706,
+        "findings": 708,
+        "exports": {
+          "report.html": "9ad37b018ec97f32bc19b42a92f6699bb9bcd8823c6f8e3fa72168805af69eef",
+          "report.json": "55089578921d57db315ec82f3fe2c95922552d91e5783fc9c3b1b24b7aac7e8b",
+          "report.md": "56bf63716a6120d32c7c7ddeec6a2393461857983e2c78ab388376938343ebb9",
+          "report.sarif": "c130061c7680790bce7014f205e1a913cafd3962e602e8f5fad86daea23047cb",
+          "report.txt": "a8cc568f5f25bcf81cf05e712330ab02a1dc3b8bda4736d2a319db9fc7576c7e"
+        }
+      },
+      "source-independent": {
+        "name": "source-independent",
+        "mode": "source",
+        "exit": 1,
+        "score": 69,
+        "proofs": 12,
+        "holes": 12,
+        "findings": 23,
+        "exports": {
+          "report.html": "1139354bbd128b874bc4432949e04f5bc224c8c89fcab8c38fa6533dd8610a1f",
+          "report.json": "f3bd74ad7567b08d55315437205f53e569a8fca4206f362f0f9ff77b9575cdc1",
+          "report.md": "38d2c79790ebcae254b3c7112fb68e1fc34d560489d4233d676c0c3807ba95f5",
+          "report.sarif": "6890ccb0a5f57b0322fa9614cdeb35f4665dbe926cf3865c4172b250d65c6856",
+          "report.txt": "42dd37866b1677e736c85413390b0bf8e02184035790fefac36a08520ea350f2"
+        }
+      },
+      "source-before": {
+        "name": "source-before",
+        "mode": "source",
+        "exit": 1,
+        "score": 69,
+        "proofs": 1,
+        "holes": 1,
+        "findings": 1,
+        "exports": {
+          "report.html": "1799e38c6512b949929e27d6aeefbac5daf1c8d333ac3212c4a21c4448ff8700",
+          "report.json": "eaffce2bf80a0b0f27ff0bc6c03aee78253d4706c1f77977c161dd6e650f7e91",
+          "report.md": "cd5209c0d2be013c68f8e92ac8553da5181c3eceeb50d6406983126e52b27df9",
+          "report.sarif": "8969dc68376a97cdc39627413144c0b2a314b988a1dc57ec56c8f52858831138",
+          "report.txt": "4aac3925d045cada17fef92c01c8ec22894b685fd924473fc0ca5bb6d99fc2f3"
+        },
+        "source_sha256": "3ccf917c280e094096732dd6fc1dcafaedfdb93727b330dd76be77cbc4cd87c4"
+      },
+      "source-after": {
+        "name": "source-after",
+        "mode": "source",
+        "exit": 0,
+        "score": 100,
+        "proofs": 1,
+        "holes": 0,
+        "findings": 0,
+        "exports": {
+          "report.html": "a44621b6f7726b98c838dcd87f3aa4673ad5f8e4c6e3cd44ca80e9b657d4e73a",
+          "report.json": "538fa657c5c70ba8f40c277bd78f70c184ffacf3eeffe53514d1c387f70159d1",
+          "report.md": "d4bdd82fb81f25cdea10bd6e505c5451006a837adab099cf06f4777025ab6d6d",
+          "report.sarif": "17b91fc75d3dc5260b24e972e9f2681625599267eceaa9f7cf530296f30bad80",
+          "report.txt": "83da09ecebaad69a1d031866c2bab89069e091f0248134c0ffd2d45de8edf508"
+        },
+        "source_sha256": "49306449982857106e96dc0246ac63feeba486950595792110aa96c4a9497b07",
+        "delta": {
+          "new": 0,
+          "resolved": 1,
+          "retained": 0,
+          "out_of_scope": 0,
+          "score_delta": 31
+        }
+      },
+      "source-proof": {
+        "name": "source-proof",
+        "mode": "source",
+        "exit": 0,
+        "score": 100,
+        "proofs": 1,
+        "holes": 0,
+        "findings": 0,
+        "exports": {
+          "report.html": "a94cd815f6770841a66dca29afc10c6076e4f2b0ebc64374dad4c3b46c657d98",
+          "report.json": "51dd6cff23f23be4077b5a1d4defd835c86845e296a5e86330b870e1adc32bc9",
+          "report.md": "6c43c7680bffcbac10f7598011bcec45abe653a62b25a1398e2c790724b1855c",
+          "report.sarif": "8bf379eee8a0b8a85f2678987d1ddaa78fdae866054c2706c8a6c592d5ed57c6",
+          "report.txt": "6a3b27771b549315e8c3613b67b7a40ea8f327c54f3ffdd71f097fbf366c9cd0"
+        },
+        "source_sha256": "62f69c3bd10417ae229f2e3ed68f34e45c86f6426676c30a0d8dd1b48c895a08",
+        "delta": {
+          "new": 0,
+          "resolved": 0,
+          "retained": 0,
+          "out_of_scope": 0,
+          "score_delta": 0
+        }
+      },
+      "trusted-independent": {
+        "name": "trusted-independent",
+        "mode": "trusted",
+        "exit": 1,
+        "score": 69,
+        "proofs": 12,
+        "holes": 12,
+        "findings": 23,
+        "exports": {
+          "report.html": "ffdc51abc1c1f33c3a83f7d884f6d2508bc7fae0a5bbf130747c96011877e7b5",
+          "report.json": "c7753c4752e57080179a73d88206bde539714db98d31436a84ca1bc40e81773e",
+          "report.md": "a7d75177806804aa2703323629f74e9b827cec97d99cf230f932ac79f93b2938",
+          "report.sarif": "111675d205776902fd4ac003c703b98017129528669ad1e8f8498fbc0defe42c",
+          "report.txt": "8520dc373ca884bfa316942aab492b4f701ec90a3c91e711630a532d0cfa072e"
+        }
+      },
+      "trusted-before": {
+        "name": "trusted-before",
+        "mode": "trusted",
+        "exit": 1,
+        "score": 69,
+        "proofs": 1,
+        "holes": 1,
+        "findings": 1,
+        "exports": {
+          "report.html": "5bd0c7baa103e0e4e3154bc8355386f1b6fb78a7b7218254667c9a2c9440ba00",
+          "report.json": "955e526290483e0c9a0ed98726e7df93a1f9ff94878269d351a0c8be0c9752dd",
+          "report.md": "9b25194dac2176c9b42141d0461df6ae07d59422a70d5a26c891a7ba52686553",
+          "report.sarif": "1c3dc34480f949906b048282948a368cdeecf7e054bace5711f0cc9ed9246fc2",
+          "report.txt": "c291625977db0e3b3594f19acdc916e9c699db8eec4c4df455f48c4495969f96"
+        },
+        "source_sha256": "3ccf917c280e094096732dd6fc1dcafaedfdb93727b330dd76be77cbc4cd87c4"
+      },
+      "trusted-after": {
+        "name": "trusted-after",
+        "mode": "trusted",
+        "exit": 0,
+        "score": 100,
+        "proofs": 1,
+        "holes": 0,
+        "findings": 0,
+        "exports": {
+          "report.html": "101dc0565684f65bfc81cfd58802aa2863bee72d41eca3175ffeb94edc274e12",
+          "report.json": "ef04133de525dd26eb42ae323a8a7819523d0e7ae0f41465184e4b3faeef443d",
+          "report.md": "888a26b02504c0965a391ddcaf02ee99415c80755588059cae85e11d16345328",
+          "report.sarif": "423c3a4ec05624fa5a52153f6f48a5115271f1d4a2a21a64150eb016327bb41b",
+          "report.txt": "4f873e99747c0772e818f4d3d9a195363fd7d24f8b0e934c6d290877fb1e9926"
+        },
+        "source_sha256": "49306449982857106e96dc0246ac63feeba486950595792110aa96c4a9497b07",
+        "delta": {
+          "new": 0,
+          "resolved": 1,
+          "retained": 0,
+          "out_of_scope": 0,
+          "score_delta": 31
+        }
+      },
+      "trusted-proof": {
+        "name": "trusted-proof",
+        "mode": "trusted",
+        "exit": 0,
+        "score": 100,
+        "proofs": 1,
+        "holes": 0,
+        "findings": 0,
+        "exports": {
+          "report.html": "ceafa5379b0df11779d89665e80f8d0a0ad0e8598be0d87d08998138a0565570",
+          "report.json": "5cb901790262633a9ab5b41257ccf240d540435ad41c8e594b44416ed419de26",
+          "report.md": "4704567cf949f236b5ae9703168fffcf07baf3fcf60df0e5a71b8b02a6e2673d",
+          "report.sarif": "39c69a7e12326e4b0ee44309f77314e1efd7e4a2360640ce4273aa1a5bed95ab",
+          "report.txt": "164d5435d71c106884068e962fbf9bf9a8dd4cfe7ed5f5f7282acb662210968b"
+        },
+        "source_sha256": "62f69c3bd10417ae229f2e3ed68f34e45c86f6426676c30a0d8dd1b48c895a08",
+        "delta": {
+          "new": 0,
+          "resolved": 0,
+          "retained": 0,
+          "out_of_scope": 0,
+          "score_delta": 0
+        }
+      }
+    },
+    "wheel_sha256": "27a996c221d0ae693f63d0b78f7bb051459f8af0a4a89d71cbeefd96fa41d664",
+    "oracle": {
+      "sha256": "bee3b2d439e5f53cc7b8222919dc5d0195f6ad9ba69c3e1946e99bae1b0ec131",
+      "compiler": "Lean (version 4.38.0-rc2, x86_64-unknown-linux-gnu, commit f0762daa887268d43a6198ba4c4eed7f8e3ad59b, Release)",
+      "verification": {
+        "description": "Independent labels checked by Lean on the local type expression in its section. Each type has an expanded #check, accepted expected sort and rejected opposite sort.",
+        "accepted_original_files": 2,
+        "accepted_sort_witnesses": 24,
+        "rejected_opposite_sorts": 24,
+        "proof": 12,
+        "data": 12
+      }
+    },
+    "matrix": {
+      "check_sha256": "2b4ae25a36900801d6e95608490f1897f67532a2944e6ebcc90860d3b2344d7e",
+      "source_sha256": "bb62b67f6684c279f22fa80db98f529b3caeb16c7671d1695db0e9ad8be7fac3",
+      "rejected": 208,
+      "data": 706,
+      "proof": 706,
+      "accepted": 1412
+    },
+    "mismatches": 0,
+    "runs": 9
+  },
+  "tutorial": {
+    "revision": "74c3453a3d9d6dcb1a980b23de3e518f10a87873",
+    "wheel_sha256": "27a996c221d0ae693f63d0b78f7bb051459f8af0a4a89d71cbeefd96fa41d664",
+    "chromium": "156.0.8078.79",
+    "views": [
+      {
+        "width": 1366,
+        "stage": "before",
+        "score": 69,
+        "proof_lines": "8",
+        "html": "58d46eabb70b23d45c6fb085472143d2f2f0d1749acb56a32f501441c7506d1d",
+        "json": "1f347fbecd4bdb54d1761afb99bf3ec05fb41fc68b4c715bcf5ea49727e34664",
+        "working_copy": "3ccf917c280e094096732dd6fc1dcafaedfdb93727b330dd76be77cbc4cd87c4"
+      },
+      {
+        "width": 1366,
+        "stage": "after",
+        "score": 100,
+        "proof_lines": "8",
+        "html": "3f7a8fde0018056b426f7ef6a7f1c575344f2253b34637c4e8e07180d40afcf6",
+        "json": "7c341dd903fa692b26e6f301e46723805599a4ffb933c019528f4246a274de43",
+        "working_copy": "49306449982857106e96dc0246ac63feeba486950595792110aa96c4a9497b07"
+      },
+      {
+        "width": 1366,
+        "stage": "proof",
+        "score": 100,
+        "proof_lines": "8–10",
+        "html": "05167786a31f6b8d6a7a2ad3668b1881007d4b2c9edef093def1edf5311338ed",
+        "json": "160e8e6e611976df6f98970df8dd0fcd50cc35907e9a6924e4aa90faf0b2f2bb",
+        "working_copy": "62f69c3bd10417ae229f2e3ed68f34e45c86f6426676c30a0d8dd1b48c895a08"
+      },
+      {
+        "width": 320,
+        "stage": "before",
+        "score": 69,
+        "proof_lines": "8",
+        "html": "58d46eabb70b23d45c6fb085472143d2f2f0d1749acb56a32f501441c7506d1d",
+        "json": "1f347fbecd4bdb54d1761afb99bf3ec05fb41fc68b4c715bcf5ea49727e34664",
+        "working_copy": "3ccf917c280e094096732dd6fc1dcafaedfdb93727b330dd76be77cbc4cd87c4"
+      },
+      {
+        "width": 320,
+        "stage": "after",
+        "score": 100,
+        "proof_lines": "8",
+        "html": "3f7a8fde0018056b426f7ef6a7f1c575344f2253b34637c4e8e07180d40afcf6",
+        "json": "7c341dd903fa692b26e6f301e46723805599a4ffb933c019528f4246a274de43",
+        "working_copy": "49306449982857106e96dc0246ac63feeba486950595792110aa96c4a9497b07"
+      },
+      {
+        "width": 320,
+        "stage": "proof",
+        "score": 100,
+        "proof_lines": "8–10",
+        "html": "05167786a31f6b8d6a7a2ad3668b1881007d4b2c9edef093def1edf5311338ed",
+        "json": "160e8e6e611976df6f98970df8dd0fcd50cc35907e9a6924e4aa90faf0b2f2bb",
+        "working_copy": "62f69c3bd10417ae229f2e3ed68f34e45c86f6426676c30a0d8dd1b48c895a08"
+      }
+    ],
+    "page_errors": 0,
+    "external_requests": 0,
+    "offline_html_in_memory": 6
+  },
+  "reviewer_programs": {
+    "dev": {
+      "cases": 75,
+      "reports": 375,
+      "program_holes": 51,
+      "passing": 53,
+      "log_sha256": "1b49efe205a3da4b553b27006864b378c1ce0bcdd3842c12c0f06b69cee7edf3"
+    },
+    "source": {
+      "cases": 75,
+      "reports": 375,
+      "program_holes": 51,
+      "passing": 53,
+      "log_sha256": "1b49efe205a3da4b553b27006864b378c1ce0bcdd3842c12c0f06b69cee7edf3"
+    },
+    "trusted": {
+      "cases": 75,
+      "reports": 375,
+      "program_holes": 51,
+      "passing": 53,
+      "log_sha256": "aeb4dde14c4306e375e11c3b56120f55b56f129ad3bcb4752023e2f9002350c0"
+    }
+  },
+  "independent_review": {
+    "previous_issues_closed": 12,
+    "matrix": {
+      "check": "The same 102 expression cases from candidate 5 now agree with Lean, including all six typed-lambda cases. All 30 missing values have exact locations.",
+      "base": 70,
+      "head": 102,
+      "total": 102
+    },
+    "additional": {
+      "check": "Fresh cases combine explicit and grouped lambda binders, predicate aliases, two lambda arrows, explicit proof and data wrappers, products, repeated applications and two existential spellings. Compared Lean labels against exact source ranges and hole positions.",
+      "total": 28,
+      "proofs": 16,
+      "data": 12,
+      "correct": 28
+    },
+    "proof_rewrites": {
+      "check": "Across nine original programs, replaced each of 88 proof bodies with a marked alternate proof, recompiled all nine, scanned the originals and edits through the source CLI, and verified all 42 data holes in both versions. All scores, entire findings arrays, gates and summaries were unchanged. No proof marker was exposed.",
+      "proof_pairs": 9,
+      "proof_bodies_changed": 88,
+      "data_holes_per_variant": 42,
+      "passed": true
+    },
+    "audit_sha256": "eea340d8360898d16c0cce01010d05789da935d67d940c15b99b0d894ac4b94c"
+  },
+  "constraints": [
+    "The 1,412 accepted labels were checked against the source scanner. The independent 24 and 75 original controls were exercised through source and trusted modes.",
+    "The 208 rejected expressions do not count toward agreement.",
+    "The offline HTML replay loaded the exported bytes into Chromium in memory. It did not use a file URL."
+  ],
+  "saved_reports": {
+    "engine": "chromium",
+    "distinct": 275,
+    "versions": {
+      "1.0.0": 1,
+      "1.1.0": 1,
+      "1.2.0": 1,
+      "1.3.0": 1,
+      "1.4.0": 1,
+      "1.5.0": 1,
+      "1.6.0": 1,
+      "1.7.0": 1,
+      "1.8.0": 1,
+      "1.9.0": 1,
+      "1.10.0": 1,
+      "1.11.0": 1,
+      "1.12.0": 1,
+      "1.13.0": 1,
+      "1.14.0": 1,
+      "1.15.0": 30,
+      "1.16.0": 89,
+      "1.17.0": 19,
+      "1.18.0": 122
+    },
+    "modes": {
+      "source": 166,
+      "trusted": 109
+    },
+    "runs": 550,
+    "widths": [
+      320,
+      1366
+    ],
+    "bytes": 107368943,
+    "maximum_bytes": 46867975,
+    "failed_gates_in_sample": 89,
+    "byte_identical_exports": 550,
+    "offline_requests": 0,
+    "page_errors": 0,
+    "log_sha256": "ca998c856899ef5e1399c904d745b75c4ce70b62a756bbb1ceab3dfc56aa9289"
+  },
+  "individual_files": {
+    "scope": "One source-only scan per readable Lean file. No source archive code executed. The Lean archive comes from the official matching release tag.",
+    "totals": [
+      {
+        "archive": "reference-manual-release-2025-03-28",
+        "summary": {
+          "files": 158,
+          "scored_files": 37,
+          "findings": 999,
+          "unknown_commands": 123,
+          "units": 602,
+          "program_lines": 6021,
+          "proofs_excluded": 1,
+          "embedded_excluded": 5,
+          "uncertain_regions": 0
+        },
+        "rule_counts": {
+          "CLR001": 437,
+          "CLR002": 24,
+          "CLR003": 23,
+          "CLR004": 16,
+          "CLR005": 3,
+          "COH002": 4,
+          "COH003": 2,
+          "COH004": 1,
+          "COR002": 1,
+          "COR003": 9,
+          "COR004": 35,
+          "FMT003": 347,
+          "FMT004": 26,
+          "FMT005": 19,
+          "SEC004": 8,
+          "SEC005": 44
+        },
+        "invalid": [],
+        "skipped_links": [],
+        "log": "69c8b8648fd0767e4eb69b60fb3079739830514aa0b02bf8e426a00ac86c7bd7"
+      },
+      {
+        "archive": "cslib-4.38.0-rc2",
+        "summary": {
+          "files": 401,
+          "scored_files": 337,
+          "findings": 448,
+          "unknown_commands": 0,
+          "units": 2378,
+          "program_lines": 7487,
+          "proofs_excluded": 4654,
+          "embedded_excluded": 333,
+          "uncertain_regions": 245,
+          "checks": 8
+        },
+        "rule_counts": {
+          "CLR001": 69,
+          "CLR002": 196,
+          "CLR003": 7,
+          "CLR005": 5,
+          "CLR007": 1,
+          "COH002": 23,
+          "COH004": 1,
+          "CON001": 2,
+          "CON003": 1,
+          "COR003": 5,
+          "FMT004": 8,
+          "FMT005": 125,
+          "SEC005": 5
+        },
+        "invalid": [],
+        "skipped_links": [],
+        "log": "53e0a1a62d32e7ddbef8785d435d8e3d0969afcab093a33c577d77c6727e01ea"
+      },
+      {
+        "archive": "lean4-4.38.0-rc2",
+        "summary": {
+          "files": 8687,
+          "scored_files": 6737,
+          "findings": 112465,
+          "unknown_commands": 82,
+          "units": 98849,
+          "program_lines": 420694,
+          "proofs_excluded": 94980,
+          "embedded_excluded": 6667,
+          "uncertain_regions": 1436,
+          "checks": 1660
+        },
+        "rule_counts": {
+          "CLR001": 52661,
+          "CLR002": 4280,
+          "CLR003": 1158,
+          "CLR004": 534,
+          "CLR005": 326,
+          "CLR007": 95,
+          "COH002": 573,
+          "COH003": 162,
+          "COH004": 226,
+          "CON001": 6,
+          "CON002": 15,
+          "CON003": 219,
+          "CON004": 5,
+          "CON005": 5,
+          "CON006": 3,
+          "COR001": 681,
+          "COR002": 988,
+          "COR003": 3091,
+          "COR004": 2180,
+          "COR005": 43,
+          "COR008": 80,
+          "COR009": 21518,
+          "COR010": 2,
+          "FMT001": 9,
+          "FMT003": 10302,
+          "FMT004": 1868,
+          "FMT005": 854,
+          "SEC001": 486,
+          "SEC002": 114,
+          "SEC003": 1559,
+          "SEC004": 154,
+          "SEC005": 8201,
+          "SEC007": 60,
+          "SEC008": 7
+        },
+        "invalid": [
+          "tests/elab_fail/1690.lean",
+          "tests/elab_fail/1707.lean",
+          "tests/elab_fail/301.lean"
+        ],
+        "skipped_links": [
+          "tests/compile_bench/rbmap_checkpoint2.lean",
+          "tests/elab_bench/big_omega_MT.lean",
+          "tests/elab_bench/iterators.lean"
+        ],
+        "log": "9bf3e36905a944126b0d0aefedd60a501c0ad980e99565beb63a78ab027ce3b9"
+      }
+    ],
+    "delta_order": [
+      "proofs_excluded",
+      "units",
+      "findings"
+    ],
+    "comparison": {
+      "baseline": "95723fdfc3b1cc23c43b82970d65d75c3914949b",
+      "current": "74c3453a3d9d6dcb1a980b23de3e518f10a87873",
+      "baseline_wheel": "85c6bfba06489185e59650008794cf7718c3f09e3bc0ebc267edcb41abc404b1",
+      "current_wheel": "27a996c221d0ae693f63d0b78f7bb051459f8af0a4a89d71cbeefd96fa41d664",
+      "archives": [
+        {
+          "archive": "reference-manual-release-2025-03-28",
+          "files": 158,
+          "source_hashes_equal": true,
+          "baseline_log": "69c8b8648fd0767e4eb69b60fb3079739830514aa0b02bf8e426a00ac86c7bd7",
+          "current_log": "69c8b8648fd0767e4eb69b60fb3079739830514aa0b02bf8e426a00ac86c7bd7",
+          "version_neutral_changes": []
+        },
+        {
+          "archive": "cslib-4.38.0-rc2",
+          "files": 401,
+          "source_hashes_equal": true,
+          "baseline_log": "2fe54281778cc55aa475bf770eff9a2df2e955a0d280fa9c7fccc1f3f4c942fa",
+          "current_log": "53e0a1a62d32e7ddbef8785d435d8e3d0969afcab093a33c577d77c6727e01ea",
+          "version_neutral_changes": [
+            [
+              "CslibTests/Modal.lean",
+              [
+                3,
+                15,
+                39
+              ],
+              [
+                4,
+                14,
+                37
+              ]
+            ]
+          ]
+        },
+        {
+          "archive": "lean4-4.38.0-rc2",
+          "files": 8687,
+          "source_hashes_equal": true,
+          "baseline_log": "22ddad9cd3ed21dcfc63cc681f7d801d5ad604ec9c0401096ff778369a8aa54c",
+          "current_log": "9bf3e36905a944126b0d0aefedd60a501c0ad980e99565beb63a78ab027ce3b9",
+          "version_neutral_changes": [
+            [
+              "tests/elab/exists.lean",
+              [
+                3,
+                1,
+                0
+              ],
+              [
+                2,
+                2,
+                0
+              ]
+            ],
+            [
+              "tests/elab/grind_funCC.lean",
+              [
+                11,
+                11,
+                12
+              ],
+              [
+                12,
+                10,
+                12
+              ]
+            ],
+            [
+              "tests/elab/grind_mon_order.lean",
+              [
+                79,
+                16,
+                2
+              ],
+              [
+                80,
+                15,
+                2
+              ]
+            ],
+            [
+              "tests/elab/intrinsicVerification.lean",
+              [
+                51,
+                39,
+                41
+              ],
+              [
+                49,
+                41,
+                43
+              ]
+            ],
+            [
+              "tests/elab/sym_occurs_check.lean",
+              [
+                7,
+                5,
+                4
+              ],
+              [
+                8,
+                4,
+                4
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    "inspected_sha256": "d568e3b9d24e304135c9d33f603c3d159d15615de6a0cb8d3549de8ce0d173b0"
+  },
+  "official_library": {
+    "project": {
+      "version": "Lean Code Assesser 1.18.0",
+      "source": "leanprover/lean4 v4.38.0-rc2",
+      "roots": [
+        "Init",
+        "Std",
+        "Lean",
+        "Init.lean",
+        "Std.lean",
+        "Lean.lean"
+      ],
+      "pythonhashseed": 710,
+      "elapsed_seconds": 140.388,
+      "peak_rss_kib": 458796,
+      "report_bytes": 46867975,
+      "sha256": "681b8f6b5ae234c0f18b53a5fd12b60ec3d62df30a1e9556d8620c6019ae8d3d",
+      "summary": {
+        "files": 2701,
+        "scored_files": 2090,
+        "findings": 32612,
+        "unknown_commands": 0,
+        "units": 40104,
+        "program_lines": 257768,
+        "proofs_excluded": 48381,
+        "embedded_excluded": 4153,
+        "uncertain_regions": 980
+      },
+      "module_graph": {
+        "local_edges": 7077,
+        "cycle_groups": []
+      },
+      "rule_counts": {
+        "SEC003": 1495,
+        "SEC001": 358,
+        "SEC002": 96,
+        "COR003": 2429,
+        "COR002": 839,
+        "CLR003": 970,
+        "COR004": 1763,
+        "CON003": 86,
+        "SEC005": 869,
+        "COR009": 13,
+        "SEC007": 5,
+        "SEC004": 10,
+        "SEC008": 5,
+        "FMT003": 8229,
+        "CLR001": 11902,
+        "COH002": 217,
+        "CLR002": 1653,
+        "FMT004": 406,
+        "COH004": 149,
+        "CLR005": 264,
+        "CLR004": 405,
+        "CLR007": 15,
+        "CON005": 2,
+        "COH003": 130,
+        "CON001": 3,
+        "FMT005": 293,
+        "CON004": 4,
+        "FMT001": 2
+      },
+      "severity": {
+        "error": 0,
+        "warning": 8938,
+        "info": 23674
+      }
+    },
+    "header_and_graph": {
+      "files": 2701,
+      "program_files": 2090,
+      "qualifiers_collapsed_to_names": true,
+      "official_explicit_imports": 11973,
+      "observed_explicit_imports": 11973,
+      "files_with_different_headers": 0,
+      "missing_references": 0,
+      "extra_references": 0,
+      "expected_program_edges": 7077,
+      "actual_program_edges": 7077,
+      "missing_edges": 0,
+      "additional_edges": 0
+    },
+    "compiler_names": {
+      "version": "1.18.0",
+      "source_files": 2701,
+      "records": 122136,
+      "sampled_files": 2333,
+      "counts": {
+        "other_spellings_or_generated": 35859,
+        "programs": 38005,
+        "proofs": 48272
+      },
+      "keywords": {
+        "abbrev": 1539,
+        "axiom": 16,
+        "class": 412,
+        "def": 28879,
+        "inductive": 709,
+        "instance": 5369,
+        "opaque": 710,
+        "structure": 2268,
+        "theorem": 46375
+      },
+      "compared": 86277,
+      "mismatches": []
+    },
+    "development_and_wheel_reports_identical": true,
+    "comparison_to": "1.16.0",
+    "units_and_findings_added": 0,
+    "units_and_findings_removed": 0
+  }
+}

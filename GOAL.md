@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.18
 **Empty review rounds:** 0
 **Next review:** none
@@ -231,12 +231,14 @@ Verified `95723fd`. See the [folder review study](docs/verification-folders.md).
 - [x] Rejected unsafe and ambiguous ZIP names. Checked Greek aliases, character support, mixed line endings, flat inputs and one nested file. Reopened 146 distinct reports twice and [re-exported all 292 byte for byte](docs/evidence/v1.17-browsers.json).
 - [x] Both [independent reviewers](docs/evidence/v1.17-reviews.json) cleared the installed revision. [Verification](docs/evidence/v1.17-release.json) passed 438 automated tests, 52 browser tests, all 57 acceptance checks for all 55 requirements and six preflight checks. Rollback and reinstall passed.
 
-### v1.18 — Distinguish nested judgments from program types
+### v1.18 — Distinguish nested judgments from program types (live: 2026-12-24, local)
 
-- [ ] Recheck all 97 occurrences labelled before review in 25 UC San Diego course files. Report only the ten program holes. Preserve all six scores and finding identities on proof edits, pass a fresh error gate after replacing the ten holes and repeat the project review in the editor at both widths.
-- [ ] Exclude the six misclassified examples, including completed proofs. Test adjacent data declarations under nested operators, shared symbols, a fixed predicate argument and simple predicate type aliases. Compare trusted Lean with source mode on original examples and an independent labelled sample.
-- [ ] Respect visible scopes, precedence and matching operator boundaries. Keep ambiguous data in review. Test shadowing, limits and incomplete input. Recheck findings on the source corpus without running any of it.
-- [ ] Verify the installed wheel, rollback, prior reports, independent reviews, acceptance requirements and release checks.
+Verified `74c3453`. See the [notation study](docs/verification-notation.md).
+
+- [x] All 97 course markers matched the labels. Only ten program holes were reported. The six anonymous examples were excluded and the proof edits preserved 606 findings. Replacing the ten values cleared the fresh error gate. Ten browser submissions matched the CLI.
+- [x] Checked 1,412 accepted expressions in source mode. Both modes matched the independent 24 labels and the positions and gates in 75 more programs. The browser tutorial went from 69 to 100 and stayed at 100 on a proof edit.
+- [x] Reviewed scope, shared spellings, incomplete expressions, precedence and conservative limits. Inspected all six files that changed among 9,246 individual scans. Matched 86,277 comparable compiler declarations in the combined library review.
+- [x] Verified package contents, Python 3.11–3.13, rollback, upgrade and 550 offline opens of 275 distinct reports. Both reviewers cleared this revision. Passed 459 unit and integration tests, 52 browser tests, all 59 acceptance checks covering 57 requirements and six preflight checks.
 
 ## Review log
 
@@ -671,3 +673,9 @@ intermediate candidates, the review findings and the regression studies.
   Two more programs distinguish 20 proofs from 11 missing values. At
   the search limit, keep an ambiguous declaration visible even when
   its notation was declared after eight others with the same marker.
+- 2026-12-24 — The independent reviewers cleared all twelve code
+  findings and the repeated name scans. The [installed release](docs/evidence/v1.18-release.json)
+  reproduced the course, tutorial and compiler checks. Reopened
+  historical reports at two widths. Verified the package and rollback.
+  The owner supplied the GitHub repository during local release verification.
+  Entered operation for review 22 with zero empty rounds.

@@ -1,0 +1,137 @@
+{
+  "revision": "74c3453a3d9d6dcb1a980b23de3e518f10a87873",
+  "sample": "c3547c8f87c81e7060069d846e79ae2fca358129",
+  "version": "1.18.0",
+  "examples": [
+    [
+      "Cse230wi25/L07Axiomatic.lean",
+      336,
+      343
+    ],
+    [
+      "Cse230wi25/L07Axiomatic.lean",
+      749,
+      751
+    ],
+    [
+      "Cse230wi25/L09SmallStep.lean",
+      415,
+      420
+    ],
+    [
+      "Cse230wi25/full/L09SmallStep.lean",
+      294,
+      304
+    ],
+    [
+      "Cse230wi25/full/L10Types.lean",
+      480,
+      481
+    ],
+    [
+      "Cse230wi25/full/L10Types.lean",
+      561,
+      562
+    ]
+  ],
+  "missed": [],
+  "edited": {
+    "digest": "4e335dc2521517297fa33d31c9182b0d9958781512b85e0bb8946a8cbabb28d9",
+    "exit": 0,
+    "holes": [
+      [
+        "Cse230wi25/L02Datatypes.lean",
+        261,
+        32
+      ],
+      [
+        "Cse230wi25/L09SmallStep.lean",
+        219,
+        27
+      ],
+      [
+        "Cse230wi25/L09SmallStep.lean",
+        220,
+        27
+      ],
+      [
+        "Cse230wi25/L09SmallStep.lean",
+        221,
+        27
+      ],
+      [
+        "Cse230wi25/L09SmallStep.lean",
+        222,
+        27
+      ],
+      [
+        "Cse230wi25/full/L02Datatypes.lean",
+        261,
+        32
+      ],
+      [
+        "Cse230wi25/full/L09SmallStep.lean",
+        138,
+        27
+      ],
+      [
+        "Cse230wi25/full/L09SmallStep.lean",
+        139,
+        27
+      ],
+      [
+        "Cse230wi25/full/L09SmallStep.lean",
+        140,
+        27
+      ],
+      [
+        "Cse230wi25/full/L09SmallStep.lean",
+        141,
+        27
+      ]
+    ],
+    "summary": {
+      "files": 25,
+      "scored_files": 23,
+      "findings": 606,
+      "unknown_commands": 0,
+      "units": 409,
+      "program_lines": 905,
+      "proofs_excluded": 355,
+      "embedded_excluded": 0,
+      "uncertain_regions": 0
+    },
+    "gate": true,
+    "changes": {
+      "new": 0,
+      "retained": 606,
+      "resolved": 0,
+      "out_of_scope": 0,
+      "score_delta": 0
+    },
+    "marker": false,
+    "score_agreement": true,
+    "identities": true
+  },
+  "repaired": {
+    "digest": "9238640073d326d594280597f8fadced642ce87f1ba8a5acae5ded3519fafa4c",
+    "exit": 0,
+    "holes": [],
+    "summary": {
+      "files": 25,
+      "scored_files": 23,
+      "findings": 596,
+      "unknown_commands": 0,
+      "units": 409,
+      "program_lines": 905,
+      "proofs_excluded": 355,
+      "embedded_excluded": 0,
+      "uncertain_regions": 0
+    },
+    "gate": true,
+    "changes": {},
+    "marker": false,
+    "score_agreement": false,
+    "identities": false
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "revision": "74c3453a3d9d6dcb1a980b23de3e518f10a87873",
+  "tree": "f4e25d0972f6105af7fcf164f2d2ce972fe0cb53",
+  "source_archive_sha256": "7490435c995682f3bbe7f4b3bddc06cd55cdb6bf63cd85691a81627c7217a1a4",
+  "verified_tracked_files": 347,
+  "wheel_sha256": "27a996c221d0ae693f63d0b78f7bb051459f8af0a4a89d71cbeefd96fa41d664",
+  "verified_package_files": 80,
+  "independent_reviews": [
+    {
+      "revision": "a43d5520d172e6bd9f91ff537fc677d47904bbb2",
+      "tree": "c619092e39a79ba35f586f7e356c1421e24b0845",
+      "archive_sha256": "dbb3a010365a18ea0899e71830174a3895a412139c807f9dbe4de674eb493b28",
+      "archive_matches_tracked_files": 345,
+      "code": "changes_requested",
+      "security": "SECURITY PASS",
+      "security_findings": [],
+      "code_review_sha256": "f1e862c71797ff6f775125112cb2f1e2e0cd67a06a230c7fba2b35529a5b23d8",
+      "security_review_sha256": "cf8b331ba4213b4d18a68f18dadb84d832eebeaa8b8895b1fd4ee5d8f765a764",
+      "changes_requested": [
+        "Built-in products and sums can hide missing program values in a nested judgment",
+        "Inferred binders can inherit a shadowed predicate alias and erase a data declaration",
+        "Checking notation arity without generalized section inputs charges a proof",
+        "An ordinary application of a prefix notation prevents recognition of the outer equality"
+      ]
+    },
+    {
+      "revision": "d83832146fb7034b396a2f59d637b2f352e66b0b",
+      "tree": "6820e7cc6f2186e03c1fa705bf6a057d96bc765f",
+      "archive_sha256": "74f8bda55ce9f15746eb5f3bcfad3911c9e50b5c039bd15be6151a0fbc9e3c96",
+      "archive_matches_tracked_files": 345,
+      "code": "changes_requested",
+      "security": "SECURITY PASS",
+      "security_findings": [],
+      "code_review_sha256": "75eaed6349cd3f0c7f3773196105d873e7086c9bb0ad2536ab3f414e4c003482",
+      "security_review_sha256": "cc4345bee1e84475577b2454e0389e342d12ec736b152922978982ebe6b689f4",
+      "changes_requested": [
+        "An existential with a product or sum binder is graded as a program",
+        "A second notation argument breaks ordinary function application",
+        "Inductive and structure predicates lose generalized section parameters"
+      ]
+    },
+    {
+      "revision": "720b2e1666e43c49deb3a9f084f450934b104000",
+      "tree": "c87990cbfc72cb8ee78aa63ff74cfe9d7bb2f04b",
+      "archive_sha256": "b7d7f0ab923cfd322246d32c7cc906c6866d84480dea80f7eec2dde72bf8d357",
+      "archive_matches_tracked_files": 345,
+      "code": "changes_requested",
+      "security": "SECURITY PASS",
+      "security_findings": [],
+      "code_review_sha256": "1c2168ea68b81cd1851109d642598a822f27bd6aa4efbd32ffc6b4e26c0de547",
+      "security_review_sha256": "b4fe0fd87292f901f30dfecf72d2a832f8c049e727ef4dcd95ef0c234540f0cf",
+      "changes_requested": [
+        "The existential shortcut overrides a visible notation that starts with ∃",
+        "An ASCII exists binder is mistaken for a captured section parameter"
+      ]
+    },
+    {
+      "revision": "8eae17e3f75c208a1ce76efed5e1eb9cce0806ac",
+      "tree": "95f7e5f6cd06decb9f78589304963b0a0edaebcd",
+      "archive_sha256": "cd08ee20eb6730128c556f09dea21381b26f8a50146983eb6a3ee5f78042adac",
+      "archive_matches_tracked_files": 345,
+      "code": "changes_requested",
+      "security": "SECURITY PASS",
+      "security_findings": [],
+      "code_review_sha256": "fd3713cecdebea1fa4f386957572946bf6b647655852a43da260af0b61f20a84",
+      "security_review_sha256": "b7284b64bbd22121b0f990a19d5959dcd9a9315bcbf53d46b64e678274a46112",
+      "changes_requested": [
+        "The custom existential shortcut ignores the precedence of a following operator",
+        "A spaced existential binder is mistaken for the single custom atom ∃n"
+      ]
+    },
+    {
+      "revision": "e628a6e8e692e357362acf4ecab10f60e1e2cbee",
+      "tree": "33112ab72ea8717f68291da27fb0c8ba31fe583c",
+      "archive_sha256": "8ffd65b55f21064b782e3adc299e8268ac016d1312ca2ab23bf577b81442b01d",
+      "archive_matches_tracked_files": 346,
+      "code": "changes_requested",
+      "security": "CHANGES REQUESTED",
+      "security_findings": [
+        "Repeated scans of ordinary identifiers in notation matching"
+      ],
+      "code_review_sha256": "8b90c36f128f235c4fce388b668d6117f9ccfa775aa79afce38faf8adbce453e",
+      "security_review_sha256": "d467897330a3a211de6e77c6430bf8da5bef6da1bc274d0595af6319b7d6af2c",
+      "changes_requested": [
+        "A shared ∃ marker disables genuine binders even when the notation cannot match"
+      ]
+    },
+    {
+      "revision": "74c3453a3d9d6dcb1a980b23de3e518f10a87873",
+      "tree": "f4e25d0972f6105af7fcf164f2d2ce972fe0cb53",
+      "archive_sha256": "7490435c995682f3bbe7f4b3bddc06cd55cdb6bf63cd85691a81627c7217a1a4",
+      "archive_matches_tracked_files": 347,
+      "code": "LGTM",
+      "security": "SECURITY PASS",
+      "security_findings": [],
+      "code_review_sha256": "eea340d8360898d16c0cce01010d05789da935d67d940c15b99b0d894ac4b94c",
+      "security_review_sha256": "8321fa91c938473e80c7dd495aabc9e8e7eac4ff339cae26f76e4a60ff8fabd2",
+      "changes_requested": []
+    }
+  ],
+  "comments_open": 0,
+  "remote_clearance": false
+}

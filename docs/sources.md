@@ -131,9 +131,35 @@ b812fbdacc61221f732a61f451e5a67a334e271a634272d4fca2f537a2e4f84a  lean-4.38.0-rc
 | [lean-metrics](https://github.com/AxiomMath/lean-metrics) | Built-project structure | Provide an offline, explicitly limited local-reference graph |
 | [Jixia](https://github.com/frenzymath/jixia) | Semantic analysis | Validate source decisions against compiler metadata |
 | [cLEANsheet](https://github.com/ANRGUSC/cLEANsheet) | Reproducible repository and axiom audits | Preserve evidence and exclude proof grading |
+| [lean-census](https://github.com/project-numina/lean-census) | Compare declaration distributions in pinned libraries | Record sample scope and distinguish program declarations from proof statistics |
+| [Quality indicators for Lean libraries](https://github.com/RemyDegenne/lean-quality-indicators) | Ask focused review questions of sampled declarations | Attach a concrete question or repair to a reproducible finding |
 
 The differentiating claim is limited to the reviewed combination of local source
 assessment, optional compiler evidence, proof-aware comparisons, six programming
 scores and a portable review workbench. These references do not establish market
 share, absolute accuracy or superiority over every alternative. No external
 project source archive is packaged with the application.
+
+## How to interpret the measurements
+
+We consulted these preprints on 2026-12-24. They inform the
+[review decisions](guide.md#how-to-use-a-score-of-91). None of the
+studies evaluated this instrument or validated its weights.
+
+- [Lean Census](https://arxiv.org/abs/2611.28430v1), sections 6 and 8,
+  compares Lean libraries and shows that even different areas of
+  Mathlib have different distributions. Whether such statistics track
+  maintainers’ judgments remains open. Check a module against its own
+  purpose and review history.
+- [Beyond Functional Correctness](https://arxiv.org/abs/2610.19167v1),
+  pages 1 and 16, studied 65,663 Python programs from 73 models.
+  Static measurements exposed differences beyond benchmark pass rates.
+  The authors discuss missed issues, false positives and the limits of
+  applying the results outside Python. We show static observations and
+  compiler evidence separately.
+- [On the Reliability of Code Comprehension Proxies](https://arxiv.org/abs/2605.23008v2),
+  pages 1 and 8, compared expert rankings and student tasks on eight
+  Java snippets. The question asked changed how well the measure
+  tracked the rankings. A missing docstring or a large parameter list
+  is a reason to inspect the code. The clarity score cannot measure
+  what a particular Lean programmer understands.

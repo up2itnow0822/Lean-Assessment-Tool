@@ -350,6 +350,34 @@ These weights and caps are transparent review policy, with no claim of
 statistical calibration or predictive accuracy. No security finding establishes
 an exploit. A program can be correct and still have an intentional trust boundary.
 
+### How to use a score of 91
+
+Run `lean-assess examples` from the checkout. The two files score
+**91** overall under the default policy. All nine findings are in
+[Review.lean](../examples/Dispatch/Review.lean). The two proofs are
+outside the assessment. Start with the unchecked conversion and the
+empty queue case. Both can affect a caller.
+
+| Dimension | Sample | Decision for the reviewer |
+| --- | ---: | --- |
+| Correctness | 92 | What should `first []` return? Consider the `Option String` contract of [nextLabel](../examples/Dispatch/Queue.lean) and test the caller before changing the return type. |
+| Conciseness | 97 | `active` can return `flag` directly. Check both Boolean inputs. |
+| Formatting | 97 | Write `(n : Nat) : String` in `stamp`. Whitespace can change a style score even if the compiler accepts both versions. |
+| Security | 80 | `unsafeCast` bypasses the type system. If the intent is to encode a Boolean as zero or one, make that mapping explicit and remove the need for `unsafe`. |
+| Clarity | 87 | Four public functions lack documentation. Explain the input contract and exceptional cases, then check that another reader can predict their behavior. |
+| Cohesion | 100 | No rule fired. Neither file reaches the default eight-definition threshold for disconnected groups. Review the responsibility of each module before inferring that its API belongs together. |
+
+Compare scores on the same files with the same policy, evidence mode
+and engine version. For a different project, start with individual
+findings and test representative inputs. The [research
+notes](sources.md#how-to-interpret-the-measurements) explain why
+a high score alone cannot establish quality.
+
+[Repair the dispatch example](dispatch.md) to see why. The exercise
+clears all nine findings and then introduces a wrong result that
+only a trusted assertion detects. The [five recorded
+runs](evidence/v1.18-walkthrough.json) include the exact commands.
+
 ### Read the score with the findings
 
 A single partial access in 36 program units can yield 99 for correctness

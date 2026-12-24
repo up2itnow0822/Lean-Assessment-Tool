@@ -1,0 +1,117 @@
+{
+  "version": "1.18.0",
+  "lesson_sha256": "50271f8f2d10d9f46b05fad7c53e6bf46c117f1d73ea27ef97f3d262e14e7106",
+  "browser": [
+    {
+      "width": 1366,
+      "scores": [
+        91,
+        100
+      ],
+      "findings": [
+        9,
+        0
+      ],
+      "zip_sha256": "e33722c8f1c949794ddd822c739c1add54a5ad83a265c65dfaf497c687a5f771"
+    },
+    {
+      "width": 320,
+      "scores": [
+        91,
+        100
+      ],
+      "findings": [
+        9,
+        0
+      ],
+      "zip_sha256": "e33722c8f1c949794ddd822c739c1add54a5ad83a265c65dfaf497c687a5f771"
+    }
+  ],
+  "runs": [
+    {
+      "command": "python3 -m lean_assess examples --bundle original-review",
+      "exit": 0,
+      "score": 91,
+      "dimensions": {
+        "correctness": 92,
+        "conciseness": 97,
+        "formatting": 97,
+        "security": 80,
+        "clarity": 87,
+        "cohesion": 100
+      },
+      "findings": 9,
+      "checks": 0,
+      "mode": "source",
+      "report_sha256": "7c9ad190297a4bfaf92cb03df094db7a3eb56d8f6631fe1db32b33ae0e93de38"
+    },
+    {
+      "command": "python3 -m lean_assess fixed --baseline original-review/report.json --bundle fixed-review",
+      "exit": 0,
+      "score": 100,
+      "dimensions": {
+        "correctness": 100,
+        "conciseness": 100,
+        "formatting": 100,
+        "security": 100,
+        "clarity": 100,
+        "cohesion": 100
+      },
+      "findings": 0,
+      "checks": 7,
+      "mode": "source",
+      "report_sha256": "4ef76bbaf9c234f98c4693997fd12ab3d074b33737590686cef61b3bc6c90992"
+    },
+    {
+      "command": "python3 -m lean_assess fixed --trusted-lean --fail-on error --bundle checked-review",
+      "exit": 0,
+      "score": 100,
+      "dimensions": {
+        "correctness": 100,
+        "conciseness": 100,
+        "formatting": 100,
+        "security": 100,
+        "clarity": 100,
+        "cohesion": 100
+      },
+      "findings": 0,
+      "checks": 7,
+      "mode": "trusted",
+      "report_sha256": "f2d4e64e0f511b23f15915b8dd182eac587bcc00152f481b8698a083728598bf"
+    },
+    {
+      "command": "python3 -m lean_assess mistake --fail-on error --bundle source-mistake",
+      "exit": 0,
+      "score": 100,
+      "dimensions": {
+        "correctness": 100,
+        "conciseness": 100,
+        "formatting": 100,
+        "security": 100,
+        "clarity": 100,
+        "cohesion": 100
+      },
+      "findings": 0,
+      "checks": 7,
+      "mode": "source",
+      "report_sha256": "afd24a3f1a4cc08ff1e5930c56d216c118d8ede72e228821a47a535793975cbe"
+    },
+    {
+      "command": "python3 -m lean_assess mistake --trusted-lean --fail-on error --bundle checked-mistake",
+      "exit": 1,
+      "score": 69,
+      "dimensions": {
+        "correctness": 55,
+        "conciseness": 100,
+        "formatting": 100,
+        "security": 100,
+        "clarity": 100,
+        "cohesion": 100
+      },
+      "findings": 1,
+      "checks": 7,
+      "mode": "trusted",
+      "report_sha256": "a37a4903a8d2084831fec2d8f7ef380173a1651d000f733f5de1e9f362066b4f"
+    }
+  ]
+}
