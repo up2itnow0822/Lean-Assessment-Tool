@@ -45,7 +45,8 @@ unsupported syntax, so inspect those lines before relying on coverage.
 
 Start a closing fence at the first non-space position on its line. A
 shorter directive can appear inside a wider fence. A balanced backtick
-block in a `verso` term can quote a closing line. A `#docs` command looks
+block in a `verso` term can quote a closing line. In a list or block quote,
+align the closing backticks with the opening backticks. A `#docs` command looks
 for its raw end delimiter first. Text after that delimiter returns to Lean,
 even on the same line. For instance a comma and a second value in a pair
 still belong to the program.
@@ -53,7 +54,8 @@ still belong to the program.
 The scanner retains the enclosing definition, its genre expression and
 the code after a bounded document. It skips duplicate-body and possible
 move suggestions for units with omitted document contents. Comparing the
-remaining tokens alone could mistake two different pages for one.
+remaining tokens alone could mistake two different pages for one. This
+also applies when a Lean syntax quotation contains a document.
 
 ## Limits and trust
 

@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from functools import cached_property
 
 Span = tuple[int, int]
+OPEN = {"(": ")", "[": "]", "{": "}", "⟨": "⟩", "⦃": "⦄", "⟪": "⟫"}
+CLOSE = {v: k for k, v in OPEN.items()}
 # A synthetic token representing a document opener. Its content is never
 # used as executable syntax, a user-authored literal, or proof evidence.
 DOCUMENT = "verso:document"
@@ -21,6 +23,7 @@ class Token:
     column: int
     kind: str = "symbol"
     doc_column: int = 0
+    omits_document: bool = False
 
     @property
     def layout_column(self) -> int:
@@ -107,7 +110,7 @@ class Unit:
 
     @cached_property
     def has_document(self) -> bool:
-        return any(token.value == DOCUMENT for token in self.tokens)
+        return any(token.omits_document for token in self.tokens)
 
     @property
     def body(self) -> list[Token]:

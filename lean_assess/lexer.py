@@ -10,10 +10,10 @@ from functools import cached_property
 from .documents import Documents
 from .headers import header_parts
 from .identifiers import canonical, identifier_continue, identifier_start
+from .model import CLOSE as CLOSE
 from .model import DOCUMENT, Lexed, Source, Token
+from .model import OPEN as OPEN
 
-OPEN = {"(": ")", "[": "]", "{": "}", "⟨": "⟩", "⦃": "⦄", "⟪": "⟫"}
-CLOSE = {v: k for k, v in OPEN.items()}
 RAW = re.compile(r'r(#+)?"')
 SPACE = re.compile(r"\s+")
 INDEX = re.compile(r"[0-9][0-9_]*")
@@ -218,7 +218,9 @@ class Lexer:
         ):
             end, stop = region
             self.emit(i, end)
-            self.out.tokens[-1] = replace(self.out.tokens[-1], value=DOCUMENT, kind="literal")
+            self.out.tokens[-1] = replace(
+                self.out.tokens[-1], value=DOCUMENT, kind="literal", omits_document=True
+            )
             self.out.documents.append((end, stop))
             return stop
         match = OPERATORS.match(self.s, i)
@@ -410,9 +412,20 @@ def _templates(tokens: list[Token]) -> list[Token]:
         if end is None:
             result.extend(tokens[i:])
             break
-        value = "template:" + " ".join(k.value for k in tokens[i + 1 : end + 1])
+        quoted = tokens[i + 1 : end + 1]
+        value = "template:" + " ".join(k.value for k in quoted)
+        # A quoted page is data too. Preserve the omission through folding
+        # without relying on a sentinel string that user data could contain.
         result.append(
-            Token(value, first.start, tokens[end].end, first.line, first.column, "literal")
+            Token(
+                value,
+                first.start,
+                tokens[end].end,
+                first.line,
+                first.column,
+                "literal",
+                omits_document=any(t.omits_document for t in quoted),
+            )
         )
         i = end + 1
     return result

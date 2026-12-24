@@ -233,6 +233,17 @@ class DocumentTests(unittest.TestCase):
                 self.assertEqual(holes(r), ["later"])
                 self.assertEqual(r["summary"]["checks"], 1)
 
+    def test_block_can_start_on_the_opening_line(self):
+        for prefix in ("::: ", "::: > ", "::: - ", ":::", "::::: ", ":::>>> ", "  ::: > "):
+            with self.subTest(prefix=prefix):
+                pad = " " * len(prefix)
+                fence = ":" * prefix.count(":")
+                text = 'def guide := verso (.none) "Guide"\n'
+                block = [prefix + "```", pad + fence, pad + "def printed := sorry", pad + "```"]
+                r = review(text + "\n".join(block) + "\n" + fence + AFTER)
+                self.assertEqual(holes(r), ["later"])
+                self.assertEqual(r["summary"]["units"], 2)
+
     def test_document_opener_whitespace_is_part_of_the_body(self):
         for intro, close in (
             ('#doc (.none) "Title" =>', ""),
@@ -240,7 +251,7 @@ class DocumentTests(unittest.TestCase):
         ):
             with self.subTest(intro=intro):
 
-                def page(padding):
+                def page(padding, intro=intro, close=close):
                     header = "/-- Note. -/\ndef note : VersoDoc .none := " + intro
                     text = header + padding + "\nA message." + close
                     return assess({"Page.lean": text}, Policy(line_length=28))

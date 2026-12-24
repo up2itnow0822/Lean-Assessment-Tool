@@ -276,7 +276,7 @@ def _command_token(t: Token, help_line: int) -> bool:
     # #help accepts raw keywords, including "def" and "theorem".
     if t.line == help_line and t.kind != "command":
         return False
-    if t.kind in {"doc_command", "doc_term"}:
+    if t.kind in {"doc_command", "doc_term", "term_prefix"}:
         return t.kind == "doc_command"
     return t.value in COMMANDS or (t.column == 1 and len(t.value) > 1 and t.value.startswith("#"))
 
