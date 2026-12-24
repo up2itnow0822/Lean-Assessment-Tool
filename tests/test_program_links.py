@@ -133,3 +133,117 @@ class ProgramLinks(unittest.TestCase):
     def test_elaborated_references(self):
         refs = self.confirm(evaluate(FRAMES))
         self.assertEqual(refs["delayed"], ["Frame", "Frame.add", "Frame.blank"])
+
+
+METHODS = """import Lean
+
+namespace Lean.Name
+def framesCost (n : Name) : Nat := n.toString.length
+def costPlus (n : Name) : Nat := n.framesCost + 1
+end Lean.Name
+
+structure Sample where
+  n : Nat
+namespace Sample
+def zero : Sample := ⟨0⟩
+def pad (s : Sample) : Sample := ⟨s.n + 1⟩
+def twice (s : Sample) : Sample := s.pad.pad
+def cost (s : Sample) : Nat := s.n
+def after (s : Sample) : Nat := s.pad.cost
+def inGroup (s : Sample) : Nat := (s.pad).cost
+def selected (s : Sample) : Sample :=
+  if s.n > 0 then .pad s else .zero
+def byKind (s : Sample) (q : Bool) : Sample :=
+  match q with
+  | true => .pad s
+  | false => .zero
+def fromChain (s : Sample) : Nat :=
+  let copy := s.pad
+  copy.cost
+def measured (s : @& Sample) : Nat := s.cost
+def direct (s : Sample) : Sample := s
+def nested (s : Sample) : Nat := (direct s).cost
+end Sample
+
+def spare : Option Nat := some 3
+def pay (x : Nat) (done : Nat → Option Nat) := done (x + 4)
+def pick (k : Nat) : Option Nat := some k
+def useNext (n : Nat) : Option Nat := do
+  let next := n + 4
+  unless n == next do return ← pick n
+  return next
+def nextFee (n : Nat) : Option Nat := do
+  let next := n + 4
+  unless n == next do
+    return ← spare
+  return next
+def ifFree (n : Option Nat) : Option Nat := do
+  let some k := n | spare
+  pay k fun amount => some amount
+def ifFull (n : Option Nat) : Option Nat := do
+  let some k := n | return 2
+  pay k fun amount => some amount
+
+def reset (s : Sample) : Sample :=
+  let _ : Option Sample := if s.n == 0 then .none else .some s
+  s
+def shadow (s : Sample) : Nat :=
+  let inner (s : Nat) := s + 1
+  inner s.n
+#guard Lean.Name.costPlus `foo == 4
+#guard (Sample.twice .zero).n == 2
+#guard Sample.after .zero == 1
+#guard Sample.inGroup .zero == 1
+#guard (Sample.selected .zero).n == 0
+#guard (Sample.byKind .zero true).n == 1
+#guard Sample.fromChain .zero == 1
+#guard Sample.measured .zero == 0
+#guard Sample.nested .zero == 0
+#guard useNext 5 == some 5
+#guard nextFee 7 == some 3
+#guard ifFree none == some 3
+#guard ifFree (some 8) == some 12
+#guard ifFull none == some 2
+#guard ifFull (some 5) == some 9
+"""
+
+
+class MethodCalls(unittest.TestCase):
+    def confirm(self, report):
+        errors = [f["message"] for f in report["findings"] if f["severity"] == "error"]
+        self.assertEqual(errors, [])
+        self.assertFalse(report["summary"].get("unconfirmed_checks"))
+        refs = {u["name"]: u["references"] for u in report["files"][0]["declarations"]}
+        sample = {
+            "twice": ["pad"],
+            "after": ["cost", "pad"],
+            "inGroup": ["cost", "pad"],
+            "selected": ["pad", "zero"],
+            "byKind": ["pad", "zero"],
+            "fromChain": ["cost", "pad"],
+            "measured": ["cost"],
+            "nested": ["cost", "direct"],
+        }
+        for name, expected in sample.items():
+            with self.subTest(name=name):
+                self.assertEqual(
+                    refs["Sample." + name], ["Sample"] + ["Sample." + t for t in expected]
+                )
+        for name, expected in {
+            "Lean.Name.costPlus": ["Lean.Name.framesCost"],
+            "ifFree": ["pay", "spare"],
+            "ifFull": ["pay"],
+            "useNext": ["pick"],
+            "nextFee": ["spare"],
+            "reset": ["Sample"],
+            "shadow": ["Sample"],
+        }.items():
+            with self.subTest(name=name):
+                self.assertEqual(refs[name], expected)
+
+    def test_source_relative_and_chained_methods(self):
+        self.confirm(assess({"Choices.lean": METHODS}))
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_lean_relative_and_chained_methods(self):
+        self.confirm(evaluate(METHODS))
