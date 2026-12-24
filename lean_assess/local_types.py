@@ -11,7 +11,7 @@ from .model import Token
 from .names import Declaration, Exports
 from .show_terms import ascribed_domain, shown_domain
 from .specialization import arity
-from .type_terms import group_indices, is_predicate_type, matching_pairs, returned_binding, ungroup
+from .type_terms import group_indices, is_predicate_type, matching_pairs, ungroup
 
 
 class LocalTypes(Captures):
@@ -137,17 +137,6 @@ class LocalTypes(Captures):
         return decl.arity.accepts(len(args)) and all(
             i in groups or term[i].kind in {"ident", "number", "literal"} for i in args
         )
-
-    def returned_data(self, i: int) -> bool:
-        """An untyped `have x := ...; x` can inherit a written data result."""
-        left = i - 1
-        end = self.n.pairs.get(left)
-        if end is None or end - left > 512 or self._word(left) != "(":
-            return False
-        domain = ascribed_domain(self.t[left : end + 1])
-        if not domain or self.role(left, domain) is not False:
-            return False
-        return bool(returned_binding(self.t[i : end - len(domain) - 1]))
 
     def role(self, i: int, domain: list[Token]) -> bool | None:
         local = self.context(domain)

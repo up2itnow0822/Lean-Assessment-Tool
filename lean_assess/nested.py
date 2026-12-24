@@ -211,7 +211,7 @@ class Nested:
             return proof_value(term) or shown_proof(
                 term, self.scope_at(i), self.binders, self.local_types
             )
-        if not uncertain_hypothesis(self.tokens[i].value, rhs) or self.local_types.returned_data(i):
+        if not uncertain_hypothesis(self.tokens[i].value, rhs) or i in self.returned_data:
             return False
         self.program.uncertain += 1
         return True
@@ -391,7 +391,7 @@ class Nested:
         # Native ranges already include elaborated argument positions, even when
         # implicit parameters are supplied explicitly or reordered by name.
         previous = {}
-        explicit_results(self, self.local_types, bool(self.semantic.version))
+        self.returned_data = explicit_results(self, self.local_types, bool(self.semantic.version))
         if not self.semantic.version:
             lambda_value(self, self.body, bool(tail and tail[0] in DATA))
             for i, t in enumerate(self.tokens):

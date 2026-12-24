@@ -10,7 +10,7 @@ from .names import Exports
 from .prop_types import PROOF_VALUES, PropNames
 from .records import Projection
 from .syntax import BINDER_PREFIXES, FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS
-from .type_terms import matching_pairs, ungroup
+from .type_terms import group_span, matching_pairs, returned_binding, ungroup
 
 
 class TermContext(Protocol):
@@ -42,7 +42,9 @@ def _separators(tokens: list[Token], pairs: dict[int, int], first: int, end: int
                 header = ""
             elif header not in _PATTERN:
                 yield i
-        elif word in {"▸", "|>"} or (word == ":" and not header):
+        # Bare patterns do not bind a colon. A pipe can also start a
+        # tactic such as `first | exact ...` with no following arrow.
+        elif word in {"▸", "|>"} or (word == ":" and header in {"", "|"}):
             yield i
         i = pairs.get(i, i) + 1
 
@@ -176,21 +178,33 @@ def shown_proof(
     return bool(domain) and scope.proposition(domain, types.context(domain) if types else binders)
 
 
-def _ascribed_results(n: Projection, types: TermContext, native: bool) -> None:
+def _data_term(n: Projection, first: int, end: int, returned: set[int]) -> None:
+    """In `have x := value; x`, the value inherits the term's data type."""
+    n.argument(first, end, False)
+    if end - first > 512:
+        return
+    first, end = group_span(n.tokens, n.pairs, first, end)
+    if first < end and n.tokens[first].value == "have" and returned_binding(n.tokens[first:end]):
+        returned.add(first)
+
+
+def _ascribed_results(n: Projection, types: TermContext, native: bool) -> set[int]:
+    returned: set[int] = set()
     for left, end in n.pairs.items():
         if left < n.body or n.tokens[left].value != "(":
             continue
         if domain := _ascription(n.tokens, n.pairs, left, end):
             role = types.role(left, domain)
             if role is False:
-                n.argument(left + 1, end, False)
+                _data_term(n, left + 1, end - len(domain) - 1, returned)
             elif role and not native:
                 n.hide(left, end + 1)
+    return returned
 
 
-def explicit_results(n: Projection, types: TermContext, native: bool) -> None:
+def explicit_results(n: Projection, types: TermContext, native: bool) -> set[int]:
     """Mark data tactics and proof operands while preserving adjacent program terms."""
-    _ascribed_results(n, types, native)
+    returned = _ascribed_results(n, types, native)
     t = n.tokens
     covered = n.body
     for i in range(n.body, len(t)):
@@ -201,9 +215,10 @@ def explicit_results(n: Projection, types: TermContext, native: bool) -> None:
         role = types.role(i, t[i + 1 : separator])
         first = separator + int(t[separator].value == "from")
         if role is False:
-            n.argument(first, len(t), False)
+            _data_term(n, first, n.pairs.get(i - 1, len(t)), returned)
         elif role and not native and i and t[i - 1].value == "(":
             close = n.pairs.get(i - 1)
             if close is not None and _standalone(t, n.pairs, first, close):
                 covered = close + 1
                 n.hide(i - 1, covered)
+    return returned
