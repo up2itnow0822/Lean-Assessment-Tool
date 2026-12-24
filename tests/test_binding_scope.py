@@ -40,6 +40,9 @@ class DocumentResults(unittest.TestCase):
             "let n := 1\n  ",
             "let n := 1;\n",
             "let n := 1; let k := n\n",
+            "let n := 1\n  let k := n\n",
+            "let n := [" + "1, " * 170 + "2]\n",
+            "let n := " + " + ".join(["2"] * 145) + "\n",
             "let n := 1 -- gap\n/- gap -/\n",
             "let n :=\n  (1 : Nat)\n",
             "let (n, m) := (1, 2)\n",
@@ -88,6 +91,8 @@ class DocumentResults(unittest.TestCase):
             "(let n := 1; n)\n",
             "by\n  let n := 1\n  exact n\n",
             "do\n  let n := 1\n",
+            "do\n  let x ← pure 1\n  let n := x\n",
+            "do\n  let n := 1\n  return n\n",
         ):
             with self.subTest(body=body):
                 src = "def earlier := " + body
