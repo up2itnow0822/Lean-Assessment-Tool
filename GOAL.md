@@ -850,3 +850,17 @@ intermediate candidates, the review findings and the regression studies.
   branch examples and all five Boolean findings in the paired return
   examples. One shared list of program positions supplies the result
   and its direct branches. Revalidate the packaged revision.
+
+- 2026-12-24 — Both reviewers rejected the fifth archive. An inner
+  binding could alter the next line's score and the evidence shown in
+  an excerpt. The code reviewer also found proof diagnostics in typed
+  branches and three missing method links. Anvil flagged one complex
+  reader. Kept the revision out of the merge.
+- 2026-12-24 — Separated the end of an initializer from the end of a
+  statement. Verified 80 nested bindings and 21 calls with explicit
+  proof arguments in both readers. Replayed all eight examples from
+  the code review and 14 controls from the security review. All three
+  spellings of the method example retain 12 links. The new type tests
+  cover 304 parenthesized expressions and 192 shown expressions, with
+  248 proofs and 336 missing values. Each program error has a checked
+  location. Repeat against the installed package and its full review.

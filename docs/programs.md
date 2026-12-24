@@ -68,6 +68,11 @@ can use `start`, `Counter.advance` and `Counter.read`. A partial application
 such as `start.advance` still needs a number. A duplicate `start` leaves the
 receiver ambiguous. Check any duplicate diagnostic before following a link.
 
+An explicit proof argument also occupies a position. If `p.sign` takes
+a proof of `True` and returns a `Pass`, both `(p.sign True.intro).value`
+and `(p.sign (by trivial)).value` can link to `Pass.value`. Neither proof
+adds a program link.
+
 For a direct match on an argument of type `Option Counter`, the reader
 can also identify `Counter.read` in `| some c => c.read`. This depends on
 the written type and a simple pattern. Nested matches and custom
@@ -125,3 +130,29 @@ the [trusted check](guide.md) only on projects you trust.
 Run `python3 -m unittest tests.test_alias_matrix` in a development checkout
 to exercise both roles under seven names, seven binding forms and eight
 operand shapes. The compiler comparison needs Lean on the executable path.
+
+### When a local name ends
+
+Read the expression that introduces the name before using it to interpret
+a later line.
+
+```lean
+def fee : Nat := 9
+
+def total : Nat :=
+  let amount := let n := 2; let fee := n; fee
+  amount + fee
+
+#guard total == 11
+```
+
+Only the final `fee` on the first line of the body uses the local value 2.
+The next line uses the file's `fee`, so **Programs** links `total` to that
+definition. A local alias for a proposition follows the same scope rule.
+
+When checking a more complex example, look for the type of the entire
+expression. In `(sorry : if b then True else False)` both branches are
+propositions. In `(sorry : if b then Nat else Unit)` both branches require
+a program value. A named condition such as `if h : b then …` introduces
+a name for the test. The colon after `h` alone cannot tell you the
+result type.
