@@ -296,3 +296,51 @@ class BorrowedArguments(unittest.TestCase):
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_compiler_agreement_on_bounds_and_data(self):
         self.check(evaluate(BORROWED))
+
+
+WITNESSES = ("True.intro", "(True.intro)", ".intro", "trivial", "(by trivial)", "sorry", "(sorry)")
+
+
+def passes():
+    lines = [
+        "structure Pass where",
+        "  serial : Nat",
+        "def Pass.sign (p : Pass) (_h : True) : Pass := p",
+        "def Pass.valid (p : Pass) (_h : True) (n : Nat) : Pass := ⟨p.serial + n⟩",
+        "def Pass.value (p : Pass) : Nat := p.serial",
+    ]
+    expected = {}
+    for i, proof in enumerate(WITNESSES):
+        calls = [
+            ("sign", f"p.sign {proof}"),
+            ("valid", f"p.valid {proof} 1"),
+            ("valid", f"Pass.valid p {proof} 2"),
+        ]
+        for j, (method, call) in enumerate(calls):
+            name = f"p{i}_{j}"
+            lines.extend(
+                [
+                    f"def {name} (p : Pass) : Nat := ({call}).value",
+                    f"#guard {name} ⟨13⟩ == {13 + j}",
+                ]
+            )
+            expected[name] = ["Pass", f"Pass.{method}", "Pass.value"]
+    return "\n".join(lines) + "\n", expected
+
+
+class ProofArguments(unittest.TestCase):
+    def compare(self, reader):
+        text, links = passes()
+        report = reader(text)
+        self.assertFalse(report["summary"].get("unconfirmed_checks"))
+        self.assertFalse(report["summary"]["uncertain_regions"])
+        self.assertFalse([f["rule"] for f in report["findings"] if f["severity"] == "error"])
+        actual = {r["name"]: r["references"] for r in report["files"][0]["declarations"]}
+        self.assertEqual({name: actual[name] for name in links}, links)
+
+    def test_witness_positions(self):
+        self.compare(lambda text: assess({"Admissions.lean": text}))
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_compiler(self):
+        self.compare(evaluate)

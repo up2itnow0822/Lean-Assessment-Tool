@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .identifiers import KEYWORDS
 from .model import Token
 from .records import Projection
 from .recursive_layout import term_break
@@ -37,16 +38,22 @@ def _projection(n: Projection, i: int, end: int) -> int:
     return i
 
 
-def _after_argument(n: Projection, names: dict[int, str], i: int, end: int) -> int:
+def _atom(token: Token) -> bool:
+    # Proof projection removes argument names from the program graph. A
+    # parenthesized and an unparenthesized witness still occupy one slot.
+    return token.kind == "ident" and (token.value not in KEYWORDS or token.value == "sorry")
+
+
+def _after_argument(n: Projection, i: int, end: int) -> int:
     if i in n.pairs:
         close = n.pairs[i]
         if close >= end or (close > i + 2 and n.tokens[i + 2].value == ":="):
             return end + 1
         field = _projection(n, i, end)
         return field + 1 if field != i else close + 1
-    if i in names or n.tokens[i].kind in {"number", "literal"}:
+    if _atom(n.tokens[i]) or n.tokens[i].kind in {"number", "literal"}:
         return i + 1
-    if n.tokens[i].value == "." and i + 1 in names:
+    if n.tokens[i].value == "." and i + 1 < end and _atom(n.tokens[i + 1]):
         return i + 2
     return end + 1
 
@@ -57,7 +64,7 @@ def _arity(n: Projection, names: dict[int, str], first: int, end: int) -> int | 
         return None
     i, count = first + 1, 0
     while i < end and count < 12:
-        i = _after_argument(n, names, i, end)
+        i = _after_argument(n, i, end)
         if i > end:
             return None
         count += 1
