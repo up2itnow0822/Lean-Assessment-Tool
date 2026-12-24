@@ -47,6 +47,7 @@ class MethodLinks(Receivers):
         super().__init__(n)
         self.program = program
         self.table = n.props.names.internal
+        self.ambiguous = n.props.names.ambiguous
         self.prefixes = _prefixes(n.props.namespace)
         self.results: dict[int, Declaration] = {}
         self.functions: dict[int, Declaration] = {}
@@ -67,7 +68,11 @@ class MethodLinks(Receivers):
             if not owner.receiver_type or first_component(owner.receiver_type) in self.n.binders:
                 break
             key = self._lookup(owner.receiver_type + "." + part)
-            if not key:
+            if (
+                not key
+                or key in self.ambiguous
+                or owner.receiver_type.removeprefix("_root_.") in self.ambiguous
+            ):
                 break
             names.append("_root_." + key)
             owner = self.table[key]
@@ -87,6 +92,8 @@ class MethodLinks(Receivers):
         prefix = name
         for _ in range(13):
             if key := self._lookup(prefix):
+                if key in self.ambiguous:
+                    break
                 value = self.table[key]
                 if not value.receiver_type or not value.arity or not value.arity.accepts(0):
                     break
@@ -166,6 +173,8 @@ class MethodLinks(Receivers):
         if self.t[first].start in self.program.local_tokens:
             return self.functions.get(first)
         if key := self._lookup(names[first]):
+            if key in self.ambiguous:
+                return None
             decl = self.table[key]
             if decl.arity and decl.arity.accepts(1):
                 return decl

@@ -133,8 +133,11 @@ class ModuleNames:
     aliases: dict[str, set[str]] = field(default_factory=dict)
     namespaces: Namespaces = field(default_factory=Namespaces)
     inputs: set[str] = field(default_factory=set)
+    ambiguous: set[str] = field(default_factory=set)
 
     def register(self, key: str, decl: Declaration, fields: Exports, public: bool) -> None:
+        if key in self.internal:
+            self.ambiguous.add(key)
         self.internal[key] = decl
         if decl.inputs:
             self.inputs.add(key.rpartition(".")[2])
