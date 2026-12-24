@@ -5,6 +5,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from dataclasses import dataclass, field
 
+from .model import CLOSE, Token
 from .records import Projection
 from .recursive_layout import Body, Scope
 from .syntax import BINDER_PREFIXES, FUN_ARROWS, LOCAL_BINDINGS, outer_indices
@@ -76,6 +77,22 @@ class LocalScopes:
                 break
             i = self.n.pairs.get(i, i) + 1
         return i
+
+    def _annotation(self, i: int) -> list[Token]:
+        """Read the type of a let or binder, without crossing a delimiter."""
+        j = i + 1
+        while j < min(i + 96, len(self.t)) and self.t[j].kind == "ident":
+            j += 1
+        if self._word(j) != ":":
+            return []
+        first = j + 1
+        j = first
+        while j < len(self.t) and j - first <= 96:
+            word = self._word(j)
+            if word in CLOSE or word in FUN_ARROWS or word in {":=", "←", "<-", "|", ";"}:
+                return self.t[first:j]
+            j = self.n.pairs.get(j, j) + 1
+        return []
 
     def _binding_at(self, first: int, i: int) -> int | None:
         """A parameter or pattern can introduce a new local with this spelling."""

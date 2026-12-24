@@ -15,6 +15,7 @@ from .free_names import Captures
 from .lexer import CLOSE
 from .local_scopes import LocalScopes
 from .local_terms import binding_separator, term_end, uncertain_hypothesis
+from .local_types import LocalTypes
 from .model import Program, Semantic, Span, Token, contains, merge_spans
 from .names import Exports, Record
 from .pair_fields import result_pair
@@ -72,6 +73,7 @@ class Nested:
         self.open_labels: set[int] = set()
         self.open_terms: set[int] = set()
         TermOpens(self).index()
+        self.local_types = LocalTypes(self)
         self.permutations: list[list[tuple[int, int]]] = []
         self.recursive: set[int] = set()
         self.captured: set[str] = set()
@@ -195,7 +197,7 @@ class Nested:
         rhs = self.tokens[assign + 1 : assign + 33]
         for j in outer_indices(head):
             if head[j].value == ":":
-                return self.scope_at(i).proposition(head[j + 1 :], self.binders)
+                return self.local_types.role(i, head[j + 1 :]) is True
         if self.tokens[assign].value == "|":
             return False
         if contains(self.initial, rhs[0].start):
@@ -206,7 +208,9 @@ class Nested:
             return self.initial[pos][1] >= self.tokens[end - 1].end
         if proof_head(rhs) is not None or rhs[0].value == "show":
             term = self.tokens[assign + 1 : self._proof_end(i, assign + 1)]
-            return proof_value(term) or shown_proof(term, self.scope_at(i), self.binders)
+            return proof_value(term) or shown_proof(
+                term, self.scope_at(i), self.binders, self.local_types
+            )
         if not uncertain_hypothesis(self.tokens[i].value, rhs):
             return False
         self.program.uncertain += 1
@@ -224,7 +228,7 @@ class Nested:
         if self.semantic.version:
             return
         start = next((k + 1 for k in outer_indices(head[:j]) if head[k].value == ":"), 0)
-        if self.scope_at(i).proposition(head[start:j], self.binders):
+        if self.local_types.role(i, head[start:j]):
             end = term_end(t, i, local=True)
             self.hide(end, len(t))
 
@@ -387,8 +391,8 @@ class Nested:
         # Native ranges already include elaborated argument positions, even when
         # implicit parameters are supplied explicitly or reordered by name.
         previous = {}
+        explicit_results(self, self.local_types, bool(self.semantic.version))
         if not self.semantic.version:
-            explicit_results(self)
             lambda_value(self, self.body, bool(tail and tail[0] in DATA))
             for i, t in enumerate(self.tokens):
                 if t.kind == "html_splice":

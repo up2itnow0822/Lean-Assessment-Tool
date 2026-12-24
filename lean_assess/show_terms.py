@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .local_types import LocalTypes
 from .model import CLOSE, Token
 from .names import Exports
 from .prop_types import PropNames
@@ -34,7 +35,9 @@ def _standalone(tokens: list[Token], pairs: dict[int, int], first: int, end: int
     return first < end
 
 
-def shown_proof(rhs: list[Token], scope: PropNames, binders: Exports) -> bool:
+def shown_proof(
+    rhs: list[Token], scope: PropNames, binders: Exports, types: LocalTypes | None = None
+) -> bool:
     """Only treat a whole initializer as evidence when its entire result is shown."""
     if not any(t.value == "show" for t in rhs[:32]):
         return False
@@ -43,14 +46,13 @@ def shown_proof(rhs: list[Token], scope: PropNames, binders: Exports) -> bool:
         return False
     pairs = matching_pairs(terms)
     separator = _separator(terms, 0, pairs)
-    return (
-        separator is not None
-        and _standalone(terms, pairs, separator + 1, len(terms))
-        and scope.proposition(terms[1:separator], binders)
-    )
+    if separator is None or not _standalone(terms, pairs, separator + 1, len(terms)):
+        return False
+    domain = terms[1:separator]
+    return scope.proposition(domain, types.context(domain) if types else binders)
 
 
-def explicit_results(n: Projection) -> None:
+def explicit_results(n: Projection, types: LocalTypes, native: bool) -> None:
     """Mark data tactics and proof operands while preserving adjacent program terms."""
     t = n.tokens
     covered = n.body
@@ -59,11 +61,11 @@ def explicit_results(n: Projection) -> None:
             continue
         if (separator := _separator(t, i, n.pairs)) is None:
             continue
-        role = n.scope_at(i).role(t[i + 1 : separator], n.binders)
+        role = types.role(i, t[i + 1 : separator])
         first = separator + int(t[separator].value == "from")
         if role is False:
             n.argument(first, len(t), False)
-        elif role and i and t[i - 1].value == "(":
+        elif role and not native and i and t[i - 1].value == "(":
             close = n.pairs.get(i - 1)
             if close is not None and _standalone(t, n.pairs, first, close):
                 covered = close + 1

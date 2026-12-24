@@ -213,7 +213,7 @@ class PropNames(Resolution):
         if cmd.kind in VALUES and not typ and body < len(cmd.tokens):
             local = self._function_binders(header[cmd.head + 2 :])
             rhs = cmd.tokens[body:]
-            decl = self._inferred(rhs, local, protected)
+            decl = self.inferred(rhs, local, protected)
             if len(header) == cmd.head + 3 and header[-1].value == ":=":
                 decl = self._alias_signature(rhs, decl)
         elif (
@@ -268,14 +268,14 @@ class PropNames(Resolution):
             return decl.arity
         return None
 
-    def _inferred(
+    def inferred(
         self, rhs: list[Token], local: Exports | None, protected: bool = False, depth: int = 0
     ) -> Declaration:
         if not rhs or rhs[0].value in {"by", "do", "|"}:
             return Declaration(False, protected)
         if depth < 16 and (parts := lambda_parts(rhs)):
             head, body = parts
-            result = self._inferred(body, self._function_binders(head, local), protected, depth + 1)
+            result = self.inferred(body, self._function_binders(head, local), protected, depth + 1)
             inputs = arity(head, [])
             if result.arity is not None:
                 inputs = inputs.followed_by(result.arity)
@@ -340,7 +340,7 @@ class PropNames(Resolution):
         declaration = (
             self._declared(typ, header, binders=binders)
             if typ
-            else self._inferred(value, binders, depth=depth + 1)
+            else self.inferred(value, binders, depth=depth + 1)
         )
         inner = (binders or {}).copy()
         inner[name] = declaration

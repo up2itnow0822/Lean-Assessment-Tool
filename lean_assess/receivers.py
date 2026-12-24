@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from .identifiers import canonical, first_component
-from .lexer import CLOSE
 from .local_scopes import LocalScopes
 from .model import Token
 from .names import Declaration, Exports
@@ -48,22 +47,6 @@ class Receivers(LocalScopes):
                 yield i, stop + 2, label, None
             elif receiver := self._ascribed(a, b):
                 yield i, stop + 2, canonical(self._word(stop + 2)), receiver
-
-    def _annotation(self, i: int) -> list[Token]:
-        """Read the type of a let or binder, without crossing a delimiter."""
-        j = i + 1
-        while j < min(i + 96, len(self.t)) and self.t[j].kind == "ident":
-            j += 1
-        if self._word(j) != ":":
-            return []
-        first = j + 1
-        j = first
-        while j < len(self.t) and j - first <= 96:
-            word = self._word(j)
-            if word in CLOSE or word in FUN_ARROWS or word in {":=", "←", "<-", "|", ";"}:
-                return self.t[first:j]
-            j = self.n.pairs.get(j, j) + 1
-        return []
 
     def _type(self, binder: int, i: int, input_type: list[Token]) -> Declaration:
         """A simple equation can bind the declared input without repeating a type."""
