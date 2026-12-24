@@ -69,20 +69,24 @@ def _on_default_branch(pr: dict) -> bool:
     )
 
 
+def _commit_feedback(pr: dict) -> list[str]:
+    changes = _nodes(pr["changes"], "commits")
+    if not changes or changes[-1]["commit"]["oid"] != pr["headRefOid"]:
+        return ["Commit comment coverage does not reach the reviewed head"]
+    for change in changes:
+        comments = _nodes(change["commit"]["comments"], "commit comments")
+        if any(not _resolved(item) for item in comments):
+            return ["Unresolved commit comments"]
+    return []
+
+
 def _feedback(pr: dict) -> list[str]:
     failures = []
     if any(item["isResolved"] is not True for item in _nodes(pr["reviewThreads"], "threads")):
         failures.append("Unresolved review threads")
     if any(not _resolved(item) for item in _nodes(pr["comments"], "comments")):
         failures.append("Unresolved conversation comments")
-    changes = _nodes(pr["changes"], "commits")
-    if not changes or changes[-1]["commit"]["oid"] != pr["headRefOid"]:
-        failures.append("Commit comment coverage does not reach the reviewed head")
-    for change in changes:
-        comments = _nodes(change["commit"]["comments"], "commit comments")
-        if any(not _resolved(item) for item in comments):
-            failures.append("Unresolved commit comments")
-            break
+    failures.extend(_commit_feedback(pr))
     for review in _nodes(pr["reviews"], "reviews"):
         if review["state"] not in {"APPROVED", "COMMENTED", "DISMISSED", "CHANGES_REQUESTED"}:
             failures.append("Pending or unknown review")
