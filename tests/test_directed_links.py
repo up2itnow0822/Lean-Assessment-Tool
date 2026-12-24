@@ -223,7 +223,9 @@ class DirectedLinks(unittest.TestCase):
                     with self.subTest(order=order, body=body):
                         result = assess({"Timing.lean": text})
                         self.assertIn("COR008", {d["rule"] for d in result["findings"]})
-                        self.assertEqual(result["files"][0]["declarations"][-1]["references"], [])
+                        refs = result["files"][0]["declarations"][-1]["references"]
+                        self.assertTrue({"Counter.read", "Clock.read"}.isdisjoint(refs))
+                        self.assertEqual(refs, ["start"] if other == "start" else [])
 
     def flows(self, reader):
         self.check(
