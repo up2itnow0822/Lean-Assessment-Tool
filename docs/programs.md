@@ -63,6 +63,11 @@ can use `start`, `Counter.advance` and `Counter.read`. A partial application
 such as `start.advance` still needs a number. A duplicate `start` leaves the
 receiver ambiguous. Check any duplicate diagnostic before following a link.
 
+For a direct match on an argument of type `Option Counter`, the reader
+can also identify `Counter.read` in `| some c => c.read`. This depends on
+the written type and a simple pattern. Nested matches and custom
+constructors can require manual review.
+
 An ordinary call to `next x` can refer to two program definitions even though
 `next x => …` can introduce a tactic goal. A double backtick asks Lean to
 resolve a name. A single backtick can create

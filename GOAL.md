@@ -819,3 +819,19 @@ intermediate candidates, the review findings and the regression studies.
   scopes against Mathlib and compared a small local equivalent with Lean.
   Regression coverage now includes ambiguous receivers, incomplete calls,
   nested argument projections and piped methods.
+
+- 2026-12-24 — The third archive failed the duplicate-name browser case.
+  The code reviewer reproduced it, along with two ways to score proof
+  placeholders and nine lost program links after a completed tactic.
+  The security reviewer confirmed the gate fixes from the prior build
+  and also flagged the display. Kept this revision out of the merge.
+- 2026-12-24 — Reproduced the failures before fixing them. Across five
+  proof layouts the source and trusted readers now keep 12 links and one
+  connected group. The additional method example agrees on all 87 uses.
+  Both readers located 300 program placeholders and excluded 300 proofs
+  under 15 forms of local alias. A full pilot exposed unintended changes
+  to written signatures. After restoring them, a focused rerun of all 70
+  changed files found five reports differing from the third archive.
+  The 21 additional occurrences all had multiple destinations with the
+  exact same spelling. The viewer keeps the warning and disables the link.
+  Recheck the full packaged build and resubmit for both independent reviews.

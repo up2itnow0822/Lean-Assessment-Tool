@@ -12,7 +12,9 @@
   advice, including whitespace checks. Follow local type aliases across
   `show` and ascribed operands. Recognize scoped nonnegative scalar types.
   Trace completed positional calls and distinguish a function named `next`
-  from a tactic with the same spelling.
+  from a tactic with the same spelling. Keep a written local predicate
+  and its proof arguments separate from executable type families. Show
+  a warning when duplicate definitions leave no unique destination.
 - Page through large scopes, missing files and added files. Jump
   directly to a result page by number. Print the current selection.
 - Flag an inverted Boolean condition (`CON007`) or a repeated simple
