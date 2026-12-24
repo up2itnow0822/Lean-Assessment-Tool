@@ -19,10 +19,11 @@ class Receivers(LocalScopes):
             return None
         section = self.t[a:b]
         show = self._word(a) == "show"
-        for k in outer_indices(section):
+        # An initial tactic can itself be ascribed a type, as in
+        # (by exact start : Counter).read. Nested tactics need their own scope.
+        first = int(self._word(a) == "by")
+        for k in outer_indices(section, first):
             word = section[k].value
-            if not k and word == "by":
-                continue
             if word in FUN_ARROWS or word in {":=", ";", "let", "have", "fun", "λ", "by"}:
                 break
             if word != ("from" if show else ":"):

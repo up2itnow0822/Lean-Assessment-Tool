@@ -54,8 +54,16 @@ Select the unrelated `add`. Neither the method call nor the parameter of
 unchanged.
 
 Source review checks local binders, named arguments and explicit receiver
-types. It follows simple method chains and direct typed alternatives. A
-double backtick asks Lean to resolve a name. A single backtick can create
+types. It follows simple method chains, typed alternatives and short groups
+of positional arguments. For example, if `start : Counter` and
+`Counter.advance : Counter → Nat → Counter`, then `(start.advance 2).read`
+can use `start`, `Counter.advance` and `Counter.read`. A partial application
+such as `start.advance` still needs a number. A duplicate `start` leaves the
+receiver ambiguous. Check any duplicate diagnostic before following a link.
+
+An ordinary call to `next x` can refer to two program definitions even though
+`next x => …` can introduce a tactic goal. A double backtick asks Lean to
+resolve a name. A single backtick can create
 a name literal without referring to an existing definition. Where several
 different spellings identify the same declaration name, the viewer avoids
 choosing one on the basis of its order in the file.
@@ -80,3 +88,28 @@ per page. **Review changes** separates missing files from added files.
 Lists longer than 25 paths have independent search and paging controls.
 Missing paths can explain fewer findings. When the path set changes, the
 report withholds the score difference. See [reviewing saved evidence](saved-reports.md).
+
+## When the same spelling changes meaning
+
+Lean permits local names to shadow earlier ones. Compare these two definitions.
+
+```lean
+def count : Nat :=
+  let True := Nat
+  (show True from sorry)
+
+def constant : Nat :=
+  let Ticket : Prop := True
+  let _proof := (sorry : Ticket)
+  3
+```
+
+`count` still needs a number. The report points to `sorry` with `COR001`.
+The hole in `constant` is evidence, so the program assessment ignores it.
+The source reader follows short local aliases and written binder types.
+Lean's type inference, imported notation and macros can go further. Use
+the [trusted check](guide.md) only on projects you trust.
+
+Run `python3 -m unittest tests.test_alias_matrix` in a development checkout
+to exercise both roles under seven names, seven binding forms and eight
+operand shapes. The compiler comparison needs Lean on the executable path.

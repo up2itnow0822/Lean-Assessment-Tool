@@ -805,3 +805,17 @@ intermediate candidates, the review findings and the regression studies.
   directions again on the packaged candidate. The source comparison found
   51 additional bounds-proof operands and one more precise proof range
   after recognizing borrowed arguments and explicitly shown evidence.
+
+- 2026-12-24 — The second v1.21 archive passed 577 unit and integration
+  tests, 67 browser tests and all 69 acceptance checks. Independent review
+  still found a program gate that changed in both directions under local
+  aliases, ordinary calls mistaken for tactics, and missing methods on
+  typed file values. The security reviewer independently reproduced the gate
+  reversal. Hold the merge. After the fixes, all 784 labelled alias cases
+  matched in both modes and the three review files matched all 108 eligible
+  indexed references. Confirm on a new archive and recheck the full corpus.
+- 2026-12-24 — The new type tests restored six definitions returning `ℝ≥0∞`
+  in two CSLib files and retained four numeric operands. Verified the notation
+  scopes against Mathlib and compared a small local equivalent with Lean.
+  Regression coverage now includes ambiguous receivers, incomplete calls,
+  nested argument projections and piped methods.

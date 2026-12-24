@@ -203,3 +203,18 @@ an editor match. Inferred receivers and notation can hide a source use.
 The study assigns paths deterministically by the first six hexadecimal
 digits of SHA-256. A remainder of zero modulo five selects the validation
 group. The remaining files supply examples for diagnosis.
+
+### Scoped scalar notation
+
+On 2026-12-24 the CSLib learning examples exposed a source ambiguity in
+`error`, `optimalError`, `hypothesisError`, `falsePositiveError`,
+`falseNegativeError` and `empiricalError`. Each result is a nonnegative
+extended real. Mathlib defines
+[`ℝ≥0`](https://github.com/leanprover-community/mathlib4/blob/master/Mathlib/Basic/NNReal/Defs.lean),
+[`ℝ≥0∞`](https://github.com/leanprover-community/mathlib4/blob/master/Mathlib/Basic/ENNReal/Basic.lean)
+and [`ℚ≥0`](https://github.com/leanprover-community/mathlib4/blob/master/Mathlib/Data/NNRat/Defs.lean)
+as scoped notation. Source review treats each contiguous spelling as a type
+when its corresponding scope is active. `ℝ ≥ 0` remains a comparison when
+`ℝ` is a variable. The original positions remain intact. The regression
+suite uses local Lean notation with the same tokens and checks the
+imported-scope case independently, without loading Mathlib.

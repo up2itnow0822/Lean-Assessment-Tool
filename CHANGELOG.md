@@ -9,7 +9,10 @@
 - Distinguish local binders, method calls, name literals and checked names.
   In trusted mode, match Lean's same-file constants to surviving program
   tokens. Keep explicitly shown evidence and local proof edits out of the
-  advice, including whitespace checks. Keep executable `show` terms.
+  advice, including whitespace checks. Follow local type aliases across
+  `show` and ascribed operands. Recognize scoped nonnegative scalar types.
+  Trace completed positional calls and distinguish a function named `next`
+  from a tactic with the same spelling.
 - Page through large scopes, missing files and added files. Jump
   directly to a result page by number. Print the current selection.
 - Flag an inverted Boolean condition (`CON007`) or a repeated simple
