@@ -22,6 +22,7 @@ from .recursion import RecursiveGroups
 from .references import record_operations
 from .resolution import DATA
 from .result_bodies import ResultBodies
+from .show_terms import explicit_results, shown_proof
 from .syntax import LOCAL_BINDINGS, outer_indices
 from .term_opens import TermOpens
 from .type_terms import codomain, matching_pairs, value_range
@@ -240,8 +241,9 @@ class Nested:
             end = self._proof_end(i, assign + 1)
             pos = bisect_right(self.initial, rhs[0].start, key=lambda span: span[0]) - 1
             return self.initial[pos][1] >= self.tokens[end - 1].end
-        if proof_head(rhs) is not None:
-            return proof_value(self.tokens[assign + 1 : self._proof_end(i, assign + 1)])
+        if proof_head(rhs) is not None or rhs[0].value == "show":
+            term = self.tokens[assign + 1 : self._proof_end(i, assign + 1)]
+            return proof_value(term) or shown_proof(term, self.scope_at(i), self.binders)
         if self.tokens[i].value == "let" or rhs[0].value not in {"by", "sorry", "admit"}:
             return False
         part = rhs[: _end(rhs, 0)]
@@ -430,6 +432,7 @@ class Nested:
         # implicit parameters are supplied explicitly or reordered by name.
         previous = {}
         if not self.semantic.version:
+            explicit_results(self)
             lambda_value(self, self.body, bool(tail and tail[0] in DATA))
             for i, t in enumerate(self.tokens):
                 if t.kind == "html_splice":

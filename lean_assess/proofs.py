@@ -16,6 +16,7 @@ from .nested import Nested
 from .parameters import complete_binders
 from .prop_types import PropNames, Registration, proof_value
 from .records import describe_record
+from .show_terms import shown_proof
 from .syntax import (
     ACTIONS,
     COMMANDS,
@@ -48,11 +49,16 @@ def _is_proof(cmd: Command, typ: list[Token], body: int, props: PropNames) -> bo
         return is_predicate_type(typ)
     if cmd.kind not in VALUES:
         return False
-    if props.proposition(typ, props.binders(cmd.tokens[:body])):
+    local = props.binders(cmd.tokens[:body])
+    if props.proposition(typ, local):
         return True
     if not typ and body < len(cmd.tokens):
         rhs = cmd.tokens[body:]
-        if proof_value(rhs) or props.proof_alias(rhs, cmd.tokens[:body]):
+        if (
+            proof_value(rhs)
+            or props.proof_alias(rhs, cmd.tokens[:body])
+            or shown_proof(rhs, props, local)
+        ):
             return True
         if cmd.kind == "example" and rhs[0].value == "by":
             return True

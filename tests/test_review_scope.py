@@ -97,6 +97,25 @@ def checkAgain (p : Bool) : Bool :=
   if (debug_assert! p; p) then false else true
 """
 
+ANNOTATIONS = """def standalone := show True by exact sorry
+def inParens := ((show True from sorry))
+def proposition := show Prop from True
+def unfinished := show Nat by exact sorry
+def grouped := (show Bool from (by exact sorry))
+def visible : Nat := (show True from trivial) |> fun _ => (sorry : Nat)
+def shifted (x : Nat) : Nat :=
+  let _ok := show x = x by rfl
+  sorry
+def unknown (k : True → Nat) : Nat :=
+  k (show True from sorry)
+def typed (x : Nat) := (show Nat from x, (sorry : Nat))
+def pair (x : Nat) := ((fun (_ : True) => x) (show True from sorry), (sorry : Nat))
+def localType (True : Type) : True :=
+  show True from sorry
+def receive (_n : Nat) (_h : True) := 7
+def defaultTerm : Nat := receive (show Nat by exact sorry) (show True from sorry)
+"""
+
 EVIDENCE = """/-- Return the supplied count. -/
 def repeatsInProof (p : Bool) (n : Nat) : Nat :=
   let _evidence := (show True from
@@ -240,6 +259,25 @@ class ReviewScopes(unittest.TestCase):
             [("free", "CON007"), ("tally", "CON008"), ("later", "CON007")],
         )
 
+    def annotations(self, read):
+        result = read(ANNOTATIONS)
+        self.assertEqual(
+            [
+                f["message"]
+                for f in result["findings"]
+                if f["severity"] == "error" and f["rule"] != "COR001"
+            ],
+            [],
+        )
+        self.assertEqual(result["summary"]["proofs_excluded"], 2)
+        self.assertEqual(
+            [f["line"] for f in result["findings"] if f["rule"] == "COR001"],
+            [4, 5, 6, 9, 12, 13, 15, 17],
+        )
+
+    def test_data_and_proof_show_terms(self):
+        self.annotations(scan)
+
     def proofs(self, read):
         result = self.check(read, EVIDENCE)
         self.assertEqual(result["summary"]["proofs_excluded"], 1)
@@ -335,6 +373,10 @@ class ReviewScopes(unittest.TestCase):
 
     def test_references_follow_local_names(self):
         self.names(scan)
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_trusted_annotations(self):
+        self.annotations(evaluate)
 
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_trusted_evidence(self):
