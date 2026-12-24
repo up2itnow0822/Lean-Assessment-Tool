@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from .local_types import LocalTypes
+from typing import TYPE_CHECKING
+
 from .model import CLOSE, Token
 from .names import Exports
 from .prop_types import PROOF_VALUES, PropNames
 from .records import Projection
 from .type_terms import matching_pairs, ungroup
+
+if TYPE_CHECKING:
+    from .local_types import LocalTypes
 
 
 def _separator(tokens: list[Token], start: int, pairs: dict[int, int]) -> int | None:
@@ -35,13 +39,21 @@ def _standalone(tokens: list[Token], pairs: dict[int, int], first: int, end: int
     return first < end
 
 
-def _binder(tokens: list[Token], left: int, split: int) -> bool:
-    # Plain names may instead introduce (x y : P). Compound expressions,
-    # tactics and holes cannot be a list of binder names.
-    first = tokens[left + 1].value
-    return first not in PROOF_VALUES | {"by", "sorry", "admit"} and all(
-        t.kind == "ident" for t in tokens[left + 1 : split]
-    )
+def _binder(tokens: list[Token], left: int, split: int, end: int) -> bool:
+    """An application can look like binder names. Check the surrounding grammar."""
+    if not left or tokens[left + 1].value in PROOF_VALUES | {"by", "sorry", "admit"}:
+        return False
+    if not all(t.kind == "ident" for t in tokens[left + 1 : split]):
+        return False
+    if end + 1 < len(tokens) and tokens[end + 1].value in {"→", "->", "×", "×'"}:
+        return True
+    for j in range(left - 1, max(-1, left - 97), -1):
+        word = tokens[j].value
+        if word in {"let", "have", "fun", "λ", "∀", "forall", "∃", "exists", "Σ", "Σ'", "|"}:
+            return True
+        if word in {":=", ";", "=>", "↦", "from", "return", "exact", ",", "by", "←", "<-"}:
+            return False
+    return False
 
 
 def _ascription(tokens: list[Token], pairs: dict[int, int], left: int, end: int) -> list[Token]:
@@ -65,7 +77,7 @@ def _ascription(tokens: list[Token], pairs: dict[int, int], left: int, end: int)
         i = pairs.get(i, i) + 1
     if split is None:
         return []
-    if _binder(tokens, left, split):
+    if _binder(tokens, left, split, end):
         return []
     return tokens[split + 1 : end]
 
@@ -80,6 +92,17 @@ def _ascribed_proof(rhs: list[Token], scope: PropNames, binders: Exports) -> boo
     return False
 
 
+def shown_domain(terms: list[Token]) -> list[Token]:
+    """Take the written type only if the show expression supplies the whole result."""
+    if not terms or terms[0].value != "show":
+        return []
+    pairs = matching_pairs(terms)
+    separator = _separator(terms, 0, pairs)
+    if separator is None or not _standalone(terms, pairs, separator + 1, len(terms)):
+        return []
+    return terms[1:separator]
+
+
 def shown_proof(
     rhs: list[Token], scope: PropNames, binders: Exports, types: LocalTypes | None = None
 ) -> bool:
@@ -88,15 +111,8 @@ def shown_proof(
         return True
     if not any(t.value == "show" for t in rhs[:32]):
         return False
-    terms = ungroup(rhs)
-    if not terms or terms[0].value != "show":
-        return False
-    pairs = matching_pairs(terms)
-    separator = _separator(terms, 0, pairs)
-    if separator is None or not _standalone(terms, pairs, separator + 1, len(terms)):
-        return False
-    domain = terms[1:separator]
-    return scope.proposition(domain, types.context(domain) if types else binders)
+    domain = shown_domain(ungroup(rhs))
+    return bool(domain) and scope.proposition(domain, types.context(domain) if types else binders)
 
 
 def _ascribed_results(n: Projection, types: LocalTypes, native: bool) -> None:

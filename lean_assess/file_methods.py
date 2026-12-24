@@ -141,15 +141,11 @@ class MethodLinks(Receivers):
         """Read a local function with grouped parameters and a written result."""
         if i != binder + 1 or self._word(binder) not in LOCAL_BINDINGS:
             return None
-        j = i + 1
-        while j in self.n.pairs and j - i < 96:
-            j = self.n.pairs[j] + 1
-        if j == i + 1 or j - i > 96 or self._word(j) != ":":
-            return None
-        if result := self._annotation(j - 1):
-            header = self.t[i + 1 : j]
-            decl = self.n.scope_at(i).binding(result, self.n.binders, header)
-            return replace(decl, arity=arity(header, result))
+        if signature := self._binding_signature(i):
+            header, result, _ = signature
+            if header and result:
+                decl = self.n.scope_at(i).binding(result, self.n.binders, header)
+                return replace(decl, arity=arity(header, result))
         return None
 
     def _type(self, binder: int, i: int, input_type: list[Token]) -> Declaration:

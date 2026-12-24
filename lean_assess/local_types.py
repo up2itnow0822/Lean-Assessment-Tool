@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import cached_property
 
 from .free_names import Captures
 from .identifiers import KEYWORDS, canonical, first_component
 from .model import Token
 from .names import Declaration, Exports
-from .syntax import LOCAL_BINDINGS
-from .type_terms import ungroup
+from .show_terms import shown_domain
+from .specialization import arity
+from .type_terms import is_predicate_type, matching_pairs, ungroup
 
 
 class LocalTypes(Captures):
@@ -58,15 +60,44 @@ class LocalTypes(Captures):
                 extra[first_component(canonical(t.value))] = known[index]
         return self.n.binders | extra if extra else self.n.binders
 
+    def _inferred(self, i: int, rhs: list[Token], local: Exports) -> Declaration:
+        scope = self.n.scope_at(i)
+        term = ungroup(rhs)
+        if (
+            len(term) > 1
+            and term[0].value in {"id", "_root_.id"}
+            and term[0].value not in local
+            and scope.nominal(term[0].value) in {"id", "_root_.id"}
+        ):
+            end = matching_pairs(term).get(1, 1)
+            if end == len(term) - 1:
+                term = ungroup(term[1:])
+        if typ := shown_domain(term):
+            return scope.binding(typ, local)
+        decl = scope.inferred(term, local)
+        if term and term[-1].value in {"Prop", "0"} and is_predicate_type(term):
+            return replace(decl, predicate_domain=arity([], term))
+        return decl
+
     def _value(self, i: int, known: dict[int, Declaration]) -> Declaration:
         scope = self.n.scope_at(i)
-        if typ := self._annotation(i):
-            return scope.binding(typ, self._context(typ, known))
-        if self._word(i - 1) in LOCAL_BINDINGS and self._word(i + 1) == ":=":
+        if signature := self._binding_signature(i):
+            head, typ, assign = signature
+            if typ:
+                decl = scope.binding(typ, self._context(typ, known), head)
+                return replace(decl, arity=arity(head, typ)) if head else decl
             end = self.initializers.get(i - 1, i)
-            if i + 2 < end <= i + 98:
-                rhs = self.t[i + 2 : end]
-                return scope.inferred(rhs, self._context(rhs, known))
+            if assign + 1 < end <= assign + 97:
+                rhs = self.t[assign + 1 : end]
+                value = self._inferred(i, rhs, self._context(rhs, known))
+                if not head:
+                    return value
+                inputs = arity(head, [])
+                if value.arity is not None:
+                    inputs = inputs.followed_by(value.arity)
+                return replace(value, arity=inputs)
+        elif typ := self._annotation(i):
+            return scope.binding(typ, self._context(typ, known))
         return Declaration(False)
 
     @cached_property
@@ -85,6 +116,10 @@ class LocalTypes(Captures):
         result = self.n.scope_at(i).role(domain, local)
         if result is None:
             term = ungroup(domain)
-            if len(term) == 1 and canonical(term[0].value) in local:
+            if (
+                term
+                and (decl := local.get(canonical(term[0].value)))
+                and (len(term) == 1 or decl.receiver_type.removeprefix("_root_.") == "Type")
+            ):
                 return False
         return result

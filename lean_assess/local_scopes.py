@@ -5,6 +5,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from dataclasses import dataclass, field
 
+from .local_terms import binding_separator
 from .model import CLOSE, Token
 from .records import Projection
 from .recursive_layout import Body, Scope
@@ -93,6 +94,22 @@ class LocalScopes:
                 return self.t[first:j]
             j = self.n.pairs.get(j, j) + 1
         return []
+
+    def _binding_signature(self, i: int) -> tuple[list[Token], list[Token], int] | None:
+        """Split a local function's inputs, written result and initializer."""
+        start = i - 1
+        if self._word(start) in {"rec", "mut"}:
+            start -= 1
+        if self._word(start) not in LOCAL_BINDINGS:
+            return None
+        assign = binding_separator(self.t, start)
+        if assign is None or assign <= i or self._word(assign) != ":=":
+            return None
+        head = self.t[i + 1 : assign]
+        for j in outer_indices(head):
+            if head[j].value == ":":
+                return head[:j], head[j + 1 :], assign
+        return head, [], assign
 
     def _binding_at(self, first: int, i: int) -> int | None:
         """A parameter or pattern can introduce a new local with this spelling."""

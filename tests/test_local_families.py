@@ -47,6 +47,10 @@ def displayed (n : Nat) : Nat :=
   let Check := show Prop from n = n
   let _ok : Check := sorry
   n
+def single : Nat :=
+  let Certificate := (show Prop from True)
+  let _proof := (show Certificate from sorry)
+  1
 def ascribed (n : Nat) : Nat :=
   let Check := (n = n : Prop)
   let _ok : Check := sorry
@@ -70,8 +74,18 @@ def buried (n : Nat) : Nat :=
 def throughFrame (n : Nat) : Nat :=
   let _ok := (id (holds capacity) : capacity = capacity)
   n
+def curried (n : Nat) : Nat :=
+  let Check (m : Nat) := fun k => m = k
+  let _ok : Check n n := sorry
+  n
+def wholeDisplay (n : Nat) : Nat :=
+  let Check := id (show Prop from True)
+  let _ok : Check := sorry
+  n
 def witness := (id sorry : True)
 
+#guard curried 2 == 2
+#guard wholeDisplay 3 == 3
 #guard room 8 == 8
 #guard count 8 == 8
 #guard viaBool 8 == 8
@@ -81,6 +95,7 @@ def witness := (id sorry : True)
 #guard forwarded 8 == 8
 #guard viaId 8 == 8
 #guard displayed 8 == 8
+#guard single == 1
 #guard ascribed 8 == 8
 #guard ascribedId 8 == 8
 #guard useProof 8 == 8
@@ -108,6 +123,10 @@ def nested (n : Nat) : Nat :=
   let True := Nat
   let v := (id sorry : True)
   v
+def shadowedIdentity : Nat :=
+  let id (_ : Prop) := Nat
+  let Number := id True
+  (sorry : Number)
 def display : Nat :=
   let False := show Type from Nat
   (show False by exact sorry)
