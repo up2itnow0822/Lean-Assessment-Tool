@@ -1,5 +1,12 @@
 # Change log
 
+## 1.19.0 — 2026-12-24
+
+- Compare matching observations on named programs across files. A possible
+  move keeps the finding new. Severity gates and scoring stay unchanged.
+- Display active rule settings, exclusions and the gate criteria with the
+  report. Carry the policy and gate in SARIF run properties.
+
 ## 1.18.1 — 2026-12-24
 
 - The public Lean Assessment Tool repository and the Python wheel include

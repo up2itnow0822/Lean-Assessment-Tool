@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tomllib
+import unicodedata
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
@@ -57,6 +58,12 @@ class Policy:
                 isinstance(x, str) and x for x in items
             ):
                 raise ValueError(f"{key} must be a list of nonempty strings")
+        if any(
+            unicodedata.category(c) in {"Cc", "Cs", "Cf", "Zl", "Zp"}
+            for pattern in self.exclude
+            for c in pattern
+        ):
+            raise ValueError("Exclusion patterns cannot contain control characters")
         if unknown := set(self.ignore) - set(RULES):
             raise ValueError(f"Unknown rule IDs: {sorted(unknown)}")
 

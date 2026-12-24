@@ -1,0 +1,958 @@
+{
+  "browser": "156.0.8078.79",
+  "cli_runs": 30,
+  "command_log_sha256": "45a353069acbc6bb8a1a5c6f1e4c2e1a9b91213bca07e8929d06b7a8d6d3ccd4",
+  "date": "2026-12-24",
+  "differences": [],
+  "display_test": "Inspect the summary, scoring dialog and scope, then export the JSON again offline. Check configured patterns verbatim and look for labelled control values in the scoring dialog. Standalone HTML is loaded in memory.",
+  "invalid": [
+    {
+      "case": "LeanSearchClient-different",
+      "exit": 2,
+      "message": "lean-assess: Baseline policy and mode must match this run"
+    },
+    {
+      "case": "import-graph-different",
+      "exit": 2,
+      "message": "lean-assess: Baseline policy and mode must match this run"
+    },
+    {
+      "case": "lean4checker-different",
+      "exit": 2,
+      "message": "lean-assess: Baseline policy and mode must match this run"
+    }
+  ],
+  "manifest_sha256": "49efc5966f50e9f9151da6eaab569b4f441361fa453c5d9fb945170ca7d0aecd",
+  "method": "Pinned Apache-licensed Lean files read as text in source mode. The independent Decimal calculation starts from public finding rows and program counts. It tests the published scoring rules and gate boundaries. It cannot establish the correctness of each finding or eliminate selection bias.",
+  "offline_requests": 0,
+  "offline_views": 72,
+  "page_errors": 0,
+  "projects": {
+    "LeanSearchClient": {
+      "files": 8,
+      "license": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "lines": 1100,
+      "repo": "leanprover-community/LeanSearchClient",
+      "reviews": {
+        "default": {
+          "dimensions": {
+            "clarity": 85,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 99,
+            "formatting": 91,
+            "security": 94
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 8,
+          "findings": 80,
+          "patterns": [],
+          "score": 95,
+          "sha256": "5c950cd9c0815209d124ce2738c5eb9efae81d157e7b486d31d711a781137af2",
+          "suppressed": [],
+          "units": 62
+        },
+        "equal": {
+          "exit": 0,
+          "files": 4,
+          "findings": 84,
+          "gate": {
+            "fail_on": "never",
+            "minimum": 94,
+            "passed": true,
+            "reasons": [],
+            "thresholds": {
+              "clarity": 91,
+              "cohesion": 100,
+              "conciseness": 100,
+              "correctness": 99,
+              "formatting": 80,
+              "security": 94
+            }
+          },
+          "score": 94,
+          "sha256": "a2420f618944082ccdebe3a775bf3eafab256dd9b9d7fe3aa022ec8ec4f5f88f",
+          "units": 60,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 0,
+            "recorded_minimums_seen": 24,
+            "rule_limits_visible": [
+              [],
+              [],
+              [],
+              []
+            ]
+          }
+        },
+        "explicit": {
+          "exit": 0,
+          "files": 8,
+          "findings": 80,
+          "score": 95,
+          "sha256": "5c950cd9c0815209d124ce2738c5eb9efae81d157e7b486d31d711a781137af2",
+          "units": 62
+        },
+        "higher": {
+          "exit": 1,
+          "files": 4,
+          "findings": 84,
+          "gate": {
+            "fail_on": "never",
+            "minimum": 94,
+            "passed": false,
+            "reasons": [
+              "formatting is 80, minimum 81"
+            ],
+            "thresholds": {
+              "clarity": 91,
+              "cohesion": 100,
+              "conciseness": 100,
+              "correctness": 99,
+              "formatting": 81,
+              "security": 94
+            }
+          },
+          "score": 94,
+          "sha256": "fdb3458427592ede61951f0301b66450309bf47f665425931a95469e113c860c",
+          "units": 60,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 0,
+            "recorded_minimums_seen": 24,
+            "rule_limits_visible": [
+              [],
+              [],
+              [],
+              []
+            ]
+          },
+          "visible_formats": {
+            "md": {
+              "exclusion": false,
+              "gate": true,
+              "ignored": true,
+              "show_limits": false
+            },
+            "sarif": {
+              "complete_policy": false,
+              "gate": false
+            },
+            "txt": {
+              "exclusion": false,
+              "gate": true,
+              "ignored": true,
+              "show_limits": false
+            }
+          }
+        },
+        "limits": {
+          "dimensions": {
+            "clarity": 78,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 99,
+            "formatting": 80,
+            "security": 94
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 8,
+          "findings": 127,
+          "patterns": [],
+          "score": 93,
+          "sha256": "0c835fd9150d6d3429916563f9ee9209321e6e6a8cb12bf1971d9b05929d49d1",
+          "suppressed": [],
+          "units": 62,
+          "views": {
+            "all_weights": 4,
+            "recorded_minimums_seen": 0,
+            "rule_limits_visible": [
+              [],
+              [],
+              [],
+              []
+            ]
+          }
+        },
+        "same": {
+          "exit": 0,
+          "files": 4,
+          "findings": 84,
+          "gate": {
+            "fail_on": "info",
+            "minimum": 0,
+            "passed": true,
+            "reasons": [],
+            "thresholds": {}
+          },
+          "score": 94,
+          "sha256": "25cd858d226e965cfdcd9a7403dd99dcf95731d0032a8104720ee83fa0197c28",
+          "units": 60
+        },
+        "scope": {
+          "dimensions": {
+            "clarity": 98,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 99,
+            "formatting": 91,
+            "security": 94
+          },
+          "excluded": 4,
+          "exit": 0,
+          "files": 4,
+          "findings": 37,
+          "patterns": [
+            "*Test*"
+          ],
+          "score": 97,
+          "sha256": "a79aaf2d00234c0dcacd7b8241e213e4ac9f30e76e17e4ff2a4de9c0e51adbe6",
+          "suppressed": [
+            "CLR001"
+          ],
+          "units": 60,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 0,
+            "recorded_minimums_seen": 0
+          }
+        },
+        "team": {
+          "dimensions": {
+            "clarity": 91,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 99,
+            "formatting": 80,
+            "security": 94
+          },
+          "excluded": 4,
+          "exit": 0,
+          "files": 4,
+          "findings": 84,
+          "patterns": [
+            "*Test*"
+          ],
+          "score": 94,
+          "sha256": "eb6e1beaf5e4b21c3c87511032a1e23a668e8547672dc64ad1ce02f7295fc744",
+          "suppressed": [
+            "CLR001"
+          ],
+          "units": 60,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 0,
+            "recorded_minimums_seen": 0,
+            "rule_limits_visible": [
+              [],
+              [],
+              [],
+              []
+            ]
+          },
+          "visible_formats": {
+            "md": {
+              "exclusion": false,
+              "gate": false,
+              "ignored": true,
+              "show_limits": false
+            },
+            "sarif": {
+              "complete_policy": false,
+              "gate": false
+            },
+            "txt": {
+              "exclusion": false,
+              "gate": false,
+              "ignored": true,
+              "show_limits": false
+            }
+          }
+        },
+        "untouched": {
+          "exit": 0,
+          "files": 8,
+          "findings": 80,
+          "score": 95,
+          "sha256": "5c950cd9c0815209d124ce2738c5eb9efae81d157e7b486d31d711a781137af2",
+          "units": 62
+        },
+        "weights": {
+          "dimensions": {
+            "clarity": 85,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 99,
+            "formatting": 91,
+            "security": 94
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 8,
+          "findings": 80,
+          "patterns": [],
+          "score": 93,
+          "sha256": "3f5c9c0c6428845f9ed6017385e12379b448cb0dd5f6d378d3414bc0164889f0",
+          "suppressed": [],
+          "units": 62,
+          "views": {
+            "all_weights": 4,
+            "recorded_minimums_seen": 0
+          }
+        }
+      },
+      "sha": "a80446b3b976e4057d01185d727bfe095cdd2ee5",
+      "toolchain": "leanprover/lean4:v4.38.0-rc2"
+    },
+    "import-graph": {
+      "files": 117,
+      "license": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "lines": 9690,
+      "repo": "leanprover-community/import-graph",
+      "reviews": {
+        "default": {
+          "dimensions": {
+            "clarity": 94,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 55,
+            "formatting": 99,
+            "security": 95
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 117,
+          "findings": 374,
+          "patterns": [],
+          "score": 69,
+          "sha256": "4b802e5cd33d7155592651fa1f18d354811008a62b993cbc0555b897249b98aa",
+          "suppressed": [],
+          "units": 669
+        },
+        "equal": {
+          "exit": 0,
+          "files": 62,
+          "findings": 804,
+          "gate": {
+            "fail_on": "never",
+            "minimum": 96,
+            "passed": true,
+            "reasons": [],
+            "thresholds": {
+              "clarity": 93,
+              "cohesion": 99,
+              "conciseness": 100,
+              "correctness": 95,
+              "formatting": 79,
+              "security": 99
+            }
+          },
+          "score": 96,
+          "sha256": "56c4bafcfb52a59cc91d7e823825453bc21e59f21c0b92e077d7494c791f5f90",
+          "units": 553,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 0,
+            "recorded_minimums_seen": 24,
+            "rule_limits_visible": [
+              [],
+              [],
+              [],
+              []
+            ]
+          }
+        },
+        "explicit": {
+          "exit": 0,
+          "files": 117,
+          "findings": 374,
+          "score": 69,
+          "sha256": "4b802e5cd33d7155592651fa1f18d354811008a62b993cbc0555b897249b98aa",
+          "units": 669
+        },
+        "higher": {
+          "exit": 1,
+          "files": 62,
+          "findings": 804,
+          "gate": {
+            "fail_on": "never",
+            "minimum": 96,
+            "passed": false,
+            "reasons": [
+              "formatting is 79, minimum 80"
+            ],
+            "thresholds": {
+              "clarity": 93,
+              "cohesion": 99,
+              "conciseness": 100,
+              "correctness": 95,
+              "formatting": 80,
+              "security": 99
+            }
+          },
+          "score": 96,
+          "sha256": "b7c8d25969b1a489aaa6505e0f24e44cb6e5ce1d7519be31413a40c38cb3a003",
+          "units": 553,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 0,
+            "recorded_minimums_seen": 24,
+            "rule_limits_visible": [
+              [],
+              [],
+              [],
+              []
+            ]
+          },
+          "visible_formats": {
+            "md": {
+              "exclusion": false,
+              "gate": true,
+              "ignored": true,
+              "show_limits": false
+            },
+            "sarif": {
+              "complete_policy": false,
+              "gate": false
+            },
+            "txt": {
+              "exclusion": false,
+              "gate": true,
+              "ignored": true,
+              "show_limits": false
+            }
+          }
+        },
+        "limits": {
+          "dimensions": {
+            "clarity": 89,
+            "cohesion": 99,
+            "conciseness": 100,
+            "correctness": 55,
+            "formatting": 80,
+            "security": 95
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 117,
+          "findings": 1091,
+          "patterns": [],
+          "score": 69,
+          "sha256": "e37f09ef6fce755a7f031dd6e28b9c60da68e1039866ffe28aac13c0b5638fe4",
+          "suppressed": [],
+          "units": 669,
+          "views": {
+            "all_weights": 4,
+            "recorded_minimums_seen": 0,
+            "rule_limits_visible": [
+              [],
+              [],
+              [],
+              []
+            ]
+          }
+        },
+        "same": {
+          "exit": 0,
+          "files": 62,
+          "findings": 804,
+          "gate": {
+            "fail_on": "info",
+            "minimum": 0,
+            "passed": true,
+            "reasons": [],
+            "thresholds": {}
+          },
+          "score": 96,
+          "sha256": "bf8ba1495ae34d973ea1e6c73132757e3cad1005437c54c1abe843bd596516d3",
+          "units": 553
+        },
+        "scope": {
+          "dimensions": {
+            "clarity": 98,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 95,
+            "formatting": 99,
+            "security": 99
+          },
+          "excluded": 55,
+          "exit": 0,
+          "files": 62,
+          "findings": 163,
+          "patterns": [
+            "*Test*"
+          ],
+          "score": 98,
+          "sha256": "b895da3ed9f56330b200dcebe469363eb81ca81c19e928d28a615a1da7926673",
+          "suppressed": [
+            "CLR001"
+          ],
+          "units": 553,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 0,
+            "recorded_minimums_seen": 0
+          }
+        },
+        "team": {
+          "dimensions": {
+            "clarity": 93,
+            "cohesion": 99,
+            "conciseness": 100,
+            "correctness": 95,
+            "formatting": 79,
+            "security": 99
+          },
+          "excluded": 55,
+          "exit": 0,
+          "files": 62,
+          "findings": 804,
+          "patterns": [
+            "*Test*"
+          ],
+          "score": 96,
+          "sha256": "ff8015dde3ad1915c707c77e7ccd0a50861467e04a65712ef0ecf44c62b823df",
+          "suppressed": [
+            "CLR001"
+          ],
+          "units": 553,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 0,
+            "recorded_minimums_seen": 0,
+            "rule_limits_visible": [
+              [],
+              [],
+              [],
+              []
+            ]
+          },
+          "visible_formats": {
+            "md": {
+              "exclusion": false,
+              "gate": false,
+              "ignored": true,
+              "show_limits": false
+            },
+            "sarif": {
+              "complete_policy": false,
+              "gate": false
+            },
+            "txt": {
+              "exclusion": false,
+              "gate": false,
+              "ignored": true,
+              "show_limits": false
+            }
+          }
+        },
+        "untouched": {
+          "exit": 0,
+          "files": 117,
+          "findings": 374,
+          "score": 69,
+          "sha256": "4b802e5cd33d7155592651fa1f18d354811008a62b993cbc0555b897249b98aa",
+          "units": 669
+        },
+        "weights": {
+          "dimensions": {
+            "clarity": 94,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 55,
+            "formatting": 99,
+            "security": 95
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 117,
+          "findings": 374,
+          "patterns": [],
+          "score": 69,
+          "sha256": "bf6ee65c7702d9894b6fdc8912e6d15096c319ad4d30d365767fe0bc8ae24618",
+          "suppressed": [],
+          "units": 669,
+          "views": {
+            "all_weights": 4,
+            "recorded_minimums_seen": 0
+          }
+        }
+      },
+      "sha": "f056aa77bfb9d33973444dc50bde42e58afbdc39",
+      "toolchain": "leanprover/lean4:v4.38.0-rc2"
+    },
+    "lean4checker": {
+      "files": 16,
+      "license": "8dada3edaf50dbc082c9a125058f25def75e625a",
+      "lines": 738,
+      "repo": "leanprover/lean4checker",
+      "reviews": {
+        "default": {
+          "dimensions": {
+            "clarity": 88,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 86,
+            "formatting": 99,
+            "security": 88
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 16,
+          "findings": 34,
+          "patterns": [],
+          "score": 91,
+          "sha256": "3ad96b5f3a0bc5ffcd94e8f940ff1e0a7d49a6c962b34c75b961c2cae745a749",
+          "suppressed": [],
+          "units": 35
+        },
+        "equal": {
+          "exit": 0,
+          "files": 4,
+          "findings": 32,
+          "gate": {
+            "fail_on": "never",
+            "minimum": 90,
+            "passed": true,
+            "reasons": [],
+            "thresholds": {
+              "clarity": 92,
+              "cohesion": 100,
+              "conciseness": 100,
+              "correctness": 78,
+              "formatting": 83,
+              "security": 91
+            }
+          },
+          "score": 90,
+          "sha256": "5d6dbf95173d70e784537dccd32b6cd40a42a1defb2ee504ab8efc19e795a3b6",
+          "units": 19,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 0,
+            "recorded_minimums_seen": 24,
+            "rule_limits_visible": [
+              [],
+              [],
+              [],
+              []
+            ]
+          }
+        },
+        "explicit": {
+          "exit": 0,
+          "files": 16,
+          "findings": 34,
+          "score": 91,
+          "sha256": "3ad96b5f3a0bc5ffcd94e8f940ff1e0a7d49a6c962b34c75b961c2cae745a749",
+          "units": 35
+        },
+        "higher": {
+          "exit": 1,
+          "files": 4,
+          "findings": 32,
+          "gate": {
+            "fail_on": "never",
+            "minimum": 90,
+            "passed": false,
+            "reasons": [
+              "correctness is 78, minimum 79"
+            ],
+            "thresholds": {
+              "clarity": 92,
+              "cohesion": 100,
+              "conciseness": 100,
+              "correctness": 79,
+              "formatting": 83,
+              "security": 91
+            }
+          },
+          "score": 90,
+          "sha256": "266ac78c820a845a1d97188b521957a31df1380d15f8cb489316d3eac69d2c6a",
+          "units": 19,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 0,
+            "recorded_minimums_seen": 24,
+            "rule_limits_visible": [
+              [],
+              [],
+              [],
+              []
+            ]
+          },
+          "visible_formats": {
+            "md": {
+              "exclusion": false,
+              "gate": true,
+              "ignored": true,
+              "show_limits": false
+            },
+            "sarif": {
+              "complete_policy": false,
+              "gate": false
+            },
+            "txt": {
+              "exclusion": false,
+              "gate": true,
+              "ignored": true,
+              "show_limits": false
+            }
+          }
+        },
+        "limits": {
+          "dimensions": {
+            "clarity": 85,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 86,
+            "formatting": 81,
+            "security": 88
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 16,
+          "findings": 69,
+          "patterns": [],
+          "score": 89,
+          "sha256": "cd4e4051b181616be3a0f0cb341afc534ab45a2b1a4f961e15f4e4dcbefd94cb",
+          "suppressed": [],
+          "units": 35,
+          "views": {
+            "all_weights": 4,
+            "recorded_minimums_seen": 0,
+            "rule_limits_visible": [
+              [],
+              [],
+              [],
+              []
+            ]
+          }
+        },
+        "same": {
+          "exit": 0,
+          "files": 4,
+          "findings": 32,
+          "gate": {
+            "fail_on": "info",
+            "minimum": 0,
+            "passed": true,
+            "reasons": [],
+            "thresholds": {}
+          },
+          "score": 90,
+          "sha256": "9bc8976acf852ffdb3da2a041a207e787eed1e23871aa164c6437794ef28e49b",
+          "units": 19
+        },
+        "scope": {
+          "dimensions": {
+            "clarity": 93,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 78,
+            "formatting": 99,
+            "security": 91
+          },
+          "excluded": 12,
+          "exit": 0,
+          "files": 4,
+          "findings": 16,
+          "patterns": [
+            "*Test*"
+          ],
+          "score": 90,
+          "sha256": "4a470440ccd635f5a1ae8089c8ee96aa20ab40ddc209510b73614c25017943ab",
+          "suppressed": [
+            "CLR001"
+          ],
+          "units": 19,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 0,
+            "recorded_minimums_seen": 0
+          }
+        },
+        "team": {
+          "dimensions": {
+            "clarity": 92,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 78,
+            "formatting": 83,
+            "security": 91
+          },
+          "excluded": 12,
+          "exit": 0,
+          "files": 4,
+          "findings": 32,
+          "patterns": [
+            "*Test*"
+          ],
+          "score": 90,
+          "sha256": "411c70426ccaf1db07995b0191e365d03f5565d8a15f3ceb9fd62f4ca7396194",
+          "suppressed": [
+            "CLR001"
+          ],
+          "units": 19,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 0,
+            "recorded_minimums_seen": 0,
+            "rule_limits_visible": [
+              [],
+              [],
+              [],
+              []
+            ]
+          },
+          "visible_formats": {
+            "md": {
+              "exclusion": false,
+              "gate": false,
+              "ignored": true,
+              "show_limits": false
+            },
+            "sarif": {
+              "complete_policy": false,
+              "gate": false
+            },
+            "txt": {
+              "exclusion": false,
+              "gate": false,
+              "ignored": true,
+              "show_limits": false
+            }
+          }
+        },
+        "untouched": {
+          "exit": 0,
+          "files": 16,
+          "findings": 34,
+          "score": 91,
+          "sha256": "3ad96b5f3a0bc5ffcd94e8f940ff1e0a7d49a6c962b34c75b961c2cae745a749",
+          "units": 35
+        },
+        "weights": {
+          "dimensions": {
+            "clarity": 88,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 86,
+            "formatting": 99,
+            "security": 88
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 16,
+          "findings": 34,
+          "patterns": [],
+          "score": 89,
+          "sha256": "6014a178d9a81cc2eab3fcced3fdc4008e689b521157534b8a4bad8bb3cf1665",
+          "suppressed": [],
+          "units": 35,
+          "views": {
+            "all_weights": 4,
+            "recorded_minimums_seen": 0
+          }
+        }
+      },
+      "sha": "91a7f0e8e9dffe927089f5a6edcfeeb8a0e07709",
+      "toolchain": "leanprover/lean4:v4.29.0-rc8"
+    }
+  },
+  "render_log_sha256": "64f246d49514f9c76b14a8e35aa2ef4c25c4db9ca93b20d9203f122be23e2003",
+  "report_files": 150,
+  "revision": "44705c41061fc6b96ade4c720d8ed0f6345d8fd5",
+  "rubrics": {
+    "default": {},
+    "explicit": {
+      "cohesion_minimum": 8,
+      "decisions": 12,
+      "declaration_lines": 50,
+      "dependencies": 10,
+      "duplicate_tokens": 14,
+      "exclude": [],
+      "ignore": [],
+      "line_length": 100,
+      "parameters": 6,
+      "public_limit": 40,
+      "weights": {
+        "clarity": 16,
+        "cohesion": 12,
+        "conciseness": 12,
+        "correctness": 30,
+        "formatting": 10,
+        "security": 20
+      }
+    },
+    "limits": {
+      "cohesion_minimum": 5,
+      "decisions": 5,
+      "declaration_lines": 21,
+      "dependencies": 4,
+      "duplicate_tokens": 9,
+      "line_length": 72,
+      "parameters": 4,
+      "public_limit": 12
+    },
+    "scope": {
+      "exclude": [
+        "*Test*"
+      ],
+      "ignore": [
+        "CLR001"
+      ]
+    },
+    "team": {
+      "cohesion_minimum": 5,
+      "decisions": 5,
+      "declaration_lines": 21,
+      "dependencies": 4,
+      "duplicate_tokens": 9,
+      "exclude": [
+        "*Test*"
+      ],
+      "ignore": [
+        "CLR001"
+      ],
+      "line_length": 72,
+      "parameters": 4,
+      "public_limit": 12,
+      "weights": {
+        "clarity": 61,
+        "formatting": 3,
+        "security": 93
+      }
+    },
+    "weights": {
+      "weights": {
+        "clarity": 61,
+        "formatting": 3,
+        "security": 93
+      }
+    }
+  },
+  "totals": {
+    "calculations": 1085,
+    "error_cap": 10,
+    "ties": 41,
+    "unscored": 275
+  },
+  "version": "1.18.1",
+  "wheel_sha256": "4d2f2b6b3129da06b52c347f7c2acaf614e3b9c10152c5d435ab256e77a4c0a3"
+}

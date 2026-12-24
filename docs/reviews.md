@@ -481,3 +481,53 @@ below the named `min` of ten. Anvil had no open feedback.
 Follow direct local expansions, arguments and predicate aliases where
 the evidence determines the result. Keep uncertain data visible.
 Proof grading and executing course files are outside scope. Open v1.18.
+
+## 22 · Following refactors and reading the policy · 2026-12-24
+
+**Operation.** We used installed 1.18.1 at `44705c4` in source mode.
+The [snapshot study](evidence/v1.18-changes.json) compared the changed
+Lean files in five commits to their first parents. It checked all five
+formats, reversed the direction and repeated the runs. All 60 offline
+views reopened correctly. In [Batteries #1953](https://github.com/leanprover-community/batteries/commit/7ba4661f277cdc045ea79657531f4ad15bfce3da)
+the same comma in `List.toAssocList` moved from
+`Batteries/Data/AssocList.lean:265` to
+`Batteries/Data/AssocList/Basic.lean:183`. The report said one
+resolved and one new, with no way to see the connection.
+
+**How often could that matter?** In seven further public refactors,
+657 warnings on unique declarations matched across paths by identical
+declaration lines, rule, message and relative location. The earlier
+locations accounted for 20 resolutions and 637 observations outside
+the new scope. The [Verso split](https://github.com/leanprover/verso/commit/2ff33510b422fd6f471e09c0c8ca76274dfecbd2)
+alone accounts for 614. These examples deliberately emphasize large
+splits. They cannot estimate prevalence or establish Git history.
+In 28 [independently labelled examples](../tests/fixtures/moves.json)
+all 60 warning positions and three same-path continuations agreed.
+The 13 plausible links across files needed manual reconstruction.
+A separate agent wrote these synthetic programs and labels before
+running the assessor. Only the introductory description of the
+labels has been clarified since the study.
+
+**Scoring.** In the [policy study](evidence/v1.18-policies.json), 30
+assessments of three Lean projects agreed with all 1,085 independent
+calculations. Three incompatible baselines were rejected. The pattern
+`*Test*` cut the LeanSearchClient review from eight files to four.
+None of 48 applicable offline views disclosed the pattern or the
+adjusted rule limits. A score of 94 passed the overall threshold of
+94 yet failed when the formatting floor rose from 80 to 81. Readers
+need the exact settings to reproduce a pass as well as a failure.
+
+**Market and research.** [GitHub code scanning](https://github.com/github/docs/blob/main/content/code-security/reference/code-scanning/sarif-files/sarif-support.md#L36-L44)
+uses paths and partial fingerprints for tracking.
+[reviewdog](https://github.com/reviewdog/reviewdog#filter-mode)
+lets a team focus on changed lines. The longitudinal study by
+[Luo and Wang](https://arxiv.org/abs/2612.02546) separates disappearance
+from repair. Those results concern other languages. The Lean cases
+above supply the local evidence. [ESLint](https://eslint.org/docs/latest/use/command-line-interface#--print-config)
+lets users inspect effective configuration. [Ruff](https://docs.astral.sh/ruff/configuration/)
+makes exclusion patterns explicit. Anvil recorded no open feedback.
+
+**Decision.** Offer a possible link after ordinary path comparisons
+only when the remaining evidence is unique on each side. Leave the
+new finding visible to the gate. Include the active policy with the
+score even when the viewer lacks the project. Open v1.19 for both.

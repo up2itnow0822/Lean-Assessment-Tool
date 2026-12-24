@@ -1,0 +1,2456 @@
+{
+  "schema": "source-move-review-v1",
+  "scope": "Independently authored synthetic labels for tentative cross-file hints from two complete source snapshots. No inferred Git history, severity, scoring or final repair status.",
+  "coordinates": "One-based Unicode scalar lines and columns. Paths are relative to cases/<id>/<side>/. Each side numbers its issues independently from 1.",
+  "conditions": {
+    "trailing spaces": "First of two trailing spaces on a program line.",
+    "over 120 columns": "First Unicode scalar beyond column 120 on a program line.",
+    "missing value": "First scalar of a program sorry. Exclude proof admissions."
+  },
+  "review": "Account for same-path persistence first. Suggest a tentative hint only for uniquely matched residual issues with the same fully qualified declaration components, kind, projected code and condition on the same program line. Repeated conditions need distinct local line evidence. A copy alone does not move an issue. No hints are implied beyond the listed pairs.",
+  "projection": "Authored signatures and program bodies with the terminal formatting spaces removed and inline proof terms represented by <proof>. Unrelated theorem text and namespace spelling are outside the projection. Preserve string contents, name component boundaries and kind. A private name is a source key, not a global compiler identity.",
+  "hashes": "Lowercase SHA-256 over UTF-8 source bytes, or over the compact JSON value with sorted object keys, literal Unicode and no spaces between tokens. The code-only hash uses just signature and body from projection.",
+  "fixtures": {
+    "cost": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ndef cost (units rate : Nat) : Nat :=\n  units * rate  \n\nend Depot.Fees\n\n#guard Depot.Fees.cost 3 4 == 12\n",
+      "sha256": "73c19fe2cf40bcb303211567ce4e10b31c31b0cf4e8509ecc80bf9ad50c54bd4",
+      "declarations": [
+        {
+          "name": "Depot.Fees.cost",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "cost"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 15,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  units * rate  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "costQuoted": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ndef «cost» (units rate : Nat) : Nat :=\n  units * rate  \n\nend Depot.Fees\n\n#guard Depot.Fees.cost 3 4 == 12\n",
+      "sha256": "8fb457368a954b6664494635c2ec483600a9f49c28098bdb1181a1a694221f8a",
+      "declarations": [
+        {
+          "name": "Depot.Fees.cost",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "cost"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 15,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  units * rate  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "costQualified": {
+      "source": "import Std\n\ndef Depot.Fees.cost (units rate : Nat) : Nat :=\n  units * rate  \n\n#guard Depot.Fees.cost 3 4 == 12\n",
+      "sha256": "474d4d78d7601b3dfe00037deaaa86e152300eebba75870879a1b6435bee89d0",
+      "declarations": [
+        {
+          "name": "Depot.Fees.cost",
+          "declaration_line": 3,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "cost"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+          "conditions": [
+            {
+              "line": 4,
+              "column": 15,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  units * rate  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "costFixed": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ndef cost (units rate : Nat) : Nat :=\n  units * rate\n\nend Depot.Fees\n\n#guard Depot.Fees.cost 3 4 == 12\n",
+      "sha256": "f702752455e52c5985a85b88f0d78e5a7b6c5b2c64cf134370582e60ed64d27b",
+      "declarations": [
+        {
+          "name": "Depot.Fees.cost",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "cost"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+          "conditions": [],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "costRenamed": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ndef subtotal (units rate : Nat) : Nat :=\n  units * rate  \n\nend Depot.Fees\n\n#guard Depot.Fees.subtotal 3 4 == 12\n",
+      "sha256": "97f0d3cb27d579d471c2d4719e7afb37c37b55932f3d65a8852d1e9f3b699296",
+      "declarations": [
+        {
+          "name": "Depot.Fees.subtotal",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "subtotal"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "cd4f5b31391d5cb2e4fcd2a47ce5a7852bd1a3d42626671292508728eff54525",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 15,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  units * rate  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "costAlias": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\nabbrev cost (units rate : Nat) : Nat :=\n  units * rate  \n\nend Depot.Fees\n\n#guard Depot.Fees.cost 3 4 == 12\n",
+      "sha256": "9c2b5d422e281def32217da71c54b8260921a6ff0291f85b544053f7ec1f9c7c",
+      "declarations": [
+        {
+          "name": "Depot.Fees.cost",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "abbrev",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "cost"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "7a913c405c00ec10d190bfdd00ba23303f6825aecb91e167fd9583ef891b8d76",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 15,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  units * rate  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "customerCost": {
+      "source": "import Std\n\nnamespace Counter.Fees\n\ndef cost (units rate : Nat) : Nat :=\n  units * rate  \n\nend Counter.Fees\n\n#guard Counter.Fees.cost 3 4 == 12\n",
+      "sha256": "1716686be041d9abea5a8a97a2cb03d0b2b57c1f51c84f8504720f976758b54a",
+      "declarations": [
+        {
+          "name": "Counter.Fees.cost",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Counter",
+              "Fees",
+              "cost"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "a705ce393892c7bc87ee955a2e42281143bdb82d9f7fecf088de57f8b27c5049",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 15,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  units * rate  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "singleComponent": {
+      "source": "import Std\n\nnamespace «Depot.Fees»\n\ndef cost (units rate : Nat) : Nat :=\n  units * rate  \n\nend «Depot.Fees»\n\n#guard «Depot.Fees».cost 3 4 == 12\n",
+      "sha256": "17ebc0958fe0eebde61824027f81629819346ea40dd0a11ace9aa0f8a57c744f",
+      "declarations": [
+        {
+          "name": "«Depot.Fees».cost",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot.Fees",
+              "cost"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "a159ad45bf15b746391f71698ecc30bd0e786f8b221ed0f6fc4f533542bcb2e4",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 15,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  units * rate  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "proofBefore": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ntheorem freeEmpty (rate : Nat) : 0 * rate = 0 := by\n  simp\n\ndef cost (units rate : Nat) : Nat :=\n  units * rate  \n\nend Depot.Fees\n\n#guard Depot.Fees.cost 3 4 == 12\n",
+      "sha256": "95b44a667792dab7c149dffbee14cf928c845b1786439e4a87245cb9742ff06c",
+      "declarations": [
+        {
+          "name": "Depot.Fees.cost",
+          "declaration_line": 8,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "cost"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+          "conditions": [
+            {
+              "line": 9,
+              "column": 15,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  units * rate  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "proofAfter": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ntheorem freeEmpty (rate : Nat) : 0 * rate = 0 := by\n  have costZero : 0 * rate = 0 := by\n    sorry\n  exact costZero\n\ndef cost (units rate : Nat) : Nat :=\n  units * rate  \n\nend Depot.Fees\n\n#guard Depot.Fees.cost 3 4 == 12\n",
+      "sha256": "44e0430dfcb31cbde4cd1e9ef1d05c26627775ee6dda6f9e6a23d6356c19f936",
+      "declarations": [
+        {
+          "name": "Depot.Fees.cost",
+          "declaration_line": 10,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "cost"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+          "conditions": [
+            {
+              "line": 11,
+              "column": 15,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  units * rate  "
+            }
+          ],
+          "excluded_proof_admissions": 1
+        }
+      ],
+      "guard_count": 1
+    },
+    "onlyProofBefore": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ntheorem freeEmpty (rate : Nat) : 0 * rate = 0 := by\n  sorry  \n\ndef cost (units rate : Nat) : Nat :=\n  units * rate\n\nend Depot.Fees\n\n#guard Depot.Fees.cost 3 4 == 12\n",
+      "sha256": "a6868acfb7dba8630ada70b1d2ecf8f57da5a1a55e25c7f613976a27738c2262",
+      "declarations": [
+        {
+          "name": "Depot.Fees.cost",
+          "declaration_line": 8,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "cost"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+          "conditions": [],
+          "excluded_proof_admissions": 1
+        }
+      ],
+      "guard_count": 1
+    },
+    "onlyProofAfter": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ntheorem freeEmpty (rate : Nat) : 0 * rate = 0 := by\n  have costZero : 0 * rate = 0 := by\n    sorry  \n  exact costZero\n\ndef cost (units rate : Nat) : Nat :=\n  units * rate\n\nend Depot.Fees\n\n#guard Depot.Fees.cost 3 4 == 12\n",
+      "sha256": "462bccd835ae0440084243a6ed6c906270c4ea5bc45853c94852630e11ca62a4",
+      "declarations": [
+        {
+          "name": "Depot.Fees.cost",
+          "declaration_line": 10,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "cost"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+          "conditions": [],
+          "excluded_proof_admissions": 1
+        }
+      ],
+      "guard_count": 1
+    },
+    "cache": {
+      "source": "import Std\n\nnamespace Archive\n\nprivate def cost (units rate : Nat) : Nat :=\n  units * rate  \n\nend Archive\n\n#guard Archive.cost 3 4 == 12\n",
+      "sha256": "93b6528639c5b9faf4329dcd2b9589567ca7562822ec28287b8e334c99f14966",
+      "declarations": [
+        {
+          "name": "Archive.cost",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "private def",
+            "name_components": [
+              "Archive",
+              "cost"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "2e763f69783bd971be6a43b67ed9d7d54853bafc0c9aabf0cd9b56e4fff4bfd3",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 15,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  units * rate  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "delivery": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ndef delivery (units rate : Nat) : Nat :=\n  units * rate  \n\nend Depot.Fees\n\n#guard Depot.Fees.delivery 3 4 == 12\n",
+      "sha256": "b2710371bdde16032f080c5df46424d730e3c75c57080db3f519cebf59e33cba",
+      "declarations": [
+        {
+          "name": "Depot.Fees.delivery",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "delivery"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "a68fe8d6ba6af99e0c20a312914377ca7fbe7f680d7154d18d9734df62d13c65",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 15,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  units * rate  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "deliveryFixed": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ndef delivery (units rate : Nat) : Nat :=\n  units * rate\n\nend Depot.Fees\n\n#guard Depot.Fees.delivery 3 4 == 12\n",
+      "sha256": "0f19b9be58ef900b55032a2a66412990472ca454dfe78bb64436d5bb05ea3932",
+      "declarations": [
+        {
+          "name": "Depot.Fees.delivery",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "delivery"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "a68fe8d6ba6af99e0c20a312914377ca7fbe7f680d7154d18d9734df62d13c65",
+          "conditions": [],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "both": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ndef cost (units rate : Nat) : Nat :=\n  units * rate  \n\nend Depot.Fees\n\n#guard Depot.Fees.cost 3 4 == 12\n\nnamespace Depot.Fees\n\ndef delivery (units rate : Nat) : Nat :=\n  units * rate  \n\nend Depot.Fees\n\n#guard Depot.Fees.delivery 3 4 == 12\n",
+      "sha256": "ec9d04bc4ae9adac3a18efba73316b1fc68ba2007eaf02ad29eb59c6dbcfa790",
+      "declarations": [
+        {
+          "name": "Depot.Fees.cost",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "cost"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 15,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  units * rate  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        },
+        {
+          "name": "Depot.Fees.delivery",
+          "declaration_line": 14,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "delivery"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  units * rate"
+          },
+          "code_without_identity_sha256": "2a854b2215975f09886dc07733138b0a277dc18ece361f3205e4c0d2644bedd0",
+          "projection_sha256": "a68fe8d6ba6af99e0c20a312914377ca7fbe7f680d7154d18d9734df62d13c65",
+          "conditions": [
+            {
+              "line": 15,
+              "column": 15,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  units * rate  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 2
+    },
+    "bounded": {
+      "source": "import Std\n\nnamespace Depot.Stock\n\ndef bounded (requested limit : Nat) : { n : Nat // n ≤ limit } :=\n  let n := min requested limit  \n  ⟨n, by exact Nat.min_le_right requested limit⟩\n\nend Depot.Stock\n\n#guard (Depot.Stock.bounded 19 8).val == 8\n",
+      "sha256": "1f9175b2ed932644f142359820971dc480c60ab6fb4b08de33ea3fa029120c62",
+      "declarations": [
+        {
+          "name": "Depot.Stock.bounded",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Stock",
+              "bounded"
+            ],
+            "signature": "(requested limit : Nat) : { n : Nat // n ≤ limit }",
+            "body": "  let n := min requested limit\n  ⟨n, <proof>⟩"
+          },
+          "code_without_identity_sha256": "dee9b7483050f62cae7153b8ecdaf413a371f6fff803420d7c8ab832c52943b9",
+          "projection_sha256": "a00b695a7504593704f3c83a064325c119348a54f66627c9d3e1431097d902cd",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 31,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  let n := min requested limit  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "boundedDraft": {
+      "source": "import Std\n\nnamespace Depot.Stock\n\ndef bounded (requested limit : Nat) : { n : Nat // n ≤ limit } :=\n  let n := min requested limit  \n  ⟨n, by sorry⟩\n\nend Depot.Stock\n\n#guard (Depot.Stock.bounded 19 8).val == 8\n",
+      "sha256": "abfc598efe5a53c33c81f38f5cf1620b502f9db62680a09939b951321c164fe9",
+      "declarations": [
+        {
+          "name": "Depot.Stock.bounded",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Stock",
+              "bounded"
+            ],
+            "signature": "(requested limit : Nat) : { n : Nat // n ≤ limit }",
+            "body": "  let n := min requested limit\n  ⟨n, <proof>⟩"
+          },
+          "code_without_identity_sha256": "dee9b7483050f62cae7153b8ecdaf413a371f6fff803420d7c8ab832c52943b9",
+          "projection_sha256": "a00b695a7504593704f3c83a064325c119348a54f66627c9d3e1431097d902cd",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 31,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  let n := min requested limit  "
+            }
+          ],
+          "excluded_proof_admissions": 1
+        }
+      ],
+      "guard_count": 1
+    },
+    "handling1": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ndef withHandling (units rate : Nat) : Nat :=\n  let base := units * rate  \n  base + 1\n\nend Depot.Fees\n\n#guard Depot.Fees.withHandling 3 4 == 13\n",
+      "sha256": "498c050bfe9dbef6db68fa5cf586dca171e62473e68b7893cae3be8f25dbdaf3",
+      "declarations": [
+        {
+          "name": "Depot.Fees.withHandling",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "withHandling"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  let base := units * rate\n  base + 1"
+          },
+          "code_without_identity_sha256": "1db9399cd5da7eabf92b0f25a3bc3eaaa7abbca9a5020a7172b4b1e26673229a",
+          "projection_sha256": "1b6bc47f5c1bb6e2da4b8681830cd8866af8da3720b5d96c777de9c18685904b",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 27,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  let base := units * rate  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "handling2": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ndef withHandling (units rate : Nat) : Nat :=\n  let base := units * rate  \n  base + 2\n\nend Depot.Fees\n\n#guard Depot.Fees.withHandling 3 4 == 14\n",
+      "sha256": "52877011d51e559132bfb027334ee45297bdf81a611afc9d46fb85f91575a586",
+      "declarations": [
+        {
+          "name": "Depot.Fees.withHandling",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "withHandling"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  let base := units * rate\n  base + 2"
+          },
+          "code_without_identity_sha256": "f43014158e7755852edcad5b1f4b9fb3fc22a18bd006d564912a47323efb3286",
+          "projection_sha256": "14d59dd9637bd546ab6100766ee3f23ec1e45e7d93dc25bb5009df653f95cd32",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 27,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  let base := units * rate  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "twice": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ndef withHandling (units rate : Nat) : Nat :=\n  let base := units * rate  \n  base + 1  \n\nend Depot.Fees\n\n#guard Depot.Fees.withHandling 3 4 == 13\n",
+      "sha256": "42121636cb782343bbffc84317e59e9406753016161978a52c47df102158f5a3",
+      "declarations": [
+        {
+          "name": "Depot.Fees.withHandling",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "withHandling"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  let base := units * rate\n  base + 1"
+          },
+          "code_without_identity_sha256": "1db9399cd5da7eabf92b0f25a3bc3eaaa7abbca9a5020a7172b4b1e26673229a",
+          "projection_sha256": "1b6bc47f5c1bb6e2da4b8681830cd8866af8da3720b5d96c777de9c18685904b",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 27,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  let base := units * rate  "
+            },
+            {
+              "line": 7,
+              "column": 11,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  base + 1  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "twiceFixed": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ndef withHandling (units rate : Nat) : Nat :=\n  let base := units * rate\n  base + 1  \n\nend Depot.Fees\n\n#guard Depot.Fees.withHandling 3 4 == 13\n",
+      "sha256": "bb6880cc8a14c752c4cf812df918dde85b79d84ea76e52029771175a74dde7e1",
+      "declarations": [
+        {
+          "name": "Depot.Fees.withHandling",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "withHandling"
+            ],
+            "signature": "(units rate : Nat) : Nat",
+            "body": "  let base := units * rate\n  base + 1"
+          },
+          "code_without_identity_sha256": "1db9399cd5da7eabf92b0f25a3bc3eaaa7abbca9a5020a7172b4b1e26673229a",
+          "projection_sha256": "1b6bc47f5c1bb6e2da4b8681830cd8866af8da3720b5d96c777de9c18685904b",
+          "conditions": [
+            {
+              "line": 7,
+              "column": 11,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  base + 1  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "unicode": {
+      "source": "import Std\n\nnamespace Entrepôt.Réception\n\ndef tarif (quantité prix : Nat) : Nat :=\n  quantité * prix  \n\nend Entrepôt.Réception\n\n#guard Entrepôt.Réception.tarif 6 7 == 42\n",
+      "sha256": "5b53b17fa19d4cd94f4a33faccf7a890b16951c5feecebf93ff460ce4d7062f2",
+      "declarations": [
+        {
+          "name": "Entrepôt.Réception.tarif",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Entrepôt",
+              "Réception",
+              "tarif"
+            ],
+            "signature": "(quantité prix : Nat) : Nat",
+            "body": "  quantité * prix"
+          },
+          "code_without_identity_sha256": "9bc1751afb44e4aac56d7a20edc1eb49bdb6a9005259b22d28eceee4e54a3e6a",
+          "projection_sha256": "8aa9e2ea8ba3147c8dc150d2bc1046adee8ece75a08f032ec34be500697b2c1a",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 18,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  quantité * prix  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "long": {
+      "source": "import Std\n\nnamespace Dispatch\n\ndef notice (orderNumber units unitPrice : Nat) : String :=\n  s!\"Shipment {orderNumber} includes {units} parcels at {unitPrice} credits each. Please reserve {units * unitPrice} credits for the entire shipment before collection.\"\n\nend Dispatch\n\n#guard (Dispatch.notice 18 3 7).length > 80\n",
+      "sha256": "b555a1d17f4a67f8d612cd34b62fea540bb5909be5b005a97be217f289fee914",
+      "declarations": [
+        {
+          "name": "Dispatch.notice",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Dispatch",
+              "notice"
+            ],
+            "signature": "(orderNumber units unitPrice : Nat) : String",
+            "body": "  s!\"Shipment {orderNumber} includes {units} parcels at {unitPrice} credits each. Please reserve {units * unitPrice} credits for the entire shipment before collection.\""
+          },
+          "code_without_identity_sha256": "94428c66e24e08eab99a7d1d8d12bc84c8861abaeb7bf5a8ee6893c1b9e173ca",
+          "projection_sha256": "6acf65f57dacdc0f361a362dc7e15911e8d7579f52274857d4cdb9044c10d99b",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 121,
+              "condition": "over 120 columns",
+              "span": "dits for the entire shipment before collection.\"",
+              "line_text": "  s!\"Shipment {orderNumber} includes {units} parcels at {unitPrice} credits each. Please reserve {units * unitPrice} credits for the entire shipment before collection.\""
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "literalSpace": {
+      "source": "import Std\n\nnamespace Dispatch\n\ndef caption (id : Nat) : String :=\n  s!\"Bin {id}\"  \n\nend Dispatch\n\n#guard Dispatch.caption 7 == \"Bin 7\"\n",
+      "sha256": "a5a2d709e6cf44ed1cec5750de3d22ba95bab6cbea0c6c31b2ec76f9b25e3b47",
+      "declarations": [
+        {
+          "name": "Dispatch.caption",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Dispatch",
+              "caption"
+            ],
+            "signature": "(id : Nat) : String",
+            "body": "  s!\"Bin {id}\""
+          },
+          "code_without_identity_sha256": "3dd184561009ae2a33fe5d10b6981ce7ba96aaa877e7a417d8f942d20ca1105f",
+          "projection_sha256": "b9670e859187a429a9d60eb2852562448445369810367e9080974d6d32ca77ed",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 15,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  s!\"Bin {id}\"  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "literalDouble": {
+      "source": "import Std\n\nnamespace Dispatch\n\ndef caption (id : Nat) : String :=\n  s!\"Bin  {id}\"  \n\nend Dispatch\n\n#guard Dispatch.caption 7 == \"Bin  7\"\n",
+      "sha256": "eab9d19cf4c2e7deff9bde29da0cabb7dd8726fa6f6ca46d4c9675c49b75556d",
+      "declarations": [
+        {
+          "name": "Dispatch.caption",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Dispatch",
+              "caption"
+            ],
+            "signature": "(id : Nat) : String",
+            "body": "  s!\"Bin  {id}\""
+          },
+          "code_without_identity_sha256": "9b62adcafdd1beb21e32c0e671037ab6cb7867b2434b3f551d97f16b797568c6",
+          "projection_sha256": "6d36d71ad8e2551321febad1692419a60598c39d89ddf5e55aed788ad8371343",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 16,
+              "condition": "trailing spaces",
+              "span": "  ",
+              "line_text": "  s!\"Bin  {id}\"  "
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    },
+    "feeHole": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ndef baseFee : Nat :=\n  sorry\n\nend Depot.Fees\n",
+      "sha256": "d71756c2430626085f8a40a0e4a9d75faaaf45908a33422df95eac81e7bbc1e1",
+      "declarations": [
+        {
+          "name": "Depot.Fees.baseFee",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "baseFee"
+            ],
+            "signature": ": Nat",
+            "body": "  sorry"
+          },
+          "code_without_identity_sha256": "126277c416a60429e5d8575cd56182b3ea2ed43ad21dee759c607cf8a0a4fec5",
+          "projection_sha256": "22274ce0b6682fac00b87b5519b388c1f6cbcaf4824aff9b50c450e85592d51f",
+          "conditions": [
+            {
+              "line": 6,
+              "column": 3,
+              "condition": "missing value",
+              "span": "sorry",
+              "line_text": "  sorry"
+            }
+          ],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 0
+    },
+    "feeHoleProof": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ntheorem zeroFee : 0 + 0 = (0 : Nat) := by\n  sorry\n\ndef baseFee : Nat :=\n  sorry\n\nend Depot.Fees\n",
+      "sha256": "6ef0b8841b9fdc32d03baf1cd4cf21297715146e11af5e954cbfa993b8d1d064",
+      "declarations": [
+        {
+          "name": "Depot.Fees.baseFee",
+          "declaration_line": 8,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "baseFee"
+            ],
+            "signature": ": Nat",
+            "body": "  sorry"
+          },
+          "code_without_identity_sha256": "126277c416a60429e5d8575cd56182b3ea2ed43ad21dee759c607cf8a0a4fec5",
+          "projection_sha256": "22274ce0b6682fac00b87b5519b388c1f6cbcaf4824aff9b50c450e85592d51f",
+          "conditions": [
+            {
+              "line": 9,
+              "column": 3,
+              "condition": "missing value",
+              "span": "sorry",
+              "line_text": "  sorry"
+            }
+          ],
+          "excluded_proof_admissions": 1
+        }
+      ],
+      "guard_count": 0
+    },
+    "feeValue": {
+      "source": "import Std\n\nnamespace Depot.Fees\n\ndef baseFee : Nat :=\n  8\n\nend Depot.Fees\n\n#guard Depot.Fees.baseFee == 8\n",
+      "sha256": "1d2320e47253f8830ab08c76be4b1f5c1757c4e24b9755710a1ee9898036176c",
+      "declarations": [
+        {
+          "name": "Depot.Fees.baseFee",
+          "declaration_line": 5,
+          "projection": {
+            "kind": "def",
+            "name_components": [
+              "Depot",
+              "Fees",
+              "baseFee"
+            ],
+            "signature": ": Nat",
+            "body": "  8"
+          },
+          "code_without_identity_sha256": "168d4df09a9c71f5fd6060a5c58a276e45f73e93f536645018a4efb182d1c60a",
+          "projection_sha256": "3c9029754deaba0148665a512750c320d1add43668e8b363c3d307fbcc5509ff",
+          "conditions": [],
+          "excluded_proof_admissions": 0
+        }
+      ],
+      "guard_count": 1
+    }
+  },
+  "pairs": [
+    {
+      "id": "01_exact_move",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "cost"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "cost"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [
+        {
+          "before": 1,
+          "after": 1
+        }
+      ],
+      "retained": [],
+      "reason": "The one declaration and its uncorrected formatting move intact. The basename alone is weak evidence."
+    },
+    {
+      "id": "02_unicode_move",
+      "before": {
+        "files": [
+          {
+            "path": "Old stock/Entrée.lean",
+            "fixture": "unicode"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Old stock/Entrée.lean",
+            "declaration": "Entrepôt.Réception.tarif",
+            "projection_sha256": "8aa9e2ea8ba3147c8dc150d2bc1046adee8ece75a08f032ec34be500697b2c1a",
+            "line": 6,
+            "column": 18,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  quantité * prix  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "倉庫/受入 記録.lean",
+            "fixture": "unicode"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "倉庫/受入 記録.lean",
+            "declaration": "Entrepôt.Réception.tarif",
+            "projection_sha256": "8aa9e2ea8ba3147c8dc150d2bc1046adee8ece75a08f032ec34be500697b2c1a",
+            "line": 6,
+            "column": 18,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  quantité * prix  "
+          }
+        ]
+      },
+      "expected_hints": [
+        {
+          "before": 1,
+          "after": 1
+        }
+      ],
+      "retained": [],
+      "reason": "A different directory and basename carry the exact same declaration. The issue column counts accented letters once."
+    },
+    {
+      "id": "03_long_line",
+      "before": {
+        "files": [
+          {
+            "path": "Dispatch.lean",
+            "fixture": "long"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Dispatch.lean",
+            "declaration": "Dispatch.notice",
+            "projection_sha256": "6acf65f57dacdc0f361a362dc7e15911e8d7579f52274857d4cdb9044c10d99b",
+            "line": 6,
+            "column": 121,
+            "condition": "over 120 columns",
+            "span": "dits for the entire shipment before collection.\"",
+            "line_text": "  s!\"Shipment {orderNumber} includes {units} parcels at {unitPrice} credits each. Please reserve {units * unitPrice} credits for the entire shipment before collection.\""
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Communication/Parcel notices.lean",
+            "fixture": "long"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Communication/Parcel notices.lean",
+            "declaration": "Dispatch.notice",
+            "projection_sha256": "6acf65f57dacdc0f361a362dc7e15911e8d7579f52274857d4cdb9044c10d99b",
+            "line": 6,
+            "column": 121,
+            "condition": "over 120 columns",
+            "span": "dits for the entire shipment before collection.\"",
+            "line_text": "  s!\"Shipment {orderNumber} includes {units} parcels at {unitPrice} credits each. Please reserve {units * unitPrice} credits for the entire shipment before collection.\""
+          }
+        ]
+      },
+      "expected_hints": [
+        {
+          "before": 1,
+          "after": 1
+        }
+      ],
+      "retained": [],
+      "reason": "The complete overlong line and declaration survive a path change."
+    },
+    {
+      "id": "04_adjacent_proof",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "proofBefore"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 9,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "proofAfter"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 11,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [
+        {
+          "before": 1,
+          "after": 1
+        }
+      ],
+      "retained": [],
+      "reason": "The preceding theorem changes length and gains an admission. The program and trailing spaces remain identical."
+    },
+    {
+      "id": "05_embedded_proof",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "bounded"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Stock.bounded",
+            "projection_sha256": "a00b695a7504593704f3c83a064325c119348a54f66627c9d3e1431097d902cd",
+            "line": 6,
+            "column": 31,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  let n := min requested limit  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "boundedDraft"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Depot.Stock.bounded",
+            "projection_sha256": "a00b695a7504593704f3c83a064325c119348a54f66627c9d3e1431097d902cd",
+            "line": 6,
+            "column": 31,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  let n := min requested limit  "
+          }
+        ]
+      },
+      "expected_hints": [
+        {
+          "before": 1,
+          "after": 1
+        }
+      ],
+      "retained": [],
+      "reason": "The subtype certificate is now unfinished. Both the computed minimum and its formatting survive."
+    },
+    {
+      "id": "06_namespace_spelling",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "cost"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "costQualified"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 4,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [
+        {
+          "before": 1,
+          "after": 1
+        }
+      ],
+      "retained": [],
+      "reason": "An explicit qualified name replaces the namespace block. Lean resolves the same three components."
+    },
+    {
+      "id": "07_quoted_component",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "cost"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "costQuoted"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [
+        {
+          "before": 1,
+          "after": 1
+        }
+      ],
+      "retained": [],
+      "reason": "Quoting the ordinary final component does not change its Lean name."
+    },
+    {
+      "id": "08_two_targets",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "both"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          },
+          {
+            "id": 2,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.delivery",
+            "projection_sha256": "a68fe8d6ba6af99e0c20a312914377ca7fbe7f680d7154d18d9734df62d13c65",
+            "line": 15,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "delivery"
+          },
+          {
+            "path": "Archive/Charge.lean",
+            "fixture": "cost"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Depot.Fees.delivery",
+            "projection_sha256": "a68fe8d6ba6af99e0c20a312914377ca7fbe7f680d7154d18d9734df62d13c65",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          },
+          {
+            "id": 2,
+            "path": "Archive/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [
+        {
+          "before": 1,
+          "after": 2
+        },
+        {
+          "before": 2,
+          "after": 1
+        }
+      ],
+      "retained": [],
+      "reason": "Identical expressions occur twice. Distinct declaration names identify both moves despite reversed order."
+    },
+    {
+      "id": "09_partial_repair",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "both"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          },
+          {
+            "id": 2,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.delivery",
+            "projection_sha256": "a68fe8d6ba6af99e0c20a312914377ca7fbe7f680d7154d18d9734df62d13c65",
+            "line": 15,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "costFixed"
+          },
+          {
+            "path": "Archive/Charge.lean",
+            "fixture": "delivery"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Archive/Charge.lean",
+            "declaration": "Depot.Fees.delivery",
+            "projection_sha256": "a68fe8d6ba6af99e0c20a312914377ca7fbe7f680d7154d18d9734df62d13c65",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [
+        {
+          "before": 2,
+          "after": 1
+        }
+      ],
+      "retained": [],
+      "reason": "The cost warning was repaired. Only the still-defective delivery declaration merits a hint."
+    },
+    {
+      "id": "10_missing_value",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "feeHole"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.baseFee",
+            "projection_sha256": "22274ce0b6682fac00b87b5519b388c1f6cbcaf4824aff9b50c450e85592d51f",
+            "line": 6,
+            "column": 3,
+            "condition": "missing value",
+            "span": "sorry",
+            "line_text": "  sorry"
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "feeHoleProof"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Depot.Fees.baseFee",
+            "projection_sha256": "22274ce0b6682fac00b87b5519b388c1f6cbcaf4824aff9b50c450e85592d51f",
+            "line": 9,
+            "column": 3,
+            "condition": "missing value",
+            "span": "sorry",
+            "line_text": "  sorry"
+          }
+        ]
+      },
+      "expected_hints": [
+        {
+          "before": 1,
+          "after": 1
+        }
+      ],
+      "retained": [],
+      "reason": "The same missing program value moved. A newly unfinished proof supplies no second candidate."
+    },
+    {
+      "id": "11_same_path",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "proofBefore"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 9,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "proofAfter"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 11,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [],
+      "retained": [
+        {
+          "before": 1,
+          "after": 1
+        }
+      ],
+      "reason": "Only a nearby theorem changed. The path stayed fixed, so this is ordinary persistence."
+    },
+    {
+      "id": "12_copy",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "cache"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Archive.cost",
+            "projection_sha256": "2e763f69783bd971be6a43b67ed9d7d54853bafc0c9aabf0cd9b56e4fff4bfd3",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "cache"
+          },
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "cache"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Archive.cost",
+            "projection_sha256": "2e763f69783bd971be6a43b67ed9d7d54853bafc0c9aabf0cd9b56e4fff4bfd3",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          },
+          {
+            "id": 2,
+            "path": "Billing/Charge.lean",
+            "declaration": "Archive.cost",
+            "projection_sha256": "2e763f69783bd971be6a43b67ed9d7d54853bafc0c9aabf0cd9b56e4fff4bfd3",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [],
+      "retained": [
+        {
+          "before": 1,
+          "after": 1
+        }
+      ],
+      "reason": "The original private helper survives. Adding a copy does not move its existing warning."
+    },
+    {
+      "id": "13_split_ambiguity",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "cache"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Archive.cost",
+            "projection_sha256": "2e763f69783bd971be6a43b67ed9d7d54853bafc0c9aabf0cd9b56e4fff4bfd3",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "cache"
+          },
+          {
+            "path": "Archive/Charge.lean",
+            "fixture": "cache"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Archive.cost",
+            "projection_sha256": "2e763f69783bd971be6a43b67ed9d7d54853bafc0c9aabf0cd9b56e4fff4bfd3",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          },
+          {
+            "id": 2,
+            "path": "Archive/Charge.lean",
+            "declaration": "Archive.cost",
+            "projection_sha256": "2e763f69783bd971be6a43b67ed9d7d54853bafc0c9aabf0cd9b56e4fff4bfd3",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [],
+      "retained": [],
+      "reason": "Two new private copies are equally plausible destinations. Picking either would overstate the evidence."
+    },
+    {
+      "id": "14_merge_ambiguity",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "cache"
+          },
+          {
+            "path": "Archive/Charge.lean",
+            "fixture": "cache"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Archive.cost",
+            "projection_sha256": "2e763f69783bd971be6a43b67ed9d7d54853bafc0c9aabf0cd9b56e4fff4bfd3",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          },
+          {
+            "id": 2,
+            "path": "Archive/Charge.lean",
+            "declaration": "Archive.cost",
+            "projection_sha256": "2e763f69783bd971be6a43b67ed9d7d54853bafc0c9aabf0cd9b56e4fff4bfd3",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "cache"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Archive.cost",
+            "projection_sha256": "2e763f69783bd971be6a43b67ed9d7d54853bafc0c9aabf0cd9b56e4fff4bfd3",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [],
+      "retained": [],
+      "reason": "Two removed copies are equally plausible origins. No one-to-one hint is justified."
+    },
+    {
+      "id": "15_repair_in_transit",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "cost"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "costFixed"
+          }
+        ],
+        "issues": []
+      },
+      "expected_hints": [],
+      "retained": [],
+      "reason": "Code and declaration identity are unchanged, but there is no warning left at the new path."
+    },
+    {
+      "id": "16_fix_plus_coincidence",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "cost"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "costFixed"
+          },
+          {
+            "path": "Archive/Charge.lean",
+            "fixture": "delivery"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Archive/Charge.lean",
+            "declaration": "Depot.Fees.delivery",
+            "projection_sha256": "a68fe8d6ba6af99e0c20a312914377ca7fbe7f680d7154d18d9734df62d13c65",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [],
+      "retained": [],
+      "reason": "The old cost issue is fixed. The same expression in delivery is a separate warning."
+    },
+    {
+      "id": "17_changed_behavior",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "handling1"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.withHandling",
+            "projection_sha256": "1b6bc47f5c1bb6e2da4b8681830cd8866af8da3720b5d96c777de9c18685904b",
+            "line": 6,
+            "column": 27,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  let base := units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "handling2"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Depot.Fees.withHandling",
+            "projection_sha256": "14d59dd9637bd546ab6100766ee3f23ec1e45e7d93dc25bb5009df653f95cd32",
+            "line": 6,
+            "column": 27,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  let base := units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [],
+      "retained": [],
+      "reason": "The warning line and name match exactly, but the new fee adds two. Guards witness different returned numbers."
+    },
+    {
+      "id": "18_new_identity",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "cost"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "costRenamed"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Depot.Fees.subtotal",
+            "projection_sha256": "cd4f5b31391d5cb2e4fcd2a47ce5a7852bd1a3d42626671292508728eff54525",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [],
+      "retained": [],
+      "reason": "An identical body may be a rename or an independent subtotal. No stable declaration name supports a link."
+    },
+    {
+      "id": "19_other_namespace",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "cost"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "customerCost"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Counter.Fees.cost",
+            "projection_sha256": "a705ce393892c7bc87ee955a2e42281143bdb82d9f7fecf088de57f8b27c5049",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [],
+      "retained": [],
+      "reason": "The same short name and expression belong to different public namespaces."
+    },
+    {
+      "id": "20_quoted_dot",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "cost"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "singleComponent"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "«Depot.Fees».cost",
+            "projection_sha256": "a159ad45bf15b746391f71698ecc30bd0e786f8b221ed0f6fc4f533542bcb2e4",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [],
+      "retained": [],
+      "reason": "A quoted dot belongs to one identifier component. Flattened display text obscures the distinct Lean names."
+    },
+    {
+      "id": "21_declaration_kind",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "cost"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "bc2415a08cb60380df44e6f5b731aee73cc39a9dea76e69a6b65d3bc57c23d8a",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "costAlias"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Depot.Fees.cost",
+            "projection_sha256": "7a913c405c00ec10d190bfdd00ba23303f6825aecb91e167fd9583ef891b8d76",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [],
+      "retained": [],
+      "reason": "The same expression now defines an abbreviation. The declaration kind and transparency intent changed."
+    },
+    {
+      "id": "22_literal_whitespace",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "literalSpace"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Dispatch.caption",
+            "projection_sha256": "b9670e859187a429a9d60eb2852562448445369810367e9080974d6d32ca77ed",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  s!\"Bin {id}\"  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "literalDouble"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Dispatch.caption",
+            "projection_sha256": "6d36d71ad8e2551321febad1692419a60598c39d89ddf5e55aed788ad8371343",
+            "line": 6,
+            "column": 16,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  s!\"Bin  {id}\"  "
+          }
+        ]
+      },
+      "expected_hints": [],
+      "retained": [],
+      "reason": "Collapsing all whitespace would equate two different displayed labels. Both guard results are intentional."
+    },
+    {
+      "id": "23_proofs_only",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "onlyProofBefore"
+          }
+        ],
+        "issues": []
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "onlyProofAfter"
+          }
+        ],
+        "issues": []
+      },
+      "expected_hints": [],
+      "retained": [],
+      "reason": "Only proofs contain admissions or trailing spaces. The program has no target warning in either version."
+    },
+    {
+      "id": "24_hole_repaired",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "feeHoleProof"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.baseFee",
+            "projection_sha256": "22274ce0b6682fac00b87b5519b388c1f6cbcaf4824aff9b50c450e85592d51f",
+            "line": 9,
+            "column": 3,
+            "condition": "missing value",
+            "span": "sorry",
+            "line_text": "  sorry"
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "feeValue"
+          }
+        ],
+        "issues": []
+      },
+      "expected_hints": [],
+      "retained": [],
+      "reason": "The missing value became eight. The old proof admission was never a programming issue."
+    },
+    {
+      "id": "25_stationary_peer",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "cache"
+          },
+          {
+            "path": "Archive/Charge.lean",
+            "fixture": "cache"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Archive.cost",
+            "projection_sha256": "2e763f69783bd971be6a43b67ed9d7d54853bafc0c9aabf0cd9b56e4fff4bfd3",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          },
+          {
+            "id": 2,
+            "path": "Archive/Charge.lean",
+            "declaration": "Archive.cost",
+            "projection_sha256": "2e763f69783bd971be6a43b67ed9d7d54853bafc0c9aabf0cd9b56e4fff4bfd3",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Archive/Charge.lean",
+            "fixture": "cache"
+          },
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "cache"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Archive/Charge.lean",
+            "declaration": "Archive.cost",
+            "projection_sha256": "2e763f69783bd971be6a43b67ed9d7d54853bafc0c9aabf0cd9b56e4fff4bfd3",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          },
+          {
+            "id": 2,
+            "path": "Billing/Charge.lean",
+            "declaration": "Archive.cost",
+            "projection_sha256": "2e763f69783bd971be6a43b67ed9d7d54853bafc0c9aabf0cd9b56e4fff4bfd3",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [
+        {
+          "before": 1,
+          "after": 2
+        }
+      ],
+      "retained": [
+        {
+          "before": 2,
+          "after": 1
+        }
+      ],
+      "reason": "One private copy stayed fixed. After accounting for it, one old and one new candidate remain. This is a tentative source-level hint."
+    },
+    {
+      "id": "26_repeated_rule",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "twice"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.withHandling",
+            "projection_sha256": "1b6bc47f5c1bb6e2da4b8681830cd8866af8da3720b5d96c777de9c18685904b",
+            "line": 6,
+            "column": 27,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  let base := units * rate  "
+          },
+          {
+            "id": 2,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.withHandling",
+            "projection_sha256": "1b6bc47f5c1bb6e2da4b8681830cd8866af8da3720b5d96c777de9c18685904b",
+            "line": 7,
+            "column": 11,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  base + 1  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "twiceFixed"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Depot.Fees.withHandling",
+            "projection_sha256": "1b6bc47f5c1bb6e2da4b8681830cd8866af8da3720b5d96c777de9c18685904b",
+            "line": 7,
+            "column": 11,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  base + 1  "
+          }
+        ]
+      },
+      "expected_hints": [
+        {
+          "before": 2,
+          "after": 1
+        }
+      ],
+      "retained": [],
+      "reason": "Both trailing-space warnings share a declaration. The surviving line uniquely identifies its counterpart. The earlier line was repaired."
+    },
+    {
+      "id": "27_new_in_transit",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "deliveryFixed"
+          }
+        ],
+        "issues": []
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "delivery"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Depot.Fees.delivery",
+            "projection_sha256": "a68fe8d6ba6af99e0c20a312914377ca7fbe7f680d7154d18d9734df62d13c65",
+            "line": 6,
+            "column": 15,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [],
+      "retained": [],
+      "reason": "The declaration moved intact, but only its destination contains trailing spaces. There is no original warning."
+    },
+    {
+      "id": "28_different_line",
+      "before": {
+        "files": [
+          {
+            "path": "Legacy/Charge.lean",
+            "fixture": "twiceFixed"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Legacy/Charge.lean",
+            "declaration": "Depot.Fees.withHandling",
+            "projection_sha256": "1b6bc47f5c1bb6e2da4b8681830cd8866af8da3720b5d96c777de9c18685904b",
+            "line": 7,
+            "column": 11,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  base + 1  "
+          }
+        ]
+      },
+      "after": {
+        "files": [
+          {
+            "path": "Billing/Charge.lean",
+            "fixture": "handling1"
+          }
+        ],
+        "issues": [
+          {
+            "id": 1,
+            "path": "Billing/Charge.lean",
+            "declaration": "Depot.Fees.withHandling",
+            "projection_sha256": "1b6bc47f5c1bb6e2da4b8681830cd8866af8da3720b5d96c777de9c18685904b",
+            "line": 6,
+            "column": 27,
+            "condition": "trailing spaces",
+            "span": "  ",
+            "line_text": "  let base := units * rate  "
+          }
+        ]
+      },
+      "expected_hints": [],
+      "retained": [],
+      "reason": "Exactly the same declaration moved. The trailing spaces on the return line were removed. The new spaces are on the binding, an independent defect."
+    }
+  ]
+}

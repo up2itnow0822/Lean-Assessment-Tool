@@ -11,18 +11,20 @@ from io import BytesIO
 from pathlib import Path
 
 from . import __version__
+from .comparison import EditorSummary
 from .engine import SCHEMA, assess
 from .evidence import MAX_FILE_FINDINGS, visible
 from .inputs import SKIP
 from .policy import Policy
 from .rules import CATALOG
 from .scoring import CONFIDENCE, COST
+from .syntax import NAMED_PROGRAMS
 from .working_copy import check_labels, unassigned_boundaries
 
 UI = Path(__file__).with_name("ui")
 MAX_REQUEST = 2 * 1024 * 1024
 LIVE_SCRIPTS = ("integrity", "report", "selection")
-SCRIPTS = ("common", "table", "revision", *LIVE_SCRIPTS, "app")
+SCRIPTS = ("common", "policy", "table", "revision", *LIVE_SCRIPTS, "app")
 RESOURCES = ("index.html", "style.css", "demo.lean", *(f"{name}.js" for name in SCRIPTS))
 
 
@@ -56,6 +58,7 @@ def page(report: dict, *, interactive: bool = False) -> str:
     if interactive:
         state["contract"] = json.loads((UI.parent / "report-v1.schema.json").read_text("utf-8"))
         state["skipDirectories"] = sorted(SKIP)
+        state["namedPrograms"] = sorted(NAMED_PROGRAMS)
         state["unassigned"] = unassigned_boundaries()
     connect = "'self'" if interactive else "'none'"
     return (
@@ -86,6 +89,17 @@ def _inputs(payload: dict) -> dict[str, str]:
     return files
 
 
+def _prior_item(name: str, row: list) -> dict:
+    # The common comparison validator checks all four values before matching.
+    if not isinstance(row, list) or len(row) not in (3, 4):
+        raise ValueError("Malformed prior observation")
+    fp, rule, line = row[:3]
+    item = {"path": name, "fingerprint": fp, "rule": rule, "line": line}
+    if len(row) == 4:
+        item["move_key"] = row[3]
+    return item
+
+
 def _previous(previous: dict, files: dict[str, str]) -> dict:
     """Only accept prior locations on this same set of files. No configuration or source."""
     if not isinstance(previous, dict) or set(previous) != {"overall", "observations"}:
@@ -97,19 +111,15 @@ def _previous(previous: dict, files: dict[str, str]) -> dict:
     for name, rows in observations.items():
         if not isinstance(rows, list) or len(rows) > MAX_FILE_FINDINGS:
             raise ValueError("Malformed revision summary")
-        for row in rows:
-            if not isinstance(row, list) or len(row) != 3:
-                raise ValueError("Malformed prior observation")
-            fp, rule, line = row
-            findings.append({"path": name, "fingerprint": fp, "rule": rule, "line": line})
-    return {
-        "schema": SCHEMA,
-        "mode": "source",
-        "policy": Policy().describe(),
-        "score": {"overall": previous["overall"]},
-        "files": [{"path": name} for name in files],
-        "findings": findings,
-    }
+        findings.extend(_prior_item(name, row) for row in rows)
+    return EditorSummary(
+        schema=SCHEMA,
+        mode="source",
+        policy=Policy().describe(),
+        score={"overall": previous["overall"]},
+        files=[{"path": name} for name in files],
+        findings=findings,
+    )
 
 
 def _review(payload: dict) -> dict:

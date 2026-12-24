@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from .headers import header_parts
-from .identifiers import canonical, components
+from .identifiers import canonical, components, declaration_token
 from .lexer import CLOSE, GUARD_DIRECTIVES, OPEN
 from .model import Lexed, Token
 
@@ -39,6 +39,7 @@ EVAL = {"#eval", "#eval!", "#html"}
 ACTIONS = EVAL | {"initialize", "builtin_initialize", "run_cmd", "run_meta"}
 NAMED = VALUES | TYPES | PROOF_KINDS
 PROGRAM_KINDS = VALUES | TYPES | META | ACTIONS
+NAMED_PROGRAMS = (NAMED & PROGRAM_KINDS) - {"example"}
 CHECKS = {"#guard", "#guard_msg_kind", *GUARD_DIRECTIVES}
 SAME_LINE = CHECKS | EVAL | {"def", "theorem", "lemma", "abbrev", "example", "opaque"}
 # The result of #guard can be followed by another command on the same
@@ -129,15 +130,13 @@ class Command:
     def imports_all(self) -> bool:
         return self.imported is not None and self.tokens[self.head + 1].value == "all"
 
+    def name_token(self) -> Token | None:
+        if self.kind not in NAMED or self.kind == "example":
+            return None
+        return declaration_token(self.tokens, self.head)
+
     def local_name(self) -> str:
-        rest = self.rest
-        if self.kind == "class" and rest and rest[0].value in {"inductive", "abbrev"}:
-            rest = rest[1:]
-        if self.kind == "instance" and len(rest) > 1 and rest[1].value == "priority":
-            rest = rest[next((i + 1 for i, t in enumerate(rest) if t.value == ")"), len(rest)) :]
-        if self.kind in NAMED - {"example"} and rest and rest[0].kind == "ident":
-            return rest[0].value
-        return ""
+        return t.value if (t := self.name_token()) else ""
 
     def header(self, typ: list[Token], body: int) -> list[Token]:
         """Parameters before the result type. Exclude groups belonging to that type."""

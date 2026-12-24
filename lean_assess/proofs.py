@@ -165,6 +165,7 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
         spans,
         semantic is not None,
         _lines(program.source, projected, spans),
+        name_token=cmd.name_token(),
     )
 
 

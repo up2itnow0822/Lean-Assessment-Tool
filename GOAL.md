@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.18
+**Phase:** build
+**Current version:** v1.19
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -242,6 +242,14 @@ Verified `74c3453`. See the [notation study](docs/verification-notation.md).
 - [x] Reviewed scope, shared spellings, incomplete expressions, precedence and conservative limits. Inspected all six files that changed among 9,246 individual scans. Matched 86,277 comparable compiler declarations in the combined library review.
 - [x] Verified package contents, Python 3.11–3.13, rollback, upgrade and 550 offline opens of 275 distinct reports. Both reviewers cleared this revision. Passed 459 unit and integration tests, 52 browser tests, all 59 acceptance checks covering 57 requirements and six preflight checks.
 
+### v1.19 — Follow possible moves and explain the active policy
+
+- [ ] Locate all 60 independent warning labels. Identify the 13 candidate links in 28 refactors, with no extras in either direction. Check proof edits, split and combined files, ambiguous copies, changed constants, quoted names, scope and ordinary retained findings.
+- [ ] Test real module splits, a trusted compiler pair and older baselines. Preserve finding identity, scoring, states, severity gates, scope counts and SARIF tracking. Use only projected program evidence. Keep hints optional and explicitly tentative.
+- [ ] Make each policy and gate auditable across all five exports. Verify the eight rule settings, file filters, ignored rules, weights, roots and minimums against independent calculations in three real projects.
+- [ ] Exercise the changes in the editor, in standalone HTML, in saved JSON and in print. Check large lists, untrusted text, incorrect references, keyboard and narrow screens. Preserve prior v1 reports and bound memory and work.
+- [ ] Verify the package, upgrades, rollback, acceptance tests, independent reviews and protected GitHub checks. Preserve the proof boundaries and existing assessment results across the source corpus.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -344,6 +352,10 @@ Verified `74c3453`. See the [notation study](docs/verification-notation.md).
 - 2026-12-24 — [Round 21](docs/reviews.md#21--course-exercises-with-local-notation--2026-12-24)
   identified six proofs counted as code and two missed data holes in
   the accompanying control. Opened v1.18 and reset the empty count.
+
+- 2026-12-24 — [Round 22](docs/reviews.md#22--following-refactors-and-reading-the-policy--2026-12-24)
+  found an apparent resolution after a module split and hidden
+  policy settings on reports. Opened v1.19 and reset the empty count.
 
 ## Blockers
 
@@ -696,3 +708,14 @@ intermediate candidates, the review findings and the regression studies.
   The independent review caught an outdated build requirement in the
   README and a hard-coded branch name. Recheck the default branch
   and inspect comments on each proposed commit before merging.
+
+- 2026-12-24 — The runner image included a system Chromium ahead
+  of the Playwright build. Three GitHub builds stalled on a Unicode
+  directory name. All 52 browser tests passed locally on the pinned
+  build. Select that build and UTF-8 in CI. Record the actual provider
+  and version. Keep the full directory case.
+- 2026-12-24 — 112 installed CLI runs over independently labelled
+  inputs found the 60 exact warning positions and three continuations.
+  None of the 13 likely cross-path links were shown. In 48 offline
+  views active exclusions and adjusted rule limits were absent.
+  Require both improvements and the evidence above for v1.19.

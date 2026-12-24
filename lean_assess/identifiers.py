@@ -7,6 +7,8 @@ import unicodedata
 from collections.abc import Iterator
 from pathlib import Path
 
+from .model import Token
+
 # Only a bare unquoted occurrence is a token. Its spelling in a qualified name can be legal.
 KEYWORDS = frozenset(
     Path(__file__).with_name("keywords.txt").read_text(encoding="utf-8").splitlines()
@@ -17,6 +19,33 @@ _PLAIN_COMPONENT = re.compile(r"«([^«».]+)»")
 def canonical(name: str) -> str:
     """Equivalent quoting is optional. A literal dot inside a component stays quoted."""
     return _PLAIN_COMPONENT.sub(r"\1", name) if "«" in name else name
+
+
+def _after_priority(tokens: list[Token], start: int) -> int:
+    """Return the end of a parenthesized instance priority, including nested arithmetic."""
+    if [t.value for t in tokens[start : start + 3]] != ["(", "priority", ":="]:
+        return start
+    depth = 1
+    for i in range(start + 3, len(tokens)):
+        if tokens[i].value == "(":
+            depth += 1
+        elif tokens[i].value == ")":
+            depth -= 1
+            if not depth:
+                return i + 1
+    return len(tokens)
+
+
+def declaration_token(tokens: list[Token], head: int) -> Token | None:
+    """Locate a written name in a command that can introduce one."""
+    kind, slot = tokens[head].value, head + 1
+    if kind == "class" and slot < len(tokens) and tokens[slot].value in {"inductive", "abbrev"}:
+        slot += 1
+    elif kind == "instance":
+        slot = _after_priority(tokens, slot)
+    if slot < len(tokens) and tokens[slot].kind == "ident":
+        return tokens[slot]
+    return None
 
 
 def first_component(name: str) -> str:

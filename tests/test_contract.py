@@ -39,6 +39,19 @@ class ContractTests(unittest.TestCase):
         current["findings"][0]["line"] = 0
         self.assertFalse(self.validator.is_valid(current))
 
+    def test_cross_path_links_and_legacy_baselines(self):
+        earlier = assess({"Old.lean": "def route : Nat := sorry"})
+        current = assess({"New.lean": "def route : Nat := sorry"}, baseline=earlier)
+        self.validator.validate(current)
+        current["comparison"]["possible_moves"][0]["previous"]["move_key"] = "mismatch"
+        self.assertFalse(self.validator.is_valid(current))
+        for item in earlier["findings"]:
+            item.pop("move_key", None)
+        self.validator.validate(earlier)
+        current = assess({"New.lean": "def route : Nat := sorry"}, baseline=earlier)
+        self.validator.validate(current)
+        self.assertNotIn("possible_moves", current["comparison"])
+
     def test_no_code_and_modules(self):
         for result in [
             assess({"P.lean": "theorem h : True := by sorry"}),
@@ -69,5 +82,6 @@ class ContractTests(unittest.TestCase):
         schema = json.loads(raw)
         before = assess({"Π.lean": "def π : Nat := sorry"})
         after = assess({"Π.lean": "def π : Nat := sorry\ndef y:=1"}, baseline=before)
-        for result in [before, after, assess({"P.lean": "theorem h : True := sorry"})]:
+        moved = assess({"New.lean": "def π : Nat := sorry"}, baseline=before)
+        for result in [before, after, moved, assess({"P.lean": "theorem h : True := sorry"})]:
             jsonschema.validate(sarif(result), schema)

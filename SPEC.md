@@ -69,6 +69,10 @@
 - REQ-056 When a visible judgment includes other operators, the scanner shall use the applicable local declarations, operand precedence and token boundaries to determine the outer result. Test proof edits, data with relation-valued inputs, operators with shared prefixes and indistinguishable overloads.
 - REQ-057 When a notation directly applies a known predicate using a fixed argument, or uses a predicate inferred through an earlier simple type alias, exclude its proofs. Preserve data with similar notation, local shadowing and unfinished implementations. Verify with Lean and previously labelled course files.
 
+- REQ-058 When comparing across paths, the assessor shall hint at a possible move only for a unique remaining pair with matching rule, evidence, named projected declaration and local observation. Ignore recognized proof edits. Withhold the hint on ambiguous copies, changed program tokens and older reports without this evidence.
+- REQ-059 When reporting a possible move, show the earlier and current locations and keep the original state, score, gate, scope and SARIF fingerprint. Reject malformed keys and inconsistent saved links. Treat a move as uncertain, including in the multi-file editor.
+- REQ-060 When the user reads the assessment, surface the active rule settings, path exclusions, ignored rules, scoring weights, source directories and gate conditions. Preserve safe text in offline, print and machine formats. Explain both passing and failing comparisons.
+
 ## Architecture and acceptance
 
 Parse first, project to program regions, apply declaration and graph rules, aggregate once

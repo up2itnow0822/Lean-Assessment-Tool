@@ -179,6 +179,48 @@ function checkFiles(report) {
   return files;
 }
 
+function namedProgram(item) {
+  return item.name && !item.name.startsWith("<") && boot.namedPrograms.includes(item.kind);
+}
+
+// Every move key makes a row eligible for a future comparison, even if this
+// report has no baseline. A line can be shared by several declarations. Sweep
+// the rows in source order once and track the last end for each written name.
+function checkMoveLocations(file, observations) {
+  const rows = observations.filter((d) => d.move_key).sort((a, b) => a.line - b.line || a.column - b.column);
+  if (!rows.length) return;
+  const declarations = file.declarations;
+  const ends = new Map();
+  let i = 0;
+  for (const row of rows) {
+    while (i < declarations.length) {
+      const item = declarations[i];
+      if ((item.prefix_line ?? item.line) > row.line) break;
+      if (namedProgram(item)) ends.set(item.name, Math.max(ends.get(item.name) || 0, item.end_line));
+      i++;
+    }
+    matching(row.line <= ends.get(row.declaration));
+  }
+  checkExcludedLocations(file, rows);
+}
+
+// Embedded ranges use exclusive endpoints. Whole proof records store only
+// lines. Either endpoint line can also contain program text.
+function checkExcludedLocations(file, rows) {
+  const ranges = [...file.embedded_ranges];
+  for (const [a, b] of file.proof_ranges) if (b > a + 1) ranges.push([a + 1, 1, b, 1]);
+  ranges.sort(([a, b], [c, d]) => a - c || b - d);
+  let i = 0;
+  for (const { line, column } of rows) {
+    while (i < ranges.length) {
+      const [a, b, c, d] = ranges[i];
+      if (line < a || (line === a && column < b)) break;
+      matching(line > c || (line === c && column >= d));
+      i++;
+    }
+  }
+}
+
 function checkResolved(c, priorPaths, identities) {
   const prior = new Set(c.resolved_fingerprints);
   matching(prior.size === c.resolved && c.resolved_fingerprints.length === c.resolved);
@@ -194,10 +236,45 @@ function checkComparison({ comparison: c, score }, states, paths, identities) {
   matching(!states.observed && c.retained === states.retained && c.new === states.new);
   const previous = checkScope(c, paths);
   checkResolved(c, previous, identities);
+  if (c.possible_moves) checkMoves(c, identities);
   if (c.score_delta !== null) {
     const prior = score.overall - c.score_delta;
     matching(score.overall !== null && prior >= 0 && prior <= 100);
   }
+}
+
+function uniqueDestinations(identities) {
+  const unique = new Map();
+  for (const row of identities.values()) {
+    if (!row.move_key || row.state !== "new") continue;
+    unique.set(row.move_key, unique.has(row.move_key) ? null : row.fingerprint);
+  }
+  return unique;
+}
+
+function checkMoves(c, identities) {
+  const resolved = new Map((c.resolved_findings || []).map((d) => [d.fingerprint, d]));
+  const missing = new Set(c.missing_files);
+  const oldIds = new Set(c.resolved_fingerprints);
+  const earlier = new Set();
+  const unique = uniqueDestinations(identities);
+  let outside = 0;
+  for (const { previous: old, current } of c.possible_moves) {
+    const found = identities.get(current);
+    matching(found && found.rule === old.rule && found.path !== old.path);
+    matching(unique.get(old.move_key) === current);
+    unique.delete(old.move_key);
+    matching(!earlier.has(old.fingerprint) && !identities.has(old.fingerprint));
+    earlier.add(old.fingerprint);
+    const was = resolved.get(old.fingerprint);
+    if (was) {
+      matching(was.path === old.path && was.line === old.line && was.rule === old.rule);
+    } else {
+      matching(!oldIds.has(old.fingerprint) && missing.has(old.path));
+      outside++;
+    }
+  }
+  matching(outside <= (c.out_of_scope || 0));
 }
 
 function checkScope(c, paths) {
@@ -236,13 +313,13 @@ function checkAssertions(f, observations, mode) {
 }
 
 function checkFindings(report, files) {
-  const identities = new Set();
+  const identities = new Map();
   const states = { new: 0, retained: 0, observed: 0 };
   for (const d of report.findings) {
     const group = files.get(d.path);
     matching(group && !identities.has(d.fingerprint) && d.column < d.end_column);
     matching(d.evidence !== "compiler" || report.mode === "trusted");
-    identities.add(d.fingerprint);
+    identities.set(d.fingerprint, d);
     states[d.state]++;
     group.push(d);
   }
@@ -250,6 +327,7 @@ function checkFindings(report, files) {
     const observations = files.get(f.path);
     matching(f.finding_count === observations.length);
     checkAssertions(f, observations, report.mode);
+    checkMoveLocations(f, observations);
     view.integrity.checkScores(f.score, f.units, observations, report);
   }
   matching(report.summary.findings === identities.size);

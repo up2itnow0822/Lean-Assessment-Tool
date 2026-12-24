@@ -20,7 +20,8 @@ function checkLocations(file) {
   let previous = 0,
     lines = 0;
   for (const u of file.declarations) {
-    matching(previous <= u.line && u.line <= u.end_line);
+    const start = u.prefix_line ?? u.line;
+    matching(previous <= start && start <= u.line && u.line <= u.end_line);
     previous = u.line;
     lines += u.program_lines;
   }

@@ -111,9 +111,11 @@ def floatValue : Float := 1.0e-10
     @unittest.skipUnless(shutil.which("markdown-it"), "optional Markdown renderer")
     def test_rendered_markdown_does_not_turn_untrusted_text_into_links(self):
         payload = "![image](https://example.invalid/) [a](https://example.invalid/) <b>text</b>"
-        old = assess({"old" + payload + ".lean": "def y : Nat := sorry"})
+        old = assess({"old" + payload + ".lean": "def x : Nat := sorry"})
         data = assess({"new" + payload + ".lean": "def x : Nat := sorry"}, baseline=old)
         data["findings"][0]["message"] = payload
+        self.assertTrue(data["comparison"]["possible_moves"])
+        data["policy"]["exclude"] = [payload]
         data["policy"]["source_roots"] = [payload]
         data["modules"]["source_root_hints"] = [payload]
         data["modules"]["unmatched_source_roots"] = [payload]
@@ -134,6 +136,8 @@ def floatValue : Float := 1.0e-10
         )
         location = f"{name}:{finding['line']}:{finding['column']}"
         self.assertIn(location, html.unescape(result.stdout))
+        self.assertIn("Possible move from old" + payload + ".lean:1", html.unescape(result.stdout))
+        self.assertIn("Exclusion patterns", html.unescape(result.stdout))
         self.assertIn("Missing files: old![image]", result.stdout)
         for label in ("Source directories", "Possible directories", "No selected paths under"):
             self.assertIn(label + " · ", result.stdout)

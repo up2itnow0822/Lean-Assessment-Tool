@@ -176,6 +176,13 @@ dialog::backdrop {background:#0c21355c; backdrop-filter:blur(3px)}
 .entry p {font-size:13px}
 .method-grid {display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin:14px 0}
 .method-grid>div {border-radius:7px; padding:10px; background:#f5f7f8}
+.policy {margin:18px 0; scroll-margin-top:80px; overflow-wrap:anywhere}
+.policy:focus {outline:2px solid var(--green); outline-offset:6px}
+.policy code {display:block; font-size:12px; margin-bottom:9px; white-space:pre-wrap}
+.policy h4 {font-size:13px; margin:14px 0 5px}
+.policy dl {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:0 18px; margin:0}
+.policy dl div {display:flex; justify-content:space-between; gap:8px; padding:7px 0; border-bottom:1px solid var(--line); font-size:13px}
+.policy dd {margin:0; font-weight:650; font-variant-numeric:tabular-nums}
 .source-ruler {position:fixed; top:0; left:0; white-space:pre; width:max-content; visibility:hidden; pointer-events:none}
 .source-save {margin-top:22px; padding-top:15px; border-top:1px solid var(--line)}
 .source-save h3 {font-size:15px}
@@ -190,6 +197,11 @@ dialog::backdrop {background:#0c21355c; backdrop-filter:blur(3px)}
 .changes .link {margin-left:auto; min-height:26px; color:inherit; font-size:13px}
 .resolved {padding:12px 0; border-top:1px solid var(--line); overflow-wrap:anywhere}
 .resolved .hint {margin:3px 0 0}
+.moves {margin:16px 0 22px}
+.moves .desc {display:block; margin:5px 0 14px}
+.moves .mono {font-size:12px; margin:5px 0}
+.moves .link {font-size:13px; color:var(--green); padding:0; min-height:30px}
+.moves + h3 {margin-top:14px}
 #detail .edit {color:var(--green); margin:12px 2px 0 15px}
 #detail .file-edit {float:right; margin:0 0 6px 8px}
 #body .file-choice {display:block; margin-top:9px; width:100%; text-overflow:ellipsis}
@@ -290,6 +302,9 @@ dialog::backdrop {background:#0c21355c; backdrop-filter:blur(3px)}
   .skip, .actions, nav, .toolbar, .pages, #tabs, #inspect, #scoreDetail, dialog, footer, #coverage input,
   #coverage .scope-limit, #detail button, #notices button, .empty button, .empty p, .row>svg {display:none!important}
   .print-only {display:block}
+  #printPolicy {font-size:10px; line-height:1.5; margin:14px 0; border-top:1px solid var(--line); padding:8px 0; overflow-wrap:anywhere}
+  #printPolicy h3 {font-size:12px; margin-bottom:3px; break-after:avoid}
+  #printPolicy p {margin-bottom:2px}
   .wrap {width:100%}
   .nav {min-height:0; padding-bottom:7px; gap:8px}
   .brand {font-size:15px}

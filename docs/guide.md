@@ -453,6 +453,63 @@ SARIF comparison objects include the complete lists. Earlier v1 reports remain
 valid baselines. Keep the engine version fixed when measuring changes to code,
 since rules and classification can change between releases.
 
+### Possible moves
+
+If a reviewer splits `Invoice.lean` into smaller modules, the same warning
+can disappear in one file and appear in another. **Review changes** groups
+these tentative matches first. **Open current finding** clears the list
+filters and selects the destination. The detail includes its earlier
+location. In the editor you can revise that line immediately. Compare a
+different file set with the CLI.
+
+A possible move is still new. The previous observation still counts as
+resolved at its original path or outside the new scope. A copy, a change
+of imports or new surrounding bindings can change behavior even when the
+selected code looks identical. The hint makes no claim about Git history.
+
+The matcher removes ordinary retained observations first. It considers
+only named declarations and matches the qualified name, declaration kind
+and visibility, projected tokens, location among those tokens, rule,
+message and evidence source. It preserves string contents, including
+spaces. It handles ordinary quoting and moving a declaration between a
+namespace block and its qualified spelling. It skips multiple candidates,
+file-level issues, anonymous commands and records lacking a `move_key`.
+A declaration's optional `prefix_line` locates earlier attributes or
+modifiers. The saved JSON viewer and `--baseline` reader check each key
+against a matching named program and its line span, including this
+prefix. They reject positions inside
+recorded embedded proofs. Standalone proof ranges lack columns, so a
+shared boundary line can still contain a program. These checks cannot
+authenticate the source or recover a missing old file. The live editor
+has just the prior score and compact observation records. It cannot
+recheck the previous declaration spans. Changes to code or
+diagnostics may suppress a hint. Differences in indentation, scope or
+outside dependencies can still warrant a closer look.
+
+The optional JSON `comparison.possible_moves` array pairs `previous`
+(path, line, rule, fingerprint and move key) with `current` (the new
+finding fingerprint). This association is separate from the ordinary
+path-based identity. SARIF stores it in `runs[0].properties.comparison`
+and leaves each result's tracking fingerprint unchanged. The browser
+checks the link against the new finding and the recorded earlier scope.
+Keep the original baseline for independent verification.
+
+### Reading the policy
+
+Choose **Scoring** to see the six weights, deductions and gate thresholds.
+**Active assessment policy** lists source directories, exclusion patterns,
+ignored rules and all eight rule settings, including the line length and
+decision limit. **Inspect policy** on a filtered result goes directly there.
+Patterns show the configuration. They cannot tell you which other files
+existed at scan time. Relative paths depend on how the input was selected.
+
+Text and Markdown include rule settings using the TOML keys. SARIF includes
+the full `policy` and `gate` under the run properties. Print includes a compact
+summary. Very long lists in the viewer show an explicit abbreviation. Open
+the JSON for their exact spelling and order. Exclusions must be printable
+single-line patterns. Review them for sensitive directory names before
+sharing.
+
 ## Repository paths
 
 By default the CLI labels files relative to the common input directory. If

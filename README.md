@@ -101,6 +101,11 @@ input root, mode and policy for comparable findings. A regression gate evaluates
 new findings. Score floors always evaluate the full current assessment. A changed
 file set suppresses the score delta and reports missing files separately.
 
+**After a refactor**, choose **Review changes**. A [possible move](docs/guide.md#possible-moves)
+shows an earlier location and a matching new finding. Open the current
+finding to check the code. The hint cannot exempt a new error from a gate.
+Open **Scoring** for the actual rule settings, exclusions and score floors.
+
 **A score of 100 can still have findings.** Scores are rounded. In HTML a
 failed gate appears beside the score and the reason appears above the findings.
 Without a failed gate, the panel highlights the count at the highest severity

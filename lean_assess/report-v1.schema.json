@@ -481,6 +481,9 @@
         "line": {
           "$ref": "#/$defs/position"
         },
+        "prefix_line": {
+          "$ref": "#/$defs/position"
+        },
         "end_line": {
           "$ref": "#/$defs/position"
         },
@@ -771,6 +774,9 @@
             "new",
             "retained"
           ]
+        },
+        "move_key": {
+          "$ref": "#/$defs/fingerprint"
         }
       },
       "required": [
@@ -866,6 +872,53 @@
         },
         "out_of_scope": {
           "$ref": "#/$defs/count"
+        },
+        "possible_moves": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "previous": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "rule": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}[0-9]{3}$"
+                  },
+                  "fingerprint": {
+                    "$ref": "#/$defs/fingerprint"
+                  },
+                  "move_key": {
+                    "$ref": "#/$defs/fingerprint"
+                  }
+                },
+                "required": [
+                  "path",
+                  "line",
+                  "rule",
+                  "fingerprint",
+                  "move_key"
+                ],
+                "additionalProperties": false
+              },
+              "current": {
+                "$ref": "#/$defs/fingerprint"
+              }
+            },
+            "required": [
+              "previous",
+              "current"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
