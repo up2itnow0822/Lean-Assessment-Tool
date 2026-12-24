@@ -24,6 +24,10 @@ the proof ranges in **Scope** before using a score for a review. See
 [function inputs and deferred values](docs/function-inputs.md) for a
 worked example that includes both kinds of hole on one line.
 
+A review warning on `launch` may point to `IO.Process.run` under a local
+name. The [reference guide](docs/references.md) shows how to distinguish
+that case from a parameter named `launch` and how to check what Lean resolved.
+
 The scanner distinguishes markup in `html%{…}` and ProofWidgets `jsx%{…}`
 from the Lean expressions inside them. For example, `html%{<p>sorry {(sorry : String)}</p>}`
 has one unfinished program value. See [what counts](docs/guide.md#what-counts)

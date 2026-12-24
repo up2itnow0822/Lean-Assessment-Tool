@@ -13,12 +13,14 @@ from .free_names import Captures
 from .lexer import CLOSE, OPEN
 from .local_scopes import LocalScopes
 from .model import Program, Span, Token, contains, merge_spans
+from .names import Exports, Record
 from .prop_types import (
     PropNames,
     proof_head,
     proof_value,
 )
 from .recursion import RecursiveGroups
+from .references import record_operations
 from .resolution import DATA
 from .syntax import LOCAL_BINDINGS, outer_indices, signature_tokens
 from .type_terms import codomain, matching_pairs, value_range
@@ -88,6 +90,7 @@ class Nested:
     body: int
     props: PropNames
     implementation: PropNames
+    binders: Exports = field(default_factory=dict)
     spans: list[Span] = field(default_factory=list)
     data: set[int] = field(default_factory=set)
 
@@ -98,7 +101,6 @@ class Nested:
         self.captured: set[str] = set()
         self.native = _within(self.program.semantic.terms, self.tokens)
         self.spans.extend(self.native)
-        self.binders = self.props.binders(self.tokens[: self.body])
 
     def scope_at(self, index: int) -> PropNames:
         return self.props if index < self.body else self.implementation
@@ -367,7 +369,7 @@ class Nested:
             i = j
         return merge_spans(self.spans)
 
-    def regions(self, typ: list[Token]) -> list[Span]:
+    def regions(self, typ: list[Token], record: Record | None = None) -> list[Span]:
         self.defaults()
         tail = codomain(typ)
         if "×" in tail or tail[:1] == ["Prod"]:
@@ -394,4 +396,7 @@ class Nested:
             # Even a local proof can introduce a section parameter. Keep
             # only its free variable names, never proof tokens for scoring.
             self.captured = Captures(self).collect(self.props.variables, bindings)
-        return self._finish(bindings)
+        spans = self._finish(bindings)
+        if record is not None:
+            record_operations(self, bindings, self.program, spans, record)
+        return spans

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Iterator
 
 from .domain_names import label, local_indices
 from .identifiers import canonical, first_component
@@ -13,6 +13,16 @@ from .recursive_layout import Scope
 
 class Captures(LocalScopes):
     """Only occurrences with no intervening local binder can capture an outer name."""
+
+    def _pattern(self, i: int) -> bool:
+        """A vertical bar also starts the fallback of a failed do binding."""
+        for j in range(i + 1, min(len(self.t), i + 97)):
+            word = self._word(j)
+            if word == "=>":
+                return True
+            if word in {"|", ";", ":=", "←", "<-", "return", "let", "by", "do"}:
+                break
+        return False
 
     def _parameter(self, start: int, i: int) -> bool:
         # In 'let v : Vector Nat offset := ...' the last word is a
@@ -60,11 +70,19 @@ class Captures(LocalScopes):
         start = self._binding_at(self.n.body, i)
         if start is None or not self._parameter(start, i):
             return None
+        if self._word(start) == "|" and not self._pattern(i):
+            return None
         if self._word(start) in {"∀", "∃"}:
             return self._quantified(start, i)
         return self.shadow(start, i, len(self.t))
 
     def collect(self, names: Collection[str], bindings: RecursiveGroups) -> set[str]:
+        return {name for _, name in self.free(names, bindings, first_only=True)}
+
+    def free(
+        self, names: Collection[str], bindings: RecursiveGroups, *, first_only: bool = False
+    ) -> Iterator[tuple[int, str]]:
+        """Report uses outside of local scopes. A binder never counts as a use."""
         found: set[str] = set()
         local = local_indices(self.t, self.n.pairs, self.n.body)
         shadowed = Shadows()
@@ -77,11 +95,14 @@ class Captures(LocalScopes):
             bindings.nested_parameters(i, names, shadowed.active)
             if token.kind != "ident" or i in local:
                 continue
-            name = first_component(canonical(token.value))
+            spelling = canonical(token.value)
+            name = first_component(spelling)
             if name in found or name not in names or name in helpers or label(self.t, i):
                 continue
-            if bounds := self._local(i):
+            if name == spelling and (bounds := self._local(i)):
                 shadowed.record(name, i, *bounds)
             elif i >= shadowed.active.get(name, 0):
-                found.add(name)
+                yield i, name
+                if first_only:
+                    found.add(name)
         return found

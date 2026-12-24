@@ -30,6 +30,8 @@ class ParameterScope(Protocol):
 
     def binding(self, typ: list[Token], binders: Exports) -> Declaration: ...
 
+    def infer_proposition(self, domain: list[Token], local: Exports) -> None: ...
+
 
 Group = tuple[list[tuple[str, list[Token]]], bool]
 
@@ -64,6 +66,21 @@ def _groups(head: list[Token]) -> Iterator[Group]:
         else:
             yield [], False
             return
+
+
+def complete_binders(props: ParameterScope, head: list[Token], local: Exports) -> None:
+    """Supply names and simple constraints omitted from ordinary typed binders."""
+    for group, _ in _groups(head):
+        if not group:
+            continue
+        domain = group[0][1]
+        if domain:
+            props.infer_proposition(domain, local)
+            continue
+        for name, _ in group:
+            key = canonical(name)
+            if key != "_":
+                local.setdefault(key, Declaration(False))
 
 
 def _arrows(typ: list[Token]) -> Iterator[Group]:
@@ -306,6 +323,7 @@ class _Binders:
         if len(domain) >= 3 and domain[0].value == "@" and domain[1].value == "&":
             domain = domain[2:]
         self.infer(domain)
+        self.scope.infer_proposition(domain, self.local)
         proof = self.scope.role(domain, self.local)
         receiver = not implicit and _receiver_type(domain, self.owner, self.scope)
         decl = self.scope.binding(domain, self.local) if domain else Declaration(False)

@@ -8,6 +8,7 @@ marks inferred arguments which @ makes positional. An underscore means
 Lean did not give the parameter a usable source name. A row with an arrow
 is a unary method whose result type has methods requiring proofs. A method
 that takes implicit evidence can have both a signature and a projection row.
+An access row identifies a conventional partial accessor by its full name.
 -/
 import Lean
 open Lean
@@ -15,6 +16,9 @@ open Lean
 private def readable (n : Name) : Bool :=
   !n.isAnonymous && !n.isInternalOrNum && !n.hasMacroScopes &&
     !(n.toString.toList.any Char.isWhitespace)
+
+private def accessors : List String :=
+  ["get!", "head!", "tail!", "back!", "pop!", "min!", "max!", "find!", "getElem!"]
 
 private structure Signature where
   roles : String
@@ -41,6 +45,14 @@ private def collect : MetaM Unit := do
   let mut projections := #[]
   let mut modules : Std.HashSet Name := {}
   for (name, info) in env.constants do
+    let .str _ last := name | continue
+    if accessors.contains last && readable name && !isPrivateName name then
+      let some idx := env.getModuleIdxFor? name | continue
+      let origin := env.header.moduleNames[idx]!
+      let provider := if (`Init).isPrefixOf origin then `Init else origin
+      let visibility := if isProtected env name then "protected" else "open"
+      rows := rows.push s!"{provider} {name} {visibility} access"
+      modules := modules.insert provider
     match info with
     | .defnInfo _ | .ctorInfo _ => pure ()
     | _ => continue
@@ -53,7 +65,6 @@ private def collect : MetaM Unit := do
     if !info.type.isForall || (← Meta.isProp info.type) then continue
     let some range ← findDeclarationRanges? name | continue
     let pos := range.selectionRange
-    let .str _ last := name | continue
     if pos.pos.line != pos.endPos.line || pos.pos.column + last.length > pos.endPos.column then
       continue
     let sig ← Meta.forallTelescope info.type (describe name)
@@ -71,7 +82,7 @@ private def collect : MetaM Unit := do
       rows := rows.push row
       modules := modules.insert provider
   -- Init is the implicit default. Record just the portion of the public
-  -- import graph that can supply one of the additional Std declarations.
+  -- import graph that can supply one of the additional declarations.
   modules := modules.erase `Init
   for m in env.header.moduleNames, data in env.header.moduleData do
     let deps := data.imports.filterMap fun dep =>

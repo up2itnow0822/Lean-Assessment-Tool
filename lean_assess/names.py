@@ -79,6 +79,8 @@ class Declaration:
     arity: Arity | None = None
     inputs: Parameters = ()
     class_slots: tuple[tuple[str, int], ...] = ()
+    operation: str = ""
+    proposition_input: bool = False
 
 
 Exports = dict[str, Declaration]
@@ -147,6 +149,8 @@ class Record:
     defaults: list[tuple[int, int, bool]] = field(default_factory=list)
     shape: Shape | None = None
     inferred: bool = False
+    labels: set[int] = field(default_factory=set)
+    field_starts: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass

@@ -84,7 +84,16 @@ def _inputs(decl: Declaration, cmd: Command, header: list[Token], typ: list[Toke
     if cmd.kind not in TYPES and cmd.kind not in VALUES:
         return decl
     if cmd.kind in TYPES:
-        decl = replace(decl, class_slots=class_slots(header[cmd.head + 2 :]))
+        fields = header[cmd.head + 2 :]
+        # A project scan of Init includes the class declaration itself.
+        # A different, nearer class can take data rather than a proposition.
+        takes_prop = (
+            len(fields) >= 5
+            and fields[0].value == "("
+            and fields[1].kind == "ident"
+            and [t.value for t in fields[2:5]] == [":", "Prop", ")"]
+        )
+        decl = replace(decl, class_slots=class_slots(fields), proposition_input=takes_prop)
     inputs = arity(header[cmd.head + 2 :], typ)
     if decl.arity is not None:
         inputs = inputs.followed_by(decl.arity)
@@ -159,6 +168,21 @@ class PropNames(Resolution):
 
     def shape(self, name: str) -> Shape | None:
         return self._resolve(canonical(name)).shape
+
+    def infer_proposition(self, domain: list[Token], local: Exports) -> None:
+        """In [Decidable p], Lean can infer that the untyped p is a proposition."""
+        if len(domain) != 2 or domain[1].kind != "ident":
+            return
+        head, arg = (canonical(t.value) for t in domain)
+        if head not in {"Decidable", "_root_.Decidable"} or head in local or "." in arg:
+            return
+        if not self._resolve(head).proposition_input:
+            return
+        # Do not reclassify a known value or an existing type that may
+        # have its own coercion to Prop.
+        decl = local.get(arg) if arg in local else self._find(arg, None)
+        if decl is None or decl == Declaration(False):
+            local[arg] = Declaration(True)
 
     def role(self, domain: list[Token], local: Exports) -> bool | None:
         """True for evidence, False for known data, None for an unresolved type."""

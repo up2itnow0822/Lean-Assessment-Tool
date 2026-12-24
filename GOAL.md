@@ -434,3 +434,16 @@ intermediate candidates, the review findings and the regression studies.
 - 2026-12-24 — Verified the [v1.14 name and import results](docs/evidence/v1.14-names.json)
   against new Lean-checked examples. Located the incorrect decisions
   at input classification and spelling-based occurrence checks.
+
+- 2026-12-24 — Followed the public import graph in the pinned
+  standard library. Verified that all 1,088 earlier rows kept their
+  original roles. Added 1,531 argument and projection rows and
+  identified 61 partial accessors. Projected results were checked
+  against source positions before and after changing proofs.
+- 2026-12-24 — Compared the [reference guide](docs/references.md)
+  with the CLI in both modes. A preliminary full-project comparison
+  exposed missing accessor warnings in the library itself. Preserved
+  canonical identities on those definitions. Fixed false matches
+  on field labels, defaulted arguments and local recursive helpers.
+  Verified nine new exclusions in the combined library scan against
+  Lean and found no removed exclusions.

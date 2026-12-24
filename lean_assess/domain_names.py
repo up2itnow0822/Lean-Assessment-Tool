@@ -157,17 +157,16 @@ def mentioned(t: list[Token]) -> set[str]:
     }
 
 
-def default_names(head: list[Token]) -> set[str]:
+def default_references(head: list[Token], *, capture: bool = False) -> Iterator[tuple[int, str]]:
     """Only earlier parameters can shadow names in a default value.
 
     Lean stores a default beginning with 'by' as syntax to run at the
     call site. It does not capture the current section's parameters.
     """
     if not any(t.value == ":=" for t in head):
-        return set()
+        return
     pairs = matching_pairs(head)
     bound: set[str] = set()
-    used: set[str] = set()
     for i in group_indices(head, pairs, 0, len(head)):
         if i not in pairs:
             if head[i].kind == "ident":
@@ -175,7 +174,17 @@ def default_names(head: list[Token]) -> set[str]:
             continue
         group = head[i + 1 : pairs[i]]
         start = next((j + 1 for j, v in signature_tokens(group, 0) if v == ":="), len(group))
-        if start < len(group) and group[start].value != "by":
-            used.update(mentioned(group[start:]) - bound)
+        if start < len(group) and (not capture or group[start].value != "by"):
+            value = group[start:]
+            local = local_indices(value, matching_pairs(value))
+            for j, t in enumerate(value):
+                if t.kind != "ident" or j in local or label(value, j):
+                    continue
+                name = first_component(canonical(t.value))
+                if name not in bound:
+                    yield i + 1 + start + j, name
         bound.update(canonical(group[j].value) for j in _names(group, 0, len(group)))
-    return used
+
+
+def default_names(head: list[Token]) -> set[str]:
+    return {name for _, name in default_references(head, capture=True)}

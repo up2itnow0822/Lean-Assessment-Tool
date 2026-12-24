@@ -275,10 +275,41 @@ def finishBodies (s : Evidence) (env : Environment) : IO Evidence := do
       missing := missing + 1
   return { spans, missing, actions := s.actions, values := s.values }
 
-def accumulate (s : Evidence) (ctx : ContextInfo) (env : Environment) (info : Info) :
+/-- The caller supplies fixed declaration names from the packaged rule set. -/
+private structure Watch where
+  names : Std.HashSet Name := {}
+  leaves : Std.HashSet String := {}
+
+private def watchNames (keys : List String) : Watch := Id.run do
+  let mut result : Watch := {}
+  for key in keys do
+    let name := key.toName
+    let .str _ last := name | continue
+    result := ⟨result.names.insert name, result.leaves.insert last⟩
+  return result
+
+/-- Report an exact identity or a shadow. No unrelated resolved name leaves Lean. -/
+private def reference (watch : Watch) (ti : TermInfo) : Option Span := do
+  let id := if ti.stx.isOfKind `Lean.Parser.Term.dotIdent then ti.stx[1] else ti.stx
+  guard (id.isIdent || id.isOfKind `Lean.Parser.Term.identProj)
+  let .original .. := id.getHeadInfo | none
+  let expr := ti.expr.consumeMData
+  let head := expr.getAppFn
+  if !ti.isBinder then
+    if let some name := head.constName? then
+      if watch.names.contains name && !expr.isSorry then
+        return ← spanOf ("reference:" ++ name.toString) id
+  let .str _ last := id.getId | none
+  guard (watch.leaves.contains last && (ti.isBinder || head.isFVar || head.isConst))
+  spanOf "reference:" id
+
+private def accumulate (s : Evidence) (ctx : ContextInfo) (env : Environment) (info : Info)
+    (watch : Watch) :
     IO Evidence := do
   let mut s := s
   if let .ofTermInfo ti := info then
+    if let some ref := reference watch ti then
+      s := { s with spans := s.spans.push ref }
     if ti.isBinder then return ← binder s ctx ti
     if (`Lean.Elab.Do).isPrefixOf ti.elaborator then
       if let some pos := ti.stx.getPos? then
@@ -328,12 +359,13 @@ private def skippedActions (commands : Array Syntax) (actions : Std.HashMap Nat 
         afterJump := actions.getD s.start false
   return spans
 
-def inspect (s : Command.State) (commands : Array Syntax) : IO (Array Span × Nat) := do
+private def inspect (s : Command.State) (commands : Array Syntax) (watch : Watch) :
+    IO (Array Span × Nat) := do
   let mut result : Evidence := {}
   for tree in s.infoState.trees do
     result ← tree.foldInfoM (init := result) fun ctx info acc => do
       try
-        accumulate acc ctx s.env info
+        accumulate acc ctx s.env info watch
       catch _ =>
         -- Unresolved metavariables on recovery trees are not evidence of non-use.
         return { acc with missing := acc.missing + 1 }
@@ -412,7 +444,7 @@ def inductives (env : Environment) (file : FileMap) : IO (Array Span × Nat) := 
           missing := missing + 1
   return (spans, missing)
 
-def analyze (input fileName moduleName : String) : IO Json := do
+def analyze (input fileName moduleName : String) (names : List String := []) : IO Json := do
   let ctx := Parser.mkInputContext input fileName
   let (header, parser, log) ← Parser.parseHeader ctx
   let opts := ({} : Options).setBool `Elab.async false
@@ -422,7 +454,7 @@ def analyze (input fileName moduleName : String) : IO Json := do
     pure (log, #[], 0)
   else do
     let state ← IO.processCommands ctx parser (Command.mkState env log opts)
-    let (ranges, count) ← inspect state.commandState state.commands
+    let (ranges, count) ← inspect state.commandState state.commands (watchNames names)
     let (types, lost) ← inductives state.commandState.env ctx.fileMap
     pure (state.commandState.messages, ranges ++ types, count + lost)
   let mut missing := missed
@@ -444,7 +476,7 @@ end LeanAssess
 unsafe def main (args : List String) : IO Unit := do
   Lean.initSearchPath (← Lean.findSysroot)
   Lean.enableInitializersExecution
-  let [fileName, moduleName] := args | throw <| IO.userError "Expected file and module names"
+  let fileName :: moduleName :: names := args | throw <| IO.userError "Expected file and module names"
   let source ← (← IO.getStdin).readToEnd
-  let report ← LeanAssess.analyze source fileName moduleName
+  let report ← LeanAssess.analyze source fileName moduleName names
   IO.println ("\nLEAN_ASSESS_JSON " ++ report.compress)

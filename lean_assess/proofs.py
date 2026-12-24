@@ -13,6 +13,7 @@ from .literals import LiteralScope
 from .model import Lexed, Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
 from .names import Parameters
 from .nested import Nested
+from .parameters import complete_binders
 from .prop_types import PropNames, Registration, proof_value
 from .records import describe_record
 from .syntax import (
@@ -86,20 +87,33 @@ def _without_proofs(tokens: list[Token], body: int, spans: list[Span]) -> tuple[
 
 
 def _nested(
-    program: Program, cmd: Command, body: int, scope: Scope, props: PropNames, inputs: Parameters
+    program: Program,
+    cmd: Command,
+    sig: Registration,
+    scope: Scope,
+    props: PropNames,
+    inputs: Parameters,
 ) -> Nested:
     # Binder defaults and the declared return type retain signature visibility
     # even when an implementation can see additional private names.
+    body = sig.body
     implementation = props
     if props.exporting and not scope.exported_body(cmd):
         implementation = replace(props, exporting=False)
-    if inputs and body < len(cmd.tokens):
+    if cmd.local_name() and body < len(cmd.tokens):
         # Only the body can see the declaration under construction.
         name = canonical(scope.name(cmd))
         short = name[len(parent_name(name)) :].removeprefix(".")
         names = {name, "_root_." + name, canonical(cmd.local_name()), short}
         implementation = replace(implementation, recursive=dict.fromkeys(names, inputs))
-    return Nested(program, cmd.tokens, body, props, implementation)
+    # The result type can bind names of its own. They are not parameters
+    # of the expression implementing the function.
+    header = cmd.header(sig.typ, body) if cmd.kind in VALUES else cmd.tokens[:body]
+    binders = props.binders(header)
+    if cmd.kind in VALUES:
+        start = cmd.head + 1 + bool(cmd.local_name())
+        complete_binders(props, header[start:], binders)
+    return Nested(program, cmd.tokens, body, props, implementation, binders)
 
 
 def _project_body(
@@ -107,10 +121,10 @@ def _project_body(
 ) -> tuple[list[Token], int, list[Span], Registration]:
     """Use the written signature for recursion, then publish the program's inputs."""
     inputs = props.inputs(cmd, scope, sig.typ, sig.body, [], set())
-    nested = _nested(program, cmd, sig.body, scope, props, inputs)
+    nested = _nested(program, cmd, sig, scope, props, inputs)
     for start, end, evidence in sig.record.defaults:
         nested.argument(start, end, evidence)
-    spans = nested.regions(sig.typ)
+    spans = nested.regions(sig.typ, sig.record)
     projected, body = _without_proofs(cmd.tokens, sig.body, spans)
     if props.variables:
         # An operation inside an excluded proof must not shift later calls.

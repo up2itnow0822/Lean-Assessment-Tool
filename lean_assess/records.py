@@ -124,6 +124,8 @@ def _fields(
         if member is None:
             complete = False
             continue
+        record.labels.add(a)
+        record.field_starts[member.name] = b
         params[member.name] = member.declaration
         record.projections[name + "." + member.name] = member.declaration
         fields.append((member.name, member.proof))
@@ -189,19 +191,23 @@ def _describe(cmd: Command, typ: list[Token], body: int, props: PropNames, name:
     return record
 
 
-def _constructors(cmd: Command, start: int, name: str) -> Exports:
-    """The constructors of a Prop-valued inductive are proof witnesses."""
-    result = {}
+def _constructors(cmd: Command, start: int, name: str, record: Record, proof: bool) -> None:
+    """Constructor names introduce labels. Only constructors of a Prop are witnesses."""
     for i in outer_indices(cmd.tokens, start):
         if cmd.tokens[i].value != "|" or i + 1 >= len(cmd.tokens):
             continue
-        token = cmd.tokens[i + 1]
-        if token.kind != "ident" or token.value in {"private", "protected"}:
+        pos = i + 1
+        private = cmd.tokens[pos].value in {"private", "protected"}
+        pos += int(private)
+        if pos >= len(cmd.tokens) or cmd.tokens[pos].kind != "ident":
             continue
+        record.labels.add(pos)
+        if private or not proof:
+            continue
+        token = cmd.tokens[pos]
         if len(name) + len(token.value) > 2048:
             raise ValueError("Qualified constructor name exceeds 2,048 characters")
-        result[name + "." + canonical(token.value)] = Declaration(False, witness=True)
-    return result
+        record.projections[name + "." + canonical(token.value)] = Declaration(False, witness=True)
 
 
 def describe_record(
@@ -212,6 +218,8 @@ def describe_record(
         return Record()
     name = canonical(scope.name(cmd))
     record = _describe(cmd, typ, body, props, name)
-    if cmd.kind == "inductive" and is_predicate_type(typ):
-        record.projections.update(_constructors(cmd, body, name))
+    if cmd.kind in {"inductive", "coinductive"} or (
+        cmd.kind == "class" and cmd.rest[0].value == "inductive"
+    ):
+        _constructors(cmd, body, name, record, cmd.kind == "inductive" and is_predicate_type(typ))
     return record

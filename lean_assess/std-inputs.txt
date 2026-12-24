@@ -450,7 +450,9 @@ module Std.WP.Gadget.Assert Std.WP.Triple.Monad Std.Internal.Order.Automation
 module Std.WP.Gadget.ForIn Std.WP.Triple.SpecLemmas
 module Std.WP Std.WP.Automation Std.WP.Basic Std.WP.Conjunctive Std.WP.Frame Std.WP.EPostSlot Std.WP.Monad Std.WP.Triple Std.WP.Gadget.Assert Std.WP.Gadget.ForIn
 module Std Std.Data Std.Do Std.Sync Std.Time Std.Tactic Std.Internal Std.Net Std.WP
-module Lean.Data.SMap Std.Data.HashMap.Basic Std.Data.HashMap.Iterator
+module Lean.Data.PersistentHashMap
+module Lean.Data.Iterators.Producers.PersistentHashMap Lean.Data.PersistentHashMap
+module Lean.Data.SMap Std.Data.HashMap.Basic Lean.Data.PersistentHashMap Std.Data.HashMap.Iterator Lean.Data.Iterators.Producers.PersistentHashMap
 module Lean.Data.SSet Lean.Data.SMap
 module Lean.Data.NameMap.Basic Std.Data.HashSet.Basic Std.Data.TreeSet.Basic Lean.Data.SSet
 module Lean.Data.Options Lean.Data.NameMap.Basic
@@ -462,8 +464,9 @@ module Lean.Data.Json.FromToJson.Extra Lean.Data.Json.FromToJson.Basic Std.Data.
 module Lean.Data.Json.FromToJson Lean.Data.Json.FromToJson.Basic Lean.Data.Json.FromToJson.Extra
 module Lean.Syntax Lean.Data.Format
 module Lean.Data.Json.Elab Lean.Data.Json.FromToJson Lean.Syntax
+module Lean.Data.PersistentHashSet Lean.Data.PersistentHashMap
 module Lean.Hygiene Lean.Data.Format
-module Lean.Level Lean.Hygiene
+module Lean.Level Lean.Data.PersistentHashSet Lean.Hygiene
 module Lean.Expr Lean.Level
 module Lean.ToLevel Lean.Expr
 module Lean.ToExpr Lean.ToLevel
@@ -478,7 +481,8 @@ module Lean.Data.PrefixTree Std.Data.TreeMap.Raw.Basic
 module Lean.Data.NameTrie Lean.Data.PrefixTree
 module Lean.Util.LeanOptions Lean.Data.Json.FromToJson.Basic
 module Lean.Setup Lean.Data.Json.Parser Lean.Util.LeanOptions
-module Lean.LocalContext Lean.Expr
+module Lean.Data.PersistentArray
+module Lean.LocalContext Lean.Data.PersistentArray Lean.Expr
 module Lean.Util.FindExpr Lean.Expr
 module Lean.Util.Profile Lean.Data.Options
 module Lean.Util.PtrSet Std.Data.HashSet.Basic
@@ -486,7 +490,7 @@ module Lean.Util.ReplaceExpr Lean.Expr Lean.Util.PtrSet
 module Lean.Util.InstantiateLevelParams Lean.Util.ReplaceExpr
 module Lean.Declaration Lean.Expr
 module Lean.Util.FoldConsts Lean.Util.PtrSet Lean.Declaration
-module Lean.ConstMap Lean.Declaration
+module Lean.ConstMap Lean.Declaration Lean.Data.PersistentHashMap
 module Lean.Environment Lean.Data.NameTrie Lean.Setup Lean.LocalContext Lean.Util.FindExpr Lean.Util.Profile Lean.Util.InstantiateLevelParams Lean.Util.FoldConsts Lean.ConstMap
 module Lean.EnvExtension Lean.Environment
 module Lean.Modifiers Lean.EnvExtension
@@ -525,12 +529,13 @@ module Lean.Compiler.MetaAttr Lean.EnvExtension
 module Lean.Attributes Lean.CoreM Lean.Compiler.MetaAttr
 module Lean.ScopedEnvExtension Lean.Attributes
 module Lean.Data.Lsp.Utf16 Lean.Data.Lsp.BasicAux Lean.DeclarationRange
+module Lean.Data.BudgetedCache Lean.Data.PersistentHashMap
 module Lean.Util.CollectLevelParams Lean.Expr
 module Lean.Class Lean.Attributes
 module Lean.ReducibilityAttrs Lean.ScopedEnvExtension
 module Lean.Meta.RecExt Lean.Attributes
 module Lean.Compiler.InlineAttrs Lean.Attributes
-module Lean.Meta.Basic Lean.Class Lean.ReducibilityAttrs Lean.Compiler.InlineAttrs
+module Lean.Meta.Basic Lean.Data.BudgetedCache Lean.Class Lean.ReducibilityAttrs Lean.Compiler.InlineAttrs
 module Lean.Meta.ForEachExpr Lean.Meta.Basic
 module Lean.Meta.InferType Lean.Meta.Basic
 module Lean.Util.Recognizers Lean.Environment
@@ -634,7 +639,7 @@ module Lean.Parser.Module Lean.Parser.Module.Syntax
 module Lean.Meta.ReduceEval Lean.Meta.Offset
 module Lean.ParserCompiler Lean.Meta.ReduceEval Lean.Meta.WHNF Lean.KeyedDeclsAttribute Lean.ParserCompiler.Attribute Lean.Parser.Extension
 module Lean.Util.NumObjs Lean.Expr Lean.Util.PtrSet
-module Lean.Util.ShareCommon Std.Data.HashSet.Basic
+module Lean.Util.ShareCommon Std.Data.HashSet.Basic Lean.Data.PersistentHashSet
 module Lean.PrettyPrinter Lean.PrettyPrinter.Delaborator.Basic Lean.Parser.Module Lean.ParserCompiler Lean.Util.NumObjs Lean.Util.ShareCommon
 module Lean.Meta.TryThis Lean.Data.Lsp.Basic Lean.PrettyPrinter
 module Lean.Util.Diff Std.Data.HashMap.Basic
@@ -923,7 +928,12 @@ module Lean.Data.Markdown.Parser Lean.Data.Markdown.Parser.Block Lean.Data.Markd
 module Lean.Data.Markdown Lean.Data.Markdown.Inline Lean.Data.Markdown.Block Lean.Data.Markdown.Parser
 module Lean.Data.NameMap.AdditionalOperations Lean.Data.NameMap.Basic Std.Data.TreeSet.AdditionalOperations
 module Lean.Data.NameMap Lean.Data.NameMap.Basic Lean.Data.NameMap.AdditionalOperations
-module Lean.Data Lean.Data.Format Lean.Data.Html Lean.Data.Json Lean.Data.JsonRpc Lean.Data.Lsp Lean.Data.Markdown Lean.Data.NameMap Lean.Data.Options Lean.Data.Position Lean.Data.PrefixTree Lean.Data.SMap Lean.Data.Trie Lean.Data.NameTrie Lean.Data.RArray
+module Lean.Data.RBMap
+module Lean.Data.RBTree Lean.Data.RBMap
+module Lean.Data.Iterators.Producers Lean.Data.Iterators.Producers.PersistentHashMap
+module Lean.Data.Iterators Lean.Data.Iterators.Producers
+module Lean.Data.UnionFind
+module Lean.Data Lean.Data.Format Lean.Data.Html Lean.Data.Json Lean.Data.JsonRpc Lean.Data.Lsp Lean.Data.Markdown Lean.Data.NameMap Lean.Data.Options Lean.Data.PersistentArray Lean.Data.PersistentHashMap Lean.Data.PersistentHashSet Lean.Data.Position Lean.Data.PrefixTree Lean.Data.SMap Lean.Data.Trie Lean.Data.NameTrie Lean.Data.RBTree Lean.Data.RBMap Lean.Data.RArray Lean.Data.Iterators Lean.Data.UnionFind
 module Lean.Compiler.ClosedTermCache Lean.Environment
 module Lean.Compiler.NeverExtractAttr Lean.Attributes
 module Lean.Compiler.IR.NormIds Lean.Compiler.IR.Basic
@@ -1885,6 +1895,7 @@ Init Array.anyM.loop open dddDDDPD α m _ p as stop h j
 Init Array.attach open -> Array
 Init Array.attachWith open dRDP α xs P H
 Init Array.back open dRP α xs h
+Init Array.back! open access
 Init Array.back? open -> Option
 Init Array.binSearchAux open ddDDRDDDP α β lt found as k lo hi _
 Init Array.eraseIdx open dRDP α xs i h
@@ -1982,6 +1993,7 @@ Init ByteArray.data open -> Array
 Init ByteArray.foldlM.loop open dddDDDPDDD β m _ f as stop h i j b
 Init ByteArray.forIn.loop open dddDDDPD β m _ as f i h b
 Init ByteArray.get open RDP a i h
+Init ByteArray.get! open access
 Init ByteArray.iter open -> ByteArray.Iterator
 Init ByteArray.markLinear open -> ByteArray
 Init ByteArray.mkIterator open -> ByteArray.Iterator
@@ -2084,6 +2096,7 @@ Init Float32.toUInt8 open -> UInt8
 Init Float32.toUSize open -> USize
 Init FloatArray.data open -> Array
 Init FloatArray.get open RDP ds i h
+Init FloatArray.get! open access
 Init FloatArray.markLinear open -> FloatArray
 Init FloatArray.set open RDDP ds i _ h
 Init FloatArray.size open -> Nat
@@ -2092,6 +2105,7 @@ Init FloatArray.uget open RDP a i _
 Init FloatArray.uset open RDDP a i _ h
 Init FloatArray.usize open -> USize
 Init GetElem.getElem open dddddDDP coll idx elem valid self xs i h
+Init GetElem?.getElem! open access
 Init HEq.elim open ddddPD α a p b h₁ h₂
 Init HEq.homo_ndrec open dddDdP α a motive m b h
 Init HEq.homo_ndrec_symm open dddDdP α a motive m b h
@@ -2340,6 +2354,7 @@ Init List.forIn'.loop open ddddDDDDP α β m _ as f as' b _
 Init List.getLast open dRP α as _
 Init List.getLast? open -> Option
 Init List.head open dRP α as _
+Init List.head! open access
 Init List.head? open -> Option
 Init List.iter open -> Std.Iter
 Init List.length open -> Nat
@@ -2360,6 +2375,7 @@ Init List.reduceOption open -> List
 Init List.reverse open -> List
 Init List.tail open -> List
 Init List.tail! open -> List
+Init List.tail! open access
 Init List.tail? open -> Option
 Init List.toArray open -> Array
 Init List.toArrayImpl open -> Array
@@ -2397,6 +2413,7 @@ Init Not.elim open ddPP a α H1 H2
 Init Option.attach open -> Option
 Init Option.attachWith open dRDP α xs P H
 Init Option.get open dRP α o _
+Init Option.get! open access
 Init Option.join open -> Option
 Init Option.pmap open dddDRP α β p f o _
 Init Option.toArray open -> Array
@@ -2635,6 +2652,7 @@ Init String.Legacy.Iterator.toString open -> String
 Init String.Pos.Down.inner open -> String.Pos
 Init String.Pos.Raw.byteIdx open -> Nat
 Init String.Pos.Raw.dec open -> String.Pos.Raw
+Init String.Pos.Raw.get! open access
 Init String.Pos.Raw.get' open DRP s p h
 Init String.Pos.Raw.inc open -> String.Pos.Raw
 Init String.Pos.Raw.next' open DRP s p h
@@ -2643,6 +2661,7 @@ Init String.Pos.Splits.rotateRight open dddddP s p t₁ t₂ t₃ h
 Init String.Pos.byte open dRP s pos h
 Init String.Pos.cast open ddRP s t pos h
 Init String.Pos.get open dRP s pos h
+Init String.Pos.get! open access
 Init String.Pos.get? open -> Option
 Init String.Pos.mk open dDP s offset isValid
 Init String.Pos.modify open dRDP s p f hp
@@ -2695,6 +2714,7 @@ Init String.Slice.Pos.byte open dRP s pos h
 Init String.Slice.Pos.cast open ddRP s t pos h
 Init String.Slice.Pos.copy open -> String.Pos
 Init String.Slice.Pos.get open dRP s pos h
+Init String.Slice.Pos.get! open access
 Init String.Slice.Pos.get? open -> Option
 Init String.Slice.Pos.mk open dDP s offset isValidForSlice
 Init String.Slice.Pos.next open dRP s pos h
@@ -2792,6 +2812,7 @@ Init String.endPos open -> String.Pos
 Init String.endValidPos open -> String.Pos
 Init String.fromUTF8 open DP a h
 Init String.front? open -> Option
+Init String.get! open access
 Init String.get' open RDP s p h
 Init String.getUTF8Byte open RDP s p h
 Init String.getUtf8Byte open RDP s p h
@@ -2835,6 +2856,7 @@ Init String.trimAsciiStart open -> String.Slice
 Init String.utf8ByteSize open -> Nat
 Init Subarray.array open -> Array
 Init Subarray.copy open -> Array
+Init Subarray.get! open access
 Init Subarray.start open -> Nat
 Init Subarray.stop open -> Nat
 Init Substring.Raw.bsize open -> Nat
@@ -2905,6 +2927,7 @@ Init USize.toUInt8 open -> UInt8
 Init Vector.attach open -> Vector
 Init Vector.attachWith open ddRDP α n xs P H
 Init Vector.back open ddpR n α _ xs
+Init Vector.back! open access
 Init Vector.back? open -> Option
 Init Vector.cast protected dddPR n m α h xs
 Init Vector.eraseIdx open ddRDP α n xs i h
@@ -2960,6 +2983,16 @@ Init withPtrAddrUnsafe open ddDDP α β a k h
 Init withPtrEq open dDDDP α a b k _
 Init withPtrEqDecEq open dDPDDD α withPtrEq hw a b k
 Init withPtrEqUnsafe open dDDDP α a b k _
+Lean.Data.PersistentArray Lean.PersistentArray.get! open access
+Lean.Data.PersistentHashMap Lean.PersistentHashMap.find! open access
+Lean.Data.RBMap Lean.RBMap.find! open access
+Lean.Data.RBMap Lean.RBMap.max! open access
+Lean.Data.RBMap Lean.RBMap.min! open access
+Lean.Data.SMap Lean.SMap.find! open access
+Lean.Data.UnionFind Lean.UnionFind.find! open access
+Lean.LocalContext Lean.LocalContext.get! open access
+Lean.Meta.Match.MVarRenaming Lean.Meta.MVarRenaming.find! open access
+Lean.Parser.Types Lean.Parser.SyntaxStack.get! open access
 Std.Async.DNS Std.Async.DNS.NameInfo.host open -> String
 Std.Async.DNS Std.Async.DNS.NameInfo.service open -> String
 Std.Async.System Std.Async.System.CPUInfo.model open -> String
@@ -2981,6 +3014,7 @@ Std.Async.TCP Std.Async.TCP.Socket.Client.keepAlive open RDDP s enable delay _
 Std.Async.TCP Std.Async.TCP.Socket.Server.keepAlive open RDDP s enable delay _
 Std.Async.Timer Std.Async.Interval.mk open DP duration _
 Std.Data.ByteSlice ByteSlice.byteArray open -> ByteArray
+Std.Data.ByteSlice ByteSlice.get! open access
 Std.Data.ByteSlice ByteSlice.size open -> Nat
 Std.Data.ByteSlice ByteSlice.start open -> Nat
 Std.Data.ByteSlice ByteSlice.stop open -> Nat
@@ -2989,9 +3023,11 @@ Std.Data.ByteSlice Std.Slice.Internal.ByteSliceData.byteArray open -> ByteArray
 Std.Data.ByteSlice Std.Slice.Internal.ByteSliceData.start open -> Nat
 Std.Data.ByteSlice Std.Slice.Internal.ByteSliceData.stop open -> Nat
 Std.Data.DHashMap.Basic Std.DHashMap.Const.get open ddddDDP α _ _ β m a h
+Std.Data.DHashMap.Basic Std.DHashMap.Const.get! open access
 Std.Data.DHashMap.Basic Std.DHashMap.alter open ddddpRDD α β _ _ _ m a f
 Std.Data.DHashMap.Basic Std.DHashMap.beq open ddddpdRD α β _ _ _ _ a b
 Std.Data.DHashMap.Basic Std.DHashMap.get open ddddpRDP α β _ _ _ m a h
+Std.Data.DHashMap.Basic Std.DHashMap.get! open access
 Std.Data.DHashMap.Basic Std.DHashMap.get! open ddddpRDd α β _ _ _ m a _
 Std.Data.DHashMap.Basic Std.DHashMap.get? open ddddpRD α β _ _ _ m a
 Std.Data.DHashMap.Basic Std.DHashMap.getD open ddddpRDD α β _ _ _ m a fallback
@@ -3011,6 +3047,7 @@ Std.Data.DHashMap.Basic Std.DHashMap.values open -> List
 Std.Data.DHashMap.Basic Std.DHashMap.valuesArray open -> Array
 Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.alter open dddpDDR α β _ _ a f _
 Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.get open dddDRP α β _ a l _
+Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.get! open access
 Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.getCast open dddpDRP α β _ _ a l _
 Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.getCast! open dddpDdR α β _ _ a _ _
 Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.getCast? open dddpDR α β _ _ a _
@@ -3023,10 +3060,12 @@ Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.toLis
 Std.Data.DHashMap.Internal.AssocList.Iterator Std.DHashMap.Internal.AssocList.AssocListIterator.l open -> Std.DHashMap.Internal.AssocList
 Std.Data.DHashMap.Internal.AssocList.Iterator Std.DHashMap.Internal.AssocList.iter open -> Std.Iter
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.Const.get open ddddDDP α β _ _ m a hma
+Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.Const.get! open access
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.alter open ddddpRDD α β _ _ _ m a f
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.beq open dddpddRD α β _ _ _ _ m₁ m₂
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.expandIfNecessary open -> Std.DHashMap.Internal.Raw₀
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.get open dddpdRDP α β _ _ _ m a hma
+Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.get! open access
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.get! open dddpdRDd α β _ _ _ m a _
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.get? open dddpdRD α β _ _ _ m a
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.getD open dddpdRDD α β _ _ _ m a fallback
@@ -3055,10 +3094,12 @@ Std.Data.DHashMap.Iterator Std.DHashMap.keysIter open -> Std.Iter
 Std.Data.DHashMap.Iterator Std.DHashMap.valuesIter open -> Std.Iter
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.Const.alter open ddpddDDD α _ _ _ β m a f
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.Const.get open ddddDDP α β _ _ m a h
+Std.Data.DHashMap.Raw Std.DHashMap.Raw.Const.get! open access
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.Const.modify open ddpddDDD α _ _ _ β m a f
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.alter open dddpdRDD α β _ _ _ m a f
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.beq open ddddpdRD α β _ _ _ _ m₁ m₂
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.get open ddddpRDP α β _ _ _ m a h
+Std.Data.DHashMap.Raw Std.DHashMap.Raw.get! open access
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.get! open ddddpRDd α β _ _ _ m a _
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.get? open dddpdRD α β _ _ _ m a
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.getD open ddddpRDD α β _ _ _ m a fallback
@@ -3090,12 +3131,14 @@ Std.Data.DTreeMap.AdditionalOperations Std.DTreeMap.getKeyLE open dddpRDP α β 
 Std.Data.DTreeMap.AdditionalOperations Std.DTreeMap.getKeyLT open dddpRDP α β cmp _ t k h
 Std.Data.DTreeMap.Basic Std.DTreeMap.Const.entryAtIdx open dddDDP α cmp β t n h
 Std.Data.DTreeMap.Basic Std.DTreeMap.Const.get open dddDDP α cmp β t a h
+Std.Data.DTreeMap.Basic Std.DTreeMap.Const.get! open access
 Std.Data.DTreeMap.Basic Std.DTreeMap.Const.maxEntry open dddDP α cmp β t h
 Std.Data.DTreeMap.Basic Std.DTreeMap.Const.minEntry open dddDP α cmp β t h
 Std.Data.DTreeMap.Basic Std.DTreeMap.alter open dddpRDD α β cmp _ t a f
 Std.Data.DTreeMap.Basic Std.DTreeMap.beq open dddpdRD α β cmp _ _ t₁ t₂
 Std.Data.DTreeMap.Basic Std.DTreeMap.entryAtIdx open dddRDP α β cmp t n h
 Std.Data.DTreeMap.Basic Std.DTreeMap.get open dddpRDP α β cmp _ t a h
+Std.Data.DTreeMap.Basic Std.DTreeMap.get! open access
 Std.Data.DTreeMap.Basic Std.DTreeMap.get! open dddpRDd α β cmp _ t a _
 Std.Data.DTreeMap.Basic Std.DTreeMap.get? open dddpRD α β cmp _ t a
 Std.Data.DTreeMap.Basic Std.DTreeMap.getD open dddpRDD α β cmp _ t a fallback
@@ -3202,6 +3245,7 @@ Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.modify open ddd
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.union open dddRDPP α β _ t₁ t₂ h₁ h₂
 Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl.Const.entryAtIdx open ddDPDP α β t hl n h
 Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl.Const.get open dddDDP α δ _ t k hlk
+Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl.Const.get! open access
 Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl.Const.getEntryGE open dddpDDPP α β _ _ k t ho he
 Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl.Const.getEntryGT open dddpDDPP α β _ _ k t ho he
 Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl.Const.getEntryLE open dddpDDPP α β _ _ k t ho he
@@ -3210,6 +3254,7 @@ Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl.Const.maxEntry ope
 Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl.Const.minEntry open ddDP α β t h
 Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl.entryAtIdx open ddRPDP α β t hl n h
 Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl.get open dddpRDP α β _ _ t k hlk
+Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl.get! open access
 Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl.get! open dddpRDd α β _ _ t k _
 Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl.get? open dddpRD α β _ _ t k
 Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl.getD open dddpRDD α β _ _ t k fallback
@@ -3301,9 +3346,11 @@ Std.Data.DTreeMap.Iterator Std.DTreeMap.iter open -> Std.Iter
 Std.Data.DTreeMap.Iterator Std.DTreeMap.keysIter open -> Std.Iter
 Std.Data.DTreeMap.Iterator Std.DTreeMap.valuesIter open -> Std.Iter
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.Const.get open dddDDP α cmp β t a h
+Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.Const.get! open access
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.alter open dddpRDD α β cmp _ t a f
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.beq open dddpdRD α β cmp _ _ t₁ t₂
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.get open dddpRDP α β cmp _ t a h
+Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.get! open access
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.get! open dddpRDd α β cmp _ t a _
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.get? open dddpRD α β cmp _ t a
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.getD open dddpRDD α β cmp _ t a fallback
@@ -3331,6 +3378,7 @@ Std.Data.DTreeMap.Raw.Iterator Std.DTreeMap.Raw.valuesIter open -> Std.Iter
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.Const.alter open dddppdDDD α _ _ _ _ β m a f
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.Const.beq open ddddppdDD α _ _ β _ _ _ m₁ m₂
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.Const.get open ddddppDDP α _ _ β _ _ m a h
+Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.Const.get! open access
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.Const.get! open ddddppdDD α _ _ β _ _ _ m a
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.Const.get? open ddddppDD α _ _ β _ _ m a
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.Const.getD open ddddppDDD α _ _ β _ _ m a fallback
@@ -3347,6 +3395,7 @@ Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.erase open ddddppRD α β _ _ _ _ m a
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.filter open ddddppDR α β _ _ _ _ f m
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.filterMap open dddddppDR α β γ _ _ _ _ f m
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.get open ddddpRDP α β _ _ _ m a h
+Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.get! open access
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.get! open ddddpRDd α β _ _ _ m a _
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.get? open ddddpRD α β _ _ _ m a
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.getD open ddddpRDD α β _ _ _ m a fallback
@@ -3378,6 +3427,7 @@ Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.Const.entryAtIdxD open dddpDDD α cmp
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.Const.forInUncurried open dddddpdpDDD α cmp δ m _ _ β _ f init t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.Const.forMUncurried open ddddpdpDD α cmp m _ _ β _ f t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.Const.get open dddpDDP α cmp β _ t a h
+Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.Const.get! open access
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.Const.get! open dddpdDD α cmp β _ _ t a
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.Const.get? open dddpDD α cmp β _ t a
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.Const.getD open dddpDDD α cmp β _ t a fallback
@@ -3432,6 +3482,7 @@ Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.foldrM open ddddddppDDR α β cmp δ 
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.forIn open ddddddppDDR α β cmp δ m _ _ _ f init t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.forM open dddddppDR α β cmp m _ _ _ f t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.get open dddppRDP α β cmp _ _ t a h
+Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.get! open access
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.get! open dddppRDd α β cmp _ _ t a _
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.get? open dddppRD α β cmp _ _ t a
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.getD open dddppRDD α β cmp _ _ t a fallback
@@ -3531,6 +3582,7 @@ Std.Data.ExtHashMap.Basic Std.ExtHashMap.erase open ddddppRD α β _ _ _ _ m a
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.filter open ddddppDR α β _ _ _ _ f m
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.filterMap open dddddppDR α β γ _ _ _ _ f m
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.get open ddddppRDP α β _ _ _ _ m a h
+Std.Data.ExtHashMap.Basic Std.ExtHashMap.get! open access
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.get! open ddddppdRD α β _ _ _ _ _ m a
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.get? open ddddppRD α β _ _ _ _ m a
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.getD open ddddppRDD α β _ _ _ _ m a fallback
@@ -3557,6 +3609,7 @@ Std.Data.ExtHashSet.Basic Std.ExtHashSet.diff open dddppRD α _ _ _ _ m₁ m₂
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.erase open dddppRD α _ _ _ _ m a
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.filter open dddppDR α _ _ _ _ f m
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.get open dddppRDP α _ _ _ _ m a h
+Std.Data.ExtHashSet.Basic Std.ExtHashSet.get! open access
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.get! open dddppdRD α _ _ _ _ _ m a
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.get? open dddppRD α _ _ _ _ m a
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.getD open dddppRDD α _ _ _ _ m a fallback
@@ -3588,6 +3641,7 @@ Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.foldrM open ddddddppDDR α β cmp δ m 
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.forIn open ddddddppDDR α β cmp δ m _ _ _ f init t
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.forM open dddddppDR α β cmp m _ _ _ f t
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.get open dddpRDP α β cmp _ t a h
+Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.get! open access
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.get! open dddpdRD α β cmp _ _ t a
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.get? open dddpRD α β cmp _ t a
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.getD open dddpRDD α β cmp _ t a fallback
@@ -3693,6 +3747,7 @@ Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.foldrM open dddddppDDR α cmp δ m _ _ 
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.forIn open dddddppDDR α cmp δ m _ _ _ f init t
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.forM open ddddppDR α cmp m _ _ _ f t
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.get open ddpRDP α cmp _ t a h
+Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.get! open access
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.get! open ddpdRD α cmp _ _ t a
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.get? open ddpRD α cmp _ t a
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.getD open ddpRDD α cmp _ t a fallback
@@ -3717,12 +3772,14 @@ Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.insert open ddpRD α cmp _ l a
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.insertMany open ddpddRD α cmp _ ρ _ t l
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.inter open ddpRD α cmp _ t₁ t₂
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.max open ddpRP α cmp _ t h
+Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.max! open access
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.max! open ddpdR α cmp _ _ t
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.max? open -> Option
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.max? open ddpR α cmp _ t
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.maxD open ddpRD α cmp _ t fallback
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.merge open ddpRD α cmp _ t₁ t₂
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.min open ddpRP α cmp _ t h
+Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.min! open access
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.min! open ddpdR α cmp _ _ t
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.min? open -> Option
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.min? open ddpR α cmp _ t
@@ -3735,6 +3792,7 @@ Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.toList open -> List
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.toList open ddpR α cmp _ t
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.union open ddpRD α cmp _ t₁ t₂
 Std.Data.HashMap.Basic Std.HashMap.get open ddddRDP α β _ _ m a h
+Std.Data.HashMap.Basic Std.HashMap.get! open access
 Std.Data.HashMap.Basic Std.HashMap.getKey open ddddRDP α β _ _ m a h
 Std.Data.HashMap.Basic Std.HashMap.inner open -> Std.DHashMap
 Std.Data.HashMap.Basic Std.HashMap.keys open -> List
@@ -3753,6 +3811,7 @@ Std.Data.HashMap.Iterator Std.HashMap.keysIter open -> Std.Iter
 Std.Data.HashMap.Iterator Std.HashMap.valuesIter open -> Std.Iter
 Std.Data.HashMap.Raw Std.HashMap.Raw.alter open dddpdRDD α β _ _ _ m a f
 Std.Data.HashMap.Raw Std.HashMap.Raw.get open ddddRDP α β _ _ m a h
+Std.Data.HashMap.Raw Std.HashMap.Raw.get! open access
 Std.Data.HashMap.Raw Std.HashMap.Raw.getKey open ddddRDP α β _ _ m a h
 Std.Data.HashMap.Raw Std.HashMap.Raw.inner open -> Std.DHashMap.Raw
 Std.Data.HashMap.Raw Std.HashMap.Raw.keys open -> List
@@ -3766,6 +3825,7 @@ Std.Data.HashMap.Raw Std.HashMap.Raw.values open -> List
 Std.Data.HashMap.Raw Std.HashMap.Raw.valuesArray open -> Array
 Std.Data.HashMap.RawDecidableEquiv Std.HashMap.Raw.instDecidableEquiv open dddpddpddPP α β _ _ _ _ _ m₁ m₂ h₁ h₂
 Std.Data.HashSet.Basic Std.HashSet.get open dddRDP α _ _ m a h
+Std.Data.HashSet.Basic Std.HashSet.get! open access
 Std.Data.HashSet.Basic Std.HashSet.inner open -> Std.HashMap
 Std.Data.HashSet.Basic Std.HashSet.markLinear open -> Std.HashSet
 Std.Data.HashSet.Basic Std.HashSet.size open -> Nat
@@ -3774,6 +3834,7 @@ Std.Data.HashSet.Basic Std.HashSet.toList open -> List
 Std.Data.HashSet.Iterator Std.HashSet.Raw.iter open -> Std.Iter
 Std.Data.HashSet.Iterator Std.HashSet.iter open -> Std.Iter
 Std.Data.HashSet.Raw Std.HashSet.Raw.get open dddRDP α _ _ m a h
+Std.Data.HashSet.Raw Std.HashSet.Raw.get! open access
 Std.Data.HashSet.Raw Std.HashSet.Raw.inner open -> Std.HashMap.Raw
 Std.Data.HashSet.Raw Std.HashSet.Raw.markLinear open -> Std.HashSet.Raw
 Std.Data.HashSet.Raw Std.HashSet.Raw.size open -> Nat
@@ -3863,6 +3924,7 @@ Std.Data.TreeMap.AdditionalOperations Std.TreeMap.getKeyLE open dddpRDP α β cm
 Std.Data.TreeMap.AdditionalOperations Std.TreeMap.getKeyLT open dddpRDP α β cmp _ t k h
 Std.Data.TreeMap.Basic Std.TreeMap.entryAtIdx open dddRDP α β cmp t n h
 Std.Data.TreeMap.Basic Std.TreeMap.get open dddRDP α β cmp t a h
+Std.Data.TreeMap.Basic Std.TreeMap.get! open access
 Std.Data.TreeMap.Basic Std.TreeMap.getKey open dddRDP α β cmp t a h
 Std.Data.TreeMap.Basic Std.TreeMap.inner open -> Std.DTreeMap
 Std.Data.TreeMap.Basic Std.TreeMap.keyAtIdx open dddRDP α β cmp t n h
@@ -3885,6 +3947,7 @@ Std.Data.TreeMap.Iterator Std.TreeMap.iter open -> Std.Iter
 Std.Data.TreeMap.Iterator Std.TreeMap.keysIter open -> Std.Iter
 Std.Data.TreeMap.Iterator Std.TreeMap.valuesIter open -> Std.Iter
 Std.Data.TreeMap.Raw.Basic Std.TreeMap.Raw.get open dddRDP α β cmp t a h
+Std.Data.TreeMap.Raw.Basic Std.TreeMap.Raw.get! open access
 Std.Data.TreeMap.Raw.Basic Std.TreeMap.Raw.getKey open dddRDP α β cmp t a h
 Std.Data.TreeMap.Raw.Basic Std.TreeMap.Raw.inner open -> Std.DTreeMap.Raw
 Std.Data.TreeMap.Raw.Basic Std.TreeMap.Raw.keys open -> List
@@ -3908,18 +3971,24 @@ Std.Data.TreeSet.AdditionalOperations Std.TreeSet.getLE open ddpRDP α cmp _ t k
 Std.Data.TreeSet.AdditionalOperations Std.TreeSet.getLT open ddpRDP α cmp _ t k h
 Std.Data.TreeSet.Basic Std.TreeSet.atIdx open ddRDP α cmp t n h
 Std.Data.TreeSet.Basic Std.TreeSet.get open ddRDP α cmp t a h
+Std.Data.TreeSet.Basic Std.TreeSet.get! open access
 Std.Data.TreeSet.Basic Std.TreeSet.inner open -> Std.TreeMap
 Std.Data.TreeSet.Basic Std.TreeSet.max open ddRP α cmp t h
+Std.Data.TreeSet.Basic Std.TreeSet.max! open access
 Std.Data.TreeSet.Basic Std.TreeSet.max? open -> Option
 Std.Data.TreeSet.Basic Std.TreeSet.min open ddRP α cmp t h
+Std.Data.TreeSet.Basic Std.TreeSet.min! open access
 Std.Data.TreeSet.Basic Std.TreeSet.min? open -> Option
 Std.Data.TreeSet.Basic Std.TreeSet.size open -> Nat
 Std.Data.TreeSet.Basic Std.TreeSet.toArray open -> Array
 Std.Data.TreeSet.Basic Std.TreeSet.toList open -> List
 Std.Data.TreeSet.Iterator Std.TreeSet.iter open -> Std.Iter
 Std.Data.TreeSet.Raw.Basic Std.TreeSet.Raw.get open ddRDP α cmp t a h
+Std.Data.TreeSet.Raw.Basic Std.TreeSet.Raw.get! open access
 Std.Data.TreeSet.Raw.Basic Std.TreeSet.Raw.inner open -> Std.TreeMap.Raw
+Std.Data.TreeSet.Raw.Basic Std.TreeSet.Raw.max! open access
 Std.Data.TreeSet.Raw.Basic Std.TreeSet.Raw.max? open -> Option
+Std.Data.TreeSet.Raw.Basic Std.TreeSet.Raw.min! open access
 Std.Data.TreeSet.Raw.Basic Std.TreeSet.Raw.min? open -> Option
 Std.Data.TreeSet.Raw.Basic Std.TreeSet.Raw.size open -> Nat
 Std.Data.TreeSet.Raw.Basic Std.TreeSet.Raw.toArray open -> Array
@@ -3950,6 +4019,7 @@ Std.Http.Data.Chunk Std.Http.Trailer.size open -> Nat
 Std.Http.Data.Chunk Std.Http.Trailer.toArray open -> Array
 Std.Http.Data.Chunk Std.Http.Trailer.toList open -> List
 Std.Http.Data.Headers Std.Http.Headers.get open RDP headers name h
+Std.Http.Data.Headers Std.Http.Headers.get! open access
 Std.Http.Data.Headers Std.Http.Headers.getAll open RDP headers name h
 Std.Http.Data.Headers Std.Http.Headers.map open -> Std.Internal.MultiMap
 Std.Http.Data.Headers Std.Http.Headers.size open -> Nat
@@ -4023,6 +4093,7 @@ Std.Http.Internal.ChunkedBuffer Std.Http.Internal.ChunkedBuffer.size open -> Nat
 Std.Http.Internal.ChunkedBuffer Std.Http.Internal.ChunkedBuffer.toByteArray open -> ByteArray
 Std.Http.Internal.MultiMap Std.Internal.MultiMap.entries open -> Array
 Std.Http.Internal.MultiMap Std.Internal.MultiMap.get open dddRDP α β _ map key h
+Std.Http.Internal.MultiMap Std.Internal.MultiMap.get! open access
 Std.Http.Internal.MultiMap Std.Internal.MultiMap.getAll open dddRDP α β _ map key _
 Std.Http.Internal.MultiMap Std.Internal.MultiMap.size open -> Nat
 Std.Http.Internal.MultiMap Std.Internal.MultiMap.toArray open -> Array

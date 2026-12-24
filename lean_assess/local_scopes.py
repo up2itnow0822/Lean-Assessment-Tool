@@ -28,7 +28,8 @@ class Shadows:
 
     def record(self, name: str, i: int, start: int, end: int) -> None:
         if start <= i:
-            self.active[name] = end
+            # A shorter inner binder cannot end the enclosing binding.
+            self.active[name] = max(end, self.active.get(name, 0))
         elif start < end:
             self.pending.setdefault(start, []).append((name, end))
 

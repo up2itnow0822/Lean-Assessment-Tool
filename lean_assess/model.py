@@ -79,6 +79,7 @@ class Semantic:
     incomplete_proof_ends: set[int] = field(default_factory=set)
     messages: list[dict] = field(default_factory=list)
     missing: int = 0
+    references: dict[Span, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -120,6 +121,7 @@ class Program:
     unknown: list[int] = field(default_factory=list)
     uncertain: int = 0
     semantic: Semantic = field(default_factory=Semantic)
+    operations: dict[int, str] = field(default_factory=dict)
 
 
 def merge_spans(spans: list[Span]) -> list[Span]:

@@ -30,6 +30,9 @@ class Library:
         visibility, roles, *labels = columns
         prior = self.declarations.get(name, Declaration(False, protected=visibility == "protected"))
         self.providers[name] = provider
+        if roles == "access":
+            self.declarations[name] = replace(prior, operation=name)
+            return
         if roles == "->":
             self.declarations[name] = replace(prior, receiver_type=labels[0])
             return

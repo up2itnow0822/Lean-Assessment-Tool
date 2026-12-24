@@ -100,3 +100,40 @@ end Work
     def test_known_positions_with_lean(self):
         template = BROAD + SHELVES + CONVERSION
         assert_inputs(self, evaluate, template, template.count("%"), template.count("?p"))
+
+
+DECISION = """def raw {c} [Decidable c] (ok : c → Nat) : Nat := ok ?p + %
+def explicit (c : Prop) [Decidable c] (ok : c → Nat) : Nat := ok ?p + %
+def typed {c} [inst : Decidable c] (ok : c → Nat) : Nat := ok ?p + %
+def inferred [Decidable c] (ok : c → Nat) : Nat := ok ?p + %
+section
+variable {v : Prop}
+def inherited {v} [Decidable v] (ok : v → Nat) : Nat := ok ?p + %
+end
+namespace Shop
+class Decidable (a : Type) where
+  qty : a
+def normal {a} [Decidable a] (ok : a → Nat) : Nat := ok % + %
+end Shop
+"""
+
+
+class DecisionInputs(unittest.TestCase):
+    def test_inferred_proposition(self):
+        assert_inputs(self, source, DECISION, 7, 5)
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_inferred_compiler(self):
+        assert_inputs(self, evaluate, DECISION, 7, 5)
+
+    def test_selected_class_input(self):
+        # The declaration comes from another selected file, as it does
+        # in a project scan of Init itself. Only its parameter type differs.
+        for arg, count in (("Prop", 1), ("Type", 2)):
+            with self.subTest(arg=arg):
+                files = {
+                    "Library.lean": f"class Decidable (x : {arg}) where\n  known : Bool\n",
+                    "Client.lean": "import Library\ndef apply {x} [Decidable x] (ok : x → Nat) := ok sorry + sorry\n",
+                }
+                result = assess(files)
+                self.assertEqual(len(errors(result)), count)

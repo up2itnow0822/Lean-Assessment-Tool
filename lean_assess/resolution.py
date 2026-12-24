@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import chain
 from pathlib import Path
 
@@ -22,6 +22,7 @@ from .names import (
     TypeParameter,
     Variable,
 )
+from .operations import COMPATIBILITY, CONSTANTS, IDENTITIES, PARTIAL
 from .syntax import Command
 from .visibility import ImportIndex, Visible
 
@@ -108,12 +109,16 @@ DATA_INPUTS.update(dict.fromkeys(("EIO", "Except", "Prod", "Vector"), 2))
 DATA_INPUTS.update({"Std.Iter.Total": 1, "Std.IterM.Total": 2})
 PRIMITIVES = {
     name: Declaration(
-        False, builtin_bool=name == "Bool", shape=BUILTINS.get(name), arity=Arity(n, n)
+        False,
+        builtin_bool=name == "Bool",
+        shape=BUILTINS.get(name),
+        arity=Arity(n, n),
+        proposition_input=name == "Decidable",
     )
     for name, n in DATA_INPUTS.items()
 }
 STANDARD_SPACES = Namespaces()
-for _name in STANDARD | LIBRARY.declarations.keys():
+for _name in STANDARD | LIBRARY.declarations.keys() | CONSTANTS.keys():
     STANDARD_SPACES.add(parent_name(_name))
 INPUT_NAMES = {
     label.rpartition(".")[2] for label, decl in LIBRARY.declarations.items() if decl.inputs
@@ -195,7 +200,10 @@ class Resolution:
 
     def _direct(self, label: str) -> Declaration | None:
         if decl := self._visible(label):
-            return decl
+            # A scan of the library itself includes the original declaration.
+            return replace(decl, operation=label) if label in IDENTITIES else decl
+        if label in CONSTANTS:
+            return Declaration(False, operation=label)
         if label in PRIMITIVES:
             return PRIMITIVES[label]
         if label in PROPS:
@@ -248,15 +256,21 @@ class Resolution:
         return any(target in PUBLIC_NAMES for target, _ in self.opened.candidates(name))
 
     def _project(self, receiver: Declaration, path: str) -> Declaration:
+        return self._projection(receiver, path) or Declaration(False)
+
+    def _projection(self, receiver: Declaration, path: str) -> Declaration | None:
         for _ in range(12):
             if not receiver.receiver_type:
                 break
             part = first_component(path)
-            receiver = self._resolve(receiver.receiver_type + "." + part)
+            member = self._find(receiver.receiver_type + "." + part, None)
+            if member is None:
+                break
+            receiver = member
             if part == path:
                 return receiver
             path = path[len(part) + 1 :]
-        return Declaration(False)
+        return None
 
     def call(self, name: str, local: Exports) -> Parameters:
         """Resolve a declaration or a method on a binder of known type."""
@@ -304,6 +318,30 @@ class Resolution:
 
     def _resolve(self, name: str, supplied: int | None = None) -> Declaration:
         return self._find(name, supplied) or Declaration(False)
+
+    def operation(self, name: str, local: Exports | None = None) -> str:
+        """Distinguish a selected constant from a nearer definition or ambiguity."""
+        if name in self.recursive:
+            return ""
+        first = first_component(name)
+        receiver = local.get(first) if local else None
+        if not receiver and first in self.variables:
+            receiver = self.variables[first][-1].declaration
+        if (
+            receiver
+            and name != first
+            and (field := self._projection(receiver, name[len(first) + 1 :]))
+        ):
+            return field.operation
+        if decl := self._find(name, None):
+            return decl.operation
+        direct = name.removeprefix("_root_.")
+        if direct in COMPATIBILITY:
+            return direct
+        # A conventional partial accessor remains a medium-confidence
+        # source observation when no overriding definition is visible.
+        part = name.rpartition(".")[2]
+        return part if part in PARTIAL else ""
 
     def _find(self, name: str, supplied: int | None) -> Declaration | None:
         if name in self.variables:

@@ -161,6 +161,12 @@ import keeps them local. `import all` can also make private names available
 to an implementation. Public signatures use the public names. Legacy
 files forward ordinary imports. Cycles interrupt this lookup.
 
+For a [reviewed operation](references.md), inspect both the source
+spelling and the declaration named in the finding. For example, after
+`open List renaming head! → firstItem`, the warning on `firstItem xs`
+identifies `List.head!`. Passing a parameter named `firstItem` to
+another function can introduce an unrelated local value.
+
 A nearer data type `Runner.Available : Nat → Type` can shadow a predicate
 `Available : Nat → Prop`. Lookup follows relative opens, selective lists,
 `hiding`, `renaming`, `open … in` and simple chains of `export`. An alias
@@ -233,7 +239,7 @@ build products. Build imports first. A missing module or incompatible bridge
 stops assessment with exit 2. The tool never silently downgrades to source mode.
 
 The Lean bridge runs once per file. It reads declaration types, expected term
-types, local variables and tactic goals. For structures, classes and inductives
+types, referenced operations, local variables and tactic goals. For structures, classes and inductives
 with a declaration range it checks the result sort at the declared name.
 Proof obligations left by a data tactic do not affect correctness. Errors
 in retained code count as COR006. The source and formatting rules also run.

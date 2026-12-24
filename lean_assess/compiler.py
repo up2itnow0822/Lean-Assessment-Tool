@@ -13,6 +13,7 @@ from contextlib import suppress
 from pathlib import Path
 
 from .model import Semantic, Source, merge_spans
+from .operations import IDENTITIES
 
 BRIDGE = Path(__file__).with_name("Bridge.lean").resolve()
 PREFIX = "LEAN_ASSESS_JSON "
@@ -59,6 +60,15 @@ def _span(result: Semantic, kind: str, start: int, end: int) -> None:
             result.declarations.append((start, kind == "proof"))
 
 
+def _reference(result: Semantic, name: str, start: int, end: int) -> None:
+    # Nested term info can describe one token more than once.
+    # A confirmed constant takes precedence over a local marker.
+    if name in IDENTITIES:
+        result.references[start, end] = name
+    elif not name:
+        result.references.setdefault((start, end), "")
+
+
 def decode(source: Source, obj: dict) -> Semantic:
     if obj["headerFailed"]:
         detail = next((m["data"] for m in obj["messages"] if m["severity"] == "error"), "")
@@ -67,7 +77,11 @@ def decode(source: Source, obj: dict) -> Semantic:
     offsets = _offsets(source, obj["spans"])
     for span in obj["spans"]:
         start, end = offsets[span["start"]], offsets[span["stop"]]
-        _span(result, span["kind"], start, end)
+        kind = span["kind"]
+        if kind.startswith("reference:"):
+            _reference(result, kind.removeprefix("reference:"), start, end)
+        else:
+            _span(result, kind, start, end)
     result.declarations.sort()
     result.terms = merge_spans(result.terms)
     result.skipped_actions = merge_spans(result.skipped_actions)
@@ -126,7 +140,7 @@ def elaborate(source: Source, *, lake: bool = False, timeout: int = 90) -> Seman
         raise ValueError(f"Trusted analysis requires {tool} on PATH (Lean 4.38.0-rc2).")
     prefix = [executable, "env", "lean"] if lake else [executable]
     module = ".".join(Path(source.path).with_suffix("").parts).strip(".")
-    command = [*prefix, "--run", str(BRIDGE), source.path, module or "Input"]
+    command = [*prefix, "--run", str(BRIDGE), source.path, module or "Input", *sorted(IDENTITIES)]
     try:
         status, response = _run(command, source.text, timeout)
     except ValueError as exc:

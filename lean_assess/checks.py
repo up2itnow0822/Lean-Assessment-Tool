@@ -10,37 +10,9 @@ from .lexer import CLOSE, OPEN
 from .literals import check_literals
 from .model import Program, Token, Unit, contains, merge_spans
 from .notation import Notation
+from .operations import OPERATIONS, PARTIAL, SYNTAX
 from .syntax import ACTIONS, META
 
-DANGEROUS = {
-    "unsafeCast": "SEC002",
-    "unsafeIO": "SEC002",
-    "unsafeBaseIO": "SEC002",
-    "unsafeEIO": "SEC002",
-    "IO.ofExceptUnsafe": "SEC002",
-    "IO.Process.spawn": "SEC004",
-    "IO.Process.output": "SEC004",
-    "IO.Process.run": "SEC004",
-    "IO.Process.Child.spawn": "SEC004",
-    "IO.Process.exec": "SEC004",
-    "IO.Process.exit": "COR002",
-    "IO.FS.removeFile": "SEC007",
-    "IO.FS.removeDir": "SEC007",
-    "IO.FS.removeDirAll": "SEC007",
-    "Lean.loadPlugin": "SEC008",
-    "Lean.loadDynlib": "SEC008",
-    "loadDynlib": "SEC008",
-    "sorry": "COR001",
-    "admit": "COR001",
-    "sorryAx": "COR001",
-    "panic!": "COR002",
-    "panic": "COR002",
-    "unreachable!": "COR002",
-    "dbg_trace": "CLR007",
-    "dbgTrace": "CLR007",
-    "dbgTraceIfShared": "CLR007",
-}
-PARTIAL = {"get!", "head!", "tail!", "back!", "pop!", "min!", "max!", "find!", "getElem!"}
 MODIFIERS = {
     "partial": "COR004",
     "unsafe": "SEC001",
@@ -85,16 +57,20 @@ def _incomplete(out: Emitter, u: Unit) -> None:
         out.add("COR005", u.tokens[-1], "An expression is missing after this token.", u)
 
 
-def _occurrence(t: Token, prev: str) -> str | None:
+def _occurrence(out: Emitter, u: Unit, t: Token, prev: str, where: str) -> None:
     if t.kind == "literal" or prev in {"`", "«"}:
-        return None
-    name = canonical(t.value).removeprefix("_root_.")
-    # Quoted identifiers named after syntax are ordinary references.
-    if "«" in t.value and name in {"sorry", "admit", "panic!", "unreachable!", "dbg_trace"}:
-        return None
-    if name.rsplit(".", 1)[-1] in PARTIAL or (t.value == "!" and prev == "]"):
-        return "COR003"
-    return DANGEROUS.get(name)
+        return
+    operation = out.program.operations.get(t.start, "")
+    code = SYNTAX.get(t.value) or OPERATIONS.get(operation)
+    if t.value == "!" and prev == "]":
+        code = "COR003"
+    if code is None:
+        return
+    detail = f"Found {t.value} in {where}."
+    if operation and operation not in PARTIAL and t.value != operation:
+        detail = f"{t.value} refers to {operation} in {where}."
+    native = out.program.semantic.references.get((t.start, t.end))
+    out.add(code, t, detail, u, compiler=bool(native and native == operation))
 
 
 def _body(out: Emitter, u: Unit) -> None:
@@ -107,12 +83,11 @@ def _body(out: Emitter, u: Unit) -> None:
             default = depth
         elif depth < default:
             default = 0
-        if default and (code := _occurrence(t, prev)):
-            out.add(code, t, f"Found {t.value} in a default argument.", u)
+        if default:
+            _occurrence(out, u, t, prev, "a default argument")
         prev = t.value
     for t in u.body:
-        if code := _occurrence(t, prev):
-            out.add(code, t, f"Found {t.value} in the implementation.", u)
+        _occurrence(out, u, t, prev, "the implementation")
         prev = t.value
 
 
