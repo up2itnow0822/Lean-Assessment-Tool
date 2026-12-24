@@ -134,6 +134,7 @@ def computed (x : Meter) := (x.raise (amount + 1)).value
 def fromCall := (makeMeter 2 4).value
 def stepped (x : Meter) := x.raise 3 |>.lower 1 |>.value
 def folded (x : Meter) := (x.raise 3 |>.lower 1).value
+def fromTypedTactic (x : Meter) := (by exact x : Meter).value
 def viaInput (x : Meter) := x |>.value
 def viaGroup (x : Meter) := ((x.raise 2).lower 1).value
 structure Dial where
@@ -152,6 +153,7 @@ def indirect (x : Meter) :=
 #guard fromCall == 6
 #guard stepped ⟨5⟩ == 7
 #guard folded ⟨5⟩ == 7
+#guard fromTypedTactic ⟨5⟩ == 5
 #guard viaInput ⟨5⟩ == 5
 #guard viaGroup ⟨5⟩ == 6
 #guard indirect ⟨5⟩ == 7
@@ -232,6 +234,7 @@ class DirectedLinks(unittest.TestCase):
                 "fromCall": "Meter.value makeMeter",
                 "stepped": "Meter Meter.lower Meter.raise Meter.value",
                 "folded": "Meter Meter.lower Meter.raise Meter.value",
+                "fromTypedTactic": "Meter Meter.value",
                 "viaInput": "Meter Meter.value",
                 "viaGroup": "Meter Meter.lower Meter.raise Meter.value",
                 "indirect": "Meter Meter.raise Meter.value",
@@ -239,6 +242,15 @@ class DirectedLinks(unittest.TestCase):
                 "pipedArgument": "Meter Meter.raise Meter.unit present Dial.value",
             },
         )
+
+    def test_unfinished_and_function_values_do_not_receive_result_methods(self):
+        prefix = FLOWS.split("#guard", 1)[0]
+        for body in ("x.raise", "fun (_ : Nat) => x", "x.raise 2 + x", "makeMeter 5"):
+            with self.subTest(body=body):
+                text = prefix + f"def draft (x : Meter) := ({body}).value\n"
+                row = assess({"Meters.lean": text})["files"][0]["declarations"][-1]
+                self.assertNotIn("Meter.value", row["references"])
+                self.assertNotIn("value", row["references"])
 
     def test_completed_applications(self):
         self.flows(lambda body: assess({"Meters.lean": body}))
