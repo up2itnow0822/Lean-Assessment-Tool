@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.19
+**Phase:** build
+**Current version:** v1.20
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -252,6 +252,13 @@ Verified `b8e952b`, merged as `5a50dbe`. See [the refactor study](docs/verificat
 - [x] Reopened 379 reports at two widths. Checked all 623 links in the largest list across four views and exercised keyboard focus, editing, print and invalid inputs.
 - [x] Preserved the existing assessment across 9,246 readable inputs. Verified packaging, upgrades, rollback, both independent reviews, 538 automated tests, 62 acceptance checks and both registered GitHub checks.
 
+### v1.20 — Keep Verso documents separate from the surrounding program
+
+- [ ] Keep all 567 labelled document starts visible across 332 files. Compare original, blanked and deliberately difficult bodies. No program, proof, observation or grade may originate in prose.
+- [ ] Check all 30 real unfinished values and 30 checks across 18 new modules accepted by the actual Verso parser. Keep their 18 proofs out of the result. Verify source and trusted Lake reports.
+- [ ] Check quoted markers, invalid headers, mismatched delimiters, boundaries inside terms and executable code after a closing line. Verify saved baselines, exports, scope and keyboard navigation.
+- [ ] Compare the 9,246 readable corpus results with v1.19. Verify the package, rollback, independent reviews and all local and protected GitHub checks.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -358,6 +365,10 @@ Verified `b8e952b`, merged as `5a50dbe`. See [the refactor study](docs/verificat
 - 2026-12-24 — [Round 22](docs/reviews.md#22--following-refactors-and-reading-the-policy--2026-12-24)
   found an apparent resolution after a module split and hidden
   policy settings on reports. Opened v1.19 and reset the empty count.
+
+- 2026-12-24 — [Round 23](docs/reviews.md#23--documents-inside-lean-programs--2026-12-24)
+  found prose blocking an error gate and real unfinished values
+  missed after a document. Opened v1.20 with zero empty rounds.
 
 ## Blockers
 
@@ -733,3 +744,9 @@ intermediate candidates, the review findings and the regression studies.
   passed the live merge gate. Verified both parents and the identical
   tree, installed the tested wheel offline and reproduced the five
   example exports. Entered operation with no empty reviews.
+
+- 2026-12-24 — On v1.19, a public `main` received a failing 69 for
+  an English sentence. The source and trusted compiler paths both
+  identified 26 of 30 marked program placeholders and five additional
+  ones in sample code. Pinned the Verso grammar and verified 18
+  original examples using the real parser in an offline Lake project.

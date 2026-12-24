@@ -1,0 +1,419 @@
+{
+  "assessed": "b8e952b6e69551bf739a65fe2effc51146435c07",
+  "commands": 9,
+  "document_forms": {
+    "bounded": 8,
+    "command": 275,
+    "named": 277,
+    "term": 7
+  },
+  "files": 332,
+  "labels_sha256": "fb1ab22774f35666cb6f743eb5a3ca8470afba84cbc9934b66ef8c599a5ed998",
+  "method": "Physical headers and delimiter lines were marked before assessment. Compare the snapshot with equal-line-count blanked and stress versions of its document bodies. An observation starts strictly inside the marked body. No third-party source in these 332 files was executed.",
+  "mode": "source",
+  "native_checks": {
+    "compiler_errors": 0,
+    "compiler_log": "cb55a84d862e809c17372771e392754eae6bc1f439a0e280024682eaec597319",
+    "compiler_warnings": 30,
+    "controlled_examples": 18,
+    "initial_rejected": 7,
+    "input_digests": "7ad8a1aa5fcd7b0f2d0d9c5b63c84d2785172d20f560c288dd243de28979f44f",
+    "marker_accepted": [
+      "CommandIndented.lean",
+      "CommandRaw.lean",
+      "CommandSame.lean",
+      "Genre.lean",
+      "IndentedNamed.lean",
+      "InlineNamed.lean",
+      "Quoted.lean",
+      "TermComments.lean",
+      "TermFlush.lean",
+      "TermGrouped.lean",
+      "TermIndented.lean",
+      "TermSame.lean",
+      "TitleEscaped.lean",
+      "TypedEmpty.lean",
+      "TypedIndented.lean",
+      "TypedLonger.lean"
+    ],
+    "marker_log": "9df0a90ca5268afc47a7506d7bb79ded30b73d7c3700e1ab27bcbaaccab15bd7",
+    "marker_rejected": [
+      "DeadTitle.lean",
+      "LongTyped.lean",
+      "TermUnicode.lean",
+      "TypedInline.lean",
+      "TypedShorter.lean",
+      "TypedSingle.lean"
+    ],
+    "mode": {
+      "lake": {
+        "affected_files": 10,
+        "expected_found": 26,
+        "extra": 5,
+        "json": "096fa03fd7e7273cb8040cc3647dc8d438d67a68e5d2f86d7166af80195acab0",
+        "missed": 4,
+        "rules": {
+          "CLR001": 64,
+          "COR001": 31,
+          "COR005": 11,
+          "FMT004": 7
+        },
+        "summary": {
+          "checks": 26,
+          "embedded_excluded": 1,
+          "files": 18,
+          "findings": 113,
+          "program_lines": 128,
+          "proofs_excluded": 22,
+          "scored_files": 18,
+          "uncertain_regions": 1,
+          "units": 73,
+          "unknown_commands": 3
+        }
+      },
+      "source": {
+        "affected_files": 10,
+        "expected_found": 26,
+        "extra": 5,
+        "json": "3e295ed5457342915ebf9b4dfffc43f6f9b2115d28695d487d72b87c9188e2c4",
+        "missed": 4,
+        "rules": {
+          "CLR001": 64,
+          "COR001": 31,
+          "COR005": 13,
+          "FMT004": 7
+        },
+        "summary": {
+          "checks": 31,
+          "embedded_excluded": 1,
+          "files": 18,
+          "findings": 115,
+          "program_lines": 128,
+          "proofs_excluded": 22,
+          "scored_files": 18,
+          "uncertain_regions": 1,
+          "units": 73,
+          "unknown_commands": 3
+        }
+      }
+    },
+    "pinned_sources": [
+      {
+        "commit": "95df61b455b669bba319f2b0600dfbae8c47fe79",
+        "key": "verso"
+      },
+      {
+        "commit": "1651a1ae9f51979811c934203503a2c383c79d3e",
+        "key": "MD4Lean"
+      },
+      {
+        "commit": "105f74f01594a79f852970de2385df88baff1236",
+        "key": "subverso"
+      }
+    ],
+    "real_holes": 30
+  },
+  "native_method": "Separate, original programs. Actual Verso.Doc.Concrete in an isolated offline Lake project with the stated upstream dependencies. Three variants of six forms. Run the same wheel in static and trusted Lake mode. Document starts are counted separately from executable assertions.",
+  "rows": {
+    "historical": {
+      "files": 11,
+      "kinds": {
+        "command": 9,
+        "named": 8,
+        "term": 1
+      },
+      "stages": {
+        "blank": {
+          "affected_files": 0,
+          "changed_files": 1,
+          "changed_findings_files": 1,
+          "error_count": 1,
+          "finding_rules": {},
+          "gate": true,
+          "matched_scope_markers": 9,
+          "observations": {},
+          "raw_equals_stage": false,
+          "sha256": "2ae15a767be5bb255c76b52b18ea680f3eba9bbbf2b5924908730a867bedbc82",
+          "summary": {
+            "embedded_excluded": 0,
+            "files": 11,
+            "findings": 17,
+            "program_lines": 67,
+            "proofs_excluded": 0,
+            "scored_files": 3,
+            "uncertain_regions": 0,
+            "units": 14,
+            "unknown_commands": 9
+          }
+        },
+        "raw": {
+          "affected_files": 1,
+          "changed_files": 0,
+          "changed_findings_files": 0,
+          "error_count": 1,
+          "finding_rules": {
+            "COR005": 1,
+            "FMT003": 1,
+            "FMT004": 3
+          },
+          "gate": true,
+          "matched_scope_markers": 9,
+          "observations": {
+            "declaration": 1,
+            "finding": 5
+          },
+          "raw_equals_stage": true,
+          "sha256": "b56543e3125aa05f8ef3646a8fa0812699711b06789b2e22ffcf2f0ace886744",
+          "summary": {
+            "embedded_excluded": 0,
+            "files": 11,
+            "findings": 21,
+            "program_lines": 91,
+            "proofs_excluded": 0,
+            "scored_files": 3,
+            "uncertain_regions": 0,
+            "units": 15,
+            "unknown_commands": 9
+          }
+        },
+        "stress": {
+          "affected_files": 2,
+          "changed_files": 2,
+          "changed_findings_files": 2,
+          "error_count": 4,
+          "finding_rules": {
+            "CLR001": 2,
+            "COR001": 2,
+            "COR005": 2,
+            "SEC001": 1,
+            "SEC005": 1,
+            "SEC006": 4
+          },
+          "gate": true,
+          "matched_scope_markers": 9,
+          "observations": {
+            "declaration": 5,
+            "finding": 12,
+            "proof": 1
+          },
+          "raw_equals_stage": false,
+          "sha256": "88da36d20f29740da6a1b57ca7a6ddc82a26f242d4d9c0cdd0f08b217426b0cc",
+          "summary": {
+            "checks": 1,
+            "embedded_excluded": 0,
+            "files": 11,
+            "findings": 21,
+            "program_lines": 72,
+            "proofs_excluded": 1,
+            "scored_files": 3,
+            "uncertain_regions": 0,
+            "units": 12,
+            "unknown_commands": 9
+          }
+        }
+      }
+    },
+    "manual": {
+      "files": 123,
+      "kinds": {
+        "command": 123
+      },
+      "stages": {
+        "blank": {
+          "affected_files": 0,
+          "changed_files": 0,
+          "changed_findings_files": 0,
+          "error_count": 0,
+          "finding_rules": {},
+          "gate": true,
+          "matched_scope_markers": 123,
+          "observations": {},
+          "raw_equals_stage": true,
+          "sha256": "eeba132a5ed1e925227959e103bea6ff2059b4b1120070e3b5c5ce810d0f649b",
+          "summary": {
+            "embedded_excluded": 0,
+            "files": 123,
+            "findings": 3,
+            "program_lines": 16,
+            "proofs_excluded": 0,
+            "scored_files": 2,
+            "uncertain_regions": 0,
+            "units": 3,
+            "unknown_commands": 123
+          }
+        },
+        "raw": {
+          "affected_files": 0,
+          "changed_files": 0,
+          "changed_findings_files": 0,
+          "error_count": 0,
+          "finding_rules": {},
+          "gate": true,
+          "matched_scope_markers": 123,
+          "observations": {},
+          "raw_equals_stage": true,
+          "sha256": "eeba132a5ed1e925227959e103bea6ff2059b4b1120070e3b5c5ce810d0f649b",
+          "summary": {
+            "embedded_excluded": 0,
+            "files": 123,
+            "findings": 3,
+            "program_lines": 16,
+            "proofs_excluded": 0,
+            "scored_files": 2,
+            "uncertain_regions": 0,
+            "units": 3,
+            "unknown_commands": 123
+          }
+        },
+        "stress": {
+          "affected_files": 0,
+          "changed_files": 0,
+          "changed_findings_files": 0,
+          "error_count": 0,
+          "finding_rules": {},
+          "gate": true,
+          "matched_scope_markers": 123,
+          "observations": {},
+          "raw_equals_stage": true,
+          "sha256": "eeba132a5ed1e925227959e103bea6ff2059b4b1120070e3b5c5ce810d0f649b",
+          "summary": {
+            "embedded_excluded": 0,
+            "files": 123,
+            "findings": 3,
+            "program_lines": 16,
+            "proofs_excluded": 0,
+            "scored_files": 2,
+            "uncertain_regions": 0,
+            "units": 3,
+            "unknown_commands": 123
+          }
+        }
+      }
+    },
+    "verso": {
+      "files": 198,
+      "kinds": {
+        "bounded": 8,
+        "command": 143,
+        "named": 269,
+        "term": 6
+      },
+      "stages": {
+        "blank": {
+          "affected_files": 0,
+          "changed_files": 18,
+          "changed_findings_files": 18,
+          "error_count": 6,
+          "finding_rules": {},
+          "gate": true,
+          "matched_scope_markers": 143,
+          "observations": {},
+          "raw_equals_stage": false,
+          "sha256": "c49db4524538fb36d0924ca98bdffb388d63fcdc54f798447713f962d5599efa",
+          "summary": {
+            "checks": 1,
+            "embedded_excluded": 0,
+            "files": 198,
+            "findings": 313,
+            "program_lines": 2194,
+            "proofs_excluded": 2,
+            "scored_files": 61,
+            "uncertain_regions": 0,
+            "units": 436,
+            "unknown_commands": 143
+          }
+        },
+        "raw": {
+          "affected_files": 10,
+          "changed_files": 0,
+          "changed_findings_files": 0,
+          "error_count": 0,
+          "finding_rules": {
+            "CLR001": 19,
+            "CLR002": 10,
+            "COR009": 2,
+            "FMT003": 1,
+            "FMT004": 11,
+            "SEC005": 1
+          },
+          "gate": true,
+          "matched_scope_markers": 143,
+          "observations": {
+            "declaration": 31,
+            "embedded": 1,
+            "finding": 44,
+            "proof": 8
+          },
+          "raw_equals_stage": true,
+          "sha256": "946b9745076a208636f7b8303639c71a3d1bf890dfbaf70911dbe8fd0850d618",
+          "summary": {
+            "checks": 1,
+            "embedded_excluded": 1,
+            "files": 198,
+            "findings": 351,
+            "program_lines": 2377,
+            "proofs_excluded": 10,
+            "scored_files": 64,
+            "uncertain_regions": 1,
+            "units": 467,
+            "unknown_commands": 143
+          }
+        },
+        "stress": {
+          "affected_files": 57,
+          "changed_files": 59,
+          "changed_findings_files": 58,
+          "error_count": 91,
+          "finding_rules": {
+            "CLR001": 34,
+            "COR001": 26,
+            "COR005": 58,
+            "COR008": 5,
+            "SEC001": 25,
+            "SEC005": 21,
+            "SEC006": 30
+          },
+          "gate": true,
+          "matched_scope_markers": 139,
+          "observations": {
+            "declaration": 89,
+            "embedded": 1,
+            "finding": 199,
+            "proof": 26
+          },
+          "raw_equals_stage": false,
+          "sha256": "667f04757186a2ca1a3d2948ad6ade2d82d070684e82be379cc1217fdc2f2cc1",
+          "summary": {
+            "checks": 29,
+            "embedded_excluded": 1,
+            "files": 198,
+            "findings": 370,
+            "program_lines": 1414,
+            "proofs_excluded": 29,
+            "scored_files": 72,
+            "uncertain_regions": 1,
+            "units": 304,
+            "unknown_commands": 139
+          }
+        }
+      }
+    }
+  },
+  "selection": {
+    "exclusions": "One interactive fixture concatenating separate editor buffers. One lookalike in a raw string and one in a comment. Tests use complete, line-oriented markers.",
+    "historical": "2ff33510b422fd6f471e09c0c8ca76274dfecbd2",
+    "manual": "release-2025-03-28",
+    "verso": "95df61b455b669bba319f2b0600dfbae8c47fe79"
+  },
+  "totals": {
+    "affected_files": 11,
+    "comparisons_with_different_files": {
+      "blank": 19,
+      "stress": 61
+    },
+    "findings": 49,
+    "phantom_declarations": 32
+  },
+  "version": "1.19.0",
+  "wheel_sha256": "f7c06c4a2e5906e5322a9f662f6b25713c31ec44a5d2c989d1f2bef0c5e2a71b"
+}

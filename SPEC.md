@@ -73,6 +73,9 @@
 - REQ-059 When reporting a possible move, show the earlier and current locations and keep the original state, score, gate, scope and SARIF fingerprint. Reject malformed keys and inconsistent saved links. Treat a move as uncertain, including in the multi-file editor.
 - REQ-060 When the user reads the assessment, surface the active rule settings, path exclusions, ignored rules, scoring weights, source directories and gate conditions. Preserve safe text in offline, print and machine formats. Explain both passing and failing comparisons.
 
+- REQ-061 When a supported Verso document is present, the assessor shall report the start in scope, exclude illustrative text from program and proof analysis and preserve the surrounding program, including code that follows a bounded document.
+- REQ-062 When a document marker is quoted, incomplete or uses an unsupported fence, assessment shall retain the rest of the file. Exercise ordinary Lean, paired document edits, compiler and browser review without loading project extensions in source mode.
+
 ## Architecture and acceptance
 
 Parse first, project to program regions, apply declaration and graph rules, aggregate once
