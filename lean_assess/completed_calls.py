@@ -63,6 +63,21 @@ def _arity(n: Projection, names: dict[int, str], first: int, end: int) -> int | 
     return count if i == end else None
 
 
+def _stage(n: Projection, reverse: dict[int, int], end: int) -> int | None:
+    """A lambda's last token cannot supply the result of the entire group."""
+    t = n.tokens
+    if t[end].value == ")" and end in reverse:
+        lower = reverse[end] + 1
+        first = _head(t, reverse, lower, end)
+        if first != lower and not (first >= 2 and t[first - 2].value == "|>"):
+            return None
+    elif t[end].value == "|>":
+        first = _head(t, reverse, n.body, end)
+    else:
+        return None
+    return _projection(n, first, end)
+
+
 def completed_calls(n: Projection, names: dict[int, str]) -> dict[int, tuple[int, int]]:
     """Map each method token to the head and supplied arity of a grouped or piped input."""
     t = n.tokens
@@ -72,13 +87,9 @@ def completed_calls(n: Projection, names: dict[int, str]) -> dict[int, tuple[int
         end = i - 2
         if end < n.body or t[i - 1].value != ".":
             continue
-        if t[end].value == ")" and end in reverse:
-            lower = reverse[end] + 1
-        elif t[end].value == "|>":
-            lower = n.body
-        else:
+        first = _stage(n, reverse, end)
+        if first is None:
             continue
-        first = _projection(n, _head(t, reverse, lower, end), end)
         if (count := _arity(n, names, first, end)) is not None:
             result[i] = first, count
     return result

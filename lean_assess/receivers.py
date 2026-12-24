@@ -21,6 +21,8 @@ class Receivers(LocalScopes):
         show = self._word(a) == "show"
         for k in outer_indices(section):
             word = section[k].value
+            if not k and word == "by":
+                continue
             if word in FUN_ARROWS or word in {":=", ";", "let", "have", "fun", "λ", "by"}:
                 break
             if word != ("from" if show else ":"):
