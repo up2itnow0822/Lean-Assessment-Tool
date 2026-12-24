@@ -154,6 +154,36 @@ class ProgramTests(BrowserSession):
         self.assertEqual(self.download("JSON report"), raw)
         self.assertFalse(self.requests)
 
+    def test_old_report_with_two_spellings_does_not_choose_one(self):
+        source = "def speed := 7\ndef «speed» := 8\ndef measure := speed\n"
+        report = assess({"A.lean": source})
+        # An earlier scanner recorded the last of the equivalent spellings.
+        file = report["files"][0]
+        file["declarations"][0]["references"] = ["«speed»"]
+        file["declarations"][2]["references"] = ["«speed»"]
+        file["cohesion"].update(links=2, groups=1, largest_group=3)
+        raw = json.dumps(report)
+        self.open_saved_offline(raw)
+        self.select_tab("programs")
+        expect(self.p.locator(".callers")).to_contain_text("multiple declarations")
+        self.p.locator("#search").fill("measure")
+        expect(self.p.locator(".uses")).to_contain_text("multiple declarations")
+        expect(self.p.locator(".uses button")).to_have_count(0)
+        self.assertEqual(self.download("JSON report"), raw)
+
+    def test_a_literal_quoted_dot_is_not_a_namespace_separator(self):
+        source = (
+            "def Region.speed := 7\ndef «Region.speed» := 8\n"
+            "def observe := Region.speed\ndef literal := «Region.speed»\n"
+        )
+        self.offline({"A.lean": source})
+        self.select_tab("programs")
+        for name, target in (("observe", "Region.speed"), ("literal", "«Region.speed»")):
+            self.p.locator("#search").fill(name)
+            self.p.locator(".uses .edge button").press("Enter")
+            expect(self.p.locator("#detail h2")).to_have_text(target)
+            self.p.locator("#programBack").press("Enter")
+
     def test_repeated_names_are_not_navigation_targets(self):
         self.offline({"A.lean": "def tune := 1\ndef tune := 2\ndef useTune := tune\n"})
         self.select_tab("programs")
