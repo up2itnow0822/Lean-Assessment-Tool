@@ -53,7 +53,16 @@ still belong to the program.
 
 A local `open Nat in` or `set_option pp.all true in` can introduce a
 document as an expression inside a definition. When it introduces a
-document command, the preceding definition stays separate.
+document command, the preceding definition stays separate. This also
+applies to ordinary Lean declarations. For example, `open Nat in`
+before `def next := succ 1` introduces the new definition. It
+contributes no lines to the previous function. By contrast, in
+`def next := open Nat in succ 1` the local namespace is part of
+the value. Names such as `constant` can be ordinary operands here.
+
+As with other changes to a declaration boundary, an old report may
+have counted different lines or included the wrapper in a match.
+Review the two locations before acting on a baseline difference.
 
 The scanner retains the enclosing definition, its genre expression and
 the code after a bounded document. It skips duplicate-body and possible

@@ -10,6 +10,7 @@ from .headers import header_parts
 from .identifiers import canonical, components, declaration_token
 from .lexer import CLOSE, GUARD_DIRECTIVES, OPEN
 from .model import Lexed, Token
+from .scoped import command_scopes
 
 # The fun parser accepts both spellings. Keep the source token unchanged
 # for excerpts, offsets and comparison fingerprints. Match arms use =>.
@@ -322,28 +323,12 @@ def _boundaries(tokens: list[Token], guards: dict[int, int]) -> Iterator[tuple[i
                 yield start, i
 
 
-def _wrappers(tokens: list[Token], start: int, previous: int) -> list[int]:
-    # Indented open/set_option also occur inside expressions. A trailing
-    # "in" immediately before a command makes the wrapper unambiguous.
-    indices = []
-    i = start
-    while i > previous + 1 and tokens[i - 1].value == "in":
-        i -= 2
-        while i > previous and tokens[i].value not in COMMANDS:
-            i -= 1
-        if i <= previous or tokens[i].value not in {"open", "set_option"}:
-            break
-        indices.append(i)
-    return indices
-
-
 def _command_ranges(tokens: list[Token], guards: dict[int, int]) -> list[tuple[int, int]]:
     bounds = []
     previous = -1
     for start, head in _boundaries(tokens, guards):
-        if tokens[head].value in CHECKS:
-            for i in reversed(_wrappers(tokens, start, previous)):
-                bounds.append((i, i))
+        for i in command_scopes(tokens, start, previous):
+            bounds.append((i, i))
         bounds.append((start, head))
         previous = head
     if tokens and (not bounds or bounds[0][0]):

@@ -16,7 +16,17 @@ OPERAND_PREFIX = frozenset(
     | {"&&", "||", "∧", "∨", "=", "==", "!=", "≠", "<", ">", "≤", "≥", "<=", ">="}
     | {"→", "->", "↔", "∈", "∉", "∘"}
 )
-_CONTINUE = OPERAND_PREFIX | {"return", "pure", "exact", "do", "show", "unless", "try", "throw"}
+_CONTINUE = OPERAND_PREFIX | {
+    "do",
+    "if",
+    "match",
+    "return",
+    "show",
+    "try",
+    "unless",
+    "until",
+    "while",
+}
 _BINDINGS = frozenset({"let", "letI", "have", "haveI"})
 
 
@@ -33,33 +43,65 @@ def _scope_end(tokens: list[Token], start: int) -> int | None:
 
 
 def mark_expression_scopes(tokens: list[Token]) -> None:
-    """A required operand can start on the next line, even in column one."""
+    """Use the same expression boundary for local scopes and document terms."""
     next_scope = -1
     for i, token in enumerate(tokens):
         if not i or token.value not in _WRAPPERS or token.kind != "ident":
             continue
-        if i != next_scope and tokens[i - 1].value not in OPERAND_PREFIX:
+        end = _scope_end(tokens, i)
+        if end is None or (i != next_scope and _terminal_command(tokens, i)):
             continue
-        if (end := _scope_end(tokens, i)) is not None:
-            # A layout decision must not change the lexical token kind.
-            # Move comparisons use that kind in previous release reports.
-            tokens[i] = replace(token, continues_expression=True)
-            tokens[end] = replace(tokens[end], continues_expression=True)
-            next_scope = end + 1
+        # Keep the scope and its operand together. Marking the final
+        # 'in' keeps legal names like constant from starting a command.
+        # Preserve the lexical kind used in saved move comparisons.
+        tokens[i] = replace(token, continues_expression=True)
+        tokens[end] = replace(tokens[end], continues_expression=True)
+        next_scope = end + 1
 
 
-def _wrappers(tokens: list[Token], head: int) -> list[int]:
+def _wrappers(tokens: list[Token], head: int, previous: int = -1) -> list[int]:
     """Collect immediate wrappers, from the inner scope outwards."""
     result = []
-    while head and tokens[head - 1].value == "in":
+    while head > previous + 1 and tokens[head - 1].value == "in":
         i = head - 2
-        while i >= 0 and tokens[i].value not in {"open", "set_option", "in", ":="}:
+        while i > previous and tokens[i].value not in {"open", "set_option", "in", ":="}:
             i -= 1
-        if i < 0 or tokens[i].value not in _WRAPPERS:
+        if i <= previous or tokens[i].value not in _WRAPPERS:
             break
         result.append(i)
         head = i
     return result
+
+
+def _needs_operand(tokens: list[Token], first: int) -> bool:
+    """Is the token just before this scope a prefix or infix operator?"""
+    if not first:
+        return False
+    previous = tokens[first - 1]
+    # Lean.Parser.Term.declName has a single keyword. By contrast
+    # Init.Tactics.solveByElim accepts a separate optional star.
+    # Preserve the original tokens for saved comparison identities.
+    if first >= 2:
+        name = tokens[first - 2]
+        if name.value == "decl_name" and previous.value == "%" and name.end == previous.start:
+            return False
+        if name.value == "solve_by_elim" and previous.value == "*":
+            return False
+    return previous.value in _CONTINUE
+
+
+def command_scopes(tokens: list[Token], start: int, previous: int) -> list[int]:
+    """Separate scopes introducing a declaration from the preceding program.
+
+    Even an indented scope or one sharing a line with a value can
+    introduce a fresh command. A required but missing operand still
+    belongs to the incomplete expression on its left.
+    """
+    wrappers = _wrappers(tokens, start, previous)
+    if wrappers and _needs_operand(tokens, wrappers[-1]):
+        return []
+    wrappers.reverse()
+    return wrappers
 
 
 def empty_scope(tokens: list[Token]) -> bool:
@@ -79,12 +121,13 @@ def _binding_body(tokens: list[Token], first: int) -> bool:
 
 
 def _terminal_command(tokens: list[Token], first: int) -> bool:
+    """Can the outermost wrapper begin a new command here?"""
     if not first:
         return True
     previous = tokens[first - 1]
     if previous.value == "in":
         return True
-    if previous.line == tokens[first].line or previous.value in _CONTINUE:
+    if previous.line == tokens[first].line or _needs_operand(tokens, first):
         return False
     return not _binding_body(tokens, first)
 
