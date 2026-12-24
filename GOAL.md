@@ -216,6 +216,7 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [ ] Check five independently prepared submissions against the frozen key. Repeat both modes, proof edits, repairs, comparisons, all five exports and the 1,280 pricing checks.
 - [ ] Locate the start of each selected conditional, including nested conditions and arms. Verify the editor selection, report excerpts and SARIF ranges. Preserve the identity of previously recognized findings when only their location changes.
 - [ ] Distinguish the identity function and Boolean constructors from local names. Test with Lean-checked values, qualified names and overrides. Avoid suggesting removal of a state update or a dependent case.
+- [ ] Distinguish executable lambda bodies from proof inputs with both `=>` and `↦`. Confirm the same targets in both modes and preserve the written spelling in excerpts.
 - [ ] Compare the results with the previous release on the four source collections. Investigate changed findings and check proof and program counts.
 - [ ] Verify the installed wheel, offline reports, rollback, automated checks, independent reviews and acceptance flows on the release revision.
 
@@ -508,3 +509,11 @@ intermediate candidates, the review findings and the regression studies.
   and the original answer key digest. Checked the program results with
   Lean before examining each suggestion. Keep assertion labels separate
   from nearby declarations. Revise the three conciseness rules.
+- 2026-12-24 — Checked names, effects, the editor and 46 original
+  assertions before and after shortening expressions. The first
+  corpus pass found a regression at `OnePseudoConsensus.lean:187`.
+  Following the [parser](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Parser/Term.lean#L511)
+  led to paired six-check examples. Installed v1.15 charged a proof
+  inside a callback on line 18 with `↦` and the missing data on
+  line 14 with `=>`. Trusted Lean identified line 14 with either
+  spelling. Added this case to the same release.

@@ -101,9 +101,9 @@ Compare the expected result with the implementation. Check the input and result 
 
 Info · high confidence
 
-An ordinary conditional returns true for its first arm and false for its second.
+The branches of an ordinary conditional return the Boolean constructors true and false, in that order.
 
-Return the Boolean condition directly. For a proposition use decide when appropriate.
+Return the Boolean condition directly. For a proposition, use decide when appropriate. Check the result type in Lean.
 
 ### CON002 · Immediate let return
 
@@ -135,15 +135,15 @@ Info · medium confidence
 
 Both arms of an ordinary conditional contain the same atomic expression.
 
-Check whether a case was missed. If intentional, replace this pure branch with its value.
+Check for a missed case. Keep the test if it controls evaluation or has effects. Otherwise return the shared value and check for unused parameters.
 
 ### CON006 · Redundant identity application
 
 Info · medium confidence
 
-The complete body applies id to one identifier, number or literal.
+The complete body applies Lean’s identity function to one identifier, number or literal.
 
-Remove id if it does not guide type inference or document a deliberate conversion.
+Return the argument directly unless id guides type inference or documents a deliberate conversion.
 
 ## Formatting
 

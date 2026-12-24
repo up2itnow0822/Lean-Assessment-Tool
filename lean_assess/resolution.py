@@ -33,24 +33,20 @@ STANDARD = frozenset(
 PUBLIC_NAMES = frozenset(
     Path(__file__).with_name("public-names.txt").read_text(encoding="utf-8").splitlines()
 )
-PROPS = (
-    STANDARD
-    | BOOL_LITERALS
-    | {
-        "!",
-        "decide",
-        "Bool.not",
-        "Option.isSome",
-        "Option.isNone",
-        "∃",
-        "¬",
-        "Fact",
-        "Function.Injective",
-        "Function.Surjective",
-        "Function.Bijective",
-        "IsEmpty",
-    }
-)
+PROPS = STANDARD | {
+    "!",
+    "decide",
+    "Bool.not",
+    "Option.isSome",
+    "Option.isNone",
+    "∃",
+    "¬",
+    "Fact",
+    "Function.Injective",
+    "Function.Surjective",
+    "Function.Bijective",
+    "IsEmpty",
+}
 
 DATA = {
     "Nat",
@@ -206,6 +202,10 @@ class Resolution:
             return Declaration(False, operation=label)
         if label in PRIMITIVES:
             return PRIMITIVES[label]
+        if label in BOOL_LITERALS:
+            # Init.Prelude exports both constructors. Keep their existing
+            # proposition classification independent of reference tracking.
+            return Declaration(True, operation="Bool." + label.rpartition(".")[2])
         if label in PROPS:
             return Declaration(True)
         if label == "Trans":
@@ -214,7 +214,7 @@ class Resolution:
             target = TypeParameter("t", ("r", "s"), ("α", "β", "γ", "r", "s"), relation=True)
             return Declaration(False, parameter=target)
         if label == "id":
-            return Declaration(False, parameter=TypeParameter("α", None, ()))
+            return Declaration(False, parameter=TypeParameter("α", None, ()), operation=label)
         return LIBRARY.find(label, self._library)
 
     def _known_type(self, name: str) -> bool:

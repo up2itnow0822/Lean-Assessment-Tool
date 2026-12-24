@@ -2,8 +2,7 @@
 
 from .library import LIBRARY
 
-# Only these declaration identities are requested from the compiler. A
-# reference is a review boundary. It need not be applied or executed.
+# A reference is a review boundary. It need not be applied or executed.
 CONSTANTS = {
     "unsafeCast": "SEC002",
     "unsafeIO": "SEC002",
@@ -40,6 +39,10 @@ SYNTAX = {
 }
 PARTIAL = {"get!", "head!", "tail!", "back!", "pop!", "min!", "max!", "find!", "getElem!"}
 ACCESSORS = {name for name, decl in LIBRARY.declarations.items() if decl.operation}
-IDENTITIES = CONSTANTS | dict.fromkeys(ACCESSORS, "COR003")
-OPERATIONS = IDENTITIES | COMPATIBILITY | dict.fromkeys(PARTIAL, "COR003")
-LEAVES = {name.rpartition(".")[2] for name in OPERATIONS}
+DIRECT = CONSTANTS | dict.fromkeys(ACCESSORS, "COR003")
+OPERATIONS = DIRECT | COMPATIBILITY | dict.fromkeys(PARTIAL, "COR003")
+# The compiler also identifies values needed to interpret a whole expression.
+# Naming one of these values alone is never a finding.
+SIMPLIFICATIONS = {"id", "Bool.true", "Bool.false"}
+IDENTITIES = DIRECT.keys() | SIMPLIFICATIONS
+LEAVES = {name.rpartition(".")[2] for name in OPERATIONS.keys() | SIMPLIFICATIONS}

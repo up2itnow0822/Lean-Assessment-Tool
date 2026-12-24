@@ -5,9 +5,11 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from .catalog import module_key
-from .evidence import Emitter, digest
+from .evidence import Emitter, context, digest
 from .identifiers import canonical
+from .lexer import CLOSE
 from .model import Token, Unit
+from .operations import OPERATIONS, SYNTAX
 from .syntax import META, TYPES, outer_indices
 
 
@@ -60,27 +62,55 @@ def _limits(out: Emitter, u: Unit, branches: int, args: int) -> None:
         out.add("CLR002", u.keyword, "The caller must infer the result type from the body.", u)
 
 
-def _plain_branches(tokens: list[Token]) -> Iterator[int]:
-    conditions = []
-    for i in range(len(tokens) - 3):
-        if tokens[i].value == "if":
-            conditions.append(tokens[i + 1].value == "let" or tokens[i + 2].value == ":")
-        if tokens[i].value != "then" or not conditions:
-            continue
-        if conditions.pop() or tokens[i + 2].value != "else":
-            continue
-        yield i
+_ARM_END = CLOSE.keys() | {",", ";", "|", "then", "else"}
+_UNFINISHED = SYNTAX.keys() | {"_"}
+_KEEP_TEST = _UNFINISHED | {"←", "<-", "do"}
+
+
+def _plain_branches(tokens: list[Token], operations: dict[int, str]) -> Iterator[tuple[Token, int]]:
+    """Pair each then with its own if, including a conditional inside the test."""
+    conditions: list[int] = []
+    keep = -1
+    for i, t in enumerate(tokens):
+        if t.value == "if":
+            conditions.append(i)
+        elif t.value == "then" and conditions:
+            start = conditions.pop()
+            if start < keep or i <= start + 1 or i + 3 >= len(tokens):
+                continue
+            if tokens[start + 1].value == "let" or tokens[start + 2].value == ":":
+                continue
+            if tokens[i + 2].value != "else":
+                continue
+            if i + 4 == len(tokens) or tokens[i + 4].value in _ARM_END:
+                yield tokens[start], i
+        elif conditions and (
+            t.value in _KEEP_TEST
+            or operations.get(t.start, "") in OPERATIONS
+            or (t.value == "!" and tokens[i - 1].value == "]")
+        ):
+            # A nested action, failure or trace may be observable even if the
+            # arms agree. Mark all enclosing tests without rescanning them.
+            keep = i
 
 
 def _branches(out: Emitter, u: Unit, tokens: list[Token]) -> None:
-    for i in _plain_branches(tokens):
+    operations = out.program.operations
+    for start, i in _plain_branches(tokens, operations):
         yes, no = tokens[i + 1], tokens[i + 3]
-        if i + 4 < len(tokens) and tokens[i + 4].value not in {")", "}", "]", ",", ";", "|"}:
+        # v1.15 anchored these diagnostics at 'then'. Preserve that context
+        # for comparisons while directing the editor to the expression start.
+        if operations.get(yes.start) == "Bool.true" and operations.get(no.start) == "Bool.false":
+            code, message = "CON001", "The two results are true and false."
+        elif (
+            yes.value == no.value
+            and yes.kind in {"ident", "number", "literal"}
+            and yes.value not in _UNFINISHED
+        ):
+            code, message = "CON005", "Both arms return the same atomic expression."
+        else:
             continue
-        if yes.value == "true" and no.value == "false":
-            out.add("CON001", tokens[i], "The two results are true and false.", u)
-        elif yes.value == no.value and yes.kind in {"ident", "number", "literal"}:
-            out.add("CON005", tokens[i], "Both arms return the same atomic expression.", u)
+        out.add(code, start, message, u, anchor=context(u, tokens[i].start))
 
 
 def _intervening_terms(body: list[Token]) -> bool:
@@ -90,7 +120,12 @@ def _intervening_terms(body: list[Token]) -> bool:
 
 
 def _bindings(out: Emitter, u: Unit, body: list[Token]) -> None:
-    if len(body) == 2 and body[0].value == "id" and body[1].kind in {"ident", "number", "literal"}:
+    if (
+        len(body) == 2
+        and out.program.operations.get(body[0].start) == "id"
+        and body[1].kind in {"ident", "number", "literal"}
+        and body[1].value not in _UNFINISHED
+    ):
         out.add("CON006", body[0], "The complete body applies id.", u)
     if len(body) < 5 or body[0].value != "let" or body[2].value != ":=":
         return
