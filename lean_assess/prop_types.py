@@ -324,7 +324,9 @@ class PropNames(Resolution):
             return False
         return all(
             self._proposition_result(section, tail, binders, depth)
-            for section, tail in result_forms(tokens)
+            for section, tail in result_forms(
+                tokens, operators=self.notation.binder_operators(tokens)
+            )
         )
 
     def _local(self, section: list[Token], binders: Exports | None, depth: int) -> bool:

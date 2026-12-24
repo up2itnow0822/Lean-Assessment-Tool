@@ -398,3 +398,52 @@ example : ∃ₜ 4 = ∃ₜ 4 := §
 example : ∃ₜ 4 ×' True := sorry
 end
 """
+
+OUTER_FORMS = """def Ticket (α β : Type) : Type := α × β
+def FitsTwo (x y : Nat) : Prop := x ≤ y
+def Receipt (_ : Prop) (α : Type) : Type := α
+section
+local notation:60 "∃ₜ " a ", " b:61 => Ticket a b
+local notation:60 "∃ₚ " a ", " b:61 => FitsTwo a b
+local infix:30 " stores " => Receipt
+example : ∃ₜ Nat, Bool = ∃ₜ Nat, Bool := §
+example : ∃ₜ Nat, Bool := sorry
+example : (∃ₜ Nat, Bool) = (∃ₜ Nat, Bool) := §
+example : ∃ₚ 2, 3 ×' Nat := sorry
+example : Nat ×' ∃ₚ 2, 3 := sorry
+example : ∃ₚ 2, 3 ⊕' True := sorry
+example : ∃ₚ 2, 3 ×' ∃ₚ 1, 4 := §
+example : ∃ₚ 2, 3 stores Nat := sorry
+example : ∃ₚ 2, 3 := §
+example : ∃ₚ 2, 3 ∧ ∃ₚ 1, 2 := §
+example : ∃ₚ 2, 3 ↔ ∃ₚ 1, 2 := §
+example : ∃ₜ Nat, Bool × ∃ₜ String, Unit := sorry
+example : ∃ₚ 2, 3 stores ∃ₜ Nat, Bool := sorry
+example : True ×' ∃ n : Nat, n = 1 := §
+end
+section
+local notation "∃n " a ", " b => Ticket a b
+example : ∃n Nat, Bool := sorry
+example : ∃ n : Nat, n = 1 := §
+example : ∃ n, n = 1 := §
+example : ∃ n : Nat × Nat, n.1 = n.2 := §
+example : ∃ /- break -/ n : Nat, n = 1 := §
+example : True ×' ∃ n : Nat, n = 1 := §
+example : True ×' ∃n Nat, Bool := sorry
+end
+section
+local notation (priority := high) "∃ " a ", " b => Ticket a b
+example : ∃ Nat, Bool := sorry
+example : ∃ n : Nat × Nat, n.1 = n.2 := §
+example : True ×' ∃ n : Nat, n = 1 := §
+example : True ×' ∃ Nat, Bool := sorry
+end
+section
+local notation:max "readyFor[" a ", " b "]" => FitsTwo a b
+example : readyFor[2, 3] := §
+example : readyFor[2, 3] ×' readyFor[3, 4] := §
+example : readyFor[2, 3] ⊕' readyFor[3, 4] := sorry
+example : readyFor[2, 3] ×' Nat := sorry
+example : And readyFor[2, 3] readyFor[3, 4] := §
+end
+"""

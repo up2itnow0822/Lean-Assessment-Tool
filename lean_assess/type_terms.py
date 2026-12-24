@@ -93,13 +93,15 @@ def _last_comma(tokens: list[Token], indices: list[int]) -> int:
     return next((i for i in reversed(indices) if tokens[i].value == ","), -1)
 
 
-def _result_step(tokens: list[Token], indices: list[int], start: int) -> tuple[list[int], int]:
+def _result_step(
+    tokens: list[Token], indices: list[int], start: int, operators: frozenset[int]
+) -> tuple[list[int], int]:
     cut = start
     binder = False
     comma = _last_comma(tokens, indices)
     for j, i in enumerate(indices):
         value = tokens[i].value
-        quantifier = value in EXISTENTIALS and i < comma
+        quantifier = value in EXISTENTIALS and i < comma and tokens[i].start not in operators
         if (value in LOW_PRECEDENCE or quantifier) and not binder:
             # The rest belongs to a low-precedence term. A bounds test in a
             # GetElem argument, for example, does not classify the instance.
@@ -120,7 +122,9 @@ def existential(section: list[Token]) -> bool:
     return 1 < separator < len(section) - 1
 
 
-def _result_indices(tokens: list[Token]) -> tuple[list[int], int]:
+def _result_indices(
+    tokens: list[Token], operators: frozenset[int] = frozenset()
+) -> tuple[list[int], int]:
     """Peel outer grouping and take the result after arrows and universal binders."""
     pairs = matching_pairs(tokens)
     start, end = 0, len(tokens)
@@ -129,7 +133,7 @@ def _result_indices(tokens: list[Token]) -> tuple[list[int], int]:
             start, end = start + 1, end - 1
             continue
         indices = group_indices(tokens, pairs, start, end)
-        indices, cut = _result_step(tokens, indices, start)
+        indices, cut = _result_step(tokens, indices, start, operators)
         if cut == start:
             return indices, end
         start = cut
@@ -173,16 +177,18 @@ def _match_results(tokens: list[Token]) -> list[list[Token]]:
     return arms
 
 
-def result_forms(tokens: list[Token], depth: int = 0) -> Iterator[tuple[list[Token], list[str]]]:
+def result_forms(
+    tokens: list[Token], depth: int = 0, operators: frozenset[int] = frozenset()
+) -> Iterator[tuple[list[Token], list[str]]]:
     """Inspect result arms independently, keeping conditions and pattern syntax out."""
-    indices, end = _result_indices(tokens)
+    indices, end = _result_indices(tokens, operators)
     tail = [tokens[i].value for i in indices]
     section = tokens[indices[0] : end] if indices else []
     if depth < 16 and tail in (["if"], ["match"]):
         arms = _branches(section) if tail == ["if"] else _match_results(section)
         if arms:
             for arm in arms:
-                yield from result_forms(arm, depth + 1)
+                yield from result_forms(arm, depth + 1, operators)
             return
     yield section, tail
 

@@ -7,14 +7,14 @@ from itertools import islice
 from typing import NamedTuple
 
 from .identifiers import canonical, parent_name
-from .lexer import CLOSE, OPEN, lex
+from .lexer import lex
 from .model import Source, Token, Unit
 from .names import Declaration, OpenNames
-from .precedence import LEVELS, Binding, Covered, Operator, Product, binding, classify_chain, level
+from .notation_forms import PUNCTUATION, Form, Pattern, covered_operators, replaces_binder
+from .precedence import LEVELS, Binding, Operator, Product, binding, classify_chain, level
 from .syntax import EXISTENTIALS, Command, Scope
 from .type_terms import existential, group_indices, matching_pairs
 
-PUNCTUATION = set(OPEN) | set(CLOSE) | {",", ";"}
 ATOMS = {"num", "ident", "str", "char"}
 
 
@@ -97,20 +97,8 @@ class Notation:
 
 # A slot must cover a non-empty term. Fixed tokens come from the declaration,
 # never from an untrusted parser or macro expansion.
-Pattern = tuple[str | None, ...]
 Resolve = Callable[[str, int], Declaration]
 OPERATORS = {"infix", "infixl", "infixr", "notation", "prefix", "postfix"}
-
-
-class Form(NamedTuple):
-    pattern: Pattern
-    operator: Operator
-
-    def marker(self) -> str:
-        fixed = next((p for p in self.pattern if p is not None), "")
-        if fixed == ";" and len(self.operator.symbol) > 1:
-            return fixed
-        return "" if fixed in PUNCTUATION else fixed
 
 
 class Shape(NamedTuple):
@@ -118,6 +106,18 @@ class Shape(NamedTuple):
     names: list[str]
     operands: list[int | None]
     precedence: int | None
+    joints: frozenset[int]
+
+    def with_operands(self, kind: str) -> tuple[Pattern, frozenset[int]]:
+        """Expand mixfix shorthand, retaining adjacent parts of each literal."""
+        if kind == "notation":
+            return self.pattern, self.joints
+        if kind == "prefix":
+            return (*self.pattern, None), self.joints
+        parts = (None, *self.pattern)
+        if kind != "postfix":
+            parts = (*parts, None)
+        return parts, frozenset(i + 1 for i in self.joints)
 
 
 def _items(tokens: list[Token]) -> Iterator[tuple[Token, int | None]]:
@@ -139,6 +139,7 @@ def _parts(tokens: list[Token], precedence: int | None) -> Shape | None:
     parts: list[str | None] = []
     names = []
     operands = []
+    joints: set[int] = set()
     for t, limit in _items(tokens):
         if t.kind == "ident":
             names.append(t.value)
@@ -148,12 +149,13 @@ def _parts(tokens: list[Token], precedence: int | None) -> Shape | None:
             fragment = lex(Source("", symbol))
             if fragment.errors or fragment.comments or not fragment.tokens:
                 return None
+            joints.update(range(len(parts) + 1, len(parts) + len(fragment.tokens)))
             parts.extend(item.value for item in fragment.tokens)
         else:
             return None
     if not parts or len(parts) > 24:
         return None
-    return Shape(tuple(parts), names, operands, precedence)
+    return Shape(tuple(parts), names, operands, precedence, frozenset(joints))
 
 
 def _pattern(lhs: list[Token]) -> Shape | None:
@@ -194,12 +196,7 @@ def _expansion(kind: str, lhs: list[Token], rhs: list[Token], known: Resolve) ->
     shape = _pattern(lhs)
     if shape is None or (kind != "notation" and shape.names):
         return None
-    parts = shape.pattern
-    if kind != "notation":
-        if kind != "prefix":
-            parts = (None, *parts)
-        if kind != "postfix":
-            parts = (*parts, None)
+    parts, joints = shape.with_operands(kind)
     predicate = _direct(rhs, shape.names, parts.count(None) - len(shape.names), known)
     left, right = parts[0] is None, parts[-1] is None
     limits = binding(kind, shape.precedence, shape.operands, left, right)
@@ -208,53 +205,7 @@ def _expansion(kind: str, lhs: list[Token], rhs: list[Token], known: Resolve) ->
     symbol = ()
     if parts.count(None) == left + right and sum(bool(_literal(t)) for t in lhs) == 1:
         symbol = tuple(word for word in parts if word is not None)
-    return Form(parts, Operator(symbol, limits, predicate))
-
-
-def _slot_end(tokens: list[Token], pairs: dict[int, int], index: int, stop: str | None) -> int:
-    while index < len(tokens) and tokens[index].value != stop:
-        index = pairs.get(index, index) + 1
-    return index
-
-
-def _match(form: Form, tokens: list[Token], pairs: dict[int, int]) -> Covered | None:
-    """Keep interior operands inside the form, leaving both outer slots to the parser."""
-    pattern = form.pattern
-    spans = []
-    fixed = []
-    i = 0
-    for j, atom in enumerate(pattern):
-        if i == len(tokens):
-            return None
-        if atom is None:
-            start = i
-            i = (
-                len(tokens)
-                if j + 1 == len(pattern)
-                else _slot_end(tokens, pairs, i, pattern[j + 1])
-            )
-            if i == start:
-                return None
-            spans.append((tokens[start].start, tokens[i - 1].end))
-        elif tokens[i].value == atom:
-            fixed.append(tokens[i])
-            i += 1
-        else:
-            return None
-    if not fixed or i != len(tokens):
-        return None
-    op = form.operator
-    if isinstance(op.predicate, Product):
-        op = op._replace(predicate=Product(tuple(spans)))
-    return Covered(fixed[0].start, fixed[-1].end, op)
-
-
-def _binder_syntax(tokens: list[Token]) -> bool:
-    """A bare typed binder cannot fill the term slot in a comma notation."""
-    i = 1
-    while i < len(tokens) and tokens[i].kind == "ident" and tokens[i].value not in {"fun", "let"}:
-        i += 1
-    return 1 < i < len(tokens) and tokens[i].value == ":"
+    return Form(parts, Operator(symbol, limits, predicate), joints)
 
 
 class Judgments:
@@ -312,25 +263,16 @@ class Judgments:
                 for namespace in self.active:
                     yield from names.get(namespace, ())
 
-    def _existential(self, tokens: list[Token]) -> bool | Product:
-        """A local operator may share the first token of a standard binder."""
-        first = tokens[0].value
-        visible = list(islice(self._visible([first]), 9))
-        if len(visible) > 8:
-            return False
-        if visible:
-            pairs = matching_pairs(tokens)
-            typed = _binder_syntax(tokens)
-            matches = [
-                match.operator.predicate
-                for form in visible
-                if form.pattern[0] == first
-                and not (typed and form.pattern[1:3] == (None, ","))
-                and (match := _match(form, tokens, pairs))
-            ]
-            if matches:
-                return matches[0] if len(matches) == 1 else False
-        return existential(tokens)
+    def binder_operators(self, tokens: list[Token]) -> frozenset[int]:
+        """Check visible lexical atoms before an existential can consume the rest of a type."""
+        if not (EXISTENTIALS.intersection(self.forms) or EXISTENTIALS.intersection(self.scoped)):
+            return frozenset()
+        forms = {name: list(islice(self._visible([name]), 9)) for name in EXISTENTIALS}
+        return frozenset(
+            token.start
+            for i, token in enumerate(tokens)
+            if token.value in forms and replaces_binder(tokens, i, forms[token.value])
+        )
 
     def _tight_prefix(self, word: str) -> bool:
         forms = list(islice(self._visible([word]), 2))
@@ -355,7 +297,7 @@ class Judgments:
         self, tokens: list[Token], tail: list[str], relations: set[str]
     ) -> bool | Product | None:
         if len(tail) == 1 and tail[0] in EXISTENTIALS:
-            return self._existential(tokens)
+            return existential(tokens)
         compound = "×" in tail or "⊕" in tail
         if not self.forms and not self.scoped and not compound:
             return None
@@ -374,11 +316,8 @@ def _classify(
 ) -> bool | Product | None:
     pairs = matching_pairs(tokens)
     operators = [f.operator for f in visible if f.operator.symbol]
-    matched = [
-        match for f in visible if not f.operator.symbol and (match := _match(f, tokens, pairs))
-    ]
-    if len(matched) > 1:
-        return False
     top = group_indices(tokens, pairs, 0, len(tokens))[:outer_count]
-    covered = matched[0] if matched else None
+    covered = covered_operators(visible, tokens, pairs, top)
+    if covered is None:
+        return False
     return classify_chain([tokens[i] for i in top], operators, relations, covered)

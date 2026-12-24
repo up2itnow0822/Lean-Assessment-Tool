@@ -16,6 +16,7 @@ from .notation_cases import (
     EMBEDDED_NOTATION,
     JUDGMENTS,
     NOTATION,
+    OUTER_FORMS,
     PARAMETERIZED,
     PRODUCTS,
     QUANTIFIED,
@@ -319,6 +320,9 @@ class Coursework(unittest.TestCase):
     def test_an_operator_without_a_binder_comma_keeps_its_precedence(self):
         self.verify_pair(EMBEDDED_NOTATION)
 
+    def test_spelled_atoms_and_structured_inputs_in_outer_operators(self):
+        self.verify_pair(OUTER_FORMS)
+
     def test_custom_equality_produces_data(self):
         self.verify_pair(PRIORITY)
 
@@ -413,6 +417,7 @@ example : inBounds 0 := §
                 QUANTIFIED,
                 APPLICATION,
                 PARAMETERIZED,
+                OUTER_FORMS,
                 EMBEDDED_NOTATION,
                 BINDING_FORMS,
                 QUANTIFIER_FORMS,

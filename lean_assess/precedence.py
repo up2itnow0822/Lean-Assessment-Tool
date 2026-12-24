@@ -147,7 +147,7 @@ COMPOSITE = (
 )
 
 
-def _spells(tokens: Sequence[Token], index: int, symbol: tuple[str, ...]) -> bool:
+def spells(tokens: Sequence[Token], index: int, symbol: tuple[str, ...]) -> bool:
     """Whitespace separates tokens of two different operators."""
     if index + len(symbol) > len(tokens):
         return False
@@ -161,7 +161,7 @@ def _local(tokens: Sequence[Token], index: int, choices: list[Operator]) -> Oper
     """Lean's lexer selects the longest declared atom before parsing."""
     result = None
     for option in choices:
-        if not _spells(tokens, index, option.symbol):
+        if not spells(tokens, index, option.symbol):
             continue
         if result is None or len(option.symbol) > len(result.symbol):
             result = option
@@ -184,7 +184,7 @@ def _operator(
     for builtin in COMPOSITE:
         if local and len(local.symbol) >= len(builtin.symbol):
             continue
-        if _spells(tokens, index, builtin.symbol):
+        if spells(tokens, index, builtin.symbol):
             return builtin, current.value in {"×", "⊕"}
     word = tokens[index].value
     if not local and word in relations:
@@ -256,17 +256,17 @@ def _after(tokens: list[Token], i: int, end: int) -> int:
 
 
 def classify_chain(
-    tokens: list[Token], choices: list[Operator], relations: set[str], covered: Covered | None
+    tokens: list[Token], choices: list[Operator], relations: set[str], covered: dict[int, Covered]
 ) -> bool | Product | None:
     """Grouped operands are single tokens. Resolve the result before looking inside."""
     chain: list[Operator] = []
     custom = False
     count = i = 0
     while i < len(tokens):
-        if covered and tokens[i].start == covered.start:
-            op = covered.operator
+        if region := covered.get(tokens[i].start):
+            op = region.operator
             custom = True
-            i = _after(tokens, i, covered.end)
+            i = _after(tokens, i, region.end)
         else:
             op, local = _operator(tokens, i, choices, relations)
             custom |= local
