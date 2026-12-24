@@ -482,3 +482,12 @@ intermediate candidates, the review findings and the regression studies.
   The 27 additional test fixture changes received source review.
   Local quality checks passed after rerunning a timed-out analyzer.
   The GitHub creation restriction remains open.
+- 2026-12-24 — A successful full verification on a development
+  revision took 1,504 seconds locally during concurrent compiler runs,
+  exceeding the old 25-minute manual workflow limit before runner
+  setup. Allowed 45 minutes and kept all steps, permissions and merge
+  conditions unchanged. Confirmed both action revisions, toolchain and
+  schema digests, and all 15 pinned Python package versions. Rehearsed
+  the [first review](CONTRIBUTING.md#first-review-in-an-empty-private-repository)
+  offline with the exact branch tip and its documentation-only root.
+  No GitHub runner was started.

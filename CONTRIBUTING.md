@@ -157,9 +157,49 @@ python3 -m tools.merge_gate "$PR_NUMBER" --head "$REVIEWED_SHA"
 
 The workflow accepts manual dispatch only. There are no scheduled or automatic
 runner jobs. Use it only where authorized and covered by existing resources.
+The 45-minute limit includes toolchain setup. A full local check during concurrent
+Lean builds took just over 25 minutes before allowing for runner setup. A timeout
+leaves the revision ineligible for merge.
 GitHub requires a dispatchable workflow on the default branch. A local passing
 check is evidence for development and cannot stand in for a green GitHub check.
 This repository contains no automatic merger.
+
+### First review in an empty private repository
+
+Keep the original Git history. The separate bundle restores the development
+branch, including its documentation-only root commit. Verify the bundle's
+checksum and inspect the restored repository before connecting it to GitHub.
+
+```sh
+git clone -b build/lean-code-assesser Lean-Code-Assesser.bundle restored
+git -C restored fsck --full --strict
+git -C restored rev-list --max-parents=0 HEAD
+git -C restored rev-parse HEAD
+```
+
+The root is `9ea8dbc1b6dcad3899cfba51ef26a2ed68a49932`. Compare the tip
+with the snapshot verification record. A clone of the bundle has a local file
+as its origin. An ordinary pull or push there will not update GitHub.
+
+Once the account has repository administration access, confirm the owner,
+private visibility and available no-cost checks. These steps assume an empty
+repository with no generated README or other history.
+
+1. Preserve the development branch at its exact reviewed tip. The workflow
+   must be available on the default branch for manual dispatch. In a new
+   repository the development branch can be that initial branch.
+2. Create `main` at the documentation-only root and protect it before
+   accepting changes. This keeps every implementation commit in the first
+   pull request. Do not reset, force-push or replace an existing branch.
+3. Open the pull request from `build/lean-code-assesser` into `main`.
+   Check that GitHub shows the expected files and head. Dispatch verification
+   for that branch only if existing resources cover it. Recheck every result
+   and comment on the live pull request using the policy above.
+4. Merge only the eligible revision. After the first eligible merge, make
+   protected `main` the default branch. Keep the development history.
+
+Local restoration verifies Git objects. GitHub permissions, protection,
+workflow results and review resolution must be confirmed on the service.
 
 ## Build and roll back
 
