@@ -406,3 +406,8 @@ intermediate candidates, the review findings and the regression studies.
   goal names from outer references. Replayed 41 reviewer files and
   matched the 276 expected locations. Verified 228 data positions in
   [92 more declarations](docs/input-development.md#independent-review-of-4af48b1).
+
+- 2026-12-24 — Held `deddb14` for a name bound in a return type
+  that suppressed an outer argument in the body. Kept those scopes
+  separate and checked [132 additional functions](docs/input-development.md#independent-review-of-deddb14).
+  The new pass matched all 427 data positions in both proof variants.

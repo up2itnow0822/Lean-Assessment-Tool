@@ -350,12 +350,14 @@ def parameters(
         return ()
     if head and head[-1].value in {":=", "|", "where"}:
         head = head[:-1]
-    groups = (*_groups(head), *_arrows(typ))
-    section = _section(props, groups, typ, body, captured, head)
+    # A name in the result type belongs to that type. Only parameters
+    # before the colon also bind references in the implementation.
+    written = tuple(_groups(head))
+    section = _section(props, written, typ, body, captured, head)
     if section is None:
         return ()
     binders = _Binders(props, parent_name(name), [])
-    for fields, implicit in groups:
+    for fields, implicit in (*written, *_arrows(typ)):
         if not fields:
             break
         binders.add(fields, implicit)

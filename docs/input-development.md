@@ -202,3 +202,33 @@ and goal, five exports, a comparison, two repairs and two `#guard`
 results. Lean's [binder elaborator](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/Binders.lean#L106-L124)
 also explains why the scanner treats an ordinary default expression
 and a tactic saved for the call site differently.
+
+## Independent review of `deddb14`
+
+The 281-file archive had SHA-256
+`edbd88d857cb0ed194868bdddf372f39b671fbb27988565b0f843a683b0480d2`.
+The security review cleared all earlier concerns and checked 140
+exports. The code review found a different scope error in this form.
+
+```lean
+section
+variable (zone : Nat)
+def delivery (x : Nat) (_ok : True) : (zone : Nat) → Nat :=
+  fun hops => x + zone + hops
+end
+```
+
+The name before the arrow scopes over the result type. The function
+body binds `hops`. Its `zone` comes from the section. Lean accepts
+`delivery 3 4 trivial 1` and returns 8. Renaming the binder before the
+arrow has no effect. In the earlier scanner, that rename could change
+which argument was omitted, and proof text could appear in the report.
+
+Only the parameters written before the result type now bind names in
+the body. The [return type tests](../tests/test_return_inputs.py) cover
+120 combinations of types and implementations and 12 dependent and
+pattern-based cases. The old and new scans each reported 384 errors on
+the first group, but only the new locations matched the answer key.
+The two groups together cover 427 data and 132 proof positions. The
+revised scanner also matched 292 expected locations across all 50
+reviewer examples, up from 48 matching files.
