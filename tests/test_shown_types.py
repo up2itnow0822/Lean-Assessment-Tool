@@ -8,6 +8,19 @@ from lean_assess.engine import assess
 from .test_assertions import evaluate
 
 MISSING = """def Permit : Prop := True
+def ordinary : Nat :=
+  let True := Nat
+  let n := (sorry : True)
+  n
+def viaTypedBy : Nat :=
+  let Ticket := Nat
+  id (by exact sorry : Ticket)
+def mixed : Nat × Nat :=
+  let Ticket := True
+  ((fun (_ : Ticket) => 1) (by trivial : Ticket),
+   (sorry : Nat))
+def nestedPair : Nat × Nat :=
+  (1, (sorry : Nat))
 def simple : Nat := let True := Nat; (show True from sorry)
 def grouped : Nat := let False := (Nat); ((show False from sorry) + 1)
 def tactic : Nat :=
@@ -35,7 +48,18 @@ def chain : Nat :=
   (show False by exact sorry)
 """
 
-CLOSED = """def live : Nat := 6
+CLOSED = """def lemmaLike := ((sorry : True))
+def ascribed : Nat :=
+  let Ticket := True
+  let _h := (sorry : Ticket)
+  let _h := (by exact sorry : Ticket)
+  let _h := (sorry : 3 = 3)
+  let _h := ((sorry : Ticket) : Ticket)
+  4
+def evidenceOperand : Nat :=
+  let Ticket : Prop := True
+  (fun (_ : Ticket) => 2) (sorry : Ticket)
+def live : Nat := 6
 def hidden : Nat := 72
 def evidence : Nat :=
   let Certificate : Prop := True
@@ -75,6 +99,8 @@ def innerShadow : Nat :=
 def lambdaProof : Nat :=
   (fun (Certificate : Prop) => let _ok := show Certificate from sorry; 3) True
 
+#guard ascribed == 4
+#guard evidenceOperand == 2
 #guard evidence == 3
 #guard inferred == 3
 #guard aliasProof == 3
@@ -115,6 +141,7 @@ class LocalTypes(unittest.TestCase):
             [],
         )
         self.assertFalse(report["summary"].get("unconfirmed_checks"))
+        self.assertEqual(report["summary"]["proofs_excluded"], 1)
         self.assertEqual(
             {
                 u["name"]: u["references"]
