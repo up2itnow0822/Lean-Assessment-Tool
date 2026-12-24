@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.20
+**Phase:** build
+**Current version:** v1.21
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -259,6 +259,14 @@ Verified `b8e952b`, merged as `5a50dbe`. See [the refactor study](docs/verificat
 - [ ] Check quoted markers, invalid headers, mismatched delimiters, boundaries inside terms and executable code after a closing line. Verify saved baselines, exports, scope and keyboard navigation.
 - [ ] Compare the 9,246 readable corpus results with v1.19. Verify the package, rollback, independent reviews and all local and protected GitHub checks.
 
+### v1.21 — Trace program decisions from a report to the code
+
+- [ ] Reach every declaration, including later entries in all 100 large files. Search by name and file, distinguish visibility and trace unique local uses in both directions. Do not infer uses from proofs or choose among ambiguous names.
+- [ ] Expose every path in scope and both directions of the 90/91-file CSLib comparison. Verify keyboard, narrow layouts, accessible labels, print, editable and read-only views. Preserve saved JSON bytes.
+- [ ] Locate 80 inverted Boolean conditions and 72 repeated calculations in both modes. Keep 152 proof cases, shadowed names, longer expressions, observable tests and repairs free of those suggestions.
+- [ ] Locate 32 spacing outliers in 288 layout cases. Protect the 104 proofs, comments, ordinary formatting and all 216 executable checks. Demonstrate per-rule opt-out.
+- [ ] Reassess 30 independent assignments, all six dimensions, 13 explicit requirements on review copies and the 9,246 source files. Verify CLI, web, exports, compatibility, installation, rollback, specialist reviews and protected GitHub checks.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -369,6 +377,11 @@ Verified `b8e952b`, merged as `5a50dbe`. See [the refactor study](docs/verificat
 - 2026-12-24 — [Round 23](docs/reviews.md#23--documents-inside-lean-programs--2026-12-24)
   found prose blocking an error gate and real unfinished values
   missed after a document. Opened v1.20 with zero empty rounds.
+
+- 2026-12-24 — [Round 24](docs/reviews.md#24--reading-a-program-from-the-report--2026-12-24)
+  identified 26,433 inaccessible declaration entries, two absent kinds
+  of branch advice, extreme spacing and truncated path lists. Opened
+  v1.21 with zero empty rounds.
 
 ## Blockers
 
@@ -760,3 +773,8 @@ intermediate candidates, the review findings and the regression studies.
   [repeat build](https://github.com/up2itnow0822/Lean-Assessment-Tool/actions/runs/51670931989)
   on the merge commit is running. Keep the release checklist open
   until this last verification finishes.
+
+- 2026-12-24 — Confirmed the limits on 320 and 1,366 pixel screens.
+  Checked 2,254 pure comparisons in the branch controls and 216 in
+  the layout study with Lean. Compare like-for-like exclusions, locations
+  and policy gates in the installed upgrade.

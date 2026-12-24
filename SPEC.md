@@ -76,6 +76,13 @@
 - REQ-061 When a supported Verso document is present, the assessor shall report the start in scope, exclude illustrative text from program and proof analysis and preserve the surrounding program, including code that follows a bounded document.
 - REQ-062 When a document marker is quoted, incomplete or uses an unsupported fence, assessment shall retain the rest of the file. Exercise ordinary Lean, paired document edits, compiler and browser review without loading project extensions in source mode.
 
+- REQ-063 When reviewing program units, the user shall be able to search all declarations by file or name and inspect visibility, documentation, decisions and direct same-file relationships. Repeated names shall never select an arbitrary definition.
+- REQ-064 When following a program reference, show the relevant target or referencing declaration and allow return. Offer source navigation only for live inputs. Preserve saved JSON, keyboard access, narrow layouts and a meaningful printed selection.
+- REQ-065 When a file list exceeds the first page in scope or a comparison, every path shall remain reachable. Preserve missing versus added labels, earlier locations, unresolved checks, comparison outcomes and score rules.
+- REQ-066 When ordinary branches return false then true or repeat a simple arithmetic expression, suggest a review at the conditional. Respect shadowing, nested branches, longer expressions, binding differences, omitted content and visible effects.
+- REQ-067 When simple declaration layout has extreme initial indentation or a long gap, identify the relevant program line. Keep ordinary indentation, comments and proof whitespace out of the new advice. Allow the policy to ignore either convention.
+- REQ-068 When a user follows the programming review guide, the examples shall distinguish a wrong output detected by a trusted check from a style preference or a contextual disclosure decision. Retain the installed command, schema and existing machine identifiers under the project name.
+
 ## Architecture and acceptance
 
 Parse first, project to program regions, apply declaration and graph rules, aggregate once

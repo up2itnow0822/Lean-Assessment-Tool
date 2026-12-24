@@ -1,0 +1,535 @@
+{
+  "choices": {
+    "checks": 2254,
+    "examples": 620,
+    "method": "Six arithmetic operators and five kinds of Boolean or decidable tests in four expression contexts. Include repairs, longer expressions, shadowed values, changed operands, nested actions and proof controls. Checks count the individual comparisons within Lean guards.",
+    "oracle_sha256": "d45a825638be842d8cb9dc4e076a85139b3b55b7515e46529f3aa8e3b2beaa24",
+    "per_mode": {
+      "checks": 462,
+      "expected": 152,
+      "extra": 0,
+      "groups": {
+        "Controls": {
+          "expected": 0,
+          "extra": 0,
+          "matched": 0
+        },
+        "FramesDifferent": {
+          "expected": 0,
+          "extra": 0,
+          "matched": 0
+        },
+        "FramesExample": {
+          "expected": 72,
+          "extra": 0,
+          "matched": 0
+        },
+        "FramesProof": {
+          "expected": 0,
+          "extra": 0,
+          "matched": 0
+        },
+        "FramesRepair": {
+          "expected": 0,
+          "extra": 0,
+          "matched": 0
+        },
+        "FramesSuffix": {
+          "expected": 0,
+          "extra": 0,
+          "matched": 0
+        },
+        "LightsExample": {
+          "expected": 80,
+          "extra": 0,
+          "matched": 0
+        },
+        "LightsProof": {
+          "expected": 0,
+          "extra": 0,
+          "matched": 0
+        },
+        "LightsRepair": {
+          "expected": 0,
+          "extra": 0,
+          "matched": 0
+        }
+      },
+      "matched": 0,
+      "missed": 152,
+      "proofs": 152,
+      "units": 468
+    }
+  },
+  "contract": {
+    "method": "A second copy of six NightPlan exercises carries 13 explicitly required answers. Lines 51 and 52 check time between exposures. Line 59 checks the altitude adjustment. Only the compiler can evaluate a guard.",
+    "native": "a248a9d925df13625826bf99c2e4a037dbdda1c88852811d6089419e11b4314e",
+    "outcomes": {
+      "source": {
+        "checked": {
+          "clean": {
+            "assertion_errors": 0,
+            "passed": true,
+            "score": 97
+          },
+          "edited": {
+            "assertion_errors": 0,
+            "passed": true,
+            "score": 97
+          },
+          "fixed": {
+            "assertion_errors": 0,
+            "passed": true,
+            "score": 97
+          }
+        },
+        "direct": {
+          "clean": {
+            "assertion_errors": 0,
+            "passed": true,
+            "score": 97
+          },
+          "edited": {
+            "assertion_errors": 0,
+            "passed": true,
+            "score": 97
+          },
+          "fixed": {
+            "assertion_errors": 0,
+            "passed": true,
+            "score": 97
+          }
+        }
+      },
+      "trusted": {
+        "checked": {
+          "clean": {
+            "assertion_errors": 0,
+            "passed": true,
+            "score": 97
+          },
+          "edited": {
+            "assertion_errors": 3,
+            "passed": false,
+            "score": 69
+          },
+          "fixed": {
+            "assertion_errors": 0,
+            "passed": true,
+            "score": 97
+          }
+        },
+        "direct": {
+          "clean": {
+            "assertion_errors": 0,
+            "passed": true,
+            "score": 97
+          },
+          "edited": {
+            "assertion_errors": 0,
+            "passed": true,
+            "score": 97
+          },
+          "fixed": {
+            "assertion_errors": 0,
+            "passed": true,
+            "score": 97
+          }
+        }
+      }
+    }
+  },
+  "layout": {
+    "checks": 216,
+    "examples": 288,
+    "method": "First-line body indents from one to sixteen spaces and zero to seven blank lines. Also try repairs, proofs, intervening comments and four forms of declaration. Counts are labelled sites. A gap has two adjacent declarations.",
+    "oracle_sha256": "ca4b0c04a8f31203f2eb1187bb551e9f32cc4ede6be247eb10440b14b6b11d72",
+    "per_mode": {
+      "checks": 216,
+      "expected": 32,
+      "extra": 0,
+      "groups": {
+        "GapControl": {
+          "expected": 0,
+          "extra": 0,
+          "matched": 0
+        },
+        "GapProgram": {
+          "expected": 16,
+          "extra": 0,
+          "matched": 0
+        },
+        "GapProof": {
+          "expected": 0,
+          "extra": 0,
+          "matched": 0
+        },
+        "GapRepair": {
+          "expected": 0,
+          "extra": 0,
+          "matched": 0
+        },
+        "IndentControl": {
+          "expected": 0,
+          "extra": 0,
+          "matched": 0
+        },
+        "IndentProgram": {
+          "expected": 16,
+          "extra": 0,
+          "matched": 0
+        },
+        "IndentProof": {
+          "expected": 0,
+          "extra": 0,
+          "matched": 0
+        },
+        "IndentRepair": {
+          "expected": 0,
+          "extra": 0,
+          "matched": 0
+        }
+      },
+      "matched": 0,
+      "missed": 32,
+      "proofs": 104,
+      "units": 312
+    }
+  },
+  "long_files": {
+    "by_group": {
+      "core": {
+        "files": 66,
+        "hidden": 4170,
+        "hidden_targets": 1509,
+        "hidden_uses": 7063,
+        "internal": 2893,
+        "proofs": 1611,
+        "public": 7877,
+        "referenced": 4177,
+        "refs": 14353,
+        "repeated": 1553,
+        "units": 10770
+      },
+      "manual": {
+        "files": 1,
+        "hidden": 19,
+        "hidden_targets": 10,
+        "hidden_uses": 31,
+        "internal": 42,
+        "proofs": 0,
+        "public": 77,
+        "referenced": 50,
+        "refs": 102,
+        "repeated": 37,
+        "units": 119
+      },
+      "other": {
+        "files": 21,
+        "hidden": 2432,
+        "hidden_targets": 900,
+        "hidden_uses": 2932,
+        "internal": 2139,
+        "proofs": 123,
+        "public": 2393,
+        "referenced": 1740,
+        "refs": 4968,
+        "repeated": 2101,
+        "units": 4532
+      },
+      "stress": {
+        "files": 12,
+        "hidden": 19812,
+        "proofs": 20994,
+        "public": 21012,
+        "units": 21012
+      }
+    },
+    "method": "Every file with more than 100 declarations in the 1.20 benchmark. Counts after entry 100 measure the previous file pane cutoff. A reference means a recorded same-file relationship. A target requires a unique declaration name in the file.",
+    "old_viewer": {
+      "errors": 0,
+      "network": 0,
+      "rows": [
+        {
+          "available": false,
+          "html_sha256": "a6fd93cdc5a60c8b7d38c2db1144bb701081f543df6e3ec2d373da470782ebdb",
+          "index": "001",
+          "json_sha256": "937502925a0acab86aad6bef1f1112aa0bd584750c9b400de48fc572d320452d",
+          "last_line": 1529,
+          "missing": 19,
+          "total": 119,
+          "trace": {
+            "name": "Manual.syntaxKind.inlinedescr",
+            "targets": [
+              "Manual.grammarCss",
+              "Manual.grammarJs",
+              "Manual.nonTermHtmlOf"
+            ]
+          },
+          "visible": 100,
+          "width": 320
+        },
+        {
+          "available": false,
+          "html_sha256": "0cd12a87397fa4d41273aa6095220d0fb194f63273841a214e763c7ba443c8d5",
+          "index": "015",
+          "json_sha256": "8ec13b275202b94a6312fd1158d722152c1022c9e9438f5db9a2b159de222696",
+          "last_line": 6217,
+          "missing": 465,
+          "total": 565,
+          "visible": 100,
+          "width": 320
+        },
+        {
+          "available": false,
+          "html_sha256": "a5b973edfb61513871c70a5351d1a3a93897bea3036162ba1806d1f3e31aac18",
+          "index": "024",
+          "json_sha256": "f880f726d961694aef3deab76c94de54d980ff0fc21410bdcae40690602e8126",
+          "last_line": 1103,
+          "missing": 70,
+          "total": 170,
+          "visible": 100,
+          "width": 320
+        },
+        {
+          "available": false,
+          "html_sha256": "6e605909f8d9ebecedf8fa7434a48d13b043b90b297a21ee44bc2b9925cd7d08",
+          "index": "033",
+          "json_sha256": "cc74609cceeddc451a95332fb4962a96e6649f6595347a81b743c9376c957ccd",
+          "last_line": 2558,
+          "missing": 333,
+          "total": 433,
+          "visible": 100,
+          "width": 320
+        },
+        {
+          "available": false,
+          "html_sha256": "8aa89ffa808494d26a384a477dcde1ae3e9e5a352275d9e52073b8a6788efeb1",
+          "index": "093",
+          "json_sha256": "04ea64da035c852712c416c203e274ab7fb42234f7dae5ef65e7f6f096cfa03b",
+          "last_line": 3001,
+          "missing": 2901,
+          "total": 3001,
+          "visible": 100,
+          "width": 320
+        },
+        {
+          "available": false,
+          "html_sha256": "82a29d21f5beaa4f97203d61c15245771f697e38e7c0bdacbab6c345bb39a4ae",
+          "index": "099",
+          "json_sha256": "11a26c3ba1675c359b92d6dbdaf6facc097e645215c19dffc7afa559f0a0bcf7",
+          "last_line": 3001,
+          "missing": 2901,
+          "total": 3001,
+          "visible": 100,
+          "width": 320
+        },
+        {
+          "available": false,
+          "html_sha256": "a6fd93cdc5a60c8b7d38c2db1144bb701081f543df6e3ec2d373da470782ebdb",
+          "index": "001",
+          "json_sha256": "937502925a0acab86aad6bef1f1112aa0bd584750c9b400de48fc572d320452d",
+          "last_line": 1529,
+          "missing": 19,
+          "total": 119,
+          "trace": {
+            "name": "Manual.syntaxKind.inlinedescr",
+            "targets": [
+              "Manual.grammarCss",
+              "Manual.grammarJs",
+              "Manual.nonTermHtmlOf"
+            ]
+          },
+          "visible": 100,
+          "width": 1366
+        },
+        {
+          "available": false,
+          "html_sha256": "0cd12a87397fa4d41273aa6095220d0fb194f63273841a214e763c7ba443c8d5",
+          "index": "015",
+          "json_sha256": "8ec13b275202b94a6312fd1158d722152c1022c9e9438f5db9a2b159de222696",
+          "last_line": 6217,
+          "missing": 465,
+          "total": 565,
+          "visible": 100,
+          "width": 1366
+        },
+        {
+          "available": false,
+          "html_sha256": "a5b973edfb61513871c70a5351d1a3a93897bea3036162ba1806d1f3e31aac18",
+          "index": "024",
+          "json_sha256": "f880f726d961694aef3deab76c94de54d980ff0fc21410bdcae40690602e8126",
+          "last_line": 1103,
+          "missing": 70,
+          "total": 170,
+          "visible": 100,
+          "width": 1366
+        },
+        {
+          "available": false,
+          "html_sha256": "6e605909f8d9ebecedf8fa7434a48d13b043b90b297a21ee44bc2b9925cd7d08",
+          "index": "033",
+          "json_sha256": "cc74609cceeddc451a95332fb4962a96e6649f6595347a81b743c9376c957ccd",
+          "last_line": 2558,
+          "missing": 333,
+          "total": 433,
+          "visible": 100,
+          "width": 1366
+        },
+        {
+          "available": false,
+          "html_sha256": "8aa89ffa808494d26a384a477dcde1ae3e9e5a352275d9e52073b8a6788efeb1",
+          "index": "093",
+          "json_sha256": "04ea64da035c852712c416c203e274ab7fb42234f7dae5ef65e7f6f096cfa03b",
+          "last_line": 3001,
+          "missing": 2901,
+          "total": 3001,
+          "visible": 100,
+          "width": 1366
+        },
+        {
+          "available": false,
+          "html_sha256": "82a29d21f5beaa4f97203d61c15245771f697e38e7c0bdacbab6c345bb39a4ae",
+          "index": "099",
+          "json_sha256": "11a26c3ba1675c359b92d6dbdaf6facc097e645215c19dffc7afa559f0a0bcf7",
+          "last_line": 3001,
+          "missing": 2901,
+          "total": 3001,
+          "visible": 100,
+          "width": 1366
+        }
+      ]
+    },
+    "totals": {
+      "files": 100,
+      "hidden": 26433,
+      "hidden_targets": 2419,
+      "hidden_uses": 10026,
+      "internal": 5074,
+      "proofs": 22728,
+      "public": 31359,
+      "referenced": 5967,
+      "refs": 19423,
+      "repeated": 3691,
+      "units": 36433
+    }
+  },
+  "raw_patterns": {
+    "method": "Raw lines only across the same 9,246 files. Count unindented def and abbrev headers that end in an assignment followed by an indented non-comment line other than by or an equation. For gaps, compare nearby single-line definitions or the line immediately after a header. Used only to choose conservative bounds. Proofs and quotations may be present in this preliminary count.",
+    "statistics": {
+      "gaps": {
+        "counts": {
+          "0": 1868,
+          "1": 2985,
+          "2": 11,
+          "3": 3
+        },
+        "matches": 4867
+      },
+      "indent": {
+        "counts": {
+          "1": 20,
+          "2": 14584,
+          "3": 24,
+          "4": 62,
+          "6": 2,
+          "8": 2
+        },
+        "matches": 14694
+      }
+    }
+  },
+  "revision": "723d7a8e381690247d0b10b8cc8516d94886c998",
+  "scope": {
+    "archive": "cslib-4.38.0-rc2",
+    "comparisons": {
+      "reverse": {
+        "added": 90,
+        "files": 310,
+        "missing": 91,
+        "new": 37,
+        "out_of_scope": 289,
+        "resolved": 0,
+        "retained": 119
+      },
+      "second": {
+        "added": 91,
+        "files": 311,
+        "missing": 90,
+        "new": 289,
+        "out_of_scope": 37,
+        "resolved": 0,
+        "retained": 119
+      }
+    },
+    "index": "60e0e937de764c07e7a3d991fb90d5bf14ee21a1ecfb93f5a38bc3762c44ae0b",
+    "method": "All 401 paths sorted as Unicode strings, then the first 310 and the last 311. Both differences checked. The same input bytes were used for every occurrence of a module.",
+    "old_viewer": {
+      "errors": 0,
+      "req": 0,
+      "scores": "7a30065eacaf7e9232656ce0b00914cc40241ac13efcd0fddb3773ed5b4cf32a",
+      "version": "1.20.0",
+      "views": [
+        {
+          "available": 401,
+          "initial": 100,
+          "last_with_exact_path": true,
+          "tag": "all",
+          "width": 320
+        },
+        {
+          "absent_count": 81,
+          "added": 91,
+          "missing": 90,
+          "tag": "second",
+          "visible_added": 50,
+          "visible_missing": 50,
+          "width": 320
+        },
+        {
+          "absent_count": 81,
+          "added": 90,
+          "missing": 91,
+          "tag": "reverse",
+          "visible_added": 50,
+          "visible_missing": 50,
+          "width": 320
+        },
+        {
+          "available": 401,
+          "initial": 100,
+          "last_with_exact_path": true,
+          "tag": "all",
+          "width": 1366
+        },
+        {
+          "absent_count": 81,
+          "added": 91,
+          "missing": 90,
+          "tag": "second",
+          "visible_added": 50,
+          "visible_missing": 50,
+          "width": 1366
+        },
+        {
+          "absent_count": 81,
+          "added": 90,
+          "missing": 91,
+          "tag": "reverse",
+          "visible_added": 50,
+          "visible_missing": 50,
+          "width": 1366
+        }
+      ]
+    }
+  },
+  "trial_hashes": {
+    "choices": "42ed66f0f73eccf6f13e7fa12812fbdd38b3d18d0b437e850fa05628a14ff670",
+    "contracts": "2a5b4eac041cafed1aeece6574afe836c41df0a3111982becb62bbcdb1585183",
+    "layout": "f567e1ae65a10d7e74aa3dda157be792159482509cd96f53dcff7a94c7ef4842",
+    "scope": "7a30065eacaf7e9232656ce0b00914cc40241ac13efcd0fddb3773ed5b4cf32a",
+    "shelf": "bfaaee3f3c740168cd8cfd597a934399445dc1b1485cce4d5dd03da0e22b4084"
+  },
+  "version": "1.20.0",
+  "wheel": "6c91661c65e2a391435e89488bfe6174dee8257bd4b1a1aaff3e7c33a03b8517"
+}

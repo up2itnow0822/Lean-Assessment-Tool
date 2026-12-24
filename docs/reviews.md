@@ -572,3 +572,67 @@ before normal tokenization can interpret prose as a proof, command,
 comment or string. Preserve the program around the document, including
 code on a closing line. Show the document start in scope. Do not load
 the site's dependencies, evaluate its samples or add a document score.
+
+## 24 · Reading a program from the report · 2026-12-24
+
+**Operation.** The [1.20 measurements](evidence/v1.20-review24.json)
+cover the installed wheel. In the manual's `Manual/Meta/Syntax.lean`
+we tried to inspect `Manual.syntaxKind.inlinedescr` at line 1529.
+It uses three local definitions. The saved file pane ended at entry
+100. The declaration we wanted was number 119. Opening JSON was the
+only way to see its complete row.
+
+Of the 9,246 readable files, 100 had more than 100 declarations.
+Those files contained 36,433 rows, including 26,433 beyond the cutoff.
+Twelve stress fixtures accounted for 19,812 hidden rows. Lean's
+`src` tree alone had 4,170 hidden rows, including 1,509 with distinct
+names referenced elsewhere in the file. Six standalone reports reproduced
+the cutoff at both 320 and 1,366 pixels.
+
+In the submitted CSLib tree, we selected the first 310 and last 311
+of 401 paths in sorted order. The workbench reported the right scopes.
+The changes dialog left out 81 paths in each direction. Scope could
+find a known name but offered no way to inspect all 401 in order.
+
+**Programs.** An independent author supplied clean, edited and repaired
+telescope planning exercises before seeing an assessment. One interlock
+returned `false` when blocked and `true` otherwise. Another function
+divided by sixty on both branches. Neither received a concise alternative.
+Both modes missed all 80 inversions and 72 repeated calculations in the
+follow-up. We verified the examples and controls against 2,254 concrete
+comparisons with Lean. We also checked 288 layout cases. Neither mode
+identified the 16 deep indents or 16 long gaps.
+
+We observed a separate limit on what an assessment can infer. An
+exposure plan should allow a pause **between** frames. Both modes
+accepted a program charging for an extra interval. When we added 13
+expected results to a review copy, trusted mode found both timing
+errors and a separate altitude error. Explicit requirements provide
+a better test of these decisions than a rule about arithmetic spelling.
+
+**Market and evidence.** Lean's [document symbols](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Server/FileWorker/RequestHandling.lean#L317-L375)
+and [references](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Server/References.lean#L287)
+use a live language server. [lean-metrics](https://github.com/AxiomMath/lean-metrics)
+inspects built dependencies. [Wurzel Gonçalves and colleagues](https://arxiv.org/abs/2503.21455)
+observed ten experienced reviewers on 25 reviews. Participants switched
+contexts to navigate or test changes. This motivates verifying the
+entire path in a single report. It does not establish a time saving for Lean.
+
+[HLint](https://github.com/ndmitchell/hlint/blob/086bf4430362ccced79ba2363840952eec67382a/data/hlint.yaml#L423-L424)
+distinguishes both Boolean orders in Haskell. In Lean, a test may be
+a proposition, a value or an action. The name `true` can also be local.
+[lean-fmt](https://github.com/jcreinhold/lean-fmt) offers canonical formatting.
+The [Lean standard library guide](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/doc/std/style.md#L154-L156)
+uses two spaces for declaration bodies. A preliminary raw-line survey
+found two indents of eight or more among 14,694 candidate headers and
+no gaps above three among 4,867 nearby definitions. These are sample
+distributions. Lean imposes no such numeric bounds.
+
+**Decision.** Build v1.21. Expose complete lists, visibility and local
+relationships. Keep uncertain references explicit. Report only the
+narrow branch and layout cases tested here. Avoid automatic rewrites,
+guesses about measurement units, a name-length penalty or a declaration
+of dead code from an absent incoming link. Demonstrate how to check
+requirements on trusted review copies. Keep the project name consistent
+across the command, guide and workbench while retaining compatibility
+with existing reports and integrations.
