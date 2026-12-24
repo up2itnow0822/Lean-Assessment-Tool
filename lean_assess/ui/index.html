@@ -96,7 +96,9 @@
           <div class="pages">
             <span id="showing" aria-live="polite"></span>
             <span id="jump" hidden><label>Page <input type="number" required min="1" step="1" inputmode="numeric" id="pageNumber" aria-label="Page number"></label> <span id="pageCount"></span> <button type="button" id="goPage" aria-label="Go to page">Go</button></span>
-            <button type="button" id="prev" aria-label="Previous page">‹</button><button type="button" id="next" aria-label="Next page">›</button></div>
+            <button type="button" id="prev" aria-label="Previous page"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button type="button" id="next" aria-label="Next page"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
         </div>
         <aside id="detail" aria-live="polite" tabindex="-1"></aside>
       </div>

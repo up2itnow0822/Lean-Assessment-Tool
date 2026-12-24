@@ -6,8 +6,10 @@ function pagedRows(label, size, render) {
     rows = el("div", "page-rows");
   let entries = [],
     start = 0;
-  const previous = button("‹", () => turn(-size));
-  const next = button("›", () => turn(size));
+  const previous = button("", () => turn(-size), "previous");
+  const next = button("", () => turn(size));
+  previous.append(icon("arrow"));
+  next.append(icon("arrow"));
   previous.setAttribute("aria-label", `Previous ${label} page`);
   next.setAttribute("aria-label", `Next ${label} page`);
   status.setAttribute("role", "status");

@@ -136,6 +136,17 @@ function programEdges(item, group, title, restore) {
   return section;
 }
 
+// Prefer namespace boundaries on narrow screens. Bound the markup for long input.
+function programHeading(name) {
+  if (name.length > 512) return el("h2", "program-name", name);
+  const heading = el("h2", "program-name");
+  for (const part of name.split(".")) {
+    if (heading.hasChildNodes()) heading.append(".", el("wbr"));
+    heading.append(part);
+  }
+  return heading;
+}
+
 function showProgram(item, restore) {
   const side = $("detail");
   const u = item.unit;
@@ -149,7 +160,7 @@ function showProgram(item, restore) {
   if (u.semantic) header.append(el("span", "hint", "Compiler classified"));
   side.append(
     header,
-    el("h2", "program-name", u.name),
+    programHeading(u.name),
     el("code", "path", `${item.path}:${item.line}`),
     el(
       "p",

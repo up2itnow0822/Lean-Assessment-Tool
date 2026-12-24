@@ -209,7 +209,12 @@ dialog::backdrop {background:#0c21355c; backdrop-filter:blur(3px)}
 #body textarea {line-height:20px; tab-size:2; caret-color:#0e6350}
 #body textarea::selection {background:#b4e8d3; color:#0b3e35}
 /* Program details and paged path lists share the same narrow layouts. */
+@media screen {
+  .dial>div {inset:11%; border-radius:50%; background:#172e3e}
+}
 .pages {flex-wrap:wrap}
+#prev svg, .paging .previous svg {transform:rotate(180deg)}
+.program-name {text-wrap:balance}
 #activePath {margin:-4px 0 14px; color:var(--muted); font-size:12px; overflow-wrap:anywhere}
 #detail #programList {display:block; margin-top:14px}
 #jump, .paging {display:flex; align-items:center; gap:6px; color:var(--muted); font-size:12px}

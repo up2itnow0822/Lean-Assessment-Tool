@@ -6,6 +6,7 @@ from playwright.sync_api import expect
 
 from lean_assess.engine import assess
 from lean_assess.web import page
+from tests.test_cli import ROOT
 from tools.browser_support import BrowserSession
 from tools.report_fixtures import payload
 
@@ -37,6 +38,35 @@ class ProgramTests(BrowserSession):
 
     def no_overflow(self):
         self.assertEqual(self.p.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+
+    def test_walkthrough_from_paste_to_repaired_program(self):
+        p = self.p
+        p.goto(self.url)
+        files = ROOT / "docs" / "workshop"
+        self.press("New assessment")
+        editor = p.get_by_label("Lean source")
+        editor.fill((files / "draft" / "Night.lean").read_text(encoding="utf-8"))
+        self.press("Assess code")
+        expect(p.locator("#total")).to_have_text("93")
+        self.select_tab("programs")
+        p.locator("#search").fill("preview")
+        self.press("Edit at line 33")
+        editor.fill((files / "reviewed" / "Night.lean").read_text(encoding="utf-8"))
+        self.press("Compare revision")
+        expect(p.locator(".changes")).to_contain_text("13 resolved")
+        expect(p.locator("#total")).to_have_text("100")
+        self.select_tab("programs")
+        p.locator("#search").fill("preview")
+        expect(p.locator(".uses .edge")).to_have_count(4)
+        p.locator(".uses button").filter(has_text="Night.duration").press("Enter")
+        p.locator(".uses button").filter(has_text="Night.settlingSeconds").press("Enter")
+        expect(p.locator("#detail h2")).to_have_text("Night.settlingSeconds")
+        expect(p.locator(".callers .edge button")).to_contain_text("Night.duration")
+        p.locator("#programBack").press("Enter")
+        p.locator("#programBack").press("Enter")
+        expect(p.locator("#search")).to_have_value("preview")
+        expect(p.locator("#detail h2")).to_have_text("Night.preview")
+        expect(p.locator(".uses button").filter(has_text="Night.duration")).to_be_focused()
 
     def test_jump_then_trace_both_ways_and_restore_the_exact_selection(self):
         p = self.p
