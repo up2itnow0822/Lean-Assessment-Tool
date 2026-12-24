@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from typing import NamedTuple
 
 from .identifiers import canonical, first_component
 from .lexer import CLOSE
@@ -159,35 +160,55 @@ def mentioned(t: list[Token]) -> set[str]:
     return {name for _, name in _references(t)}
 
 
-def _default_value(group: list[Token], capture: bool) -> Iterator[tuple[int, str]]:
-    """Return the references in a parameter's default at their group offsets."""
-    start = next((j + 1 for j, v in signature_tokens(group, 0) if v == ":="), len(group))
-    if start < len(group) and (not capture or group[start].value != "by"):
-        for j, name in _references(group[start:]):
-            yield start + j, name
+class DefaultValue(NamedTuple):
+    first: int
+    end: int
+    typ: list[Token]
+    earlier: list[str]
 
 
-def default_references(head: list[Token], *, capture: bool = False) -> Iterator[tuple[int, str]]:
-    """Only earlier parameters can shadow names in a default value.
+def _default(group: list[Token], start: int, earlier: list[str]) -> DefaultValue | None:
+    """Locate a parameter initializer outside nested domains and named arguments."""
+    colon = None
+    for j, word in signature_tokens(group, 0):
+        if word == ":" and colon is None:
+            colon = j
+        elif word == ":=" and j + 1 < len(group):
+            typ = [] if colon is None else group[colon + 1 : j]
+            return DefaultValue(start + j + 1, start + len(group), typ, earlier)
+    return None
 
-    Lean stores a default beginning with 'by' as syntax to run at the
-    call site. It does not capture the current section's parameters.
+
+def default_values(head: list[Token]) -> Iterator[DefaultValue]:
+    """Report defaults and the new binders since the previous initializer.
+
+    The current parameter only enters scope after its own default. Passing
+    incremental names avoids copying every earlier name for every default.
     """
-    if not any(t.value == ":=" for t in head):
+    if not any(t.value == ":=" for t in head[:-1]):
         return
     pairs = matching_pairs(head)
-    bound: set[str] = set()
+    earlier: list[str] = []
     for i in group_indices(head, pairs, 0, len(head)):
+        if head[i].value in {":", ":="}:
+            break
         if i not in pairs:
             if head[i].kind == "ident":
-                bound.add(canonical(head[i].value))
+                earlier.append(canonical(head[i].value))
             continue
         group = head[i + 1 : pairs[i]]
-        for j, name in _default_value(group, capture):
-            if name not in bound:
-                yield i + 1 + j, name
-        bound.update(canonical(group[j].value) for j in _names(group, 0, len(group)))
+        if head[i].value == "(" and (value := _default(group, i + 1, earlier)):
+            yield value
+            earlier = []
+        earlier.extend(canonical(group[j].value) for j in _names(group, 0, len(group)))
 
 
 def default_names(head: list[Token]) -> set[str]:
-    return {name for _, name in default_references(head, capture=True)}
+    """A default beginning with 'by' is syntax to run at the call site."""
+    bound: set[str] = set()
+    names: set[str] = set()
+    for value in default_values(head):
+        bound.update(value.earlier)
+        if head[value.first].value != "by":
+            names.update(mentioned(head[value.first : value.end]) - bound)
+    return names

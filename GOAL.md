@@ -458,3 +458,8 @@ intermediate candidates, the review findings and the regression studies.
   against Lean and added regression tests. A library comparison also
   caught two lost warnings on indexed and piped receivers. Retained
   them and checked both forms with running examples.
+- 2026-12-24 — The next independent check identified two omissions
+  in parameter defaults. Projected each default in the scope of the
+  preceding parameters. Both modes now agree about three real list
+  reads and three missing map keys, with no charges for the six
+  membership proofs or the three numeric fields in the review sample.

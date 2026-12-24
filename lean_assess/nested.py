@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from .arguments import Arguments, lambda_value
 from .callbacks import Callbacks
 from .delayed import Delayed
+from .domain_names import default_values
 from .free_names import Captures
 from .lexer import CLOSE, OPEN
 from .local_scopes import LocalScopes
@@ -22,7 +23,7 @@ from .prop_types import (
 from .recursion import RecursiveGroups
 from .references import record_operations
 from .resolution import DATA
-from .syntax import LOCAL_BINDINGS, outer_indices, signature_tokens
+from .syntax import LOCAL_BINDINGS, outer_indices
 from .term_opens import TermOpens
 from .type_terms import codomain, matching_pairs, value_range
 
@@ -116,26 +117,21 @@ class Nested:
             self.spans.append((self.tokens[a].start, self.tokens[b - 1].end))
 
     def defaults(self) -> None:
-        """Check binder defaults except when they explicitly supply proof terms."""
-        header = self.tokens[: self.body]
-        start = None
-        for i in outer_indices(header):
-            if header[i].value == "(":
-                start = i + 1
-            elif start is not None and header[i].value == ")":
-                self._default(start, i)
-                start = None
-
-    def _default(self, a: int, b: int) -> None:
-        group = self.tokens[a:b]
-        colon = next((i for i in outer_indices(group) if group[i].value == ":"), None)
-        assign = next((i for i, v in signature_tokens(group, 0) if v == ":="), None)
-        if colon is None or assign is None or colon >= assign:
-            return
-        if self.props.proposition(group[colon + 1 : assign], self.binders):
-            self.hide(a + assign + 1, b)
-        else:
-            self.argument(a + assign + 1, b, False)
+        """Review each default as a term in the scope of earlier parameters."""
+        local: Exports = {}
+        self.default_ends: dict[int, int] = {}
+        for first, end, typ, names in default_values(self.tokens[: self.body]):
+            local.update((name, self.binders[name]) for name in names if name in self.binders)
+            self.default_ends[first] = end
+            if typ and self.props.proposition(typ, local):
+                self.hide(first, end)
+                continue
+            # Only the assignment precedes this expression. Its header has
+            # no binders, so projecting it cannot recursively add defaults.
+            sub = Nested(
+                self.program, self.tokens[first - 1 : end], 1, self.props, self.props, local
+            )
+            self.spans.extend(sub.regions(typ, Record()))
 
     def argument(self, first: int, end: int, proof: bool) -> None:
         if first >= end:
@@ -366,6 +362,9 @@ class Nested:
         """Process local bindings and tactics outside already known proof spans."""
         i = 0
         while i < len(self.tokens):
+            if i in self.default_ends:
+                i = self.default_ends[i]
+                continue
             if contains(self.initial, self.tokens[i].start):
                 i += 1
                 continue

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from .domain_names import default_references
 from .free_names import Captures
 from .identifiers import canonical, first_component
 from .model import Program, Span, Token, contains
@@ -34,7 +33,8 @@ def _candidates(
     for start in n.open_terms:
         selected.update(n.scope_at(start).opened.selections())
     candidates = {}
-    for i, t in enumerate(n.tokens):
+    for i in range(n.body, len(n.tokens)):
+        t = n.tokens[i]
         if t.kind != "ident" or i in n.open_labels:
             continue
         native = program.semantic.references.get((t.start, t.end))
@@ -52,11 +52,7 @@ def _candidates(
 
 def _fields(n: Projection, typ: list[Token], candidates: dict[int, str], program: Program) -> None:
     """Resolve typed fields before deciding whether an accessor is partial."""
-    names = {
-        i: name
-        for i, name in candidates.items()
-        if i >= n.body and name.rpartition(".")[2] in PARTIAL
-    }
+    names = {i: name for i, name in candidates.items() if name.rpartition(".")[2] in PARTIAL}
     if not names:
         return
     receivers = Receivers(n)
@@ -102,8 +98,6 @@ def _body(
     roots = set()
     known: dict[tuple[int, str], str] = {}
     for i, name in candidates.items():
-        if i < n.body:
-            continue
         if name in n.binders:
             continue
         scope = n.scope_at(i)
@@ -133,10 +127,5 @@ def record_operations(
     candidates = _candidates(n, program, spans, record)
     if not candidates:
         return
-    if any(i < n.body for i in candidates):
-        uses = default_references(n.tokens[: n.body])
-        for i in Captures(n).defaults(uses):
-            if (name := candidates.get(i)) and (operation := n.scope_at(i).operation(name)):
-                program.operations[n.tokens[i].start] = operation
     _fields(n, typ, candidates, program)
     _body(n, bindings, candidates, program)

@@ -54,6 +54,12 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   [Verification](../tools/verify.sh)
   regenerates the table and compares the bytes. Source review reads
   the packaged table without loading a compiler or a project.
+* A default value can depend on earlier parameters. For example, in
+  `(n : Nat := stock.get key h)`, the scanner uses the type already
+  given for `stock`. If it is a recognized hash map, assessment includes
+  the key and excludes the membership proof. In contrast,
+  `(n : Nat := xs.head!)` with `xs : List Nat` warrants a review of the
+  empty-list case. You can still pass an explicit value for `n`.
 * `@` exposes inputs that Lean normally infers. Parentheses matter.
   In `(@choose Nat) x h`, `@` applies to the inner call. The scanner
   accounts for supported section variables, including changes scoped
