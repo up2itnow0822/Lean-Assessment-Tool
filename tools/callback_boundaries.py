@@ -141,7 +141,146 @@ def _scopes() -> Iterator[tuple[str, str]]:
                 )
 
 
-CASES = {"statements": _statements, "pipelines": _pipelines, "scopes": _scopes}
+def _trailing() -> Iterator[tuple[str, str]]:
+    """Let ordinary local declarations take precedence over arguments."""
+    outer = ["Nat → True", "True → Nat", "Nat → Nat", "True → True", "Nat → True → Nat", "Bool"]
+    signatures = [
+        ("(z : Nat) : Nat := z", "@data"),
+        ("(z : Nat) (_ok : True) : Nat := z", "@data @proof"),
+        ("(_ok : True) (z : Nat) : Nat := z", "@proof @data"),
+        ("(_ok : True) : Nat := 2", "@proof"),
+        (": Nat → Nat\n    | 0 => 0\n    | n+1 => n", "@data"),
+        (": Nat → True → Nat := fun n _ => n", "@data @proof"),
+    ]
+    places = [
+        ("step $args", "step $def"),
+        ("sumUp 1", "sumUp (q : Nat) : Nat := q + step $args\n  step $def"),
+        ("sumUp 1", "step $def\n  sumUp (q : Nat) : Nat := q + step $args"),
+        ("step $args + sumUp @data", "sumUp (q : Nat) : Nat := q + step $args\n  step $def"),
+        ("if yes then step $args else @data", "step $def"),
+        ("let n := step $args; n + @data", "step $def"),
+        ("let step (n : Nat) : Nat := n + 1; step @data", "step $def"),
+        (
+            "choose Nat.succ + step $args",
+            "choose (step : Nat → Nat) : Nat := step @data\n  step $def",
+        ),
+        (
+            "selectValue (fun _ => 1) + step $args",
+            "step $def\n  selectValue (step : True → Nat) : Nat := step @proof",
+        ),
+        ("let step := step $args; step + @data", "step $def"),
+        ("step $args + 1", "proofMarker (n : Nat) : True := @proof\n  step $def"),
+        ("step $args + 1", "step $def\n  proofMarker (n : Nat) : True := @proof"),
+        (
+            "step $args + 1",
+            "base : Nat := 1\n  proofMarker (n : Nat) : True := @proof\n  step $def",
+        ),
+    ]
+    for a, typ in enumerate(outer):
+        for b, (dec, args) in enumerate(signatures):
+            for c, (body, helper) in enumerate(places):
+                name = f"trailing{a}And{b}In{c}"
+                s = f"/-- Compute the selected value. -/\ndef {name} (step : {typ}) (yes : Bool) : Nat :=\n  {body}\nwhere\n  {helper}"
+                yield name, s.replace("$args", args).replace("$def", dec)
+
+
+def _grouping() -> Iterator[tuple[str, str]]:
+    """Parentheses around functions, proof terms and partial applications."""
+    heads = [
+        "let proofMarker := #\n  check @data proofMarker",
+        "let proofMarker := #; check @data proofMarker",
+        "have proofMarker := #; check @data proofMarker",
+        "check @data (#)",
+        "let proofMarker := #\n  check @data proofMarker + @data",
+        "let proofMarker : True := #; check @data proofMarker",
+        "let proofMarker := #; check @data trivial",
+    ]
+    tails = [
+        "cert @proof",
+        "(cert) @proof",
+        "@proof |> cert",
+        "@proof |> (cert)",
+        "@proof |> ((cert))",
+        "(@proof |> cert)",
+        "@proof |> (claim @proof)",
+        "@proof |> ((claim @proof))",
+        "@proof |> (claim (@proof))",
+        "@proof |> ((claim) @proof)",
+        "(claim @proof) @proof",
+        "((claim @proof)) @proof",
+        "cert <| @proof",
+        "(cert) <| @proof",
+        "(@proof |> (cert))",
+        "(@proof |> (claim @proof))",
+        "(@proof |> id) |> (cert)",
+        "@proof |> id |> (cert)",
+        "@proof |> id |> claim @proof",
+        "@proof |> (id) |> ((cert))",
+        "claim @proof <| @proof",
+        "(claim @proof) <| @proof",
+        "claim @proof @proof",
+        "((cert)) <| @proof",
+    ]
+    for a, head in enumerate(heads):
+        for b, tail in enumerate(tails):
+            name = f"pipe{a}In{b}"
+            yield (
+                name,
+                f"/-- Select the frequency. -/\ndef {name} (cert : Nat → True) (claim : Nat → Nat → True)\n    (check : Nat → True → Nat) : Nat :=\n  "
+                + head.replace("#", tail),
+            )
+
+
+def _inline() -> Iterator[tuple[str, str]]:
+    """Align subsequent statements with the first action, including inline actions."""
+    forms = [
+        "check <| cert @proof",
+        "check <| (cert @proof)",
+        "check $ cert @proof",
+        "cert @proof |> check",
+        "cert @proof |> (check)",
+        "check <| cert <| @proof",
+        "check <| (by exact cert @proof)",
+        "check (@proof |> cert)",
+        "check <| let x := @proof; cert x",
+        "check <| if yes then cert @proof else cert @proof",
+        "check (cert @proof)",
+    ]
+    branches = [
+        ("do ", ""),
+        ("do\n  ", ""),
+        ("do\n  if yes then ", "\n  else return 2"),
+        ("do\n  if yes then\n    ", "\n  else return 2"),
+        ("do\n  try ", "\n  catch _ => return 2"),
+        ("do\n  try\n    ", "\n  catch _ => return 2"),
+        ("do\n  match yes with\n  | true => ", "\n  | false => return 2"),
+        ("do\n  match yes with\n  | true =>\n    ", "\n  | false => return 2"),
+    ]
+    tails = [
+        "return @data",
+        "pure @data",
+        "let n : Nat := @data\nreturn n",
+        "let n ← (pure (@data : Nat) : IO Nat)\nreturn n",
+        "IO.println (@data : Nat)\nreturn @data",
+        "if yes then return @data else return 0",
+    ]
+    for a, form in enumerate(forms):
+        for b, (start, suffix) in enumerate(branches):
+            for c, tail in enumerate(tails):
+                name = f"inline{a}With{b}Then{c}"
+                header = f"/-- Log a successful reading. -/\ndef {name} (cert : Nat → True) (check : True → IO Unit) (yes : Bool) : IO Nat :=\n  "
+                gap = len((header + start).rpartition("\n")[-1])
+                yield name, header + start + form + "\n" + indent(tail, " " * gap) + suffix
+
+
+CASES = {
+    "statements": _statements,
+    "pipelines": _pipelines,
+    "scopes": _scopes,
+    "trailing": _trailing,
+    "grouping": _grouping,
+    "inline": _inline,
+}
 REVISIONS = {
     "both": ("sorry", "sorry"),
     "proof-tactic": ("(by exact sorry)", "sorry"),

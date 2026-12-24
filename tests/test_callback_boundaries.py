@@ -92,6 +92,26 @@ where
 CASES = [("statements", 540, 300), ("pipelines", 830, 420), ("scopes", 750, 300)]
 
 
+def check_examples_grid(test, read, cases):
+    """Compare hand-labeled program sites, including all members of each group."""
+    for case, holes, units in cases:
+        with test.subTest(case=case):
+            text, expected = generate(case, "both")
+            test.assertEqual(len(expected), holes)
+            baseline = read(text)
+            test.assertEqual(baseline["summary"]["units"], units)
+            test.assertEqual(coordinates(baseline), expected)
+            test.assertFalse(any(d["rule"] in {"COR005", "COR006"} for d in baseline["findings"]))
+            if read is source:
+                text, expected = generate(case, "proof-tactic")
+                changed = read(text, baseline)
+                test.assertEqual(coordinates(changed), expected)
+                test.assertEqual(changed["score"], baseline["score"])
+                test.assertEqual(changed["comparison"]["retained"], len(baseline["findings"]))
+                fixed, _ = generate(case, "repair")
+                test.assertTrue(gate(read(fixed), fail_on="error")["passed"])
+
+
 class CallbackBoundaries(unittest.TestCase):
     def check_examples(self, read):
         result = read(MIXED)
@@ -134,33 +154,13 @@ class CallbackBoundaries(unittest.TestCase):
                 self.assertTrue(gate(report, fail_on="error")["passed"])
             previous = report
 
-    def check_cases(self, read, case, holes, units):
-        text, expected = generate(case, "both")
-        self.assertEqual(len(expected), holes)
-        result = read(text)
-        self.assertEqual(result["summary"]["units"], units)
-        self.assertEqual(coordinates(result), expected)
-        self.assertFalse(any(d["rule"] == "COR006" for d in result["findings"]))
-        return result
-
     def test_source(self):
         self.check_examples(source)
         self.check_inferred(source)
-        for case, holes, units in CASES:
-            with self.subTest(case=case):
-                result = self.check_cases(source, case, holes, units)
-                text, expected = generate(case, "proof-tactic")
-                changed = source(text, result)
-                self.assertEqual(coordinates(changed), expected)
-                self.assertEqual(changed["comparison"]["retained"], len(result["findings"]))
-                self.assertEqual(changed["score"], result["score"])
-                fixed, _ = generate(case, "repair")
-                self.assertTrue(gate(source(fixed), fail_on="error")["passed"])
+        check_examples_grid(self, source, CASES)
 
     @unittest.skipUnless(shutil.which("lean"), "Needs Lean 4.38.0-rc2")
     def test_lean(self):
         self.check_examples(evaluate)
         self.check_inferred(evaluate)
-        for case, holes, units in CASES:
-            with self.subTest(case=case):
-                self.check_cases(evaluate, case, holes, units)
+        check_examples_grid(self, evaluate, CASES)

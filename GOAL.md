@@ -351,3 +351,10 @@ eleven candidates, the review findings and the regression studies.
   2,120 program locations. Compared the same inputs after proof edits
   and value repairs. Local proof calls now use the declared result type
   to keep the supplied proof and its name out of program excerpts.
+- 2026-12-24 — Held `cb7945d` after 306 automated and 42 browser
+  checks passed. The independent reviewers found a missed return after
+  an inline `do`, grouping left in a proof call and shadowing by
+  `where` helpers. Both modes now match 1,414 expected program sites
+  in 1,164 [additional functions](tests/test_helper_scopes.py).
+  Separate examples check that an equality substitution inside a
+  local proof does not turn that proof into a program expression.

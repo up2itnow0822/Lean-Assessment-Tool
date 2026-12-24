@@ -209,7 +209,11 @@ class Nested:
         if self.tokens[i].value == "let" or rhs[0].value not in {"by", "sorry", "admit"}:
             return False
         part = rhs[: _end(rhs, 0)]
-        if _annotated_data(part) or any(part[k].value in {"|>", "▸"} for k in outer_indices(part)):
+        if _annotated_data(part):
+            return False
+        # A pipeline on a leading placeholder can produce data. Inside
+        # a tactic, rewriting or piping is part of the tactic itself.
+        if part[0].value != "by" and any(part[k].value in {"|>", "▸"} for k in outer_indices(part)):
             return False
         self.program.uncertain += 1
         return True

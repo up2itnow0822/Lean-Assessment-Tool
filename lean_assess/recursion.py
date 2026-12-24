@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from bisect import bisect_left
+from collections.abc import Collection
 from dataclasses import dataclass
 
 from .arguments import lambda_value
@@ -48,6 +49,7 @@ class RecursiveGroups(LocalScopes):
         super().__init__(projection)
         self.sem = semantic
         self.groups: dict[int, list[Member]] = {}
+        self.where: int | None = None
         self.commas: set[int] = set()
         self.parameters: dict[int, tuple[set[str], int]] = {}
         self.local_names: dict[int, set[str]] = {}
@@ -115,7 +117,8 @@ class RecursiveGroups(LocalScopes):
         self.n.hide(group[0].first, data[0].first)
         for member in group:
             if member.proof and member.first > data[0].first:
-                self.n.hide(member.first - 1, member.end)
+                preceding = self._word(member.first - 1) in {",", ";"}
+                self.n.hide(member.first - int(preceding), member.end)
             if not member.proof:
                 self._data_bodies(member)
 
@@ -153,19 +156,21 @@ class RecursiveGroups(LocalScopes):
                 j += 1
         self.parameters[name] = parameters, stop
 
-    def nested_parameters(self, j: int, names: set[str], shadowed: dict[str, int]) -> None:
+    def nested_parameters(self, j: int, names: Collection[str], shadowed: dict[str, int]) -> None:
         """A nested helper can reuse a proof name as a data parameter."""
         # Every member of a recursive group is in scope from the first
         # definition through the group's continuation. Resolve the end
         # only if an enclosing scope actually uses one of those names.
-        if j in self.groups and j not in self.parameters:
+        if j in self.groups and j != self.where and j not in self.parameters:
             bound = self.local_names[j]
-            if not bound.isdisjoint(names):
+            if any(key in names for key in bound):
                 _, end = self.continuation(j, self.groups[j][-1].end, len(self.t))
                 self.parameters[j] = bound, end
         if entry := self.parameters.get(j):
             params, stop = entry
-            for key in params.intersection(names):
+            for key in params:
+                if key not in names:
+                    continue
                 shadowed[key] = max(stop, shadowed.get(key, 0))
 
     def _uses_in(self, names: set[str], first: int, end: int, scope: Scope | None = None) -> None:
@@ -200,7 +205,10 @@ class RecursiveGroups(LocalScopes):
             if not m.proof and m.separator is not None:
                 visible = names.difference(self.parameters[m.name][0])
                 self._uses_in(visible, m.separator, m.end)
-        self._continuation(start, group[-1].end, names)
+        if start == self.where:
+            self._uses_in(names, self.n.body, start)
+        else:
+            self._continuation(start, group[-1].end, names)
 
     def local_proof(self, start: int, separator: int, end: int, *, inferred: bool) -> None:
         """A named nonrecursive proof is visible only after its own body."""
@@ -233,23 +241,53 @@ class RecursiveGroups(LocalScopes):
             first = block.end + 1
         return group
 
-    def _index(self, group: list[Member]) -> None:
+    def _where_group(self, start: int) -> list[Member]:
+        """Lean expands a trailing where into a recursive group before the body."""
+        first = start + 1
+        if first >= len(self.t):
+            return []
+        indent = self.t[first].column
+        group = []
+        while first < len(self.t) and self._word(first) != "finally":
+            block = self._member(first, first)
+            if block is None or block.end <= first:
+                break
+            group.append(block)
+            first = block.end
+            if self._word(first) == ";":
+                first += 1
+            elif first < len(self.t) and self.t[first].column != indent:
+                break
+        return group
+
+    def _register(self, start: int, group: list[Member]) -> None:
+        self.groups[start] = group
+        self.local_names[start] = {canonical(self.t[m.name].value) for m in group}
         # A later recursive group can still reference an earlier proof.
         # Record every group before resolving any uses across groups.
-        self.commas.update(m.end for m in group[:-1])
+        self.commas.update(m.end for m in group[:-1] if self._word(m.end) == ",")
         for m in group:
             if m.separator is not None and not m.proof:
                 self.index_parameters(m.name, m.separator, m.end)
 
-    def project(self) -> set[int]:
-        """Identify groups already handled before ordinary let bindings."""
+    def _collect(self) -> None:
+        """Index all groups before resolving uses across different scopes."""
         for i, token in enumerate(self.t):
             if token.value != "rec" or not i or self.t[i - 1].value != "let":
                 continue
             if group := self._group(i - 1):
-                self.groups[i - 1] = group
-                self.local_names[i - 1] = {canonical(self.t[m.name].value) for m in group}
-                self._index(group)
+                self._register(i - 1, group)
+        # "def x where" constructs a record. The helpers instead follow
+        # a body or equations. A quoted where inside a group is local.
+        for i in outer_indices(self.t, self.n.body):
+            if self._word(i) == "where" and (group := self._where_group(i)):
+                self.where = i
+                self._register(i, group)
+                break
+
+    def project(self) -> set[int]:
+        """Identify groups already handled before ordinary let bindings."""
+        self._collect()
         for start, group in self.groups.items():
             self._erase(start, group)
             # A rejected declaration can lack typed ranges.

@@ -95,11 +95,15 @@ class Callbacks(Applications):
                 callbacks.pop(canonical(name), None)
         return callbacks
 
-    def _calls(self, first: int, end: int, shapes: dict[str, Signature]) -> None:
+    def _calls(
+        self, first: int, end: int, shapes: dict[str, Signature], blocked: set[str] | None = None
+    ) -> None:
         if not shapes:
             return
         shadowed = Shadows()
-        names = set(shapes)
+        if blocked:
+            shadowed.active.update(dict.fromkeys(blocked, end))
+        names = shapes.keys()
         for i in range(first, end):
             self.remaining -= 1
             if self.remaining < 0:
@@ -134,11 +138,13 @@ class Callbacks(Applications):
             newline = i > base and t.line > self.t[i - 1].line
             while blocks and (depth < blocks[-1][0] or newline and t.column < blocks[-1][1]):
                 blocks.pop()
-            if self._opens_block(i, bool(blocks) and newline):
+            if self._opens_block(i, bool(blocks)):
                 blocks.append((depth, t.column))
-            if newline and blocks and blocks[-1] == (depth, t.column):
                 self.continuations.add(i)
-                self.statements.add(i)
+            if blocks:
+                self.do_indent[i] = blocks[-1][1]
+                if newline and blocks[-1] == (depth, t.column):
+                    self.continuations.add(i)
             depth += int(i in self.n.pairs)
 
     def _lambda(self, start: int) -> None:
@@ -168,9 +174,11 @@ class Callbacks(Applications):
             for member in group:
                 if member.separator is not None and not member.proof:
                     params = self.bindings.parameters[member.name][0]
-                    visible = {k: v for k, v in helpers.items() if k not in params}
-                    self._calls(member.separator, member.end, visible)
-            self._following(start, group[-1].end, helpers)
+                    self._calls(member.separator, member.end, helpers, params)
+            if start == self.bindings.where:
+                self._calls(self.n.body, start, helpers)
+            else:
+                self._following(start, group[-1].end, helpers)
 
     def _named(self, name: int, sep: int) -> dict[str, Signature]:
         """An annotated local function can also be called directly."""
@@ -204,12 +212,11 @@ class Callbacks(Applications):
                 return name + j
         return None
 
-    def _where(self, name: int) -> None:
-        """A where block has successive local definitions at the same indent."""
+    def _fields(self, name: int) -> None:
+        """A field declaration can take callbacks. Its name is not a call."""
         if name >= len(self.t):
             return
         indent = self.t[name].column
-        helpers = {}
         while name < len(self.t) and self.t[name].column == indent and self.t[name].kind == "ident":
             sep = self._separator(name)
             if sep is None:
@@ -219,9 +226,7 @@ class Callbacks(Applications):
                 return
             self.bindings.index_parameters(name, sep, stop)
             self._calls(sep, stop, self._signatures(self.t[name + 1 : sep], name))
-            helpers.update(self._named(name, sep))
             name = stop
-        self._calls(self.n.body, name, helpers)
 
     def _helper(self, start: int) -> None:
         if start in self.bindings.groups:
@@ -250,8 +255,12 @@ class Callbacks(Applications):
                 self._lambda(i)
             elif self.t[i].value in LOCAL_BINDINGS:
                 self._helper(i)
-            elif self.t[i].value == "where":
-                self._where(i + 1)
+            elif i == self.bindings.where:
+                self._recursive(i)
         if self._word(base - 1) == "where":
-            self._where(base)
-        self._calls(base, len(self.t), self._signatures(self.t[:base], base))
+            self._fields(base)
+        signatures = self._signatures(self.t[:base], base)
+        if self.bindings.where is not None:
+            for name in self.bindings.local_names[self.bindings.where]:
+                signatures.pop(name, None)
+        self._calls(base, len(self.t), signatures)

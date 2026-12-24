@@ -193,6 +193,28 @@ A proof on the left of `|>` can be the input of a computation. In
 `let valid := certify sorry` supplies a proof when `certify` has type
 `Nat → True`. That use of the placeholder stays outside the grade.
 
+Lean puts a trailing `where` group in scope for the whole body. Each
+helper is visible to the others, including those written earlier.
+In this example the local `step` takes a number. The outer parameter
+of the same name would have taken a proof. The missing number counts.
+
+```lean
+def localValue (step : True → Nat) : Nat :=
+  step sorry
+where
+  step (n : Nat) : Nat := n + 1
+```
+
+The first action can also share a line with `do`. When the next one
+lines up with it, the proof at the end of the first action does not
+include the following statement. This example needs a return value.
+
+```lean
+def operate (check : True → Id Unit) (cert : Nat → True) : Nat :=
+  Id.run do check <| cert 1
+            return sorry
+```
+
 Parameter names in a declaration are part of the caller interface.
 Lean can accept a named argument such as `(valid := by decide)`.
 Changing a public parameter name can break such a call. A finding on
