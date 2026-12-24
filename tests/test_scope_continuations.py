@@ -250,3 +250,18 @@ succ 1
         self.assertTrue(gate(r, fail_on="error")["passed"])
         broken = report(src.replace("succ 1\n#guard cutoff", "sorry\n#guard cutoff"))
         self.assertEqual([f["line"] for f in broken["findings"] if f["rule"] == "COR001"], [6])
+
+    def test_postfix_star_before_a_fresh_command(self):
+        example = """import Lean.Elab.Tactic.SolveByElim
+example (ticks : Nat) : Nat × Nat := by
+  constructor
+  solve_by_elim*
+"""
+        for after in (
+            "open Nat in\ndef extra : Nat := succ 1\n#guard extra == 2",
+            '#doc (.none) "Notes" =>\nAn example.\n',
+        ):
+            with self.subTest(next_command=after):
+                r = report(example + after)
+                self.assertEqual(r["files"][0]["declarations"][0]["end_line"], 4)
+                self.assertTrue(gate(r, fail_on="error")["passed"])
