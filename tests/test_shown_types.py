@@ -113,6 +113,39 @@ def lambdaProof : Nat :=
 """
 
 
+SCALARS = """namespace NNReal
+scoped notation "ℝ≥0" => Nat
+end NNReal
+namespace ENNReal
+scoped notation "ℝ≥0∞" => Nat
+end ENNReal
+namespace NNRat
+scoped notation "ℚ≥0" => Nat
+end NNRat
+"""
+
+IMPORTED = """section
+open scoped NNReal ENNReal NNRat
+def sampleZero := (0 : ℝ≥0)
+def incomplete := (sorry : ℝ≥0)
+def extended : ℝ≥0∞ := sorry
+def fraction : Nat := id (by exact sorry : ℚ≥0)
+def shown := (show ℝ≥0∞ from sorry)
+def packed : List ℝ≥0 := [sorry]
+def comparison (ℝ : Nat) : Nat :=
+  let _h := (sorry : ℝ ≥ 0)
+  let _proof := (sorry : ℝ = 4)
+  ℝ
+end
+def outside (ℝ : Nat) : Nat :=
+  let _p := (sorry : ℝ≥0)
+  8
+#guard sampleZero == 0
+#guard comparison 1 == 1
+#guard outside 2 == 8
+"""
+
+
 def scan(source):
     return assess({"Quota.lean": source})
 
@@ -150,6 +183,25 @@ class LocalTypes(unittest.TestCase):
             },
             {"shownUse": ["live"], "restore": ["live"], "innerShadow": ["live"]},
         )
+
+    def scalars(self, report):
+        self.assertEqual(
+            [(f["rule"], f["declaration"]) for f in report["findings"] if f["severity"] == "error"],
+            [
+                ("COR001", name)
+                for name in ("incomplete", "extended", "fraction", "shown", "packed")
+            ],
+        )
+        self.assertEqual(report["summary"]["proofs_excluded"], 0)
+        self.assertFalse(report["summary"].get("unconfirmed_checks"))
+
+    def test_imported_scalar_symbols_are_types_only_in_scope(self):
+        self.scalars(scan(IMPORTED))
+        self.scalars(scan(SCALARS + IMPORTED))
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_real_notation_and_comparison_parse_differently(self):
+        self.scalars(evaluate(SCALARS + IMPORTED))
 
     def test_program_holes_keep_locations(self):
         self.missing(scan)
