@@ -161,6 +161,8 @@ security. Inspect errors and important warnings before comparing scores.
   source, compiler and offline results on program checks and callbacks.
   The [input and scoring study](docs/verification-inputs.md) checks
   missing values, proof arguments and grade thresholds in both modes.
+  The [reference study](docs/verification-references.md) checks
+  imported calls, local names and operation warnings in both modes.
 - [Source review](docs/sources.md) records source provenance and research.
 - [Security policy](SECURITY.md) describes the trust boundaries.
 - [Developer guide](CONTRIBUTING.md) covers verification and the merge gate.

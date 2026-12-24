@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.15
 **Empty review rounds:** 0
 **Next review:** none
@@ -203,13 +203,13 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] All 30 [threshold cases](docs/verification-inputs.md#arithmetic-and-prior-reports) matched independent arithmetic in both modes, with 2,418 weighted scores and 154 gates independently checked. The offline viewer preserved 64 prior and current reports on each of two widths.
 - [x] [Independent reviews](docs/evidence/v1.14-reviews.json) cleared the exact revision. The [local release](docs/evidence/v1.14-release.json) passed 374 automated and 43 browser tests, 47 acceptance checks across all 45 requirements and six preflight checks. Verified the clean install, three Python versions, rollback and upgrade.
 
-### v1.15 — Follow library imports and identify the referenced code
+### v1.15 — Follow library imports and identify the referenced code (live: 2026-12-24, local)
 
-- [ ] On 45 checked map and set reads in each of two import layouts and 14 conversion examples, keep proof edits out of both grades and retain all 27 and 8 missing data values respectively. Check locations, comparisons and repairs with the installed CLI.
-- [ ] Exercise standard library visibility, receiver types and project shadowing. Check generated signature metadata against the pinned Lean environment and compare actual corpus changes.
-- [ ] All 78 numeric controls pass the error gate without a warning about the similarly named operation. Cover scoped parameters, local functions, patterns and adjacent real references.
-- [ ] Both modes identify all 60 inert API references and distinguish 24 unrelated declarations. Check the coordinates, exclusions and exported findings against the compiler, including 14 actual references in nine distribution files.
-- [ ] Verify a clean install, browser and command line journeys, previous reports, rollback and upgrade. Pass automated checks, independent review, acceptance and local preflight on the candidate.
+- [x] [Two import layouts](docs/verification-references.md#membership-and-bounds) preserved all 45 reviewed reads and 27 deliberately missing values each. All 14 other imported calls and eight data controls also passed in both modes. Proof edits preserved the scores and finding identities. Repairs cleared the data errors.
+- [x] [Library verification](docs/evidence/v1.15-library.json) matched the generated Lean metadata and all 86,277 comparable declaration locations. Compared 2,701 files together and 9,391 separately. Confirmed all 340 changed embedded ranges in the standalone Init and Std files.
+- [x] The [operation controls](docs/evidence/v1.15-names.json) kept 78 numeric answers clear of the target warnings. Checked local functions, pattern names, shadowed fields and earlier defaults.
+- [x] Both modes found exactly 60 inert references among 84 definitions and all 14 selected sites from nine real files. Compared locations in JSON, HTML and SARIF and checked all 180 exercise exports.
+- [x] [Independent reviews](docs/evidence/v1.15-reviews.json) cleared the exact build after ten corrections. [Local verification](docs/evidence/v1.15-release.json) passed 411 automated and 43 browser tests, 49 acceptance checks covering all 48 requirements and six preflight checks. Verified the clean install, upgrade, rollback and 106 views of historical and new reports.
 
 ## Review log
 
@@ -475,3 +475,10 @@ intermediate candidates, the review findings and the regression studies.
   inside stored tactics even when Lean knows the type of the parameter.
   Added proof-edit comparisons for both cases and controls that retain
   missing keys and nested callback data.
+- 2026-12-24 — Verified and installed `57c44a7` as v1.15. Rechecked
+  the [imports, references and offline reports](docs/verification-references.md)
+  against the release wheel. Every changed proof range in the pinned
+  Init and Std comparison was inside a compiler-confirmed proof term.
+  The 27 additional test fixture changes received source review.
+  Local quality checks passed after rerunning a timed-out analyzer.
+  The GitHub creation restriction remains open.

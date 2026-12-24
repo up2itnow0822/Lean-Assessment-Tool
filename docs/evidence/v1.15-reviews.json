@@ -1,0 +1,141 @@
+{
+  "revision": "57c44a796128635a7fb1e4c339b0e349bad58aaf",
+  "tree": "aa4365b6338e27868db5bf83a51ee23c3c8157cf",
+  "source_archive_sha256": "6b23c829ced95095e53f04221f47262534bcf56ec01582d24690511fa7d1f924",
+  "wheel_sha256": "a804af81cfa9fe7cdd21444a15052ddeefb47ce064b722357cb8b341671bb37e",
+  "verified_tracked_files": 300,
+  "verified_package_files": 71,
+  "independent_reviews": [
+    {
+      "revision": "fb0b5a003b838357b994d8336e707471cd026247",
+      "archive_sha256": "03bb2c61be2350decad7372f437d1b20672afc8b977a6167d0e0af211cbdd9a9",
+      "code": "BLOCK",
+      "security": "SECURITY PASS",
+      "audit_sha256": "f06b50b69e94c00ef9132333cc28cdf1c90d58c5346ae13d4d9a09fde7583944",
+      "security_sha256": "f538a20757418ab55465357a1459e88b537f43369f1cdcbab8363acf4b2af69f",
+      "confirmed": {
+        "C1": "A term-local open makes a membership proof affect the source grade",
+        "C2": "Expression-local opens miss uses and count declaration labels as uses",
+        "C3": "Local match patterns in default values trigger false program errors",
+        "C4": "Explicit receiver types and shadowed partial accessors are confused"
+      }
+    },
+    {
+      "revision": "6dad9dcbdc6f11738ed875af7ecf40d8e7da6539",
+      "archive_sha256": "903175dbb44448caa79a5f13472ccb7bede87b56bbd0017fc1513b9e019c400b",
+      "code": "BLOCK",
+      "security": "SECURITY PASS",
+      "audit_sha256": "fd02e90a93343a94d11b1e584e2065ed3f2662320c5eb15c3fe794732df65bc9",
+      "security_sha256": "5da344bb2a90db3f7fac1dce1c609963e46b534038f156c578dad3a3623a8c4f",
+      "confirmed": {
+        "D1": "An imported operation in a value default still grades a proof",
+        "D2": "A typed partial accessor in a parameter default evades the source warning gate"
+      }
+    },
+    {
+      "revision": "c48e614699fc1af9be9893c4dcfb177877e5e7ac",
+      "archive_sha256": "3753dea06fbad3a0fc8934cba3dc582135489e7da22d019b2d3e241dac6346c2",
+      "code": "BLOCK",
+      "security": "SECURITY PASS",
+      "audit_sha256": "5b9db5256e6c198a2325c38c97a04fbb4b3c635b0cd22c2ded2cd23c611e36ab",
+      "security_sha256": "1fcc876d0114b406778a624d2b8f8fc449f8254bb105e4b1eadeca99f6ca8dcc",
+      "confirmed": {
+        "E1": "A later parameter can retroactively change the receiver type in an earlier default",
+        "E2": "A default expression loses a preceding callback signature"
+      }
+    },
+    {
+      "revision": "43f5ea5d9f247eca6c021b526d652ba4ba6dc6b4",
+      "archive_sha256": "8cd61f83c045e04bd24028a09d54416d2812d26a52d4fdbe1a47b5ff1e1af115",
+      "code": "BLOCK",
+      "security": "SECURITY PASS",
+      "audit_sha256": "f9ec27d8981c022cc71d4c3e43bb1bb5ffeab6c156a188204581484be3829640",
+      "security_sha256": "c2d46f6162ebe580713bfd780fa428b633ecc544ea334ac306fd9817ea59eebd",
+      "confirmed": {
+        "F1": "An unnamed instance overwrites proposition types in a default",
+        "F2": "Trusted review grades a proof inside a stored tactic for a numeric parameter"
+      }
+    },
+    {
+      "revision": "57c44a796128635a7fb1e4c339b0e349bad58aaf",
+      "archive_sha256": "6b23c829ced95095e53f04221f47262534bcf56ec01582d24690511fa7d1f924",
+      "code": "LGTM",
+      "security": "SECURITY PASS",
+      "audit_sha256": "004cba3bde212c650eb83529a97b34e0f122e6301701b06b0f73074cb7131480",
+      "security_sha256": "c042c8d73e5ae09886bd99ae99b9bb803526712c450f4058d31738f97a39c8b4",
+      "confirmed": {}
+    }
+  ],
+  "code_recheck": {
+    "verdict": "LGTM",
+    "examples": 25,
+    "lean_guards": 27,
+    "results": {
+      "source": {
+        "reports": 25,
+        "observed_sites": {
+          "COR001": 55,
+          "COR003": 22,
+          "SEC004": 31,
+          "SEC007": 6
+        },
+        "proof_only_pairs": 5,
+        "proof_only_score": 100
+      },
+      "trusted": {
+        "reports": 25,
+        "observed_sites": {
+          "COR001": 59,
+          "COR003": 22,
+          "SEC004": 31,
+          "SEC007": 6
+        },
+        "proof_only_pairs": 5,
+        "proof_only_score": 100
+      }
+    },
+    "nearby_data_controls": 16,
+    "nearby_proofs": 18,
+    "verified_fixes": {
+      "C1": "Expression-local map lookup retained the data error only at 10:40. The proof-only comparison stayed at 100.",
+      "C2": "Renaming and opening directives did not produce extra findings. Labels.lean retained only 4:55 and 5:42.",
+      "C3": "The local numeric pattern default scored 100, including the arithmetic guard.",
+      "C4": "The four List.head! references remained at 3:62, 4:31, 5:30 and 6:61. Ordinary field controls stayed clear.",
+      "D1": "Six membership proofs in ordinary defaults excluded. All three faulty keys retained.",
+      "D2": "Three real partial list reads in defaults remained. Real.lean failed the requested warning gate.",
+      "E1": "The missing number remained at 8:42 even after renaming the later map parameter. Both gates failed as expected.",
+      "E2": "The callback proof-only comparison stayed at 100. Earlier.lean retained all three missing numbers.",
+      "F1": "The unnamed instance proof-only comparison stayed at 100. Adjacent.lean kept the 16 intended data positions and excluded 18 proof ranges.",
+      "F2": "The stored tactic proof-only comparison stayed at 100. The actual missing key remained at 4:43 in Auto.lean. Trusted mode kept the inferred data default and caller diagnostics."
+    },
+    "known_difference": "Auto.lean intentionally reports two uncertain untyped tactics in source mode. Trusted mode uses the inferred roles and additionally identifies holes at callers where Lean expanded the data default."
+  },
+  "defensive_recheck": {
+    "verdict": "SECURITY PASS",
+    "scope": [
+      "Proof handling and caller scope",
+      "Trusted execution boundary",
+      "Loopback browser and local files",
+      "OWASP Web, API, ASVS and Agentic ASI01–10 applicability"
+    ],
+    "source_score": 94,
+    "trusted_score": 92,
+    "missing_data": [
+      [
+        5,
+        35
+      ],
+      [
+        7,
+        28
+      ]
+    ],
+    "inert_reference": [
+      8,
+      65
+    ],
+    "source_exports": 5,
+    "proof_markers_exposed": 0,
+    "notes": "The independent reviewer recorded two additional trusted CLR006 notices for parameters referenced only inside stored tactic syntax. The source and compiler grades were each invariant under the proof edits. This review is evidence for these cases, not a general security guarantee."
+  }
+}

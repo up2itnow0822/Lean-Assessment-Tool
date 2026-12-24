@@ -1,0 +1,1247 @@
+{
+  "umbrella": {
+    "version": "1.15.0",
+    "answers_sha256": "6a636c2cf1e2bae1c1f5b4de456726f661f6f3d6efb25480d5c5b725bf067da3",
+    "study": [
+      {
+        "name": "complete",
+        "sha256": "83b3e73933c2e5eb7f1405b1d0dcc713b68e93912977037aa45bd5a881afb425",
+        "answers": 45,
+        "expected": 0,
+        "proofs": 0,
+        "source": {
+          "score": 100,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": null,
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "2574b5be13dd652d296136a49d148814c176bdf12fd494d1ea0dddc6e4a58a01"
+        },
+        "trusted": {
+          "score": 100,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": null,
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "7feedc5b58e201b7e924f68d0cae15d6680089c924aaa912f1cde470ecf72c3f"
+        }
+      },
+      {
+        "name": "proof",
+        "sha256": "220fc83b18f8efae7a91fc0e36cd879cd3f709cc4e71cd450f4ab08a1d3eaccc",
+        "answers": 0,
+        "expected": 0,
+        "proofs": 45,
+        "source": {
+          "score": 100,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": {
+            "new": 0,
+            "retained": 1,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "5d893c5a79b606d4e24a2f6753a81c4f0c70389bbb362f6263d8db22fbc7fd69"
+        },
+        "trusted": {
+          "score": 100,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": {
+            "new": 0,
+            "retained": 1,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "4bc6c68d19363610757c4ba83791638592aa7696146ee30b030606c16f5c19e6"
+        }
+      },
+      {
+        "name": "fault",
+        "sha256": "b26720c82ad975b963f9f1dbcc3cf094e246cb69cd91aa080c7744128c7539bd",
+        "answers": 0,
+        "expected": 27,
+        "proofs": 45,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "correctness": 0,
+          "errors": 27,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {
+            "COR001": 27
+          },
+          "comparison": {
+            "new": 27,
+            "retained": 1,
+            "resolved": 0,
+            "score_delta": -31
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "781d9e9b96ebc7c79d6332179399ec65aa2d785c81709ee17dcf922b560e0016"
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "correctness": 0,
+          "errors": 27,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {
+            "COR001": 27
+          },
+          "comparison": {
+            "new": 27,
+            "retained": 1,
+            "resolved": 0,
+            "score_delta": -31
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "6e095ab619d13089d8aa2fff1796f5e0d2434005acf4d63d7e53a9f7e6d33fd4"
+        }
+      },
+      {
+        "name": "edit",
+        "sha256": "122125f1135571356f428735271288a682874cf7a5e3111d21fe9c21beb9f2c1",
+        "answers": 0,
+        "expected": 27,
+        "proofs": 45,
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "correctness": 0,
+          "errors": 27,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {
+            "COR001": 27
+          },
+          "comparison": {
+            "new": 0,
+            "retained": 28,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "509c165e5aa3efb73b5f05d78eedb70a6742691ac561cc30d5c2381944adaafa"
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "correctness": 0,
+          "errors": 27,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {
+            "COR001": 27
+          },
+          "comparison": {
+            "new": 0,
+            "retained": 28,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "fdbf7acecfc92f26d51704f1c514a576b2071c65b6d966f0019f00a646baf8b3"
+        }
+      },
+      {
+        "name": "repair",
+        "sha256": "d4723fd47799e1a8c1e1839dfede600b36d41583184e7ad93788bacbaa8506fd",
+        "answers": 0,
+        "expected": 0,
+        "proofs": 45,
+        "source": {
+          "score": 100,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": {
+            "new": 0,
+            "retained": 1,
+            "resolved": 27,
+            "score_delta": 31
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "33c898b83c3425d6aa7cb7fae6e82c25b383abc645e0b383b947d1765dfdf58e"
+        },
+        "trusted": {
+          "score": 100,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": {
+            "new": 0,
+            "retained": 1,
+            "resolved": 27,
+            "score_delta": 31
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "8069ecbc6cc3272b344039828ed4e75303a2ec38509e566e2ad126e7b3041dec"
+        }
+      }
+    ],
+    "record_sha256": "21a921557ca7450d2ba4b1d7d7ded5a71928096d41aaa575dc3b44a42e87c958"
+  },
+  "specific": {
+    "version": "1.15.0",
+    "answers_sha256": "735d1b4ce3f1e85adf33eb7564fd03622f7324762ed566e62c2676b594ab77f9",
+    "study": [
+      {
+        "name": "complete",
+        "sha256": "ce187ab757bab6e99248d6cef6f1aefcf25e5aa129f3eda875f82c697be739bb",
+        "answers": 45,
+        "expected": 0,
+        "proofs": 0,
+        "source": {
+          "score": 100,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": null,
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "3ac4b23855e5f8d8ef54b5474c37fb424edfd1ae640b96e2f1a29f3f2b44c5e6"
+        },
+        "trusted": {
+          "score": 100,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": null,
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "01486adb3341800613265bb8fe17d32d6464f311995d317599e130a8a6e0d7d1"
+        }
+      },
+      {
+        "name": "proof",
+        "sha256": "7b59b5e285e166b18ea16c71755d0855d434aab5218c10424bf8e6d0d1f39163",
+        "answers": 0,
+        "expected": 0,
+        "proofs": 45,
+        "source": {
+          "score": 100,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": {
+            "new": 0,
+            "retained": 1,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "a251d4e2f6a166881a2bf8615a484a3586f4d825d0dacc02cc100d93dcca8357"
+        },
+        "trusted": {
+          "score": 100,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": {
+            "new": 0,
+            "retained": 1,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "178a4c1f68f357066f2d0940ddc40b7aef362af34f2cd34d2a6e464dcfa1e38f"
+        }
+      },
+      {
+        "name": "fault",
+        "sha256": "693d7d178f063dabe5685679686112644419aee90f57418f019d38011c84ee77",
+        "answers": 0,
+        "expected": 27,
+        "proofs": 45,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "correctness": 0,
+          "errors": 27,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {
+            "COR001": 27
+          },
+          "comparison": {
+            "new": 27,
+            "retained": 1,
+            "resolved": 0,
+            "score_delta": -31
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "8c0b0f4b08caa0d666bcf8559c8ee281ccdd924bf03941e96c5743b757ad45ca"
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "correctness": 0,
+          "errors": 27,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {
+            "COR001": 27
+          },
+          "comparison": {
+            "new": 27,
+            "retained": 1,
+            "resolved": 0,
+            "score_delta": -31
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "b2795507b6d1f4cb19a95fc76c8758be92d8c404c151c937215fae3db0a16c0f"
+        }
+      },
+      {
+        "name": "edit",
+        "sha256": "bb983cd70357753932f369348ee8736a3198eb5b6ca4c8b76c2b0a429fcf59fa",
+        "answers": 0,
+        "expected": 27,
+        "proofs": 45,
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "correctness": 0,
+          "errors": 27,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {
+            "COR001": 27
+          },
+          "comparison": {
+            "new": 0,
+            "retained": 28,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "65c463f1b0e60da2e5f068a170611580e22cd2b04ce44dcd904b21fe742711b7"
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "correctness": 0,
+          "errors": 27,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {
+            "COR001": 27
+          },
+          "comparison": {
+            "new": 0,
+            "retained": 28,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "bc573d5b17192148f7a4e86884e9196bd1dd7169c2d64d74ef03a8c75c62618a"
+        }
+      },
+      {
+        "name": "repair",
+        "sha256": "0d59f90aa5b70a0aab3aab2559e6406ebe4c8711fba4865b535d49121db89f2e",
+        "answers": 0,
+        "expected": 0,
+        "proofs": 45,
+        "source": {
+          "score": 100,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": {
+            "new": 0,
+            "retained": 1,
+            "resolved": 27,
+            "score_delta": 31
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "91ef25737854cecd93269bd4da74e6f92f7fbde4fb96f52ccea33e8b203ef5fd"
+        },
+        "trusted": {
+          "score": 100,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": {
+            "new": 0,
+            "retained": 1,
+            "resolved": 27,
+            "score_delta": 31
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "36a9f7fdcd86f437ccc872533a9fede75e4be24f9a96a1393dfd85bc99696bab"
+        }
+      }
+    ],
+    "record_sha256": "a3d854e893f4b258a7a341c152a0fc4307cdee58aa13f24b26229d1a1728c723"
+  },
+  "imported": {
+    "version": "1.15.0",
+    "answers_sha256": "6580b3bff9800df498db9675388b280a8930d2f7270bd3534bd9e67bbe074e89",
+    "study": [
+      {
+        "name": "complete",
+        "sha256": "eeae21de3955ce9cb6e4580b286e42b2375c35bdd0a000389e195370887f14f9",
+        "answers": 14,
+        "expected": 0,
+        "proofs": 0,
+        "source": {
+          "score": 97,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": null,
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "bd35fa8433a1ac30e37edd0cdc312b011adc34a811ff9be91c0ec19aa21f2bc6"
+        },
+        "trusted": {
+          "score": 97,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": null,
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "faab2b15e603a1a6ab97149b876fd6852dd552e37e7efe96d35f38af67ce28eb"
+        }
+      },
+      {
+        "name": "proof",
+        "sha256": "5bf1e2add901207b00ac0f97ebb44cd0c6281800d25cdaa08e9fa05ba86e2be5",
+        "answers": 0,
+        "expected": 0,
+        "proofs": 14,
+        "source": {
+          "score": 97,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": {
+            "new": 0,
+            "retained": 15,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "50d1b7546730f0ab6b0e991444eb0fe75aea812b8d7e7dfa3ac88d9f60f6d91f"
+        },
+        "trusted": {
+          "score": 97,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": {
+            "new": 0,
+            "retained": 15,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "2b8e8506df5f351eacff50c1868420ec204e353a0aab4f9acd684a5a64803be5"
+        }
+      },
+      {
+        "name": "fault",
+        "sha256": "e6fecaaa87173d7e14d4fa9028b8a9c055a3ef55c85b28be3a42836ee006431f",
+        "answers": 0,
+        "expected": 8,
+        "proofs": 14,
+        "source": {
+          "score": 67,
+          "exit": 1,
+          "correctness": 0,
+          "errors": 8,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {
+            "COR001": 8
+          },
+          "comparison": {
+            "new": 8,
+            "retained": 15,
+            "resolved": 0,
+            "score_delta": -30
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "3280db8728954738ccea2b57ba4f505d64daf048d793c3b9575d6e38fa815aec"
+        },
+        "trusted": {
+          "score": 67,
+          "exit": 1,
+          "correctness": 0,
+          "errors": 8,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {
+            "COR001": 8
+          },
+          "comparison": {
+            "new": 8,
+            "retained": 15,
+            "resolved": 0,
+            "score_delta": -30
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "114e913061b475834f5a405f7948a3af9db70261a4cd2fc215fa3c8992d03736"
+        }
+      },
+      {
+        "name": "edit",
+        "sha256": "52388ce3d3c68b0bf0f72b252aafb778e9b65b2cba6e37f28dce5c7939c2a762",
+        "answers": 0,
+        "expected": 8,
+        "proofs": 14,
+        "source": {
+          "score": 67,
+          "exit": 0,
+          "correctness": 0,
+          "errors": 8,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {
+            "COR001": 8
+          },
+          "comparison": {
+            "new": 0,
+            "retained": 23,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "90dd6a59aafefc9e776623da91ccd0bb5568ded9ad6ca35728ceaa809173ec83"
+        },
+        "trusted": {
+          "score": 67,
+          "exit": 0,
+          "correctness": 0,
+          "errors": 8,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {
+            "COR001": 8
+          },
+          "comparison": {
+            "new": 0,
+            "retained": 23,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "bf611b72cfad10a85d2656c9283fc37e98cfc448c87b4f17b4c62b99cc17633a"
+        }
+      },
+      {
+        "name": "repair",
+        "sha256": "3265f937d8aa6d7da10a612dbfc03fdc3dc2ef89869fb48e4940aacf699575b3",
+        "answers": 0,
+        "expected": 0,
+        "proofs": 14,
+        "source": {
+          "score": 97,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": {
+            "new": 0,
+            "retained": 15,
+            "resolved": 8,
+            "score_delta": 30
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "e45679cfa0a2ea71456e5e5d635e2b6c63528982fef5d33ef55d4eafee9b4ca4"
+        },
+        "trusted": {
+          "score": 97,
+          "exit": 0,
+          "correctness": 100,
+          "errors": 0,
+          "values_lost": 0,
+          "proofs_graded": 0,
+          "other": 0,
+          "proof_label_exports": 0,
+          "error_kinds": {},
+          "comparison": {
+            "new": 0,
+            "retained": 15,
+            "resolved": 8,
+            "score_delta": 30
+          },
+          "matched": true,
+          "uncertain": 0,
+          "results_sha256": "8e821ccdc5a829bc19540819ed86e36877c474c3a73f4975387aa5fa7d775ec1"
+        }
+      }
+    ],
+    "record_sha256": "d89da30eb016bbff023aa3c9b00c778df950dbe17aec5fd32b0687839ade9c9a"
+  },
+  "labels": {
+    "version": "1.15.0",
+    "source_sha256": "5ff87a52e62254b4c020446c44a811e64e1eb492b428db247e0256aa868c4620",
+    "expected_sha256": "828e01b27239612effbe696b043a917726cabc4e59503c72052861f33ba2a091",
+    "guarded": 78,
+    "tests": {
+      "parameter": 11,
+      "initializer": 11,
+      "function": 11,
+      "local": 11,
+      "pattern": 11,
+      "relative": 23
+    },
+    "source": {
+      "exit": 0,
+      "score": 97,
+      "dimensions": {
+        "correctness": 100,
+        "conciseness": 100,
+        "formatting": 100,
+        "security": 100,
+        "clarity": 80,
+        "cohesion": 100
+      },
+      "by_rule": {},
+      "sites": 0,
+      "affected": 0,
+      "by_kind": {},
+      "other_lines": [],
+      "uncertain": 0,
+      "guards": 78,
+      "report_sha256": "5bd8ff28f9cd980344fbc6447068fe60078df77add801caaa5aa733facd242b6"
+    },
+    "trusted": {
+      "exit": 0,
+      "score": 97,
+      "dimensions": {
+        "correctness": 100,
+        "conciseness": 100,
+        "formatting": 100,
+        "security": 100,
+        "clarity": 80,
+        "cohesion": 100
+      },
+      "by_rule": {},
+      "sites": 0,
+      "affected": 0,
+      "by_kind": {},
+      "other_lines": [],
+      "uncertain": 0,
+      "guards": 78,
+      "report_sha256": "577dec238a55f6673497e0275df5b1d9707b1af5ed8309e68cca98f298af7c45"
+    },
+    "record_sha256": "72b8d53a1f55f5ae7f4bb9e3384b3b673f974e818ced5b4264e6f8437521ecf6"
+  },
+  "refs": {
+    "source": {
+      "expected": 60,
+      "matched": 60,
+      "extra": 0,
+      "missed": 0,
+      "exit": 1,
+      "counts": {
+        "files": 1,
+        "scored_files": 1,
+        "findings": 260,
+        "unknown_commands": 0,
+        "units": 96,
+        "program_lines": 96,
+        "proofs_excluded": 84,
+        "embedded_excluded": 0,
+        "uncertain_regions": 0
+      },
+      "by_form": {
+        "exported": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "full": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "hidden": {
+          "expected": 0,
+          "matched": 0,
+          "extra": 0
+        },
+        "lambda": {
+          "expected": 0,
+          "matched": 0,
+          "extra": 0
+        },
+        "local": {
+          "expected": 0,
+          "matched": 0,
+          "extra": 0
+        },
+        "one": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "open": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "open-parent": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "quoted": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "relative": {
+          "expected": 0,
+          "matched": 0,
+          "extra": 0
+        },
+        "renamed": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "root": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "temporary": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "within": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        }
+      },
+      "sha256": {
+        "report.md": "d012e74376a0221d5a3f07747de24e1a4ccc66679e07f4a1162166dac3dc0a48",
+        "report.txt": "c57eec3cfe9885b1bbc9cf8ab7a21a8036fe464b63c1cf967ffeda7def556382",
+        "report.json": "9fa371445b7990d4570f240e5d35cb6fee2f145611a61c0ced9a9dd220c7cb4d",
+        "report.sarif": "8c5f8486ded2f4fc83e5ed5dff7cd14be5774ed2618e8f1ba344567ec5d26000",
+        "report.html": "963c6afc64fb780ade95b562dea893742239435bda87ea78b786cc49f3ecd462"
+      },
+      "sarif_matches": true,
+      "score": 62,
+      "evidence_counts": {
+        "source": 60
+      }
+    },
+    "answers": "fa16759405d74f51b2f288d12c3a10489b2d8a0338964a5d520d5e13024b6a06",
+    "compiler": "Lean (version 4.38.0-rc2, x86_64-unknown-linux-gnu, commit f0762daa887268d43a6198ba4c4eed7f8e3ad59b, Release)",
+    "version": "1.15.0",
+    "compiler_accepted": 84,
+    "positives": 60,
+    "negatives": 24,
+    "trusted": {
+      "expected": 60,
+      "matched": 60,
+      "extra": 0,
+      "missed": 0,
+      "exit": 1,
+      "counts": {
+        "files": 1,
+        "scored_files": 1,
+        "findings": 260,
+        "unknown_commands": 0,
+        "units": 96,
+        "program_lines": 96,
+        "proofs_excluded": 84,
+        "embedded_excluded": 0,
+        "uncertain_regions": 0
+      },
+      "by_form": {
+        "exported": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "full": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "hidden": {
+          "expected": 0,
+          "matched": 0,
+          "extra": 0
+        },
+        "lambda": {
+          "expected": 0,
+          "matched": 0,
+          "extra": 0
+        },
+        "local": {
+          "expected": 0,
+          "matched": 0,
+          "extra": 0
+        },
+        "one": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "open": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "open-parent": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "quoted": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "relative": {
+          "expected": 0,
+          "matched": 0,
+          "extra": 0
+        },
+        "renamed": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "root": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "temporary": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        },
+        "within": {
+          "expected": 6,
+          "matched": 6,
+          "extra": 0
+        }
+      },
+      "sha256": {
+        "report.md": "ba5322dbdc1b5da338b14891f0c6f29eaacdf69260bdab82a233496395eee1bd",
+        "report.txt": "d92d25a97ece7fa7de554a3ef78baa7a059885e0dddec51412940cb2950a861a",
+        "report.json": "bba0e8b981d804517611dac387978392b8ec360a2fdde0302654f68e593a9f67",
+        "report.sarif": "2035230c891fdb78a7c097f26a0cf4b26cf276695a360b79f3acbfc18cf7215d",
+        "report.html": "d7d8915034863cd68134f840f092b9affb5282aa9e2d1d8a95c705bdbd064542"
+      },
+      "sarif_matches": true,
+      "score": 62,
+      "evidence_counts": {
+        "compiler": 60
+      }
+    },
+    "record_sha256": "2b01337eff611c49807b7582d55948ceaae56cb75a15754d298bf6ea8a5b486b"
+  },
+  "library": {
+    "version": "1.15.0",
+    "answer_sha256": "7c67fce61518de17e4ad2466f749c0e4cd43b10fbd19df38e28473e51a66065a",
+    "files": 9,
+    "expected": 14,
+    "source": {
+      "exit": 0,
+      "results_sha256": "f9ce26e1602e74615a349f0e02744d316378db4ad013a0d9cfa4da8a923e4ec0",
+      "score": 83,
+      "matched": 14,
+      "missed": 0,
+      "extra": 0,
+      "spelling": {},
+      "absent": [],
+      "unexpected": [],
+      "compiler_coverage": null,
+      "sarif_match": true,
+      "html_match": true,
+      "evidence_counts": {
+        "source": 14
+      }
+    },
+    "trusted": {
+      "exit": 0,
+      "results_sha256": "1d355f24b126596bf578c8866a513df9d4f5ab3ef6878e19d229b640c6de472d",
+      "score": 83,
+      "matched": 14,
+      "missed": 0,
+      "extra": 0,
+      "spelling": {},
+      "absent": [],
+      "unexpected": [],
+      "compiler_coverage": 0,
+      "sarif_match": true,
+      "html_match": true,
+      "evidence_counts": {
+        "compiler": 14
+      }
+    },
+    "record_sha256": "fb71b6281f62d5183d4c4c42ed83d7e24a41881e90f06f8f88d289dd3131aa83"
+  },
+  "reference_labels": {
+    "lean": "Lean (version 4.38.0-rc2, x86_64-unknown-linux-gnu, commit f0762daa887268d43a6198ba4c4eed7f8e3ad59b, Release)",
+    "judge": "a501ba1d0557eafdaec947a86297380e0a41b2e530e02cb212880e49efb23147",
+    "fixture": {
+      "files": 1,
+      "source_sha256": "338ad7896520c032b2620e7ba9d73cf68dd8fc0a664f2b7387172dacc0c83a60",
+      "analysis_sha256": "1153b7e048b236a301f2f0e03b7f2f4e9c1ce778cead39a4a3ffa64d514dc240",
+      "command_kinds": {
+        "def": 60,
+        "example": 60,
+        "open": 24,
+        "export": 6
+      },
+      "positive": 60,
+      "controls": 24
+    },
+    "files": [
+      {
+        "path": "Init/System/IO.lean",
+        "sha256": "3502adf9ca2c680e4a09b3fd6c68e429ab8eed08aaa5b588e2ab0c7d54903771",
+        "oracle_sha256": "1429fa4e36ff824d078b86959c0b50516cbd36f2da8e79a00055df504c7d0fdc",
+        "sites": [
+          {
+            "column": 7,
+            "end": 1348,
+            "line": 1348,
+            "name": "IO.FS.removeFile",
+            "spelled": "removeFile",
+            "stop": 17
+          },
+          {
+            "column": 3,
+            "end": 1349,
+            "line": 1349,
+            "name": "IO.FS.removeDir",
+            "spelled": "removeDir",
+            "stop": 12
+          },
+          {
+            "column": 5,
+            "end": 1366,
+            "line": 1366,
+            "name": "IO.FS.removeFile",
+            "spelled": "removeFile",
+            "stop": 15
+          },
+          {
+            "column": 5,
+            "end": 1383,
+            "line": 1383,
+            "name": "IO.FS.removeDirAll",
+            "spelled": "removeDirAll",
+            "stop": 17
+          },
+          {
+            "column": 31,
+            "end": 1666,
+            "line": 1666,
+            "name": "IO.Process.spawn",
+            "spelled": "spawn",
+            "stop": 36
+          },
+          {
+            "column": 15,
+            "end": 1681,
+            "line": 1681,
+            "name": "IO.Process.spawn",
+            "spelled": "spawn",
+            "stop": 20
+          }
+        ]
+      },
+      {
+        "path": "Lean/Data/Lsp/Ipc.lean",
+        "sha256": "bab3d4afa1733891cc42240d496e54018f46a613d429bc195fcbaa86b178ef98",
+        "oracle_sha256": "902ccf378bcda6c453c696980a7380091bf01d50724fc86d718e968e1d419037",
+        "sites": [
+          {
+            "column": 14,
+            "end": 367,
+            "line": 367,
+            "name": "IO.Process.spawn",
+            "spelled": "Process.spawn",
+            "stop": 27
+          }
+        ]
+      },
+      {
+        "path": "Lean/Server/FileWorker/SetupFile.lean",
+        "sha256": "4920060f44a5fa54ff536d82ef58a3b6f9063d4a7881d08c25cc26b1bc57a10d",
+        "oracle_sha256": "560ed23398c11906a654385e0a11612269a7c761d79c12ab027cb7cd4c82f767",
+        "sites": [
+          {
+            "column": 18,
+            "end": 42,
+            "line": 42,
+            "name": "IO.Process.spawn",
+            "spelled": "Process.spawn",
+            "stop": 31
+          }
+        ]
+      },
+      {
+        "path": "Lean/Server/Watchdog.lean",
+        "sha256": "6ffc2c99388f36e9cbaf3ad5f2b6c27427059212127dd4d91e1dcf08e0ccb882",
+        "oracle_sha256": "621495998ebd04d5dcd71134797cdd959b37ed4e634f601d55b22b568146cfe1",
+        "sites": [
+          {
+            "column": 22,
+            "end": 844,
+            "line": 844,
+            "name": "IO.Process.spawn",
+            "spelled": "Process.spawn",
+            "stop": 35
+          }
+        ]
+      },
+      {
+        "path": "Lean/Server/Completion/ImportCompletion.lean",
+        "sha256": "fb287f055d44d1b10f19920bd3dd32a84b8c1bd964aeb4d91dc5189254e7f8af",
+        "oracle_sha256": "dcf5fc34c989f83bc29a8e15fbba408d9bdf2636d6befc14117bbc0a5339c547",
+        "sites": [
+          {
+            "column": 18,
+            "end": 98,
+            "line": 98,
+            "name": "IO.Process.spawn",
+            "spelled": "IO.Process.spawn",
+            "stop": 34
+          }
+        ]
+      },
+      {
+        "path": "Lean/Util/CollectAxioms.lean",
+        "sha256": "07d75b9fc6648570312677750f47f68b0c6f1eeeadc0bb0408c3d27d25b6d2b9",
+        "oracle_sha256": "10c98e2219ea38869373f68521360d37497d17d2007f12cb097a524498ed45ba",
+        "sites": [
+          {
+            "column": 15,
+            "end": 206,
+            "line": 206,
+            "name": "IO.Process.output",
+            "spelled": "IO.Process.output",
+            "stop": 32
+          }
+        ]
+      },
+      {
+        "path": "Lean/Util/Path.lean",
+        "sha256": "a830bd4476fb6b5f7a2373b98a49ec094614a938b314831cb3ee14dff262bf56",
+        "oracle_sha256": "91d626273520df159d3e26c5ba66bee76d423f989aa74fbdd034e78cd6ee8aac",
+        "sites": [
+          {
+            "column": 13,
+            "end": 213,
+            "line": 213,
+            "name": "IO.Process.run",
+            "spelled": "IO.Process.run",
+            "stop": 27
+          }
+        ]
+      },
+      {
+        "path": "Lean/Util/ProfilerServer.lean",
+        "sha256": "8dda7eb30c0626a80e791aef6d566aca02821a4ef3f42988754afd821a57c54c",
+        "oracle_sha256": "95d804d8beac86c35f576ae10e8dd51da1728a9f519ee3eab3cb22601ab26a3c",
+        "sites": [
+          {
+            "column": 17,
+            "end": 36,
+            "line": 36,
+            "name": "IO.Process.spawn",
+            "spelled": "IO.Process.spawn",
+            "stop": 33
+          }
+        ]
+      },
+      {
+        "path": "Lean/Shell.lean",
+        "sha256": "eb1def57643edbbd2340e12db3174a80b1ff5ea014a948b0c0a5860423d694b4",
+        "oracle_sha256": "4883519d3fa4d7fa0d30fdda77ff6e11bd9781ef5fe78dc2a1555e0278007e7b",
+        "sites": [
+          {
+            "column": 9,
+            "end": 580,
+            "line": 580,
+            "name": "IO.FS.removeFile",
+            "spelled": "IO.FS.removeFile",
+            "stop": 25
+          }
+        ]
+      }
+    ],
+    "reference_code_sha256": "338ad7896520c032b2620e7ba9d73cf68dd8fc0a664f2b7387172dacc0c83a60"
+  },
+  "protocol": {
+    "version": "1.15.0",
+    "umbrella": "45 Lean-checked data structure reads with import Std, then proof gaps, 27 data gaps, proof edits and a repair",
+    "specific": "Same calls and controls with narrower imports",
+    "imported": "14 Lean-checked string, representation and conversion results with 8 data controls",
+    "labels": "78 Lean-checked Nat answers using local names that also denote other operations",
+    "refs": "60 inert function values and 24 other declarations checked by rfl",
+    "library": "All references to the six APIs inside supported declarations in nine selected Lean distribution files, using compiler TermInfo identity and source ranges",
+    "runs": "Installed CLI with empty PATH in source mode, then trusted Lean for these checked sources. Baselines compare consecutive revisions. Position counts are per revision."
+  },
+  "revision": "57c44a796128635a7fb1e4c339b0e349bad58aaf",
+  "wheel_sha256": "a804af81cfa9fe7cdd21444a15052ddeefb47ce064b722357cb8b341671bb37e",
+  "verified": {
+    "reports": 36,
+    "exports": 180,
+    "all_exports_sha256": "21ff70502015960833aedba895594ceb70f71a05948e81936850de1d4cbf3bf9",
+    "sarif_positions": true,
+    "html_data": true,
+    "proof_only_score_changes": 0,
+    "proof_only_fingerprint_changes": 0
+  }
+}
