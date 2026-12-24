@@ -88,9 +88,9 @@ DATA = {
 
 BUILTINS = {
     "Char": Shape((("val", False), ("isValidChar_val", True))),
-    "Fin": Shape((("val", False), ("isLt", True)), 1),
+    "Fin": Shape((("val", False), ("isLt", True)), ("n",)),
     "String": Shape((("toByteArray", False), ("isValidUTF8", True)), constructor="ofByteArray"),
-    "Subtype": Shape((("val", False), ("property", True)), 2),
+    "Subtype": Shape((("val", False), ("property", True)), ("α", "p")),
 }
 
 # Ordinary type arguments of the primitive data names above. For example
@@ -198,6 +198,21 @@ class Resolution:
             return Declaration(False, parameter=TypeParameter("α", None, ()))
         return STANDARD_INPUTS.get(label)
 
+    def nominal(self, name: str) -> str:
+        """Keep an unambiguously declared receiver type in its defining scope."""
+        if name.startswith("_root_.") or name in self.variables:
+            return name
+        prefix = canonical(self.namespace.removesuffix("."))
+        while prefix:
+            relative = prefix + "." + name
+            if self._visible(relative):
+                return "_root_." + relative
+            prefix = parent_name(prefix)
+        if self._visible(name) or name in PRIMITIVES:
+            return "_root_." + name
+        opened = {n for n, _ in self.opened.candidates(name) if self._visible(n)}
+        return "_root_." + opened.pop() if len(opened) == 1 else name
+
     def auto_type(self, name: str) -> bool:
         """Restrict automatic implicits to simple, unbound type letters."""
         return len(name) == 1 and name.isalpha() and self._resolve(name) == Declaration(False)
@@ -232,7 +247,11 @@ class Resolution:
             return self._resolve(name).inputs
         if not receiver.receiver_type or first == name:
             return ()
-        params = self._project(receiver, name[len(first) + 1 :]).inputs
+        return self.method(receiver, name[len(first) + 1 :])
+
+    def method(self, receiver: Declaration, path: str) -> Parameters:
+        """Apply a receiver in the position recorded on the method."""
+        params = self._project(receiver, path).inputs
         if not any(p.receiver for p in params):
             return ()
         return tuple(p for p in params if not p.receiver)

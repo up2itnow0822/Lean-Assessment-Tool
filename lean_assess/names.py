@@ -26,7 +26,7 @@ class Shape:
     """The explicit fields of a known data constructor, in declaration order."""
 
     fields: tuple[tuple[str, bool], ...]
-    implicits: int = 0
+    implicits: tuple[str, ...] = ()
     constructor: str = "mk"
 
 

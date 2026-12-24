@@ -373,3 +373,10 @@ intermediate candidates, the review findings and the regression studies.
   and complex control flow. Introduced a small interface for the
   binder reader and separated registration, grouping and test generation.
   The revised worktree passed the full quality and security gates.
+
+- 2026-12-24 — Held `9e0866c` after two independent reviews. Fixed
+  mixed constructor arguments, shared cases, nested goal order, typed
+  receivers, named local parameters and results after bindings.
+  Both modes matched 89 data holes across two proof variants. Rechecked
+  [the reviewer examples](docs/input-development.md) before requesting fresh
+  review of the revised candidate.

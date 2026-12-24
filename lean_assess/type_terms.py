@@ -199,7 +199,14 @@ def _bindings(group: list[Token]) -> Iterator[tuple[str, list[Token]]]:
             return
 
 
-def typed_binders(tokens: list[Token]) -> Iterator[tuple[str, list[Token]]]:
+def _bare_end(tokens: list[Token], i: int) -> int:
+    """Only a lambda's final bare group can share an explicit type."""
+    while i < len(tokens) and tokens[i].kind == "ident":
+        i += 1
+    return len(tokens) if i < len(tokens) and tokens[i].value == ":" else i
+
+
+def typed_binders(tokens: list[Token], *, bare: bool = False) -> Iterator[tuple[str, list[Token]]]:
     """Keep outer binders only. A predicate inside a parameter type is not in scope."""
     pairs = matching_pairs(tokens)
     i = 0
@@ -210,6 +217,10 @@ def typed_binders(tokens: list[Token]) -> Iterator[tuple[str, list[Token]]]:
             if token in {"(", "{", "⦃", "["}:
                 yield from _bindings(tokens[i + 1 : end])
             i = end + 1
+        elif bare and tokens[i].kind == "ident":
+            end = _bare_end(tokens, i)
+            yield from _bindings(tokens[i:end])
+            i = end
         elif token in {"∀", "forall"} and i + 1 < len(tokens) and i + 1 not in pairs:
             j = i + 1
             while j < len(tokens) and tokens[j].value != ",":

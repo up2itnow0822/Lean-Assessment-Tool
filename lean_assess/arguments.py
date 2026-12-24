@@ -5,11 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from .applications import Supplied
 from .identifiers import canonical
 from .lexer import CLOSE
 from .local_scopes import LocalScopes
 from .model import Token
-from .names import Shape
+from .names import Parameter, Shape
 from .records import Projection, entries
 from .resolution import DATA
 from .syntax import outer_indices
@@ -166,25 +167,21 @@ class Arguments:
         return self.pairs.get(i, i) + 1
 
     def _apply(self, i: int, shape: Shape, explicit: bool) -> None:
-        fields = dict(shape.fields)
-        positions = {}
-        skip = shape.implicits if explicit else 0
-        for _ in range(len(fields) + skip + 12):
-            if not fields or (end := self._limit(i)) <= i:
+        inputs = tuple(Parameter(k, None, implicit=True) for k in shape.implicits)
+        inputs += tuple(Parameter(k, role) for k, role in shape.fields)
+        supplied = Supplied()
+        for _ in inputs:
+            if (end := self._limit(i)) <= i:
                 break
             if self._word(i) == "(" and self._word(i + 2) == ":=":
-                name = self._word(i + 1)
-                if name in fields:
-                    positions[name] = (i + 3, end - 1)
-                    self.n.argument(i + 3, end - 1, fields.pop(name))
-            elif skip:
-                skip -= 1
+                name = canonical(self._word(i + 1))
+                if name in supplied.named or self.pairs.get(i) != end - 1:
+                    return
+                supplied.named[name] = (i + 3, end - 1)
             else:
-                key = next(iter(fields))
-                positions[key] = (i, end)
-                self.n.argument(i, end, fields.pop(key))
+                supplied.ordinary.append((i, end))
             i = end
-        self.n.reorder([positions[key] for key, _ in shape.fields if key in positions])
+        supplied.bind(inputs, explicit, self.n)
 
     def _tuple(self, i: int, shape: Shape) -> None:
         if i not in self.pairs:
@@ -264,8 +261,7 @@ class Arguments:
         elif self._word(i) == "." and canonical(self._word(i + 1)) == shape.constructor:
             self._apply(i + 2, shape, False)
 
-    def classify(self, typ: list[Token], tail: list[str]) -> None:
-        root = self.scopes.result(typ, tail, len(self.t))
+    def classify(self, root: Result, result_start: int) -> None:
         if root.shape and self._word(self.n.body - 1) == "where":
             self._record(self.n.body, len(self.t), root.shape)
         stack = [root]
@@ -276,7 +272,7 @@ class Arguments:
             if inner := self.scopes.inner.get(i):
                 stack.append(Result(min(inner.end, stack[-1].end), inner.shape, inner.wrapper))
             active = stack[-1]
-            if i == self.n.body or inner:
+            if i in (self.n.body, result_start) or inner:
                 if active.shape and not active.wrapper:
                     self.n.argument(i, active.end, False)
                 self._expected(i, active.shape, active.wrapper)

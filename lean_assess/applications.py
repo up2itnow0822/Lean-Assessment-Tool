@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .local_scopes import LocalScopes
+from .model import Span
+from .names import Parameters
 from .records import Projection
 from .recursive_layout import Scope
 
@@ -18,11 +20,41 @@ HEAD |= {"<-", "|>", "$", "!", "¬", "=", "≠", ">=", "<=", "∧", "∨", "∈"
 STOP = {"by", "do", "if", "then", "else", "fun", "λ", "match", "with", "let", "have"}
 
 
+@dataclass
+class Supplied:
+    """A single application group. Lean fills named positions before positional ones."""
+
+    ordinary: list[Span] = field(default_factory=list)
+    named: dict[str, Span] = field(default_factory=dict)
+
+    def bind(self, inputs: Parameters, explicit: bool, target: Projection) -> Parameters:
+        supplied = []
+        names = self.named.copy()
+        remaining = []
+        position = 0
+        for p in inputs:
+            if p.name in names:
+                supplied.append((p, names.pop(p.name)))
+            elif (explicit or not p.implicit) and position < len(self.ordinary):
+                supplied.append((p, self.ordinary[position]))
+                position += 1
+            else:
+                remaining.append(p)
+        if names:
+            return ()
+        if self.named:
+            target.reorder([span for _, span in supplied])
+        for p, (a, b) in supplied:
+            if p.proof is not None:
+                target.argument(a, b, p.proof)
+        return tuple(remaining)
+
+
 @dataclass(frozen=True, slots=True)
 class Signature:
     """The ordinary argument positions in one explicitly typed call."""
 
-    domains: tuple[bool | None, ...]
+    inputs: Parameters
     proves: bool = False
 
 
@@ -196,7 +228,8 @@ class Applications(LocalScopes):
         indent = max(indent, self.do_indent.get(name, 0))
         i = name + 1
         left = name - int(name > first and self._word(name - 1) == "@")
-        for proof in signature.domains:
+        for param in signature.inputs:
+            proof = param.proof
             bounds = self._unwrap(first, left, i)
             if bounds is None:
                 return

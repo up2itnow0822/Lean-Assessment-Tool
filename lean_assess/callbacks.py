@@ -7,13 +7,14 @@ from .direct_calls import DirectCalls
 from .identifiers import canonical
 from .local_scopes import ASSIGNMENTS, Shadows
 from .model import Token
+from .names import Parameter
 from .parameters import domains
 from .statements import statements
 from .syntax import LOCAL_BINDINGS, outer_indices
 from .type_terms import ARROWS, matching_pairs, typed_binders
 
 
-def explicit_domains(head: list[Token]) -> list[list[Token]]:
+def explicit_domains(head: list[Token]) -> list[tuple[str, list[Token]]]:
     """Only count positions whose order follows from the written signature."""
     if len(head) > 96 or any(t.value == ":=" for t in head):
         return []
@@ -26,7 +27,7 @@ def explicit_domains(head: list[Token]) -> list[list[Token]]:
         if head[i].value != "(" or i not in pairs:
             return []
         stop = pairs[i] + 1
-        group = [typ for _, typ in typed_binders(head[i:stop])]
+        group = list(typed_binders(head[i:stop]))
         if not group:
             return []
         fields.extend(group)
@@ -43,17 +44,19 @@ class Callbacks(DirectCalls):
         args = domains(typ)
         if not args:
             return None
-        fields = tuple(self._role(domain, at) for domain in args)
+        fields = tuple(Parameter(canonical(k), self._role(domain, at)) for k, domain in args)
         proves = self.n.scope_at(at).proposition(typ, self.n.binders)
-        if proves or any(role is not None for role in fields):
+        if proves or any(p.proof is not None for p in fields):
             return Signature(fields, proves)
         return None
 
-    def _signatures(self, header: list[Token], at: int) -> dict[str, Signature]:
+    def _signatures(
+        self, header: list[Token], at: int, *, bare: bool = False
+    ) -> dict[str, Signature]:
         callbacks = {}
         previous = None
         signature: Signature | None = None
-        for name, typ in typed_binders(header):
+        for name, typ in typed_binders(header, bare=bare):
             if typ is not previous:
                 signature = self._signature(typ, at)
                 previous = typ
@@ -84,7 +87,11 @@ class Callbacks(DirectCalls):
             if (binder := self._binding_at(first, i)) is not None:
                 shadowed.record(name, i, *self.shadow(binder, i, end))
             elif self._head(first, i):
-                self._apply(first, i, end, shapes[name])
+                signature = shapes[name]
+                if signature.proves:
+                    self._apply(first, i, end, signature)
+                else:
+                    self._direct(first, i, end, signature.inputs)
 
     def _statements(self, base: int) -> None:
         for i, column, start in statements(self.t, self.n.pairs, base):
@@ -100,9 +107,18 @@ class Callbacks(DirectCalls):
         if j is None or head[j].value != "=>":
             return
         arrow = start + j + 1
-        if signatures := self._signatures(head[:j], start):
+        signatures = self._signatures(head[:j], start, bare=True)
+        methods = self.receivers(head[:j], start, bare=True)
+        if signatures or methods:
             end = self._shadow_end(start, arrow, len(self.t))
             self._calls(arrow + 1, end, signatures)
+            self.calls(arrow + 1, end, methods)
+
+    def _member(self, name: int, sep: int, end: int) -> None:
+        """A local helper may bind a callback or a method receiver."""
+        header = self.t[name + 1 : sep]
+        self._calls(sep, end, self._signatures(header, name))
+        self.calls(sep, end, self.receivers(header, name))
 
     def _recursive(self, start: int) -> None:
         """All members may introduce their own typed callback parameters."""
@@ -115,8 +131,7 @@ class Callbacks(DirectCalls):
                 continue
             helpers.update(self._named(member.name, sep))
             if not member.proof:
-                shapes = self._signatures(self.t[member.name + 1 : sep], member.name)
-                self._calls(sep, member.end, shapes)
+                self._member(member.name, sep, member.end)
         if helpers:
             for member in group:
                 if member.separator is not None and not member.proof:
@@ -135,12 +150,12 @@ class Callbacks(DirectCalls):
         fields = explicit_domains(head)
         if not fields:
             return {}
-        slots = tuple(self._role(typ, name) for typ in fields)
+        slots = tuple(Parameter(canonical(k), self._role(typ, name)) for k, typ in fields)
         start = next((i + 1 for i in outer_indices(head) if head[i].value == ":"), None)
         proves = start is not None and self.n.scope_at(name).proposition(
             head[start:], self.n.binders
         )
-        if proves or any(role is not None for role in slots):
+        if proves or any(p.proof is not None for p in slots):
             return {canonical(self.t[name].value): Signature(slots, proves)}
         return {}
 
@@ -172,7 +187,7 @@ class Callbacks(DirectCalls):
             if stop is None or stop <= sep:
                 return
             self.bindings.index_parameters(name, sep, stop)
-            self._calls(sep, stop, self._signatures(self.t[name + 1 : sep], name))
+            self._member(name, sep, stop)
             name = stop
 
     def _helper(self, start: int) -> None:
@@ -183,18 +198,12 @@ class Callbacks(DirectCalls):
         if assign is not None and (end := self.body_end(start, assign)) is not None:
             self.continuations.add(end)
             self.initializers[start] = end
-            self._calls(assign, end, self._signatures(self.t[start + 1 : assign], start))
+            self._member(start + 1, assign, end)
+            self.local_receiver(start, assign, end)
             if self.t[assign].value in {":=", "|"}:
                 self._following(start, end, self._named(start + 1, assign))
 
-    def project(self) -> None:
-        """Classify uses within an explicitly typed callback's own scope."""
-        selected = self.selected()
-        if not selected and not any(
-            t.value in ARROWS or t.value in {"let", "have", "where", "∀", "forall"} for t in self.t
-        ):
-            return
-        base = self.n.body
+    def _local_scopes(self, base: int) -> None:
         self._statements(base)
         # Record the start of a let's continuation before checking outer
         # parameters. A callback can be invoked there with no punctuation.
@@ -207,6 +216,25 @@ class Callbacks(DirectCalls):
                 self._helper(i)
         if self._word(base - 1) == "where":
             self._fields(base)
+        for i, inputs in self.ascribed.items():
+            if self._head(base, i):
+                self._direct(base, i, len(self.t), inputs)
+
+    def project(self) -> None:
+        """Classify uses within an explicitly typed callback's own scope."""
+        selected = self.selected()
+        if (
+            not selected
+            and not self.ascribed
+            and not self.methods
+            and not any(
+                t.value in ARROWS or t.value in {"let", "have", "where", "∀", "forall"}
+                for t in self.t
+            )
+        ):
+            return
+        base = self.n.body
+        self._local_scopes(base)
         signatures = self._signatures(self.t[:base], base)
         if self.bindings.where is not None:
             # Trailing helpers scope over the entire body, including
@@ -215,4 +243,4 @@ class Callbacks(DirectCalls):
             for name in self.bindings.local_names[self.bindings.where]:
                 signatures.pop(name, None)
         self._calls(base, len(self.t), signatures)
-        self.calls(selected)
+        self.calls(base, len(self.t), selected)

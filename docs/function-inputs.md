@@ -39,6 +39,8 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
 * In `xs.head sorry`, a known list receiver supplies the list input of
   `List.head`. The remaining argument proves the list is nonempty. In
   `xs.head!`, the partial operation itself merits review.
+  The receiver type can come from a parameter, a typed local binding
+  or an ascription such as `([4, 5] : List Nat).head sorry`.
 * Some method signatures come from the pinned Lean `Init` library.
   [The extractor](../tools/InputOracle.lean) records input roles and
   selected projection result types. [Verification](../tools/verify.sh)
@@ -74,7 +76,9 @@ clears the error. The `valid` branch supplies evidence.
 Supported `by refine` and `where finally` forms use the same distinction.
 Named cases select a goal by its name. Bullets use the remaining order.
 An action shared by several goals can supply a program value and stays
-visible. A `finally` clause in a `try` block is cleanup code. Missing
+visible. For example, `case valid | number => exact sorry` affects
+both fields above and reports a single missing value. A `finally`
+clause in a `try` block is cleanup code. Missing
 values in that code remain actionable even when nearby proofs are hidden.
 
 Some delayed goals depend on the types of intermediate expressions or

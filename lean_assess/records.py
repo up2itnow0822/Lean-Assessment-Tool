@@ -165,8 +165,8 @@ def _set_shape(
     for i, (label, _) in enumerate(fields, 1):
         record.projections[f"{name}.{i}"] = record.projections[name + "." + label]
     if not any(v.value in {"{", "⦃", "["} for v in header):
-        count = sum(1 for _ in typed_binders(header))
-        record.shape = Shape(tuple(fields), count, constructor)
+        names = tuple(canonical(k) for k, _ in typed_binders(header))
+        record.shape = Shape(tuple(fields), names, constructor)
 
 
 def _describe(cmd: Command, typ: list[Token], body: int, props: PropNames, name: str) -> Record:

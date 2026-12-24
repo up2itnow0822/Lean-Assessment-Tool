@@ -72,10 +72,10 @@ def proof_value(tokens: list[Token]) -> bool:
     )
 
 
-def _receiver(decl: Declaration, typ: list[Token]) -> Declaration:
+def _receiver(decl: Declaration, typ: list[Token], scope: Resolution) -> Declaration:
     """Remember a nominal return type for a later field or method lookup."""
     if typ and not decl.predicate and (result := codomain(typ)):
-        return replace(decl, receiver_type=canonical(result[0]))
+        return replace(decl, receiver_type=scope.nominal(canonical(result[0])))
     return decl
 
 
@@ -141,7 +141,7 @@ class PropNames(Resolution):
         self, typ: list[Token], binders: Exports, header: list[Token] | None = None
     ) -> Declaration:
         """Remember a simple nominal type for later dot notation."""
-        return _receiver(self._declared(typ, header, binders=binders), typ)
+        return _receiver(self._declared(typ, header, binders=binders), typ, self)
 
     def binders(self, tokens: list[Token], outer: Exports | None = None) -> Exports:
         result = dict(outer or {})
@@ -229,7 +229,7 @@ class PropNames(Resolution):
         if sig.inputs:
             decl = replace(decl, inputs=sig.inputs)
         if cmd.kind in VALUES and "." in name:
-            decl = _receiver(decl, typ)
+            decl = _receiver(decl, typ, self)
         if _standard_bool(cmd, name, body):
             decl = replace(decl, builtin_bool=True)
         if record.shape:

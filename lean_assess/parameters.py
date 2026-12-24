@@ -18,6 +18,8 @@ class ParameterScope(Protocol):
 
     variables: dict[str, list[Variable]]
 
+    def nominal(self, name: str) -> str: ...
+
     def auto_type(self, name: str) -> bool: ...
 
     def role(self, domain: list[Token], local: Exports) -> bool | None: ...
@@ -102,7 +104,7 @@ def _arrows(typ: list[Token]) -> Iterator[tuple[list[tuple[str, list[Token]]], b
         yield [("_", domain)], False
 
 
-def domains(typ: list[Token]) -> list[list[Token]]:
+def domains(typ: list[Token]) -> list[tuple[str, list[Token]]]:
     """Only explicit callback inputs have a known positional order."""
     if len(typ) > 96:
         return []
@@ -110,18 +112,18 @@ def domains(typ: list[Token]) -> list[list[Token]]:
     for fields, implicit in _arrows(typ):
         if implicit or not fields:
             return []
-        result.extend(domain for _, domain in fields)
+        result.extend(fields)
     return result
 
 
-def _receiver_type(typ: list[Token], owner: str) -> bool:
+def _receiver_type(typ: list[Token], owner: str, scope: ParameterScope) -> bool:
     """Dot notation inserts the receiver at its first matching explicit type."""
     if not owner or not typ:
         return False
     field = ungroup(typ)
     if not field or arrow_domains(field):
         return False
-    return canonical(field[0].value).removeprefix("_root_.") == owner
+    return scope.nominal(canonical(field[0].value)).removeprefix("_root_.") == owner
 
 
 def implicit_variables(tokens: list[Token]) -> set[str]:
@@ -168,7 +170,7 @@ class _Binders:
         if key := _auto_bound(domain, self.scope, self.local):
             self.inferred[key] = Parameter(key, None, implicit=True, generalized=True)
         proof = self.scope.role(domain, self.local)
-        receiver = not implicit and _receiver_type(domain, self.owner)
+        receiver = not implicit and _receiver_type(domain, self.owner, self.scope)
         decl = self.scope.binding(domain, self.local) if domain else Declaration(False)
         for label, _ in fields:
             label = canonical(label)

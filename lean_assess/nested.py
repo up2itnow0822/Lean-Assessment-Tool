@@ -251,10 +251,8 @@ class Nested:
             return scopes.body_end(i, sep)
         return None
 
-    def _grouped_value(self, tail: list[str], bindings: RecursiveGroups) -> None:
+    def _result_start(self, bindings: RecursiveGroups) -> int:
         """Follow the result through outer parentheses, exact and local bindings."""
-        if not tail or tail[0] not in DATA:
-            return
         i, end = self.body, len(self.tokens)
         scopes = LocalScopes(self)
         while i < end:
@@ -263,10 +261,11 @@ class Nested:
                 break
             stop = self._continuation(i, bindings, scopes)
             if stop is None or stop <= i or stop >= end:
-                return
+                return self.body
             i = stop + int(self.tokens[stop].value == ";")
         if i < end and self.tokens[i].value in {"by", "?"}:
             self.data.add(i)
+        return i
 
     def _ascribed_value(self, i: int) -> bool:
         """A grouped (by … : Nat) can also be an argument to an unknown function."""
@@ -350,7 +349,10 @@ class Nested:
                     args.scopes.local(i, _binding_separator(self.tokens, i))
                 elif word in {"finally", "refine", "refine'"}:
                     args.scopes.subgoals(i)
-        args.classify(typ, tail)
+        result = args.scopes.result(typ, tail, len(self.tokens))
+        known = bool(tail and tail[0] in DATA) or bool(result.shape)
+        start = self._result_start(bindings) if known else self.body
+        args.classify(result, start)
 
     def _finish(self, bindings: RecursiveGroups) -> list[Span]:
         """Process local bindings and tactics outside already known proof spans."""
@@ -378,7 +380,6 @@ class Nested:
         # Native ranges already include elaborated argument positions, even when
         # implicit parameters are supplied explicitly or reordered by name.
         if not self.program.semantic.version:
-            self._grouped_value(tail, bindings)
             lambda_value(self, self.body, bool(tail and tail[0] in DATA))
             for i, t in enumerate(self.tokens):
                 if t.kind == "html_splice":

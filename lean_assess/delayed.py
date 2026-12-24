@@ -64,7 +64,7 @@ class Goals:
             i = self.named.get(canonical(label))
             if i is not None and i in self.pending:
                 return self.pending.pop(i)
-        elif self.ordered and (word in {"·", "next"} or word in SOLVE):
+        elif self.ordered and (word in {"·", "next", "{"} or word in SOLVE):
             while self.queue and self.queue[0] not in self.pending:
                 self.queue.popleft()
             if self.queue:
@@ -89,6 +89,7 @@ class Delayed:
         self.initial = initial
         self.data = data
         self.order = _order(self.t, permutations)
+        self.refined: set[int] = set()
         self.remaining = 8 * len(self.t) + 96
 
     def _word(self, i: int) -> str:
@@ -99,19 +100,32 @@ class Delayed:
             return True
         return False if i in self.data else None
 
-    def _holes(self, start: int, end: int, wildcards: bool = False) -> list[Hole]:
+    def _label(self, i: int, end: int, wildcards: bool) -> str:
+        t = self.t[i]
+        if t.value == "?" and i + 1 < end:
+            label = self.t[i + 1]
+            if label.kind == "ident" and label.start == t.end:
+                return canonical(label.value)
+        if wildcards and t.value == "_" and self._word(i - 1) != "?":
+            return "_"
+        return ""
+
+    def _holes(
+        self, start: int, end: int, wildcards: bool = False, *, refine: bool = False
+    ) -> list[Hole]:
         self.remaining -= end - start
         if self.remaining < 0:
             return []
         holes: dict[int, Hole] = {}
         for i in range(start, end):
-            t = self.t[i]
-            if t.value == "?" and i + 1 < end:
-                label = self.t[i + 1]
-                if label.kind == "ident" and label.start == t.end:
-                    holes[i] = canonical(label.value), self._role(i)
-            elif wildcards and t.value == "_" and self._word(i - 1) != "?":
-                holes[i] = "_", self._role(i)
+            if i in self.refined:
+                continue
+            if label := self._label(i, end, wildcards):
+                holes[i] = label, self._role(i)
+        if refine:
+            # refine owns its placeholders. They are no longer available
+            # for the declaration's later where-finally sequence.
+            self.refined.update(holes)
         if self.order:
             return [holes[i] for i in sorted(holes, key=lambda i: self.order.get(i, i))]
         return list(holes.values())
@@ -160,6 +174,8 @@ class Delayed:
         """An exact term can itself be a tactic producing data."""
         if self._word(start) in {"case", "case'", "next"}:
             start = next((i + 1 for i in range(start, end) if self._word(i) == "=>"), end)
+        elif self._word(start) == "{":
+            start, end = start + 1, end - 1
         elif self._word(start) in {"·", "all_goals"}:
             start += 1
         for i, j in self._steps(start, end):
@@ -169,6 +185,29 @@ class Delayed:
                 self.n.argument(i + 1, j, False)
             break
 
+    def _targets(self, goals: Goals, first: int, end: int) -> bool | None:
+        """A shared case can assign multiple goals, in any order."""
+        word = self._word(first)
+        roles = [goals.select(word, self._word(first + 1))]
+        if word in {"case", "case'"}:
+            for i in range(first + 2, end):
+                if self._word(i) == "=>":
+                    break
+                if self._word(i) == "|":
+                    roles.append(goals.select(word, self._word(i + 1)))
+        if False in roles:
+            return False
+        return True if all(roles) else None
+
+    def _focus(self, i: int, j: int) -> tuple[int, int]:
+        """Parenthesized case steps can share one line without sharing a goal."""
+        first, end = i, j
+        while self._word(first) == "(" and self.n.pairs.get(first) == end - 1:
+            first, end = first + 1, end - 1
+        if self._word(first) in FOCUS:
+            return first, end
+        return i, j
+
     def _select(self, holes: list[Hole], begin: int, end: int) -> None:
         goals = Goals(holes)
         for i, j in self._steps(begin, end):
@@ -176,11 +215,12 @@ class Delayed:
             if word in {"rotate_left", "rotate_right"}:
                 goals.rotate(word, self._word(i + 1) if j > i + 1 else "1")
                 continue
-            proof = goals.select(word, self._word(i + 1))
+            first, stop = self._focus(i, j)
+            proof = self._targets(goals, first, stop)
             if proof:
                 self.n.hide(i, j)
             elif proof is False:
-                self._value(i, j)
+                self._value(first, stop)
             if not goals.pending:
                 break
 
@@ -203,15 +243,15 @@ class Delayed:
             return
         if self._shared(holes, first, begin, end):
             return
-        if self._word(begin) == "{" and begin in self.n.pairs:
-            begin, end = begin + 1, self.n.pairs[begin]
+        if self._word(begin) == "{" and self.n.pairs.get(begin) == end - 1:
+            begin, end = begin + 1, end - 1
         self._select(holes, begin, end)
 
     def _refine(self, start: int) -> None:
         stop = self._through(start, len(self.t))
         if stop <= start + 1:
             return
-        holes = self._holes(start + 1, stop, self._word(start) == "refine'")
+        holes = self._holes(start + 1, stop, self._word(start) == "refine'", refine=True)
         follow = stop + int(self._word(stop) in SEPARATORS)
         isolated = self._word(start - 1) in {"by", "·", "=>", "{"}
         self._supply(holes, stop, follow, isolated=isolated)
