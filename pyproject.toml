@@ -1,14 +1,20 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "lean-code-assesser"
-version = "1.18.0"
+version = "1.18.1"
 description = "Offline, proof-aware code assessment for Lean 4 programs"
 readme = "README.md"
 requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE.md"]
 dependencies = []
+
+[project.urls]
+Repository = "https://github.com/up2itnow0822/Lean-Assessment-Tool"
+Issues = "https://github.com/up2itnow0822/Lean-Assessment-Tool/issues"
 
 [project.scripts]
 lean-assess = "lean_assess.cli:main"

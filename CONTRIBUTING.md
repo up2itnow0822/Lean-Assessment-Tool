@@ -7,7 +7,8 @@ archives, local installation state, access credentials or proprietary assessment
 ## Reproduce the checks
 
 The application requires Python 3.11+ and has no third-party Python runtime
-dependencies. The full development check uses CPython 3.12 on x86-64 Linux,
+dependencies. Building the wheel with SPDX metadata requires setuptools 77.0.3 or newer.
+The full development check uses CPython 3.12 on x86-64 Linux,
 Node.js, Chromium and the Lean 4.38.0-rc2 distribution on PATH. The
 [verification workflow](.github/workflows/verify.yml) pins actions, build/test
 wheel hashes, the Lean archive and the published SARIF schema.
@@ -127,16 +128,17 @@ before interpreting the counts.
 
 ## GitHub merge policy
 
-The intended remote is the private GitHub repository
-`up2itnow0822/Lean-Code-Assesser`. The checked-in
-[branch protection request](.github/branch-protection.json) describes the
-minimum policy for main. Apply it to a newly initialized repository only when
-the current plan supports private branch protection. Preserve stricter existing
-rules. Never purchase an upgrade or bypass protection.
+The repository is [up2itnow0822/Lean-Assessment-Tool](https://github.com/up2itnow0822/Lean-Assessment-Tool).
+Its [default branch rules](https://github.com/up2itnow0822/Lean-Assessment-Tool/rules)
+require a pull request, a successful **build** check from GitHub Actions
+(app 15368) and resolved review threads. The rules also prevent deletion
+and non-fast-forward updates. The
+[branch protection template](.github/branch-protection.json) expresses the
+stricter local requirement to review against the latest base. Read the
+live rules before each merge. Never weaken a rule or use an admin bypass.
 
-- GitHub requires a pull request, up-to-date head, the **verify** job from
-  GitHub Actions, and resolved review conversations. Administrators are
-  subject to the policy. Force pushes and deletion are disallowed.
+- Fetch the latest base. Confirm that its tip is an ancestor of the reviewed
+  revision. If the base advances, recheck ancestry and rerun the checks as needed.
 - The project additionally requires **every** check to complete successfully.
   Skipped, neutral, cancelled, stale, pending and absent checks all block
   a merge. Ordinary PR comments and nonempty review text must be explicitly
@@ -152,19 +154,24 @@ rules. Never purchase an upgrade or bypass protection.
   merge and pin the merge to the reviewed head. Never use an admin bypass.
 
 ```sh
-python3 -m tools.merge_gate "$PR_NUMBER" --head "$REVIEWED_SHA"
+git fetch origin main
+git merge-base --is-ancestor origin/main "$REVIEWED_SHA" &&
+  python3 -m tools.merge_gate "$PR_NUMBER" --head "$REVIEWED_SHA"
 ```
 
-The workflow accepts manual dispatch only. There are no scheduled or automatic
-runner jobs. Use it only where authorized and covered by existing resources.
-The 45-minute limit includes toolchain setup. A full local check during concurrent
-Lean builds took just over 25 minutes before allowing for runner setup. A timeout
-leaves the revision ineligible for merge.
-GitHub requires a dispatchable workflow on the default branch. A local passing
-check is evidence for development and cannot stand in for a green GitHub check.
-This repository contains no automatic merger.
+The workflow checks pull requests to `main` and explicit `review/**` tags.
+It also accepts a manual dispatch. The single `build` job checks the head
+commit with a read-only token on a standard Ubuntu runner. It has 60 minutes
+for setup, tests and an isolated wheel installation. A timeout, a skipped
+test or a missing job blocks the merge. There is no automatic merger.
 
-### First review in an empty private repository
+### First review and history recovery
+
+When initializing an empty repository that already requires `build` on
+branch creation, verify the proposed commit on a review tag first. Confirm
+a successful Actions run and inspect all check and comment records before
+creating `main` at that exact commit. Never replace an existing branch.
+Submit all subsequent changes by pull request.
 
 Keep the original Git history. The separate bundle restores the development
 branch, including its documentation-only root commit. Verify the bundle's
@@ -180,23 +187,6 @@ git -C restored rev-parse HEAD
 The root is `9ea8dbc1b6dcad3899cfba51ef26a2ed68a49932`. Compare the tip
 with the snapshot verification record. A clone of the bundle has a local file
 as its origin. An ordinary pull or push there will not update GitHub.
-
-Once the account has repository administration access, confirm the owner,
-private visibility and available no-cost checks. These steps assume an empty
-repository with no generated README or other history.
-
-1. Preserve the development branch at its exact reviewed tip. The workflow
-   must be available on the default branch for manual dispatch. In a new
-   repository the development branch can be that initial branch.
-2. Create `main` at the documentation-only root and protect it before
-   accepting changes. This keeps every implementation commit in the first
-   pull request. Do not reset, force-push or replace an existing branch.
-3. Open the pull request from `build/lean-code-assesser` into `main`.
-   Check that GitHub shows the expected files and head. Dispatch verification
-   for that branch only if existing resources cover it. Recheck every result
-   and comment on the live pull request using the policy above.
-4. Merge only the eligible revision. After the first eligible merge, make
-   protected `main` the default branch. Keep the development history.
 
 Local restoration verifies Git objects. GitHub permissions, protection,
 workflow results and review resolution must be confirmed on the service.

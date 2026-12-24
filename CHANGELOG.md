@@ -1,5 +1,13 @@
 # Change log
 
+## 1.18.1 — 2026-12-24
+
+- The public Lean Assessment Tool repository and the Python wheel include
+  the Apache-2.0 license and the attribution for the Lean indexes.
+- The GitHub Actions job and merge gate use the repository's required
+  `build` check. Every reported check and review conversation must pass
+  the merge policy. Assessment rules and weights are unchanged.
+
 ## 1.18.0 — 2026-12-24
 
 - Source review follows precedence and associativity in visible local

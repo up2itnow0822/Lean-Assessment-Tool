@@ -1,15 +1,20 @@
-name: Verify reviewed revision
+name: Verify Lean Assessment Tool
 on:
+  push:
+    tags: ['review/**']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  verify:
+  build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
@@ -31,4 +36,8 @@ jobs:
           echo 'c96eb2d311c37b0a38cbd18c52d79a68f778bbd2d831abed7412d9850740f785  sarif.json' | sha256sum -c -
           echo "SARIF_SCHEMA=$RUNNER_TEMP/sarif.json" >> "$GITHUB_ENV"
       - name: Test source, compiler, browser, CLI and installed package
-        run: bash tools/verify.sh
+        run: |
+          set -euo pipefail
+          bash tools/verify.sh 2>&1 | tee "$RUNNER_TEMP/verify.log"
+          # A skipped unittest changes its suite's final line to OK (skipped=...).
+          test "$(grep -c '^OK$' "$RUNNER_TEMP/verify.log")" = 2

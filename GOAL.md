@@ -39,17 +39,19 @@ against competing approaches, real programs, mixed proof/code libraries and user
 
 ## Assumptions
 
-- The project label is Lean Code Assesser. Use Lean-Code-Assesser on GitHub and lean-assess
-  for the executable. Keep the repository private and the tool local. Do not buy services,
-  provision billable runners, publish packages or transmit user programs.
+- Develop [Lean Assessment Tool](https://github.com/up2itnow0822/Lean-Assessment-Tool)
+  in the public repository created by the owner. Keep the Lean Code Assesser package
+  and `lean-assess` executable compatible. License the project under Apache-2.0.
+  Keep assessments local. Do not buy services, use billable runners, publish packages
+  or transmit user programs.
 - Target Lean 4.38.0-rc2. Python 3.11+ provides a portable offline CLI and local browser app.
   Explicitly trusted elaboration may execute code. Default operation must never do so.
 - Treat quality scores as review signals. Compiler success cannot establish intent, runtime
   safety or total correctness. Style conventions and priorities are configurable.
 - Operating evidence means running the installed product on genuine source and dedicated
   test cases in this environment. Record evidence gaps honestly. No scheduled automation.
-- Local Git preserves all development on the matching branch until the GitHub app can
-  create the remote. Remote creation and merge clearance are tracked separately.
+- Use GitHub pull requests for changes to main. Check every result and review comment
+  on the exact proposed revision. Never bypass the repository rules.
 
 ## Versions
 
@@ -62,7 +64,7 @@ All results below were checked on 2026-12-23 at `5643784`.
 - [x] Turnkey (default) — installed the offline wheel. A fresh environment passed doctor, all CLI exits, a compiler check and a two-module Lake build. Local browser requests and offline exports worked.
 - [x] Tested (default) — `tools/verify.sh` passed 69 automated cases and six Chromium journeys. Anvil quality, security, preflight (6/6) and committed-source smoke passed.
 - [x] Used (default) — assessed 9,246 readable files from the three trees. Anvil recorded 10/10 acceptance checks covering all 12 requirements. The separate browser review led to fixes for invalid replacement and narrow displays.
-- [x] Integration — local JSON and SARIF validation, comparison, exit-code and exact-revision merge policy tests passed. Live GitHub enforcement is separately blocked below.
+- [x] Integration — local JSON and SARIF validation, comparison, exit-code and exact-revision merge policy tests passed. See the current repository requirements below.
 
 ### v1.1 — Repair and reassess with stable program scope (live: 2026-12-23, local)
 
@@ -345,8 +347,9 @@ Verified `74c3453`. See the [notation study](docs/verification-notation.md).
 
 ## Blockers
 
-- GitHub's integration refused repository creation with HTTP 403. Local Git remains usable.
-  A remote PR and merge require an accessible matching repository.
+- The owner supplied the public repository on 2026-12-24, resolving the earlier
+  creation restriction. A merge requires a successful GitHub Actions `build` job,
+  every other check green and all comments resolved on the reviewed head.
 
 ## Work log
 
@@ -531,7 +534,7 @@ intermediate candidates, the review findings and the regression studies.
   setup. Allowed 45 minutes and kept all steps, permissions and merge
   conditions unchanged. Confirmed both action revisions, toolchain and
   schema digests, and all 15 pinned Python package versions. Rehearsed
-  the [first review](CONTRIBUTING.md#first-review-in-an-empty-private-repository)
+  the [first review](CONTRIBUTING.md#first-review-and-history-recovery)
   offline with the exact branch tip and its documentation-only root.
   No GitHub runner was started.
 - 2026-12-24 — Preserved the [classroom assessment](docs/evidence/v1.15-campus.json)
@@ -679,3 +682,9 @@ intermediate candidates, the review findings and the regression studies.
   historical reports at two widths. Verified the package and rollback.
   The owner supplied the GitHub repository during local release verification.
   Entered operation for review 22 with zero empty rounds.
+
+- 2026-12-24 — The owner created Lean-Assessment-Tool and requested
+  Apache-2.0. Packaging patch 1.18.1 preserves the assessment contract
+  and the development history. The required `build` check also applies
+  to initial branch creation. Verify the license and notice in the wheel
+  and validate the proposed commit on GitHub before creating `main`.

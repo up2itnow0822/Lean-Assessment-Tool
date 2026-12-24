@@ -117,4 +117,4 @@ to 1.16 and upgrade to 1.17. The full run passed 438 unit and integration
 tests, 52 browser tests, all 57 acceptance checks covering 55 requirements
 and six preflight checks. One earlier analysis timed out on Pyright's
 second batch. A complete rerun passed both batches on the same revision.
-These checks ran locally. GitHub repository creation remains blocked.
+These checks ran locally. Repository creation was unavailable during this study.

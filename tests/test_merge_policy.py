@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from tools.merge_gate import ROOT, evaluate
+from tools.merge_gate import DEFAULT_REPO, ROOT, evaluate
 
 SHA = "a" * 40
 CONFIG = json.loads((ROOT / ".github/branch-protection.json").read_text())
@@ -17,7 +17,7 @@ def connection(*rows):
 def snapshot(sha=SHA):
     run = {
         "__typename": "CheckRun",
-        "name": "verify",
+        "name": "build",
         "checkSuite": {"app": {"databaseId": 15368}},
         "status": "COMPLETED",
         "conclusion": "SUCCESS",
@@ -49,6 +49,20 @@ def blocks(pr):
 
 
 class MergeTests(unittest.TestCase):
+    def test_workflow_and_gate_match_the_public_repository(self):
+        self.assertEqual(DEFAULT_REPO, "up2itnow0822/Lean-Assessment-Tool")
+        self.assertEqual(REQUIRED, [{"context": "build", "app_id": 15368}])
+        workflow = (ROOT / ".github/workflows/verify.yml").read_text()
+        self.assertIn("jobs:\n  build:\n", workflow)
+        self.assertIn("pull_request:\n    branches: [main]", workflow)
+        self.assertIn("permissions:\n  contents: read", workflow)
+        self.assertNotIn("pull_request_target", workflow)
+        self.assertIn("persist-credentials: false", workflow)
+        pr = snapshot()
+        run = last(pr)["statusCheckRollup"]["contexts"]["nodes"][0]
+        run["checkSuite"]["app"]["databaseId"] = 1
+        self.assertTrue(blocks(pr))
+
     def test_explicitly_green_head_and_resolved_comments(self):
         self.assertTrue(CONFIG["enforce_admins"])
         self.assertTrue(CONFIG["required_conversation_resolution"])

@@ -9,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 import venv
+import zipfile
+from email.parser import BytesParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,10 +37,27 @@ def run(wd: Path, cmd: list, *, expected: int = 0, stdin: str | None = None) -> 
     return result.stdout
 
 
+def check_license(wheel: Path) -> None:
+    """Check the wheel's SPDX expression and the actual distribution notices."""
+    with zipfile.ZipFile(wheel) as z:
+        (metadata,) = [n for n in z.namelist() if n.endswith(".dist-info/METADATA")]
+        headers = BytesParser().parsebytes(z.read(metadata), headersonly=True)
+        if headers.get_all("License-Expression") != ["Apache-2.0"]:
+            raise ValueError("Missing or ambiguous Apache license in package metadata")
+        prefix = metadata.removesuffix("METADATA") + "licenses/"
+        for name in ("LICENSE", "NOTICE.md"):
+            if (
+                name not in headers.get_all("License-File", [])
+                or z.read(prefix + name) != (ROOT / name).read_bytes()
+            ):
+                raise ValueError("Wheel must include the repository copy of " + name)
+
+
 def install(wd: Path) -> Path:
     run(wd, [sys.executable, "-m", "pip", "wheel", "--no-deps", "--no-build-isolation", str(ROOT)])
     (wheel,) = wd.glob("lean_code_assesser-*.whl")
-    print("Built", wheel.name)
+    check_license(wheel)
+    print("Built", wheel.name, "with the Apache-2.0 license and notice")
     destination = wd / "isolated"
     venv.EnvBuilder(with_pip=True).create(destination)
     directory = destination / ("Scripts" if os.name == "nt" else "bin")

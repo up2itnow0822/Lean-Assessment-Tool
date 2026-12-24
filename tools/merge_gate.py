@@ -13,7 +13,7 @@ from pathlib import Path
 from lean_assess.evidence import visible
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_REPO = "up2itnow0822/Lean-Code-Assesser"
+DEFAULT_REPO = "up2itnow0822/Lean-Assessment-Tool"
 QUERY = """query CheckSnapshot($owner:String!, $repo:String!, $number:Int!) {
   repository(owner:$owner, name:$repo) {
     pullRequest(number:$number) {

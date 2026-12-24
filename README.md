@@ -1,4 +1,4 @@
-# Lean Code Assesser
+# Lean Assessment Tool
 
 Review Lean 4 programs across correctness, conciseness, formatting, security,
 clarity and cohesion. Each finding has a source location, an evidence type, a
@@ -37,9 +37,13 @@ for proof boundaries and limits on custom syntax.
 
 ## Start here
 
-From the repository root, run the bundled example or launch the browser app.
+Clone the repository and run the bundled example. If you already have the
+source, start with the third command in its root folder. The application and
+installed package use the name **Lean Code Assesser**.
 
 ```sh
+git clone https://github.com/up2itnow0822/Lean-Assessment-Tool.git
+cd Lean-Assessment-Tool
 python3 -m lean_assess examples
 python3 -m lean_assess serve
 ```
@@ -181,3 +185,10 @@ security. Inspect errors and important warnings before comparing scores.
 - [Security policy](SECURITY.md) describes the trust boundaries.
 - [Developer guide](CONTRIBUTING.md) covers verification and the merge gate.
 - [Project goal](GOAL.md) records the objective and evaluation rounds.
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE).
+See [NOTICE.md](NOTICE.md) for attribution and details of the indexes
+generated from Lean. The license covers the tool. Reviewing a program
+does not change that program's license.
