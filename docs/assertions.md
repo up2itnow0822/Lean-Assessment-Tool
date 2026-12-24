@@ -246,6 +246,23 @@ inner `let` can continue after a semicolon or on the next aligned
 line. Once the inner term has its continuation, a later semicolon can
 start a new action in the outer `do` block.
 
+A broken line can also continue an expression. For example, the number
+`2` below completes the sum. The semicolon separates the sum from
+the `if` expression. The call to `step` takes a proof as its second
+argument. The only program placeholder here is in `return`.
+
+```lean
+def selectCount (step : Nat → True → Nat) (ok : Bool) : Nat := Id.run do
+  let n := let v := 1 +
+    2; if ok then step v
+      sorry else 0
+  return n + sorry
+```
+
+The parser also distinguishes the bitwise operations `|||` and `&&&`
+from the short-circuit Boolean operations `||` and `&&`. Only the latter
+two affect the branch count.
+
 A predicate such as `def Ready (n : Nat) : Prop := n = 0` needs an
 argument before it can serve as a proposition. A callback expecting
 `Ready 0` takes a proof. If a library also provides a data type named

@@ -4,13 +4,51 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .lexer import CLOSE
+from .lexer import CLOSE, OPEN
 from .model import Token
 from .syntax import LOCAL_BINDINGS
 
 # In the core library these are alternatives of tactics. Unlike match
 # patterns, their bodies start immediately after the vertical bar.
 CHOICES = {"first", "solve", "first_par", "attempt_all", "attempt_all_par"}
+NEEDS_TERM = LOCAL_BINDINGS | {
+    "by",
+    "from",
+    "then",
+    "else",
+    "with",
+    "if",
+    "bif",
+    "match",
+    "match?",
+    "match_expr",
+    "fun",
+    "λ",
+    "show",
+    "do",
+    "return",
+    "unless",
+    "in",
+    "for",
+    "where",
+}
+TRAILING = {"else", "then", "with", "from", "in", "catch", "finally"}
+END_SYMBOLS = set(CLOSE) | {"?", "!", "∅", "⊤", "⊥"}
+BEGIN_SYMBOLS = set(OPEN) | {"@", "!", "¬", "∅", "⊤", "⊥", "·"}
+
+
+def term_break(previous: Token, t: Token) -> bool:
+    """A newline can separate two terms only at a complete expression.
+
+    Lean's argument parser requires indentation, but a trailing operator
+    can wrap in either direction. In 'let x := 1 +\n2; body' the 2 still
+    belongs to the initializer, regardless of the operator's precedence.
+    """
+    if previous.value in NEEDS_TERM or t.value in TRAILING:
+        return False
+    if previous.kind == "symbol" and previous.value not in END_SYMBOLS:
+        return False
+    return t.kind != "symbol" or t.value in BEGIN_SYMBOLS
 
 
 @dataclass
@@ -28,12 +66,10 @@ class Body:
             return False
         # Branches and incomplete terms continue across a line break, even
         # when the first line also holds the surrounding definition.
-        if previous.value in {":=", "=>", "by", "from", "then", "else", "with", ";"}:
-            return False
-        if t.value in {"else", "then", "with"}:
-            return False
         if t.value in {"|", "termination_by", "decreasing_by"}:
             self.column = min(self.column, t.column)
+            return False
+        if not term_break(previous, t):
             return False
         if self.pending and t.column <= previous.column:
             self.pending -= 1
@@ -51,14 +87,14 @@ class Body:
         self.tactic = None
         return False
 
-    def _term_ends(self, v: str, following: str) -> bool:
+    def _term_ends(self, v: str, previous: str, following: str) -> bool:
         if v in {"|", "match", "match?"}:
             self.pattern = True
         elif v in {":=", "=>"}:
             self.pattern = False
         elif v in {"by", "do"} and following != "{":
             self.tactic = Scope(0, block=True)
-        elif v in LOCAL_BINDINGS:
+        elif v in LOCAL_BINDINGS and previous not in {"if", "unless"}:
             self.pending += 1
         elif v == ";":
             if not self.pending:
@@ -71,7 +107,7 @@ class Body:
             return True
         if self._in_tactic(t, previous):
             return False
-        return self._term_ends(t.value, following)
+        return self._term_ends(t.value, previous.value, following)
 
 
 @dataclass

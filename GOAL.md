@@ -383,3 +383,10 @@ eleven candidates, the review findings and the regression studies.
   502 proofs. The corrected scanner and Lean agreed on all 704 program
   locations. Verified grouped arrows, defaults before required inputs,
   partial aliases, lambda shadowing and identifiers shared with tactics.
+- 2026-12-24 — Held `b651259`. Independent review found an error on
+  a proof argument after a sum broken across two lines. The expanded
+  [layout study](tools/callback_wrapping.py) exposed 210 such errors
+  in 484 functions. The revised scanner matched all 484 program holes
+  and excluded each proof. Recognizing bitwise operators as single
+  tokens also removed nine spurious complexity warnings in Lean's
+  library. All 86,277 selected declaration roles still matched Lean.

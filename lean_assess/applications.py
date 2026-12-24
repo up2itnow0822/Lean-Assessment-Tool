@@ -12,6 +12,7 @@ from .recursive_layout import Scope
 # for example, xs belongs to map even if the parameter f expects a proof.
 HEAD = {"(", "⟨", "[", ",", ";", ":=", "=>", "return", "exact", "then", "else", "<|", "←"}
 HEAD |= {"+", "-", "*", "/", "%", "++", "==", "!=", "&&", "||", ">", "<", "≥", "≤"}
+HEAD |= {"|||", "&&&", "^^^", "<<<", ">>>", "^"}
 HEAD |= {"if", "bif", "unless", "match", "match?", "from", "while", "in", "do", "refine"}
 HEAD |= {"<-", "|>", "$", "!", "¬", "=", "≠", ">=", "<=", "∧", "∨", "∈", "::"}
 STOP = {"by", "do", "if", "then", "else", "fun", "λ", "match", "with", "let", "have"}

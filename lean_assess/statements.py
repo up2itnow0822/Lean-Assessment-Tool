@@ -7,13 +7,12 @@ from dataclasses import dataclass, field
 
 from .lexer import CLOSE
 from .model import Token
-from .recursive_layout import CHOICES
+from .recursive_layout import CHOICES, term_break
 from .syntax import LOCAL_BINDINGS
 
 # Lean.Parser.Term.doIf and doMatch take doSeq on each branch.
 # An if, match or lambda inside a term (e.g. after := or return)
 # instead takes another term. Its first token does not set an indent.
-CLAUSES = {"then", "else", "catch", "finally", "|", "with"}
 BIND = {"←", "<-"}
 LET = {"let", "let_expr"}
 ASSIGN = BIND | {":="}
@@ -28,19 +27,13 @@ class Initializers:
 
     nested: list[Token] = field(default_factory=list)
 
-    def separator(self, t: Token, previous: str, newline: bool) -> bool:
+    def separator(self, t: Token, previous: str, split: bool) -> bool:
         """Return true only for an action separator, never for an inner let."""
         if previous == ";":
             if not self.nested:
                 return True
             self.nested.pop()
-        elif (
-            self.nested
-            and newline
-            and t.column <= self.nested[-1].column
-            and t.value not in CLAUSES
-            and previous not in {":=", "=>", "by", "then", "else"}
-        ):
+        elif self.nested and split and t.column <= self.nested[-1].column:
             # A continuation that starts on another line needs no semicolon.
             self.nested.pop()
         return False
@@ -136,10 +129,12 @@ class Sequence:
             return self.opening == "then" and self.action != "if"
         return self.opening == "try" and t.value in {"catch", "finally"}
 
-    def observe(self, t: Token, previous: str, new: bool, newline: bool) -> tuple[bool, bool]:
+    def observe(self, t: Token, prev: Token, new: bool, newline: bool) -> tuple[bool, bool]:
         """Distinguish a sibling statement from the right side of a bind."""
-        aligned = newline and t.column == self.column and t.value not in CLAUSES
-        first = new or aligned or self.terms.separator(t, previous, newline)
+        previous = prev.value
+        split = newline and term_break(prev, t)
+        aligned = split and t.column == self.column
+        first = new or aligned or self.terms.separator(t, previous, split)
         if first:
             self.fallback = False
         if first or previous in BIND:
@@ -169,6 +164,6 @@ def statements(
         opens = False
         if blocks and depth == blocks[-1].depth:
             block = blocks[-1]
-            start, opens = block.observe(t, previous, new, newline)
+            start, opens = block.observe(t, tokens[i - 1], new, newline)
             yield i, block.column, start
         depth += int(i in pairs)

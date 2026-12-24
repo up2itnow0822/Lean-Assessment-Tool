@@ -25,7 +25,11 @@ GUARD_DIRECTIVES = ("#guard_msgs", "#guard_expr", "#guard_panic")
 MESSAGE_KIND = re.compile(r"#guard_msg_kind\s+[^\s()]+\s+in\b")
 BOOL_LITERALS = frozenset({"true", "false", "Bool.true", "Bool.false"})
 CHAR = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^'\\\n])'")
-OPERATORS = re.compile(r"::=|:=|::|=>|->|<-|==|!=|<=|>=|&&|\|\||<;>|\.\.|\|>|<\||\+\+|==>|--")
+# Match Init's bitwise operators before their shorter prefixes. In
+# particular the last bar of '|||' is never a match arm or a let fallback.
+OPERATORS = re.compile(
+    r"\|\|\||&&&|\^\^\^|<<<|>>>|::=|:=|::|=>|->|<-|==|!=|<=|>=|&&|\|\||<;>|\.\.|\|>|<\||\+\+|==>|--"
+)
 # Lean permits braces within names. Only a leading '{' starts an attribute splice.
 HTML_FIELD = re.compile(r"\s*(?:[\w!?']+|«[^»]+»)\s*(?::=|with\b)")
 HTML_TAG = re.compile(r"</?[a-zA-Z][^ \t\n\f\r\x00/>]*")
