@@ -51,6 +51,10 @@ for its raw end delimiter first. Text after that delimiter returns to Lean,
 even on the same line. For instance a comma and a second value in a pair
 still belong to the program.
 
+A local `open Nat in` or `set_option pp.all true in` can introduce a
+document as an expression inside a definition. When it introduces a
+document command, the preceding definition stays separate.
+
 The scanner retains the enclosing definition, its genre expression and
 the code after a bounded document. It skips duplicate-body and possible
 move suggestions for units with omitted document contents. Comparing the

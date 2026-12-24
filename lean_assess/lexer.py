@@ -13,6 +13,7 @@ from .identifiers import canonical, identifier_continue, identifier_start
 from .model import CLOSE as CLOSE
 from .model import DOCUMENT, Lexed, Source, Token
 from .model import OPEN as OPEN
+from .scoped import mark_expression_scopes
 
 RAW = re.compile(r'r(#+)?"')
 SPACE = re.compile(r"\s+")
@@ -435,4 +436,5 @@ def lex(source: Source, guards: Collection[int] = ()) -> Lexed:
     lexer = Lexer(source, guards)
     lexer.scan()
     lexer.out.tokens = _templates(lexer.out.tokens)
+    mark_expression_scopes(lexer.out.tokens)
     return lexer.out

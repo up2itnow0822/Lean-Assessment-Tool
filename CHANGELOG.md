@@ -8,6 +8,8 @@
 - Preserve the surrounding Lean expression and resume assessment after
   the closing delimiter. Avoid duplicate and possible move suggestions
   based on comparing declarations with omitted document contents.
+- Keep an `open … in` or `set_option … in` expression with the definition
+  or proof that requires it, even when it starts in the first column.
 
 ## 1.19.0 — 2026-12-24
 

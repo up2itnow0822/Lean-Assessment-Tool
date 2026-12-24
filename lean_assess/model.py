@@ -24,6 +24,7 @@ class Token:
     kind: str = "symbol"
     doc_column: int = 0
     omits_document: bool = False
+    continues_expression: bool = False
 
     @property
     def layout_column(self) -> int:

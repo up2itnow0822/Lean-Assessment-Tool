@@ -270,6 +270,14 @@ class DocumentTests(unittest.TestCase):
                 self.assertEqual(r["files"][0]["declarations"][0]["end_line"], 4)
                 self.assertFalse(any("move_key" in i for i in r["findings"]))
 
+    def test_open_in_preserves_existing_move_identity(self):
+        # Record the v1.19 installed command's key for the indented program.
+        for indent in ("  ", ""):
+            code = f"def advance (start : Nat) : Nat :=\n{indent}open Nat in\n{indent}start + 1\n"
+            findings = review(code)["findings"]
+            self.assertEqual([i["rule"] for i in findings], ["CLR001"])
+            self.assertEqual(findings[0]["move_key"], "aee713f826f95455652d7ec672644987")
+
     def test_column_one_scopes_in_ordinary_lean_terms(self):
         code = """def duration (start : Nat) : Nat :=
 open Nat in

@@ -276,7 +276,7 @@ def _command_token(t: Token, help_line: int) -> bool:
     # #help accepts raw keywords, including "def" and "theorem".
     if t.line == help_line and t.kind != "command":
         return False
-    if t.kind in {"doc_command", "doc_term", "term_prefix"}:
+    if t.continues_expression or t.kind in {"doc_command", "doc_term"}:
         return t.kind == "doc_command"
     return t.value in COMMANDS or (t.column == 1 and len(t.value) > 1 and t.value.startswith("#"))
 
@@ -292,7 +292,7 @@ def _command_start(
     if stack:
         if t.column != 1 or t.value not in NAMED:
             return None
-        if blocks_recovery(tokens, stack[0]):
+        if blocks_recovery(tokens, stack[0], i):
             return None
     start = _prefix(tokens, i, pairs)
     return start if _candidate(tokens, i, start, after_check) else None

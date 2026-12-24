@@ -13,6 +13,7 @@ from dataclasses import replace
 from functools import cached_property
 
 from .model import CLOSE, OPEN, Source, Token
+from .scoped import document_command
 
 # Verso.Doc.Concrete uses exactly seven colons for a #docs command.
 # The scoped verso term supports three through eleven. A longer run
@@ -25,35 +26,28 @@ _LINES = re.compile(r"^ *(?:(?P<colons>:{3,})|" + _BLOCK + r")", re.MULTILINE)
 _INLINE = re.compile(" *" + _BLOCK, re.MULTILINE)
 _SPACE = re.compile(r"[ \n]+")
 _FENCE = re.compile(r":{3,11}(?!:)")
-_CONTINUE = frozenset(
-    {
-        ":=",
-        "=>",
-        "↦",
-        "←",
-        "<-",
-        "<|",
-        "$",
-        "return",
-        "pure",
-        "exact",
-        "from",
-        "then",
-        "else",
-        "do",
-        "show",
-        "unless",
-        "try",
-        "throw",
-    }
-)
 
 
-def blocks_recovery(tokens: list[Token], opened: int) -> bool:
-    """Ordinary parentheses keep ownership. Recover after a broken document header."""
+def blocks_recovery(tokens: list[Token], opened: int, head: int) -> bool:
+    """Only release a verso parenthesis with evidence of a damaged header.
+
+    An ordinary function named verso may be applied to a column-one
+    identifier inside parentheses. That identifier is not a command.
+    """
     if tokens[opened].value != "(":
         return False
-    return not opened or tokens[opened - 1].value not in {"#doc", "#docs", "verso"}
+    marker = tokens[opened - 1].value if opened else ""
+    if marker in {"#doc", "#docs"}:
+        return False
+    if marker == "verso":
+        # An unmatched group never became a document. Its raw opener
+        # consists of a title literal and at least three adjacent colons.
+        for i in range(opened + 1, min(opened + 257, head - 2)):
+            if tokens[i].value.startswith(('literal:"', "literal:r")):
+                left, right = tokens[i + 1 : i + 3]
+                if left.value == "::" and left.end == right.start and right.value.startswith(":"):
+                    return False
+    return True
 
 
 def _genre_start(tokens: list[Token], close: int) -> int | None:
@@ -95,39 +89,6 @@ def _marker(tokens: list[Token], end: int, marker: str) -> int | None:
     if start and tokens[start - 1].value == marker:
         return start - 1
     return None
-
-
-def _wrappers(tokens: list[Token], head: int) -> list[int]:
-    """Find nested open ... in and set_option ... in, stopping at their context."""
-    result = []
-    while head and tokens[head - 1].value == "in":
-        i = head - 2
-        while i >= 0 and tokens[i].value not in {"open", "set_option", "in", ":=", "=>"}:
-            i -= 1
-        if i < 0 or tokens[i].value not in {"open", "set_option"}:
-            break
-        result.append(i)
-        head = i
-    return result
-
-
-def _command(tokens: list[Token], head: int) -> bool:
-    if tokens[head].value != "#doc":
-        return tokens[head].value == "#docs"
-    wrappers = _wrappers(tokens, head)
-    first = wrappers[-1] if wrappers else head
-    # A value after := can begin at column one. Commands can be indented.
-    command = not first
-    if first:
-        previous = tokens[first - 1]
-        command = previous.value == "in" or (
-            previous.line < tokens[first].line and previous.value not in _CONTINUE
-        )
-    # Keep all wrappers with the command or expression they introduce,
-    # regardless of their own physical indentation.
-    for i in wrappers:
-        tokens[i] = replace(tokens[i], kind="doc_command" if command else "term_prefix")
-    return command
 
 
 class _Fences:
@@ -233,6 +194,6 @@ class Documents:
         token = tokens[head]
         region = (at + 2, len(self.text)) if terminal else self._bounded(at, token.value)
         if region:
-            kind = "doc_command" if _command(tokens, head) else "doc_term"
+            kind = "doc_command" if document_command(tokens, head) else "doc_term"
             tokens[head] = replace(token, kind=kind)
         return region
