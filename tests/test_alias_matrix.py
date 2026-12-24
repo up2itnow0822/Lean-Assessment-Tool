@@ -2,6 +2,7 @@
 
 import shutil
 import unittest
+from itertools import product
 
 from lean_assess.engine import assess
 
@@ -43,18 +44,16 @@ def matrix(n, name):
     """A data hole must be found exactly. Proof edits must leave no error."""
     lines = ["def Ticket : Prop := True", "abbrev Credit := Nat"]
     expected = []
-    for i in range(7):
-        for j in range(8):
-            for proof in (False, True):
-                key = f"value{n}_{i}_{j}_{int(proof)}"
-                body = bind(name, i, operand(name, j, proof), proof)
-                block = f"def {key} : _root_.Nat :=\n  {body}"
-                for line in block.splitlines():
-                    lines.append(line)
-                    if "sorry" in line and not proof:
-                        expected.append((key, "COR001", len(lines), line.index("sorry") + 1))
-                if proof:
-                    lines.append(f"#guard {key} == 21")
+    for i, j, proof in product(range(7), range(8), (False, True)):
+        key = f"value{n}_{i}_{j}_{int(proof)}"
+        body = bind(name, i, operand(name, j, proof), proof)
+        block = f"def {key} : _root_.Nat :=\n  {body}"
+        for line in block.splitlines():
+            lines.append(line)
+            if "sorry" in line and not proof:
+                expected.append((key, "COR001", len(lines), line.index("sorry") + 1))
+        if proof:
+            lines.append(f"#guard {key} == 21")
     return "\n".join(lines) + "\n", expected
 
 
