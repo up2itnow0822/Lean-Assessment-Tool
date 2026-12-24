@@ -864,3 +864,18 @@ intermediate candidates, the review findings and the regression studies.
   cover 304 parenthesized expressions and 192 shown expressions, with
   248 proofs and 336 missing values. Each program error has a checked
   location. Repeat against the installed package and its full review.
+
+- 2026-12-24 — Rejected the sixth archive. Colons in list operators
+  could hide an unfinished comparison. A binding in a lambda or in
+  an initializer on the definition line could escape its scope.
+  A separate security review found three missed errors when a shown
+  value appeared before the next statement.
+- 2026-12-24 — Both readers now report all seven missing values in the
+  14 reviewed examples, including the three previously missed. All 16
+  unfinished list operands and eight program links agree with Lean.
+  Checked 84 nested bindings across seven layouts, 36 proof continuations,
+  28 returned values and 64 branches or statements. The scanner now
+  bounds each binding by its enclosing initializer. A full pilot removed
+  six more incorrect spacing warnings from three files. Follow-up tests
+  with 12 custom operators and separate scoped and local notation also
+  pass. Recheck the packaged build and obtain both independent reviews.

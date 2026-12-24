@@ -84,12 +84,32 @@ classification. Check **Scope**. For code and
 dependencies you trust, compare the result with `--trusted-lean` or
 `--trusted-lake`. These modes can execute project code.
 
+### Where the colon belongs
+
+In `xs <+: ys`, `xs <:+ ys` and `xs <:+: ys`, the operator tests whether
+`xs` is a prefix, a suffix or a contiguous part of `ys`. The colons
+belong to the operator. The scanner also recognizes colons inside
+contiguous symbols introduced by visible local notation.
+
+```lean
+def contains (xs : List Nat) : Bool :=
+  decide ((sorry : List Nat) <:+: xs ∨ xs = [])
+
+def count (xs : List Nat) : Nat :=
+  let _evidence := (sorry : [1] <:+: xs)
+  xs.length
+```
+
+`contains` is missing an input to its comparison. The assessment reports
+`COR001` at the first `sorry`. The second `sorry` has a proposition as its
+type and is excluded. Neither list operator needs spaces inside its spelling.
+
 ## Check the classifier
 
 With Lean 4.38.0-rc2 on the path, run these commands at the repository root.
 
 ```sh
-python3 -m unittest tests.test_coursework tests.test_judgments
+python3 -m unittest tests.test_coursework tests.test_judgments tests.test_operator_roles
 python3 -m tools.notation_study
 ```
 
