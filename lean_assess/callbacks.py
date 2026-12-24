@@ -9,7 +9,7 @@ from .identifiers import canonical
 from .local_scopes import ASSIGNMENTS, Shadows
 from .model import Token
 from .names import Declaration, Exports, Parameter
-from .parameters import domains
+from .parameters import domains, lambda_binders
 from .prop_types import PropNames
 from .statements import statements
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, outer_indices
@@ -114,7 +114,7 @@ class Callbacks(DirectCalls):
                 continue
             if (binder := self._binding_at(first, i)) is not None:
                 shadowed.record(name, i, *self.shadow(binder, i, end))
-            elif self._head(first, i):
+            else:
                 self.apply_signature(first, i, end, shapes[name])
 
     def _statements(self, base: int) -> None:
@@ -142,11 +142,87 @@ class Callbacks(DirectCalls):
             self._calls(arrow + 1, end, signatures)
             self.calls(arrow + 1, end, methods)
 
+    def _inferred_calls(self, typ: list[Token], first: int, end: int) -> None:
+        """Align direct lambda parameters with the declaration's explicit input types."""
+        if self._word(first) not in {"fun", "λ", "("}:
+            return
+        inputs = domains(typ)
+        if not inputs:
+            return
+        visible = self.n.binders.copy()
+        while inputs and first < end:
+            # A grouped lambda can also be applied. In that case the result
+            # type describes the application and says nothing about its input.
+            while self._word(first) == "(" and self.n.pairs.get(first) == end - 1:
+                first += 1
+                end -= 1
+            if self._word(first) not in {"fun", "λ"}:
+                return
+            head = self.t[first + 1 : min(end, first + 97)]
+            j = lambda_arrow(head)
+            if not j:
+                return
+            params = lambda_binders(head[:j])
+            if not params or len(params) > len(inputs):
+                return
+            shapes = self._inferred_signatures(params, inputs, first, visible)
+            first += j + 2
+            self._calls(first, end, shapes)
+            inputs = inputs[len(params) :]
+
+    def _inferred_signatures(
+        self,
+        params: list[tuple[str, list[Token]]],
+        inputs: list[tuple[str, list[Token]]],
+        at: int,
+        visible: Exports,
+    ) -> dict[str, Signature]:
+        """Type dependencies use names in the signature. Calls use the lambda's names."""
+        shapes = {}
+        scope = self.n.scope_at(at)
+        for (name, explicit), (formal, typ) in zip(params, inputs, strict=False):
+            key = canonical(name)
+            shapes.pop(key, None)
+            if not explicit and key != "_" and (sig := callback_signature(typ, scope, visible)):
+                shapes[key] = sig
+            if formal != "_":
+                visible[canonical(formal)] = scope.binding(typ, visible)
+        return shapes
+
+    def _parameter(self, start: int) -> str | None:
+        """Recognize a grouped lambda with exactly one bare parameter."""
+        if self._word(start) != "(" or self._word(start + 1) not in {"fun", "λ"}:
+            return None
+        name = self.t[start + 2]
+        if name.kind != "ident" or name.value == "_" or self._word(start + 3) not in FUN_ARROWS:
+            return None
+        return canonical(name.value)
+
+    def _applied_lambdas(self, base: int) -> None:
+        """Pass the known signature of g into a direct (fun f => ...) g call."""
+        if not self.passed:
+            return
+        for start, stop in self.n.pairs.items():
+            signature = self.passed.get(stop + 1)
+            if not signature or start < base or start + 4 >= stop:
+                continue
+            if (name := self._parameter(start)) is None:
+                continue
+            if not self._head(base, start) or self._new_line(
+                stop + 1, self.t[stop].line, self._indent(start)
+            ):
+                continue
+            self._calls(start + 4, stop, {name: signature})
+
     def _member(self, name: int, sep: int, end: int) -> None:
         """A local helper may bind a callback or a method receiver."""
         header = self.t[name + 1 : sep]
         self._calls(sep, end, self._signatures(header, name))
         self.calls(sep, end, self.receivers(header, name))
+        if self._word(sep) == ":=" and self._word(sep + 1) in {"fun", "λ", "("}:
+            colon = next((i for i in outer_indices(header) if header[i].value == ":"), None)
+            if colon is not None:
+                self._inferred_calls(header[colon + 1 :], sep + 1, end)
 
     def _recursive(self, start: int) -> None:
         """All members may introduce their own typed callback parameters."""
@@ -247,7 +323,7 @@ class Callbacks(DirectCalls):
             if self._head(base, i):
                 self._direct(base, i, len(self.t), inputs)
 
-    def project(self, inherited: dict[str, Signature] | None = None) -> None:
+    def project(self, typ: list[Token], inherited: dict[str, Signature] | None = None) -> None:
         """Classify uses within an explicitly typed callback's own scope."""
         selected = self.selected()
         if (
@@ -263,6 +339,7 @@ class Callbacks(DirectCalls):
             return
         base = self.n.body
         self._local_scopes(base)
+        self._inferred_calls(typ, base, self.bindings.where or len(self.t))
         signatures = self._signatures(self.t[:base], base)
         if self.bindings.where is not None:
             # Trailing helpers scope over the entire body, including
@@ -274,3 +351,4 @@ class Callbacks(DirectCalls):
             self._calls(base, len(self.t), inherited, self.bindings.where_names)
         self._calls(base, len(self.t), signatures)
         self.calls(base, len(self.t), selected, local=True)
+        self._applied_lambdas(base)

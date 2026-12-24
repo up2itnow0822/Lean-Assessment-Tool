@@ -1,6 +1,6 @@
 # Review a suggested simplification
 
-Start at the highlighted `if`. Read the test and both results before
+Start at the highlighted `if` or `bif`. Read the test and both results before
 making an edit. When the branch spans several lines, **Edit at line**
 selects the start of the expression. Two nested branches can each have
 a finding, even on the same line.
@@ -26,6 +26,11 @@ decision explicit by replacing the three lines after `:=` with
 as `pages == 0`, return that expression directly. Keep the checks
 for the boundary and both sides.
 
+In `if (bif rush then true else false) then 50 else 30`, only
+the inner `bif` returns Boolean values. Replace that expression
+with `rush` and keep the prices. Each conditional counts as a
+decision for the clarity limit.
+
 ## The same result on each side
 
 **CON005** calls attention to an ordinary conditional whose two arms
@@ -49,7 +54,10 @@ def countedCharge : StateM Nat Nat := do
 
 The test updates the state. Deleting it would lose the counter
 increment. The scanner skips visible nested actions, known traces,
-partial operations and branch binders. It cannot prove an arbitrary
+partial operations and branch binders. In a `do` block, a semicolon
+can continue the second arm. For example, `if early then tick else
+tick; tick` can run `tick` twice when `early` is false. The scanner
+leaves such a sequence alone. It cannot prove an arbitrary
 test is safe to discard. Even a pure test can change when a definition
 reduces, as in Lean's [`Nat.eager`](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Init/WF.lean#L560-L565).
 

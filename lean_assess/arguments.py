@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from .applications import Supplied
 from .atoms import atom_end, vector_suffix
+from .delayed import Boundary
 from .identifiers import canonical
 from .lexer import CLOSE
 from .local_scopes import LocalScopes
@@ -56,17 +57,16 @@ def lambda_value(n: Projection, first: int, data_result: bool) -> None:
     """Mark the direct tactic body, leaving nested proof goals untouched."""
     t = n.tokens
     first = _ungroup(t, first)
-    if first >= len(t) or t[first].value not in {"fun", "λ"}:
-        return
-    head = t[first + 1 : first + 97]
-    arrow = lambda_arrow(head)
-    if arrow is None:
-        return
-    i = _ungroup(t, first + arrow + 2)
-    if i == len(t) or t[i].value != "by":
-        return
-    if data_result or _exact_data(head[:arrow], t[i + 1 : i + 33]):
-        n.argument(i, len(t), False)
+    while first < len(t) and t[first].value in {"fun", "λ"}:
+        head = t[first + 1 : first + 97]
+        arrow = lambda_arrow(head)
+        if arrow is None:
+            return
+        first = _ungroup(t, first + arrow + 2)
+        if first < len(t) and t[first].value == "by":
+            if data_result or _exact_data(head[:arrow], t[first + 1 : first + 33]):
+                n.argument(first, len(t), False)
+            return
 
 
 def _shape_name(typ: list[Token], tail: list[str]) -> tuple[str, str]:
@@ -113,6 +113,7 @@ class ResultScopes(LocalScopes):
     def __init__(self, projection: Projection):
         super().__init__(projection)
         self.inner: dict[int, Result] = {}
+        self.previous: dict[int, int] = {}
 
     def result(self, typ: list[Token], tail: list[str], end: int) -> Result:
         name, wrapper = _shape_name(typ, tail)
@@ -125,6 +126,11 @@ class ResultScopes(LocalScopes):
         stop = end if end is not None else self.body_end(start, assign)
         if not stop or stop <= assign + 1:
             return
+        if self._word(start) in {"let", "have"}:
+            # Nested assignments can share an end. The next tactic follows
+            # the outermost complete binding, including a possible separator.
+            after = stop + int(self._word(stop) == ";")
+            self.previous.setdefault(after, start)
         header = self.t[start + 1 : assign]
         k = next((i + 1 for i in outer_indices(header) if header[i].value == ":"), len(header))
         typ = header[k:]
@@ -138,12 +144,13 @@ class ResultScopes(LocalScopes):
         if i >= len(self.t):
             return
         indent = first.column if step else self.t[i].column
+        boundary = Boundary(split=False)
         while i < len(self.t):
             self.remaining -= 1
             if self.remaining < 0:
                 return
             t = self.t[i]
-            if t.value in CLOSE or (t.line > first.line and t.column < indent):
+            if boundary.ends(t, self._word(i - 1)) or (t.line > first.line and t.column < indent):
                 break
             i = self.n.pairs.get(i, i) + 1
         # The initial argument of refine still belongs to the enclosing goal.

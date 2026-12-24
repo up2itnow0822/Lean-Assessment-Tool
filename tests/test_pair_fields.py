@@ -1,0 +1,182 @@
+"""Bounded values, proof-only tactics and adjacent program alternatives."""
+
+from __future__ import annotations
+
+import shutil
+import unittest
+
+from lean_assess.engine import assess
+
+from .test_assertions import evaluate
+
+NESTED = """/-- Two values with independent bounds. -/
+def limits (b : Bool) : {d : {x : Nat // x ≤ 8} × {y : Nat // y ≤ 9} // d.1.val ≤ d.2.val} :=
+  if b then
+    ⟨⟨⟨1, sorry⟩, ⟨2, sorry⟩⟩, sorry⟩
+  else by
+    have ok : 3 ≤ 4 := by sorry
+    refine ⟨⟨⟨3, sorry⟩, ⟨4, ?_⟩⟩, ok⟩
+    exact sorry
+/-- Preserve an unfinished value inside both checks. -/
+def unfinished : {d : {x : Nat // x ≤ 8} × {y : Nat // y ≤ 9} // d.1.val ≤ d.2.val} :=
+  ⟨⟨⟨sorry, sorry⟩, ⟨2, sorry⟩⟩, sorry⟩
+#guard (limits true).val.1.val == 1
+#guard (limits false).val.2.val == 4
+"""
+
+GOALS = """/-- Branch-local proof work follows two initialized bindings. -/
+def proofWork (b : Bool) : {d : {x : Nat // x ≤ 8} × {y : Nat // y ≤ 9} // d.1.val ≤ d.2.val} :=
+  if b then
+    ⟨⟨⟨1, sorry⟩, ⟨2, sorry⟩⟩, sorry⟩
+  else by
+    let a : Nat := 3
+    have ok : a ≤ 4 := by sorry
+    refine ⟨⟨⟨a, sorry⟩, ⟨4, ?_⟩⟩, ok⟩
+    apply Nat.le_trans (Nat.le_refl _)
+    have known : 4 ≤ 9 := by decide
+    exact sorry
+
+/-- Keep a data argument to a function, even when its result contains two checks. -/
+def adapt (data : (Nat × Nat) × (Nat × Nat)) : Fin 8 × Fin 9 :=
+  (⟨data.1.1 % 8, Nat.mod_lt _ (by decide)⟩, ⟨data.2.1 % 9, Nat.mod_lt _ (by decide)⟩)
+
+/-- Both pairs inside the argument contain plain data. -/
+def feed (b : Bool) : Fin 8 × Fin 9 :=
+  adapt (if b then ((1, sorry), (2, sorry)) else ((1, 2), (2, 3)))
+
+/-- The anonymous constructor notation here also introduces a pair of data. -/
+def more (b : Bool) : Fin 8 × Fin 9 :=
+  adapt (if b then ⟨⟨1, sorry⟩, ⟨2, sorry⟩⟩ else ⟨⟨1, 2⟩, ⟨2, 3⟩⟩)
+
+/-- An earlier tactic has opened two independent goals. -/
+def different : Fin 8 × Nat := by
+  constructor
+  refine ⟨2, ?_⟩
+  exact sorry
+  exact sorry
+#guard (proofWork true).val.1.val == 1
+#guard (proofWork false).val.2.val == 4
+"""
+
+INLINE = """/-- A proof for the first branch precedes a separate data hole. -/
+def rightValue (b : Bool) : Fin 8 :=
+  if b then by refine ⟨1, ?_⟩; exact sorry else ⟨sorry, by sorry⟩
+
+/-- Only the bound is missing for the first branch. -/
+def boundOnly (b : Bool) : Fin 8 :=
+  if b then by refine ⟨1, ?_⟩; exact sorry else ⟨3, by decide⟩
+#guard (boundOnly true).val == 1
+#guard (boundOnly false).val == 3
+"""
+
+ARMS = """/-- A one-line match selects one of two bounded values. -/
+def region (b : Bool) : Fin 8 :=
+  match b with | true => by refine ⟨1, ?_⟩; exact sorry | false => ⟨sorry, sorry⟩
+
+/-- An inner conditional belongs to the proof term. -/
+def folded (b c : Bool) : Fin 8 :=
+  if b then by refine ⟨1, ?_⟩; exact if c then sorry else sorry else ⟨sorry, sorry⟩
+/-- Keep the incoming function distinct from the pair it returns. -/
+def windows : Bool → Fin 8 × Fin 9 :=
+  fun b ↦ if b then ⟨⟨sorry, sorry⟩, ⟨2, sorry⟩⟩ else (⟨3, sorry⟩, ⟨sorry, sorry⟩)
+"""
+
+EQUATIONS = """/-- Select the first page from a small set. -/
+def page : Bool → Fin 7
+  | true => by
+    let n : Nat := 1
+    refine ⟨n, ?_⟩
+    match n with
+    | 1 => exact sorry
+    | _ => exact sorry
+  | false => by sorry
+
+/-- A proof-only argument precedes a missing number. -/
+def routed : Bool → Fin 7
+  | true => by refine ⟨0, ?_⟩; exact sorry
+  | false => ⟨sorry, sorry⟩
+"""
+
+# Coordinates come from the expressions above. Each of the other placeholders
+# supplies a proof. Keep the program targets as an explicit independent key.
+SAMPLES = [
+    (NESTED, [(11, 6)]),
+    (GOALS, [(19, 25), (19, 37), (23, 25), (23, 37), (30, 9)]),
+    (INLINE, [(3, 50)]),
+    (EQUATIONS, [(9, 17), (14, 15)]),
+    (ARMS, [(3, 69), (7, 71), (10, 23), (10, 69)]),
+]
+
+CHECKS = """#guard unfinished.val.1.val == 1
+#guard (feed true).1.val == 1
+#guard (more false).2.val == 2
+#guard different.2 == 1
+#guard (rightValue false).val == 1
+#guard (region false).val == 1
+#guard (folded false true).val == 1
+#guard (windows true).1.val == 1
+#guard (windows false).2.val == 1
+#guard (page true).val == 1
+#guard (page false).val == 1
+#guard (routed false).val == 1
+"""
+
+
+def assembled():
+    text = ""
+    sites = []
+    for sample, key in SAMPLES:
+        first = text.count("\n")
+        sites.extend((first + line, column) for line, column in key)
+        text += sample + "\n"
+    return text, sites
+
+
+def finish(text, sites):
+    lines = text.splitlines(keepends=True)
+    for row, column in reversed(sites):
+        line, i = lines[row - 1], column - 1
+        if line[i : i + 5] != "sorry":
+            raise ValueError("Stale control position")
+        answer = "exact ⟨1, by decide⟩" if line[:i].endswith("by ") else "1"
+        lines[row - 1] = line[:i] + answer + line[i + 5 :]
+    result = "".join(lines).replace("by sorry", "by decide")
+    return result.replace("sorry", "(by decide)") + CHECKS
+
+
+def errors(report):
+    return [
+        (f["rule"], f["line"], f["column"]) for f in report["findings"] if f["severity"] == "error"
+    ]
+
+
+class PairFields(unittest.TestCase):
+    def check(self, read):
+        text, key = assembled()
+        expected = [("COR001", a, b) for a, b in key]
+        original = read(text)
+        self.assertEqual(errors(original), expected)
+        self.assertEqual(original["files"][0]["uncertain_regions"], 0)
+        self.assertEqual(original["summary"]["checks"], 6)
+        # Replace an entire chain of tactics and finish one bound inline.
+        start = text.index("    apply Nat.le_trans")
+        end = text.index("\n\n", start)
+        proof = text[:start] + "    decide" + text[end:]
+        proof = proof.replace("exact sorry else", "decide else")
+        compared = read(proof, baseline=original)
+        self.assertEqual(compared["score"], original["score"])
+        self.assertEqual(compared["comparison"]["new"], 0)
+        self.assertEqual(compared["comparison"]["resolved"], 0)
+        self.assertEqual(len(errors(compared)), len(key))
+        completed = read(finish(text, key), baseline=original)
+        self.assertEqual(errors(completed), [])
+        self.assertEqual(completed["summary"]["checks"], 18)
+        cleared = completed["comparison"]["resolved_findings"]
+        self.assertEqual(sum(f["rule"] == "COR001" for f in cleared), len(key))
+
+    def test_source(self):
+        self.check(lambda text, baseline=None: assess({"Readings.lean": text}, baseline=baseline))
+
+    @unittest.skipUnless(shutil.which("lean"), "needs Lean")
+    def test_lean(self):
+        self.check(evaluate)

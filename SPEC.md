@@ -61,6 +61,7 @@
 - REQ-049 When an ordinary conditional has redundant Boolean arms or identical atomic arms, identify the matching `if` in reports and the editor, including nested cases. Preserve earlier finding identities across a location-only change and test with proof edits.
 - REQ-050 When giving simplification advice, distinguish the identity function and Boolean constructors from names bound to other values. Skip conditional rewrites that would discard a visible nested action or a dependency on a branch binder. Check actual Lean results before and after representative edits.
 - REQ-051 When a programmer uses either accepted lambda arrow, the same values and proof arguments shall be in scope. Test ordinary and typed lambdas and preserve the original spelling and source offsets.
+- REQ-052 When a function returns another function or a pair of bounded values, the scanner shall retain unfinished calculations and exclude identifiable proof arguments and their deferred steps. Test adjacent conditional and equation branches, independent tactic goals and calls with different input and result types. Compare both modes before and after proof edits and repairs.
 
 ## Architecture and acceptance
 

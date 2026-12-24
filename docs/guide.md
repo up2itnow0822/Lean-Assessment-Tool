@@ -184,6 +184,16 @@ For simple conditional and match result types, every branch must be recognized
 as propositional for the definition to be excluded. Compatible constructor
 shapes across the arms retain separate value and evidence positions.
 
+In `def price : (True → Nat → Nat) → Nat := fun f ↦ f sorry 9`,
+the declared type makes the first argument to `f` a proof. The
+number is assessed. Writing `=>` in place of `↦` gives the same
+result. The scanner also follows consecutive lambdas and direct
+results of ordinary conditionals and equations. For a pair of
+`Fin` values it can separate each number from its bound, even
+when a later tactic supplies the bound. Inspect the excluded
+ranges when the result type is inferred, hidden behind an alias
+or constructed by a longer series of tactics.
+
 A declaration such as `def count : Nat := false` produces **COR010** at
 `false`. The example correction illustrates the type. Choose the actual
 count from the program's requirements. The rule checks a single literal,

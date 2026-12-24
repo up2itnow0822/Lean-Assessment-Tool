@@ -217,6 +217,7 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [ ] Locate the start of each selected conditional, including nested conditions and arms. Verify the editor selection, report excerpts and SARIF ranges. Preserve the identity of previously recognized findings when only their location changes.
 - [ ] Distinguish the identity function and Boolean constructors from local names. Test with Lean-checked values, qualified names and overrides. Avoid suggesting removal of a state update or a dependent case.
 - [ ] Distinguish executable lambda bodies from proof inputs with both `=>` and `↦`. Confirm the same targets in both modes and preserve the written spelling in excerpts.
+- [ ] Separate proof work from returned data across nested functions, bounded pairs, conditionals and equations. Check adjacent branches and unrelated arguments with Lean. Keep the score stable through proof edits and clear the corresponding errors after repairs.
 - [ ] Compare the results with the previous release on the four source collections. Investigate changed findings and check proof and program counts.
 - [ ] Verify the installed wheel, offline reports, rollback, automated checks, independent reviews and acceptance flows on the release revision.
 
@@ -524,3 +525,14 @@ intermediate candidates, the review findings and the regression studies.
   added proof ranges. Both spellings gave equal summaries and
   scores across 477 lambdas in 145 files. Two long-line highlights
   remained at the configured column 101 in both spellings.
+- 2026-12-24 — Candidate 2 passed its 419 automated and 44 browser
+  cases. Independent review still found four errors. A nested `bif`
+  could take the outer branch's location and an edit could lose a
+  second state update. A bare callback argument could lose its known
+  type and a second lambda could hide a missing number. Kept the
+  candidate for comparison and added the reviewer's cases.
+- 2026-12-24 — Inspected changed regions in the Lean library. Found
+  a hidden calculation in a pair of divisors, and a recursive call
+  hidden in an equation. Extended the tests to cover proof steps
+  after a local assignment, both sides of a branch and data arguments
+  whose types differ from the calling function's result.

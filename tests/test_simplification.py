@@ -87,6 +87,66 @@ def fallback (x : Option Nat) (n : Nat) : Nat :=
 """
 
 
+ACTIONS = """/-- Display the base fee. -/
+def accountRate (rush : Bool) : Nat :=
+  if (bif rush then true else false)
+  then 50 else 30
+/-- Both tests can be simplified. -/
+def unchangedRate (rush : Bool) : Nat :=
+  if (bif rush then true else false)
+  then 73 else 73
+/-- Only the outer expression has identical results. -/
+def flatRate (rush : Bool) : Nat :=
+  if (bif rush then false else true)
+  then 81 else 81
+/-- Both branches agree at the inner test. -/
+def sameChoice (rush : Bool) : Nat :=
+  bif (if rush then true else false)
+  then 30 else 30
+
+/-- Increment the log counter. -/
+def tick : StateM Nat Unit := modify (· + 1)
+/-- Use a second tick for a late job. -/
+def inlineTicks (early : Bool) : StateM Nat Unit := do
+  if early then tick else tick; tick
+/-- Use a second tick for a late job. -/
+def separateTicks (early : Bool) : StateM Nat Unit := do
+  if early then
+    tick
+  else
+    tick; tick
+/-- Use a second tick for a late job. -/
+def blockTicks (early : Bool) : StateM Nat Unit := do
+  if early then tick else
+    tick; tick
+/-- Preserve a single tick. -/
+def shortTicks (early : Bool) : StateM Nat Unit := do
+  if early then tick else tick
+/-- Combine counts without changing state. -/
+def later (early : Bool) : Nat :=
+  let manual := if early then 1 else 1; manual + 1
+
+#guard accountRate true == 50
+#guard accountRate false == 30
+#guard unchangedRate true == 73
+#guard unchangedRate false == 73
+#guard flatRate true == 81
+#guard flatRate false == 81
+#guard sameChoice true == 30
+#guard sameChoice false == 30
+#guard ((inlineTicks true).run 2).2 == 3
+#guard ((inlineTicks false).run 2).2 == 4
+#guard ((separateTicks true).run 2).2 == 3
+#guard ((separateTicks false).run 2).2 == 4
+#guard ((blockTicks true).run 2).2 == 3
+#guard ((blockTicks false).run 2).2 == 4
+#guard ((shortTicks true).run 2).2 == 3
+#guard ((shortTicks false).run 2).2 == 3
+#guard later true == 2
+#guard later false == 2
+"""
+
+
 def source(text: str) -> dict:
     return assess({"Readings.lean": text})
 
@@ -136,12 +196,34 @@ class SimplificationTests(unittest.TestCase):
         both = {d["rule"]: d["column"] for d in rows if d["declaration"] == "fromCondition"}
         self.assertEqual(both, {"CON001": 7, "CON005": 3})
 
+    def check_actions(self, read):
+        r = read(ACTIONS)
+        self.assertEqual(r["summary"]["checks"], 18)
+        self.assertFalse([d for d in r["findings"] if d["severity"] == "error"])
+        rows = [(d["rule"], d["line"], d["column"], d["end_column"]) for d in hints(r)]
+        self.assertEqual(
+            rows,
+            [
+                ("CON001", 3, 7, 10),
+                ("CON005", 7, 3, 5),
+                ("CON001", 7, 7, 10),
+                ("CON005", 11, 3, 5),
+                ("CON005", 15, 3, 6),
+                ("CON001", 15, 8, 10),
+                ("CON005", 35, 3, 5),
+                ("CON005", 38, 17, 19),
+            ],
+        )
+        self.assertEqual([d["decisions"] for d in r["files"][0]["declarations"][:4]], [2] * 4)
+
     def test_source_values(self):
         self.check_values(source(PROGRAM))
+        self.check_actions(source)
 
     @unittest.skipUnless(shutil.which("lean"), "needs Lean")
     def test_compiler_values(self):
         self.check_values(evaluate(PROGRAM))
+        self.check_actions(evaluate)
 
     def test_proof_edits_keep_nested_targets_stable(self):
         code = """def select (b : Bool) : Bool :=

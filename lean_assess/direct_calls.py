@@ -72,6 +72,7 @@ class DirectCalls(Applications):
         self.grouped: dict[int, tuple[str, int]] = {}
         self.ascribed: dict[int, Parameters] = {}
         self.opened: dict[int, Parameters] = {}
+        self.passed: dict[int, Signature] = {}
 
     def _grouped(self, start: int) -> None:
         for i, member, label, receiver in Receivers(self.n).grouped_receivers(start):
@@ -187,10 +188,16 @@ class DirectCalls(Applications):
             name = self._spelling(i)
             if self._bind(scopes, i, name, first, end):
                 continue
-            if (sig := scopes.lookup(i, name)) and self._head(first, i):
+            if sig := scopes.lookup(i, name):
                 self.apply_signature(first, i, end, sig)
 
     def apply_signature(self, first: int, i: int, end: int, sig: Signature) -> None:
+        if not self._head(first, i):
+            # Preserve a resolved argument after a grouped lambda. Do not
+            # treat the remaining tokens as inputs to the argument itself.
+            if self._word(i - 1) == ")":
+                self.passed[i] = sig
+            return
         if sig.proves:
             self._apply(first, i, end, sig)
         else:

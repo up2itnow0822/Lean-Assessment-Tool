@@ -17,7 +17,7 @@ def decisions(u: Unit) -> int:
     if u.kind in META | TYPES:
         return 0
     return sum(
-        t.value in {"if", "unless", "for", "while", "catch", "||", "&&", "|"} for t in u.body
+        t.value in {"if", "bif", "unless", "for", "while", "catch", "||", "&&", "|"} for t in u.body
     )
 
 
@@ -62,7 +62,7 @@ def _limits(out: Emitter, u: Unit, branches: int, args: int) -> None:
         out.add("CLR002", u.keyword, "The caller must infer the result type from the body.", u)
 
 
-_ARM_END = CLOSE.keys() | {",", ";", "|", "then", "else"}
+_ARM_END = CLOSE.keys() | {",", "|", "then", "else"}
 _UNFINISHED = SYNTAX.keys() | {"_"}
 _KEEP_TEST = _UNFINISHED | {"←", "<-", "do"}
 
@@ -79,15 +79,22 @@ def _simple_results(tokens: list[Token], start: int, then: int) -> bool:
         return False
     if tokens[then + 2].value != "else":
         return False
-    return then + 4 == len(tokens) or tokens[then + 4].value in _ARM_END
+    if then + 4 == len(tokens):
+        return True
+    after = tokens[then + 4].value
+    # In a do statement the semicolon can continue the else arm. The
+    # initializer of a let instead ends at the following semicolon.
+    if after == ";":
+        return start > 0 and tokens[start - 1].value == ":="
+    return after in _ARM_END
 
 
 def _plain_branches(tokens: list[Token], operations: dict[int, str]) -> Iterator[tuple[Token, int]]:
-    """Pair each then with its own if, including a conditional inside the test."""
+    """Pair each then with its own if or bif, including a conditional inside the test."""
     conditions: list[int] = []
     keep = -1
     for i, t in enumerate(tokens):
-        if t.value == "if":
+        if t.value in {"if", "bif"}:
             conditions.append(i)
         elif t.value == "then" and conditions:
             start = conditions.pop()

@@ -5,17 +5,18 @@ from __future__ import annotations
 from bisect import bisect_left
 from collections import Counter, deque
 from collections.abc import Iterator
+from dataclasses import dataclass, field
 
 from .identifiers import canonical
-from .lexer import CLOSE
 from .model import Span, Token, contains
 from .records import Projection
+from .recursive_layout import Scope
 
 REFINES = {"refine", "refine'"}
 FOCUS = {"case", "case'", "·", "next"}
 SOLVE = {"exact", "rfl", "trivial", "sorry", "admit", "assumption", "decide", "native_decide"}
 SEPARATORS = {";", "<;>"}
-END = set(CLOSE) | {"where", "finally", "termination_by", "decreasing_by", ","}
+END = {"where", "finally", "termination_by", "decreasing_by"}
 Hole = tuple[str, bool | None]
 
 
@@ -74,6 +75,26 @@ class Goals:
         return None
 
 
+@dataclass(slots=True)
+class Boundary:
+    """Keep a nested conditional inside a step and the next outer arm outside."""
+
+    split: bool
+    scope: Scope = field(default_factory=lambda: Scope(0, block=True))
+    quantified: bool = False
+
+    def ends(self, token: Token, previous: str) -> bool:
+        word = token.value
+        if word in {"∀", "∃", "forall", "exists"}:
+            self.quantified = True
+        elif word == "," and self.quantified:
+            self.quantified = False
+            return False
+        return (
+            word in END or (self.split and word in SEPARATORS) or self.scope.ended(token, previous)
+        )
+
+
 class Delayed:
     """Use already classified proof spans to select only their delayed steps."""
 
@@ -83,12 +104,14 @@ class Delayed:
         initial: list[Span],
         data: set[int],
         permutations: list[list[tuple[int, int]]],
+        previous: dict[int, int],
     ):
         self.n = projection
         self.t = projection.tokens
         self.initial = initial
         self.data = data
         self.order = _order(self.t, permutations)
+        self.previous = previous
         self.refined: set[int] = set()
         self.remaining = 8 * len(self.t) + 96
 
@@ -147,20 +170,15 @@ class Delayed:
     def _through(self, start: int, stop: int, *, sequence: bool = False) -> int:
         """Respect the enclosing group and the indentation of adjacent branches."""
         first = self.t[start]
-        split = not sequence and first.value not in FOCUS
+        boundary = Boundary(not sequence and first.value not in FOCUS)
         indent = self._indent(start, sequence)
         i = start
-        quantified = False
         while i < stop:
             self.remaining -= 1
             if self.remaining < 0:
                 return start
             t = self.t[i]
-            if t.value in {"∀", "∃", "forall", "exists"}:
-                quantified = True
-            elif t.value == "," and quantified:
-                quantified = False
-            elif t.value in END or (split and t.value in SEPARATORS):
+            if boundary.ends(t, self._word(i - 1)):
                 break
             if t.line > first.line and t.column < indent:
                 break
@@ -252,14 +270,20 @@ class Delayed:
             begin, end = begin + 1, end - 1
         self._select(holes, begin, end)
 
+    def _isolated(self, start: int) -> bool:
+        """Assigned locals, unlike earlier tactics, leave the original goal in place."""
+        while start in self.previous and self.remaining > 0:
+            self.remaining -= 1
+            start = self.previous[start]
+        return self._word(start - 1) in {"by", "·", "=>", "{"}
+
     def _refine(self, start: int) -> None:
         stop = self._through(start, len(self.t))
         if stop <= start + 1:
             return
         holes = self._holes(start + 1, stop, self._word(start) == "refine'", refine=True)
         follow = stop + int(self._word(stop) in SEPARATORS)
-        isolated = self._word(start - 1) in {"by", "·", "=>", "{"}
-        self._supply(holes, stop, follow, isolated=isolated)
+        self._supply(holes, stop, follow, isolated=self._isolated(start))
 
     def _matches(self, where: int, clause: int) -> bool:
         """A more deeply indented finally can be a cleanup within a helper."""

@@ -96,6 +96,16 @@ def _arrows(typ: list[Token]) -> Iterator[Group]:
         yield [("_", domain)], False
 
 
+def lambda_binders(head: list[Token]) -> list[tuple[str, list[Token]]]:
+    """Keep the declared positions of direct lambda parameters, including wildcards."""
+    result = []
+    for fields, implicit in _groups(head):
+        if implicit or not fields:
+            return []
+        result.extend(fields)
+    return result
+
+
 def domains(typ: list[Token]) -> list[tuple[str, list[Token]]]:
     """Only explicit callback inputs have a known positional order."""
     if len(typ) > 96:
