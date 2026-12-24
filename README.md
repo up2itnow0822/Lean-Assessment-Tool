@@ -187,6 +187,8 @@ security. Inspect errors and important warnings before comparing scores.
   32 local program links and three repairs across browsers and the CLI.
   The [notation study](docs/verification-notation.md) checks 97 course
   markers and tests whether the enclosing type needs a program or a proof.
+  The [refactor study](docs/verification-refactors.md) follows 670 observations
+  across files and checks the effects of grading policies.
 - [Source review](docs/sources.md) records source provenance and research.
 - [Security policy](SECURITY.md) describes the trust boundaries.
 - [Developer guide](CONTRIBUTING.md) covers verification and the merge gate.

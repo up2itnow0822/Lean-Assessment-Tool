@@ -1,0 +1,469 @@
+{
+  "source": "Original independent testcase labels. The scope description was clarified in the repository fixture. All code strings, coordinates and pair expectations are identical.",
+  "fixture_path": "tests/fixtures/moves.json",
+  "fixture_sha256": "889df0a46503a12980022f218209a2ed310b3ce73b7aa6453fdb89a028aa8f15",
+  "original_sha256": "20701bd1aab78ec590c3563febc5fc7192f14ed7cbe82655b28017f4878e5d39",
+  "compiler": {
+    "version": "Lean (version 4.38.0-rc2, x86_64-unknown-linux-gnu, commit f0762daa887268d43a6198ba4c4eed7f8e3ad59b, Release)",
+    "corpus_sha256": "20701bd1aab78ec590c3563febc5fc7192f14ed7cbe82655b28017f4878e5d39",
+    "pairs": 28,
+    "files": 64,
+    "labelled_locations": 60,
+    "unique_input_texts": 29,
+    "positive_pairs": 12,
+    "negative_pairs": 16,
+    "hints": 13,
+    "retained": 3,
+    "inline_guards": 28
+  },
+  "evaluations": [
+    {
+      "head": "44705c41061fc6b96ade4c720d8ed0f6345d8fd5",
+      "totals": {
+        "asymmetry": 0,
+        "detected": 0,
+        "extra_labels": 0,
+        "false_hints": 0,
+        "hints": 13,
+        "labels": 60,
+        "missed": 13,
+        "missing_labels": 0,
+        "negative_pairs": 16,
+        "pairs": 28,
+        "positive_pairs": 12,
+        "runs": 112,
+        "stationary_mismatch": 0
+      },
+      "version": "1.18.1",
+      "wheel_sha256": "4d2f2b6b3129da06b52c347f7c2acaf614e3b9c10152c5d435ab256e77a4c0a3",
+      "results_sha256": "77054fb7a8ec09a07b6ff2049a74cb48ee89fe8b8ff7b7229cbf21dcf98d5594"
+    },
+    {
+      "head": "b8e952b6e69551bf739a65fe2effc51146435c07",
+      "totals": {
+        "asymmetry": 0,
+        "detected": 13,
+        "extra_labels": 0,
+        "false_hints": 0,
+        "hints": 13,
+        "labels": 60,
+        "missed": 0,
+        "missing_labels": 0,
+        "negative_pairs": 16,
+        "pairs": 28,
+        "positive_pairs": 12,
+        "runs": 112,
+        "stationary_mismatch": 0
+      },
+      "version": "1.19.0",
+      "wheel_sha256": "f7c06c4a2e5906e5322a9f662f6b25713c31ec44a5d2c989d1f2bef0c5e2a71b",
+      "results_sha256": "8da43d7a6cecdad899a10e09409a3554e448da0fc3c7564bb2bddf1e97853dc0"
+    }
+  ],
+  "ordering": "Both sets of pair labels use before, after order. Reverse run fingerprints were swapped before comparison.",
+  "matches": [
+    {
+      "id": "01_exact_move",
+      "intended": [
+        [
+          1,
+          1
+        ]
+      ],
+      "links": [
+        [
+          1,
+          1
+        ]
+      ],
+      "retained": [],
+      "reverse_links": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "02_unicode_move",
+      "intended": [
+        [
+          1,
+          1
+        ]
+      ],
+      "links": [
+        [
+          1,
+          1
+        ]
+      ],
+      "retained": [],
+      "reverse_links": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "03_long_line",
+      "intended": [
+        [
+          1,
+          1
+        ]
+      ],
+      "links": [
+        [
+          1,
+          1
+        ]
+      ],
+      "retained": [],
+      "reverse_links": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "04_adjacent_proof",
+      "intended": [
+        [
+          1,
+          1
+        ]
+      ],
+      "links": [
+        [
+          1,
+          1
+        ]
+      ],
+      "retained": [],
+      "reverse_links": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "05_embedded_proof",
+      "intended": [
+        [
+          1,
+          1
+        ]
+      ],
+      "links": [
+        [
+          1,
+          1
+        ]
+      ],
+      "retained": [],
+      "reverse_links": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "06_namespace_spelling",
+      "intended": [
+        [
+          1,
+          1
+        ]
+      ],
+      "links": [
+        [
+          1,
+          1
+        ]
+      ],
+      "retained": [],
+      "reverse_links": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "07_quoted_component",
+      "intended": [
+        [
+          1,
+          1
+        ]
+      ],
+      "links": [
+        [
+          1,
+          1
+        ]
+      ],
+      "retained": [],
+      "reverse_links": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "08_two_targets",
+      "intended": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "links": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "retained": [],
+      "reverse_links": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "09_partial_repair",
+      "intended": [
+        [
+          2,
+          1
+        ]
+      ],
+      "links": [
+        [
+          2,
+          1
+        ]
+      ],
+      "retained": [],
+      "reverse_links": [
+        [
+          2,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "10_missing_value",
+      "intended": [
+        [
+          1,
+          1
+        ]
+      ],
+      "links": [
+        [
+          1,
+          1
+        ]
+      ],
+      "retained": [],
+      "reverse_links": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "11_same_path",
+      "intended": [],
+      "links": [],
+      "retained": [
+        [
+          1,
+          1
+        ]
+      ],
+      "reverse_links": []
+    },
+    {
+      "id": "12_copy",
+      "intended": [],
+      "links": [],
+      "retained": [
+        [
+          1,
+          1
+        ]
+      ],
+      "reverse_links": []
+    },
+    {
+      "id": "13_split_ambiguity",
+      "intended": [],
+      "links": [],
+      "retained": [],
+      "reverse_links": []
+    },
+    {
+      "id": "14_merge_ambiguity",
+      "intended": [],
+      "links": [],
+      "retained": [],
+      "reverse_links": []
+    },
+    {
+      "id": "15_repair_in_transit",
+      "intended": [],
+      "links": [],
+      "retained": [],
+      "reverse_links": []
+    },
+    {
+      "id": "16_fix_plus_coincidence",
+      "intended": [],
+      "links": [],
+      "retained": [],
+      "reverse_links": []
+    },
+    {
+      "id": "17_changed_behavior",
+      "intended": [],
+      "links": [],
+      "retained": [],
+      "reverse_links": []
+    },
+    {
+      "id": "18_new_identity",
+      "intended": [],
+      "links": [],
+      "retained": [],
+      "reverse_links": []
+    },
+    {
+      "id": "19_other_namespace",
+      "intended": [],
+      "links": [],
+      "retained": [],
+      "reverse_links": []
+    },
+    {
+      "id": "20_quoted_dot",
+      "intended": [],
+      "links": [],
+      "retained": [],
+      "reverse_links": []
+    },
+    {
+      "id": "21_declaration_kind",
+      "intended": [],
+      "links": [],
+      "retained": [],
+      "reverse_links": []
+    },
+    {
+      "id": "22_literal_whitespace",
+      "intended": [],
+      "links": [],
+      "retained": [],
+      "reverse_links": []
+    },
+    {
+      "id": "23_proofs_only",
+      "intended": [],
+      "links": [],
+      "retained": [],
+      "reverse_links": []
+    },
+    {
+      "id": "24_hole_repaired",
+      "intended": [],
+      "links": [],
+      "retained": [],
+      "reverse_links": []
+    },
+    {
+      "id": "25_stationary_peer",
+      "intended": [
+        [
+          1,
+          2
+        ]
+      ],
+      "links": [
+        [
+          1,
+          2
+        ]
+      ],
+      "retained": [
+        [
+          2,
+          1
+        ]
+      ],
+      "reverse_links": [
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "26_repeated_rule",
+      "intended": [
+        [
+          2,
+          1
+        ]
+      ],
+      "links": [
+        [
+          2,
+          1
+        ]
+      ],
+      "retained": [],
+      "reverse_links": [
+        [
+          2,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "27_new_in_transit",
+      "intended": [],
+      "links": [],
+      "retained": [],
+      "reverse_links": []
+    },
+    {
+      "id": "28_different_line",
+      "intended": [],
+      "links": [],
+      "retained": [],
+      "reverse_links": []
+    }
+  ]
+}

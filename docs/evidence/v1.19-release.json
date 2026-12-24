@@ -1,0 +1,47 @@
+{
+  "commit": "b8e952b6e69551bf739a65fe2effc51146435c07",
+  "tree": "6511f3127f0e479a42b243d6b4b3f65cd9b3e483",
+  "branch": "feature/verify-move-locations",
+  "version": "1.19.0",
+  "unit_and_integration": 481,
+  "browser": 57,
+  "actionlint": "pass",
+  "anvil_checks": 62,
+  "anvil_passed": 62,
+  "requirements": 60,
+  "preflight": [
+    "git_clean",
+    "semver_sync",
+    "head_receipt_quality",
+    "head_receipt_security",
+    "head_receipt_uat",
+    "release_docs"
+  ],
+  "quality": {
+    "blocking_high": 0,
+    "blocking_medium": 0,
+    "blocking_total": 0,
+    "legacy_debt_queued": 0
+  },
+  "security": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "total": 0
+  },
+  "market": {
+    "high": 0,
+    "medium": 0,
+    "total": 0
+  },
+  "smoke_source": "git_head",
+  "remote_validation": false,
+  "python": [
+    "3.11.18",
+    "3.12.14",
+    "3.13.5"
+  ],
+  "rollback_upgrade": "pass",
+  "wheel_filename": "lean_code_assesser-1.19.0-py3-none-any.whl",
+  "wheel_sha256": "f7c06c4a2e5906e5322a9f662f6b25713c31ec44a5d2c989d1f2bef0c5e2a71b"
+}

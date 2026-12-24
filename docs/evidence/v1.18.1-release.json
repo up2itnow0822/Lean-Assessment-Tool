@@ -1,0 +1,47 @@
+{
+  "commit": "25c244edcd81127bdec6c9f9c6f235c75e247634",
+  "tree": "7c8e1959dcba17be1403b1ba23b207186ebd683e",
+  "branch": "HEAD",
+  "version": "1.18.1",
+  "unit_and_integration": 462,
+  "browser": 52,
+  "actionlint": "pass",
+  "anvil_checks": 59,
+  "anvil_passed": 59,
+  "requirements": 57,
+  "preflight": [
+    "git_clean",
+    "semver_sync",
+    "head_receipt_quality",
+    "head_receipt_security",
+    "head_receipt_uat",
+    "release_docs"
+  ],
+  "quality": {
+    "blocking_high": 0,
+    "blocking_medium": 0,
+    "blocking_total": 0,
+    "legacy_debt_queued": 0
+  },
+  "security": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "total": 0
+  },
+  "market": {
+    "high": 0,
+    "medium": 0,
+    "total": 0
+  },
+  "smoke_source": "git_head",
+  "remote_validation": false,
+  "python": [
+    "3.11.18",
+    "3.12.14",
+    "3.13.5"
+  ],
+  "rollback_upgrade": "pass",
+  "wheel_filename": "lean_code_assesser-1.18.1-py3-none-any.whl",
+  "wheel_sha256": "f1f62cd464f32ac609d40940f242f7c81c3caa19fe128e7d9b54361e0e197a8a"
+}

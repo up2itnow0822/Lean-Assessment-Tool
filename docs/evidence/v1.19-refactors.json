@@ -1,0 +1,622 @@
+{
+  "commit": "b8e952b6e69551bf739a65fe2effc51146435c07",
+  "evidence": [
+    {
+      "assessments": [
+        {
+          "action": "base",
+          "exit": 1,
+          "files": 10,
+          "findings": 29,
+          "report_sha256": "285fc6fca6d1d1a7cf4257a6bc5328191ec3e354f7ea019a1520a85182326a81",
+          "score": 90
+        },
+        {
+          "action": "head",
+          "exit": 1,
+          "files": 15,
+          "findings": 29,
+          "report_sha256": "15c6aca28c654283ddad0c34af8affcf5eb43951157f8e2770a79d32c76dbaaa",
+          "score": 90
+        },
+        {
+          "accounting": {
+            "new": 25,
+            "out_of_scope": 25,
+            "resolved": 0,
+            "retained": 4,
+            "score_delta": null
+          },
+          "action": "forward",
+          "by_old_state": {
+            "out_of_scope": 25
+          },
+          "by_rule": {
+            "CLR001": 1,
+            "CLR003": 1,
+            "CLR004": 1,
+            "COR003": 7,
+            "FMT003": 12,
+            "FMT004": 2,
+            "SEC004": 1
+          },
+          "earlier_lower_bound": 23,
+          "exact_byte_slices": 25,
+          "exit": 1,
+          "extra": 0,
+          "files": 15,
+          "findings": 29,
+          "hints": 25,
+          "matching_set_sha256": "fb48029742db7116ed5d38945383a17e2733a206e74a1a0f10f168f1f413482a",
+          "missed": 0,
+          "report_sha256": "202841f05671daf8834917d548fdcf7ddd4d8c7e3135d1c3bdfbc00e9bfac2b4",
+          "score": 90
+        },
+        {
+          "accounting": {
+            "new": 25,
+            "out_of_scope": 25,
+            "resolved": 0,
+            "retained": 4,
+            "score_delta": null
+          },
+          "action": "back",
+          "by_old_state": {
+            "out_of_scope": 25
+          },
+          "by_rule": {
+            "CLR001": 1,
+            "CLR003": 1,
+            "CLR004": 1,
+            "COR003": 7,
+            "FMT003": 12,
+            "FMT004": 2,
+            "SEC004": 1
+          },
+          "earlier_lower_bound": 23,
+          "exact_byte_slices": 25,
+          "exit": 1,
+          "extra": 0,
+          "files": 10,
+          "findings": 29,
+          "hints": 25,
+          "matching_set_sha256": "2d158d674b72435de813d42f058f91287be403da931b6afdaab956679f96abab",
+          "missed": 0,
+          "report_sha256": "004baab5da1b86c05013a95ee66965e631953babf034b836bc0476c52dbc7d18",
+          "score": 90
+        }
+      ],
+      "base": "f5ea34dbf1eca51b984f7b77f354382dabd06f22",
+      "head": "1f6a282b5960fd08ee5541defc43e7ddedf5b9be",
+      "label": "commands",
+      "lines": 1252,
+      "repo": "leanprover-community/import-graph",
+      "snapshots": 25
+    },
+    {
+      "assessments": [
+        {
+          "action": "base",
+          "exit": 1,
+          "files": 2,
+          "findings": 7,
+          "report_sha256": "dc30843226ab6dec02ad06e7cb1e0f1691943096411510cb56c725b49e3ca056",
+          "score": 99
+        },
+        {
+          "action": "head",
+          "exit": 1,
+          "files": 4,
+          "findings": 7,
+          "report_sha256": "9f8543a45aa7f6b47b8ddf8aacc4f586ed98c421fa27afcd76c676228e6dd706",
+          "score": 99
+        },
+        {
+          "accounting": {
+            "new": 0,
+            "out_of_scope": 0,
+            "resolved": 0,
+            "retained": 7,
+            "score_delta": null
+          },
+          "action": "forward",
+          "by_old_state": {},
+          "by_rule": {},
+          "earlier_lower_bound": 0,
+          "exact_byte_slices": 0,
+          "exit": 0,
+          "extra": 0,
+          "files": 4,
+          "findings": 7,
+          "hints": 0,
+          "matching_set_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "missed": 0,
+          "report_sha256": "55678ca09694addb6c5a7ee9fc7e84838e21391a74a92ffa3fa0232c0d7050d1",
+          "score": 99
+        },
+        {
+          "accounting": {
+            "new": 0,
+            "out_of_scope": 0,
+            "resolved": 0,
+            "retained": 7,
+            "score_delta": null
+          },
+          "action": "back",
+          "by_old_state": {},
+          "by_rule": {},
+          "earlier_lower_bound": 0,
+          "exact_byte_slices": 0,
+          "exit": 0,
+          "extra": 0,
+          "files": 2,
+          "findings": 7,
+          "hints": 0,
+          "matching_set_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "missed": 0,
+          "report_sha256": "5cb04c1e5777547daa958e958637db7fff081ef16f6439ca08df804a441de113",
+          "score": 99
+        }
+      ],
+      "base": "bb5178e0f67f512c8294d376603f13f35b885a13",
+      "head": "646b2179a5cf1c6dd6603b54ef75a2535e234c25",
+      "label": "private",
+      "lines": 526,
+      "repo": "leanprover-community/import-graph",
+      "snapshots": 6
+    },
+    {
+      "assessments": [
+        {
+          "action": "base",
+          "exit": 1,
+          "files": 2,
+          "findings": 3,
+          "report_sha256": "f35fc8f8b70fa1fec48ecad1d85984b6892f39cb1a688db86d53ab58cd14bd49",
+          "score": 100
+        },
+        {
+          "action": "head",
+          "exit": 1,
+          "files": 4,
+          "findings": 3,
+          "report_sha256": "9e728b789da72cb8915ac01d73e477190a1eb18da9d3a6c4f6a974d7755ebdf2",
+          "score": 100
+        },
+        {
+          "accounting": {
+            "new": 3,
+            "out_of_scope": 0,
+            "resolved": 3,
+            "retained": 0,
+            "score_delta": null
+          },
+          "action": "forward",
+          "by_old_state": {
+            "resolved": 2
+          },
+          "by_rule": {
+            "CLR002": 1,
+            "COR003": 1
+          },
+          "earlier_lower_bound": 2,
+          "exact_byte_slices": 2,
+          "exit": 1,
+          "extra": 0,
+          "files": 4,
+          "findings": 3,
+          "hints": 2,
+          "matching_set_sha256": "72a6e1e10ca196f4b68a91b98f5b6649f5629b31275c796dad7927348c9a4bd8",
+          "missed": 0,
+          "report_sha256": "a65a6507c46a17332a21aaf8821ebe208ace26949712ba22dcf6db96cd4a50e8",
+          "score": 100
+        },
+        {
+          "accounting": {
+            "new": 3,
+            "out_of_scope": 3,
+            "resolved": 0,
+            "retained": 0,
+            "score_delta": null
+          },
+          "action": "back",
+          "by_old_state": {
+            "out_of_scope": 2
+          },
+          "by_rule": {
+            "CLR002": 1,
+            "COR003": 1
+          },
+          "earlier_lower_bound": 2,
+          "exact_byte_slices": 2,
+          "exit": 1,
+          "extra": 0,
+          "files": 2,
+          "findings": 3,
+          "hints": 2,
+          "matching_set_sha256": "75cf90cd16239d8ce4b33f8006d55d754b61260fe3772dd6df4dc5b8fd9d8925",
+          "missed": 0,
+          "report_sha256": "0f78a1455c06f552e1866d18957fa7fd70e872c35c52a5e1682c7fbbe08808b1",
+          "score": 100
+        }
+      ],
+      "base": "fbe0e1b92f8841fbf1ab0e4735a58686f59cb433",
+      "head": "0d5f6bf5fdfbe43849c95c7cb6fa9df62e42dcab",
+      "label": "heap",
+      "lines": 1464,
+      "repo": "leanprover-community/batteries",
+      "snapshots": 6
+    },
+    {
+      "assessments": [
+        {
+          "action": "base",
+          "exit": 1,
+          "files": 3,
+          "findings": 3,
+          "report_sha256": "b62a800576a7620122804417df8df085f850dcbadf2fecff2a1410594e449e5c",
+          "score": 99
+        },
+        {
+          "action": "head",
+          "exit": 1,
+          "files": 4,
+          "findings": 3,
+          "report_sha256": "98e93cd933d4d1520b476f186fac9873fc275ab49f8d7340019ea85e8d88b95c",
+          "score": 99
+        },
+        {
+          "accounting": {
+            "new": 1,
+            "out_of_scope": 0,
+            "resolved": 1,
+            "retained": 2,
+            "score_delta": null
+          },
+          "action": "forward",
+          "by_old_state": {
+            "resolved": 1
+          },
+          "by_rule": {
+            "COR004": 1
+          },
+          "earlier_lower_bound": 1,
+          "exact_byte_slices": 1,
+          "exit": 1,
+          "extra": 0,
+          "files": 4,
+          "findings": 3,
+          "hints": 1,
+          "matching_set_sha256": "101e05ae2bcf39f17508552f6582165c870756573e1125d7d90e88488d7a58de",
+          "missed": 0,
+          "report_sha256": "96a0f520c6f50907a861c405572c723922aee9650e68b18643953c10fa4d2d99",
+          "score": 99
+        },
+        {
+          "accounting": {
+            "new": 1,
+            "out_of_scope": 1,
+            "resolved": 0,
+            "retained": 2,
+            "score_delta": null
+          },
+          "action": "back",
+          "by_old_state": {
+            "out_of_scope": 1
+          },
+          "by_rule": {
+            "COR004": 1
+          },
+          "earlier_lower_bound": 1,
+          "exact_byte_slices": 1,
+          "exit": 1,
+          "extra": 0,
+          "files": 3,
+          "findings": 3,
+          "hints": 1,
+          "matching_set_sha256": "74f37a00bca214c63328bed7d9d350ac507f6e02f120118a5154e1dc8a010e26",
+          "missed": 0,
+          "report_sha256": "9f83aff9d2258ac45e2b1ccb656167902008230999cbc39d3af27b74cda55d91",
+          "score": 99
+        }
+      ],
+      "base": "51e6e0d24db9341fb031288c298b7e6b56102253",
+      "head": "551ff2d7dffd7af914cdbd01abbd449fe3e3d428",
+      "label": "search",
+      "lines": 465,
+      "repo": "leanprover-community/batteries",
+      "snapshots": 7
+    },
+    {
+      "assessments": [
+        {
+          "action": "base",
+          "exit": 1,
+          "files": 33,
+          "findings": 265,
+          "report_sha256": "3f7e6369daaefbe44a8d80e2f34acde48dfbcc00deb420254efdcc73d6298952",
+          "score": 98
+        },
+        {
+          "action": "head",
+          "exit": 1,
+          "files": 37,
+          "findings": 265,
+          "report_sha256": "1acda4336b30160ba3fa469443756e94c978f9db5045de0e6ca4c119647e7dbf",
+          "score": 98
+        },
+        {
+          "accounting": {
+            "new": 25,
+            "out_of_scope": 0,
+            "resolved": 25,
+            "retained": 240,
+            "score_delta": null
+          },
+          "action": "forward",
+          "by_old_state": {
+            "resolved": 19
+          },
+          "by_rule": {
+            "CLR001": 8,
+            "CLR002": 2,
+            "CLR005": 2,
+            "COR002": 2,
+            "FMT003": 3,
+            "SEC003": 2
+          },
+          "earlier_lower_bound": 17,
+          "exact_byte_slices": 19,
+          "exit": 1,
+          "extra": 0,
+          "files": 37,
+          "findings": 265,
+          "hints": 19,
+          "matching_set_sha256": "5c4e4d63ecc4edd72191cd28ec5dd4bca55a7fef6018c56a45a0f3646ace71b7",
+          "missed": 0,
+          "report_sha256": "c85f480229b8c81975e9eb3c8a217383070fae2c26dbbe2fe6287bcef453014e",
+          "score": 98
+        },
+        {
+          "accounting": {
+            "new": 25,
+            "out_of_scope": 25,
+            "resolved": 0,
+            "retained": 240,
+            "score_delta": null
+          },
+          "action": "back",
+          "by_old_state": {
+            "out_of_scope": 19
+          },
+          "by_rule": {
+            "CLR001": 8,
+            "CLR002": 2,
+            "CLR005": 2,
+            "COR002": 2,
+            "FMT003": 3,
+            "SEC003": 2
+          },
+          "earlier_lower_bound": 17,
+          "exact_byte_slices": 19,
+          "exit": 1,
+          "extra": 0,
+          "files": 33,
+          "findings": 265,
+          "hints": 19,
+          "matching_set_sha256": "e855efa5c2b7706a5631a8db90b244cc9002b35312a023fa4126ff71ae25a54b",
+          "missed": 0,
+          "report_sha256": "34b8bb6916776c7ec71265cb83080f0bf6613e94cc2693e5c4b8143fe494e5f4",
+          "score": 98
+        }
+      ],
+      "base": "5b37ef4b349937335223f1077c965f16964ff505",
+      "head": "baeedf0cbafeff325f77b76e540f09d291f6f038",
+      "label": "slice",
+      "lines": 32170,
+      "repo": "leanprover/lean4",
+      "snapshots": 70
+    },
+    {
+      "assessments": [
+        {
+          "action": "base",
+          "exit": 1,
+          "files": 41,
+          "findings": 874,
+          "report_sha256": "f784fcca8d83a8573e594979716c1f733a01aff8f55331181efdb676c3b2f653",
+          "score": 69
+        },
+        {
+          "action": "head",
+          "exit": 1,
+          "files": 40,
+          "findings": 873,
+          "report_sha256": "e91fdd023c9d0ce1e1ab608c79f16517e1ea6e9db96b455ac4a8050e79078c65",
+          "score": 69
+        },
+        {
+          "accounting": {
+            "new": 855,
+            "out_of_scope": 856,
+            "resolved": 0,
+            "retained": 18,
+            "score_delta": null
+          },
+          "action": "forward",
+          "by_old_state": {
+            "out_of_scope": 623
+          },
+          "by_rule": {
+            "CLR001": 346,
+            "CLR002": 29,
+            "CLR003": 7,
+            "CLR004": 1,
+            "CLR005": 1,
+            "CLR007": 15,
+            "COH003": 2,
+            "CON003": 2,
+            "COR002": 1,
+            "COR003": 6,
+            "COR004": 66,
+            "FMT003": 115,
+            "FMT004": 13,
+            "SEC001": 9,
+            "SEC003": 9,
+            "SEC007": 1
+          },
+          "earlier_lower_bound": 614,
+          "exact_byte_slices": 623,
+          "exit": 1,
+          "extra": 0,
+          "files": 40,
+          "findings": 873,
+          "hints": 623,
+          "matching_set_sha256": "7b6afd150a9677afa06b6f2ead6195f9011ad645da489294283d16b681843d09",
+          "missed": 0,
+          "report_sha256": "6ba63c34ee6e26146e1196eb6d73ae0c8d8b09e4b87774813d460df1a8795a18",
+          "score": 69
+        },
+        {
+          "accounting": {
+            "new": 856,
+            "out_of_scope": 855,
+            "resolved": 0,
+            "retained": 18,
+            "score_delta": null
+          },
+          "action": "back",
+          "by_old_state": {
+            "out_of_scope": 623
+          },
+          "by_rule": {
+            "CLR001": 346,
+            "CLR002": 29,
+            "CLR003": 7,
+            "CLR004": 1,
+            "CLR005": 1,
+            "CLR007": 15,
+            "COH003": 2,
+            "CON003": 2,
+            "COR002": 1,
+            "COR003": 6,
+            "COR004": 66,
+            "FMT003": 115,
+            "FMT004": 13,
+            "SEC001": 9,
+            "SEC003": 9,
+            "SEC007": 1
+          },
+          "earlier_lower_bound": 614,
+          "exact_byte_slices": 623,
+          "exit": 1,
+          "extra": 0,
+          "files": 41,
+          "findings": 874,
+          "hints": 623,
+          "matching_set_sha256": "20f618a344140f8a72139fbbb368ba93963d90c9bc7c638b1d0a04c57a854e45",
+          "missed": 0,
+          "report_sha256": "6b3f02fefa7343fb47fc75753b34faf69036991450bb11f7272fb10623717256",
+          "score": 69
+        }
+      ],
+      "base": "558ae83288299afad42584a54b17788c1df3d81f",
+      "head": "2ff33510b422fd6f471e09c0c8ca76274dfecbd2",
+      "label": "blog",
+      "lines": 13893,
+      "repo": "leanprover/verso",
+      "snapshots": 81
+    },
+    {
+      "assessments": [
+        {
+          "action": "base",
+          "exit": 1,
+          "files": 18,
+          "findings": 49,
+          "report_sha256": "405094771a40e601a066747c58d2faf9a31806d5a8e8875e3982f44ecdfc30bc",
+          "score": 98
+        },
+        {
+          "action": "head",
+          "exit": 1,
+          "files": 21,
+          "findings": 60,
+          "report_sha256": "db7485cef19619aa183dfa0c83c57c382d10098e99eccfbd43a230b7833a0f53",
+          "score": 98
+        },
+        {
+          "accounting": {
+            "new": 11,
+            "out_of_scope": 0,
+            "resolved": 0,
+            "retained": 49,
+            "score_delta": null
+          },
+          "action": "forward",
+          "by_old_state": {},
+          "by_rule": {},
+          "earlier_lower_bound": 0,
+          "exact_byte_slices": 0,
+          "exit": 1,
+          "extra": 0,
+          "files": 21,
+          "findings": 60,
+          "hints": 0,
+          "matching_set_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "missed": 0,
+          "report_sha256": "1b5f704cf4b15ebe675701e96728ea67c43e7e29ad44ff9359a22c48046e4e03",
+          "score": 98
+        },
+        {
+          "accounting": {
+            "new": 0,
+            "out_of_scope": 11,
+            "resolved": 0,
+            "retained": 49,
+            "score_delta": null
+          },
+          "action": "back",
+          "by_old_state": {},
+          "by_rule": {},
+          "earlier_lower_bound": 0,
+          "exact_byte_slices": 0,
+          "exit": 0,
+          "extra": 0,
+          "files": 18,
+          "findings": 49,
+          "hints": 0,
+          "matching_set_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "missed": 0,
+          "report_sha256": "1b39548b29eb8ce2445be3563535ecc3f948d987e9840eaf1ce9e61d896a55d4",
+          "score": 98
+        }
+      ],
+      "base": "cdfe9b3a66f52e984d367066d3263e9e4b11f480",
+      "head": "537e47ab40ae11dd67a4024d2b5aad3bdbfd6e7a",
+      "label": "order",
+      "lines": 13134,
+      "repo": "leanprover/lean4",
+      "snapshots": 39
+    }
+  ],
+  "installed_cli_sha256": "b861815f76a8542aeeb235541a77ce0443e6b0ce82ba4248d417e3eb50b032c6",
+  "older": "44705c41061fc6b96ade4c720d8ed0f6345d8fd5",
+  "older_cli_sha256": "c67d0a23a2e0dac572915eed6932b528ae29311fc65c6085df6454a6d67290c9",
+  "older_wheel": "4d2f2b6b3129da06b52c347f7c2acaf614e3b9c10152c5d435ab256e77a4c0a3",
+  "pin_sha256": "1d2943ed9d95581569e6dcffe208357fb4cd98afc9b6818634695e77b2b9a163",
+  "totals": {
+    "earlier_lower_bound": 657,
+    "exact_byte_slices": 670,
+    "extra": 0,
+    "hints": 670,
+    "matched_sarif_rows": 4940,
+    "missed": 0,
+    "out_of_scope": 648,
+    "resolved": 22,
+    "verified_reports": 28
+  },
+  "version": "1.19.0",
+  "wheel": "f7c06c4a2e5906e5322a9f662f6b25713c31ec44a5d2c989d1f2bef0c5e2a71b",
+  "method": "Each snapshot is fixed to its Git commit. Compare prior JSON with the installed wheel and check each pair in both directions against raw byte slices from the earlier study. Require an unambiguous symbol within each file, same declaration kind, visibility, finding message, evidence, severity, position relative to the keyword, columns and unique byte-identical source. Include a preceding attribute when it owns the warning. Scope covers these observations only."
+}

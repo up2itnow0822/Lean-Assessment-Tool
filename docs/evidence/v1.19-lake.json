@@ -1,0 +1,540 @@
+{
+  "revision": "b8e952b6e69551bf739a65fe2effc51146435c07",
+  "wheel": "f7c06c4a2e5906e5322a9f662f6b25713c31ec44a5d2c989d1f2bef0c5e2a71b",
+  "runs": [
+    {
+      "stage": "first",
+      "mode": "source",
+      "code": 1,
+      "score": 69,
+      "sha256": "47c8377994fb0d57ee06b1ac4b95cb1c0873bd2d033f73d4a3990f0b9f2435e7",
+      "compiler": {
+        "version": null,
+        "unclassified": 0,
+        "classified_units": 0
+      },
+      "summary": {
+        "files": 2,
+        "scored_files": 2,
+        "findings": 1,
+        "unknown_commands": 0,
+        "units": 2,
+        "program_lines": 3,
+        "proofs_excluded": 1,
+        "embedded_excluded": 1,
+        "uncertain_regions": 0
+      },
+      "gate": {
+        "passed": false,
+        "reasons": [
+          "1 finding at error or higher"
+        ],
+        "fail_on": "error",
+        "minimum": 0,
+        "thresholds": {
+          "clarity": 80
+        }
+      },
+      "findings": [
+        {
+          "rule": "COR001",
+          "line": 7,
+          "column": 4,
+          "path": "Desk/Before.lean",
+          "fingerprint": "db7b615b4a4c2c8d10f99dfc8267f69b",
+          "state": "observed"
+        }
+      ],
+      "comparison": null,
+      "bundle": {
+        "report.html": "a4a3a1c0020b6d5ddc47f81d121eeb27209ac6418ca46f66d69649ac4acd3474",
+        "report.json": "47c8377994fb0d57ee06b1ac4b95cb1c0873bd2d033f73d4a3990f0b9f2435e7",
+        "report.md": "77b0fdeb20920bd80cd4cb62b80e5c43163634307aa334a54120ec1e698668fd",
+        "report.sarif": "cb5e859a6cb958be3ca5fd259e08b343dc7aaa2e439dfc891b2197332ecfa626",
+        "report.txt": "659ae3e21bc6b8439a735afa4e736db9f8655f2c035b13f35a66951b06e58446"
+      }
+    },
+    {
+      "stage": "first",
+      "mode": "trusted",
+      "code": 1,
+      "score": 69,
+      "sha256": "954cf13d18e066a1c818b6687f7628807cad87cc7d0ebfead2fefc71aa6f0b5e",
+      "compiler": {
+        "version": "4.38.0-rc2",
+        "unclassified": 0,
+        "classified_units": 1
+      },
+      "summary": {
+        "files": 2,
+        "scored_files": 2,
+        "findings": 1,
+        "unknown_commands": 0,
+        "units": 2,
+        "program_lines": 3,
+        "proofs_excluded": 1,
+        "embedded_excluded": 1,
+        "uncertain_regions": 0
+      },
+      "gate": {
+        "passed": false,
+        "reasons": [
+          "1 finding at error or higher"
+        ],
+        "fail_on": "error",
+        "minimum": 0,
+        "thresholds": {
+          "clarity": 80
+        }
+      },
+      "findings": [
+        {
+          "rule": "COR001",
+          "line": 7,
+          "column": 4,
+          "path": "Desk/Before.lean",
+          "fingerprint": "db7b615b4a4c2c8d10f99dfc8267f69b",
+          "state": "observed"
+        }
+      ],
+      "comparison": null,
+      "bundle": {
+        "report.html": "7004f9758a18aaf2a78fe2e0635d14caf644e4283a603289ab8df0797a089632",
+        "report.json": "954cf13d18e066a1c818b6687f7628807cad87cc7d0ebfead2fefc71aa6f0b5e",
+        "report.md": "f2f99c7b8aa8a773d242255ddc0f0b78da743b5b36a9afacfa9606a8e7de5bf5",
+        "report.sarif": "1ae33f87cc072954295ff2610e211537b267ff83a683e8d53111698a295e7b79",
+        "report.txt": "0e2afc0ff5b3e40d1869b157219b3f95bc0dfafbc7034e0357153a91d729acd4"
+      }
+    },
+    {
+      "stage": "rewrite",
+      "mode": "source",
+      "code": 0,
+      "score": 69,
+      "sha256": "de0d08ae7655e92e6b62e6a6d0bf4064dcda2fb8c8ff3ee8ebfc734de6ec60e9",
+      "compiler": {
+        "version": null,
+        "unclassified": 0,
+        "classified_units": 0
+      },
+      "summary": {
+        "files": 2,
+        "scored_files": 2,
+        "findings": 1,
+        "unknown_commands": 0,
+        "units": 2,
+        "program_lines": 3,
+        "proofs_excluded": 1,
+        "embedded_excluded": 1,
+        "uncertain_regions": 0
+      },
+      "gate": {
+        "passed": true,
+        "reasons": [],
+        "fail_on": "error",
+        "minimum": 0,
+        "thresholds": {
+          "clarity": 80
+        }
+      },
+      "findings": [
+        {
+          "rule": "COR001",
+          "line": 7,
+          "column": 4,
+          "path": "Desk/Before.lean",
+          "fingerprint": "db7b615b4a4c2c8d10f99dfc8267f69b",
+          "state": "retained"
+        }
+      ],
+      "comparison": {
+        "new": 0,
+        "retained": 1,
+        "resolved": 0,
+        "resolved_fingerprints": [],
+        "resolved_findings": [],
+        "out_of_scope": 0,
+        "missing_files": [],
+        "added_files": [],
+        "score_delta": 0
+      },
+      "bundle": {
+        "report.html": "f1ce4d78d01f99ca6dc5c6bd913a7b20692290973612cb6e6258f827a6aafc7f",
+        "report.json": "de0d08ae7655e92e6b62e6a6d0bf4064dcda2fb8c8ff3ee8ebfc734de6ec60e9",
+        "report.md": "b90a0984059acb0f6e8c3f4796fc7140816f0389a354847f784cd58e32bef8d6",
+        "report.sarif": "53708ceedba9d1c456fb664a76a53c44137f0661e491fc2c2ec64477d11ff63e",
+        "report.txt": "d57b8491b0945d482f18f4427feba5e4023382c6187a70dc7b05872668e889e0"
+      }
+    },
+    {
+      "stage": "rewrite",
+      "mode": "trusted",
+      "code": 0,
+      "score": 69,
+      "sha256": "c8e7420155a429a6dca9831d216ec04a3bad3cca396ee34d28a6fd9355772f40",
+      "compiler": {
+        "version": "4.38.0-rc2",
+        "unclassified": 0,
+        "classified_units": 1
+      },
+      "summary": {
+        "files": 2,
+        "scored_files": 2,
+        "findings": 1,
+        "unknown_commands": 0,
+        "units": 2,
+        "program_lines": 3,
+        "proofs_excluded": 1,
+        "embedded_excluded": 1,
+        "uncertain_regions": 0
+      },
+      "gate": {
+        "passed": true,
+        "reasons": [],
+        "fail_on": "error",
+        "minimum": 0,
+        "thresholds": {
+          "clarity": 80
+        }
+      },
+      "findings": [
+        {
+          "rule": "COR001",
+          "line": 7,
+          "column": 4,
+          "path": "Desk/Before.lean",
+          "fingerprint": "db7b615b4a4c2c8d10f99dfc8267f69b",
+          "state": "retained"
+        }
+      ],
+      "comparison": {
+        "new": 0,
+        "retained": 1,
+        "resolved": 0,
+        "resolved_fingerprints": [],
+        "resolved_findings": [],
+        "out_of_scope": 0,
+        "missing_files": [],
+        "added_files": [],
+        "score_delta": 0
+      },
+      "bundle": {
+        "report.html": "e437cbffa5e7825bfa30d403d897c3bff3db1fc75281265b4b9fc691eda1a77e",
+        "report.json": "c8e7420155a429a6dca9831d216ec04a3bad3cca396ee34d28a6fd9355772f40",
+        "report.md": "bb0f016e02b64c503d04a1089f19c047856baf021192a2c1d99de42096fdd023",
+        "report.sarif": "15fbcdbe01e420fc4cb65dd9b37a9cb1cab4c66d6a4dbf977c039b62e67a525e",
+        "report.txt": "378f7d9c11f61dd0572b65a239561b1de482deb976d1b77bf71bdd0e5a24be44"
+      }
+    },
+    {
+      "stage": "move",
+      "mode": "source",
+      "code": 1,
+      "score": 69,
+      "sha256": "ee99efbc046bce2904c95aa32e154b558a8760f0b5107730d005b9885ac564cd",
+      "compiler": {
+        "version": null,
+        "unclassified": 0,
+        "classified_units": 0
+      },
+      "summary": {
+        "files": 2,
+        "scored_files": 2,
+        "findings": 1,
+        "unknown_commands": 0,
+        "units": 2,
+        "program_lines": 3,
+        "proofs_excluded": 1,
+        "embedded_excluded": 1,
+        "uncertain_regions": 0
+      },
+      "gate": {
+        "passed": false,
+        "reasons": [
+          "1 new finding at error or higher"
+        ],
+        "fail_on": "error",
+        "minimum": 0,
+        "thresholds": {
+          "clarity": 80
+        }
+      },
+      "findings": [
+        {
+          "rule": "COR001",
+          "line": 7,
+          "column": 4,
+          "path": "Desk/Seats.lean",
+          "fingerprint": "fccafa74fb9cf28442fdd74e348f1909",
+          "state": "new"
+        }
+      ],
+      "comparison": {
+        "new": 1,
+        "retained": 0,
+        "resolved": 0,
+        "resolved_fingerprints": [],
+        "resolved_findings": [],
+        "possible_moves": [
+          {
+            "previous": {
+              "path": "Desk/Before.lean",
+              "line": 7,
+              "rule": "COR001",
+              "fingerprint": "db7b615b4a4c2c8d10f99dfc8267f69b",
+              "move_key": "b48b194390cf765465e382a3a4094b1a"
+            },
+            "current": "fccafa74fb9cf28442fdd74e348f1909"
+          }
+        ],
+        "out_of_scope": 1,
+        "missing_files": [
+          "Desk/Before.lean"
+        ],
+        "added_files": [
+          "Desk/Seats.lean"
+        ],
+        "score_delta": null
+      },
+      "bundle": {
+        "report.html": "fa3b2ef4c94327818dc254a97a0bedb49128fc7548bb3b2e76a1deb393c6ed32",
+        "report.json": "ee99efbc046bce2904c95aa32e154b558a8760f0b5107730d005b9885ac564cd",
+        "report.md": "808c18e0186d0cfb3c16df45f323f4a2deab7f1797f35cd39f7a02079abadc57",
+        "report.sarif": "1041bf0695b7817c80f9793a92579efeb9d8f7aee5022d2899052d8ad0593111",
+        "report.txt": "91a556793670689824ecdf5b748e09f53886a9feae7b5e69774d8766b57b7054"
+      }
+    },
+    {
+      "stage": "move",
+      "mode": "trusted",
+      "code": 1,
+      "score": 69,
+      "sha256": "86301221b3b58070bf7b686312ba710609d7c744c229d8b12b6792a20f8a5753",
+      "compiler": {
+        "version": "4.38.0-rc2",
+        "unclassified": 0,
+        "classified_units": 1
+      },
+      "summary": {
+        "files": 2,
+        "scored_files": 2,
+        "findings": 1,
+        "unknown_commands": 0,
+        "units": 2,
+        "program_lines": 3,
+        "proofs_excluded": 1,
+        "embedded_excluded": 1,
+        "uncertain_regions": 0
+      },
+      "gate": {
+        "passed": false,
+        "reasons": [
+          "1 new finding at error or higher"
+        ],
+        "fail_on": "error",
+        "minimum": 0,
+        "thresholds": {
+          "clarity": 80
+        }
+      },
+      "findings": [
+        {
+          "rule": "COR001",
+          "line": 7,
+          "column": 4,
+          "path": "Desk/Seats.lean",
+          "fingerprint": "fccafa74fb9cf28442fdd74e348f1909",
+          "state": "new"
+        }
+      ],
+      "comparison": {
+        "new": 1,
+        "retained": 0,
+        "resolved": 0,
+        "resolved_fingerprints": [],
+        "resolved_findings": [],
+        "possible_moves": [
+          {
+            "previous": {
+              "path": "Desk/Before.lean",
+              "line": 7,
+              "rule": "COR001",
+              "fingerprint": "db7b615b4a4c2c8d10f99dfc8267f69b",
+              "move_key": "b48b194390cf765465e382a3a4094b1a"
+            },
+            "current": "fccafa74fb9cf28442fdd74e348f1909"
+          }
+        ],
+        "out_of_scope": 1,
+        "missing_files": [
+          "Desk/Before.lean"
+        ],
+        "added_files": [
+          "Desk/Seats.lean"
+        ],
+        "score_delta": null
+      },
+      "bundle": {
+        "report.html": "888d07bfb5ad5ecd3ea16f2e28c8a5e10fb55366c85c6532a5bb62c60c9d39cc",
+        "report.json": "86301221b3b58070bf7b686312ba710609d7c744c229d8b12b6792a20f8a5753",
+        "report.md": "7c929c4c4973f76c65429a7a2140ed119875c95361b1ec493009b9d0f7307237",
+        "report.sarif": "a58fd7c83537543c46f3a15c87aa6e384b947352d348b5c429100f0603b8ef7d",
+        "report.txt": "b60a77e6a2f5093a0059d48d9b29b1bc47e21a9a58cf1b9f4adb9019d4b6ca82"
+      }
+    },
+    {
+      "stage": "repair",
+      "mode": "source",
+      "code": 0,
+      "score": 100,
+      "sha256": "37a61288af7e0ecbbdc81deda0ed29d4ddaffe8eb31e2dfe2f0b0d5b991ec24c",
+      "compiler": {
+        "version": null,
+        "unclassified": 0,
+        "classified_units": 0
+      },
+      "summary": {
+        "files": 2,
+        "checks": 2,
+        "scored_files": 2,
+        "findings": 0,
+        "unknown_commands": 0,
+        "units": 2,
+        "program_lines": 3,
+        "proofs_excluded": 1,
+        "embedded_excluded": 1,
+        "uncertain_regions": 0
+      },
+      "gate": {
+        "passed": true,
+        "reasons": [],
+        "fail_on": "error",
+        "minimum": 0,
+        "thresholds": {
+          "clarity": 80
+        }
+      },
+      "findings": [],
+      "comparison": {
+        "new": 0,
+        "retained": 0,
+        "resolved": 1,
+        "resolved_fingerprints": [
+          "fccafa74fb9cf28442fdd74e348f1909"
+        ],
+        "resolved_findings": [
+          {
+            "path": "Desk/Seats.lean",
+            "line": 7,
+            "rule": "COR001",
+            "fingerprint": "fccafa74fb9cf28442fdd74e348f1909"
+          }
+        ],
+        "out_of_scope": 0,
+        "missing_files": [],
+        "added_files": [],
+        "score_delta": 31
+      },
+      "bundle": {
+        "report.html": "eb5c6bc0f8def989fd7356ab5801182a9a85f5162a4e3fdee59251c3b924f8ff",
+        "report.json": "37a61288af7e0ecbbdc81deda0ed29d4ddaffe8eb31e2dfe2f0b0d5b991ec24c",
+        "report.md": "9eb515e1571534bb72994e572f02ca6af2c7cd3f2cc469589b8dfe64c97c9ed2",
+        "report.sarif": "1786e925efa755508a1367c62fbe295e3b93b3ffb31df4dfc54c5de90a734465",
+        "report.txt": "65325d85ff327986f6632c638841a599f7a3b190ae1ff665073329e7cb51bfa2"
+      }
+    },
+    {
+      "stage": "repair",
+      "mode": "trusted",
+      "code": 0,
+      "score": 100,
+      "sha256": "21bcbe23f4a4618f2fab595ae956c019ec85268d350abad82f1174571c2cee97",
+      "compiler": {
+        "version": "4.38.0-rc2",
+        "unclassified": 0,
+        "classified_units": 1
+      },
+      "summary": {
+        "files": 2,
+        "checks": 2,
+        "scored_files": 2,
+        "findings": 0,
+        "unknown_commands": 0,
+        "units": 2,
+        "program_lines": 3,
+        "proofs_excluded": 1,
+        "embedded_excluded": 1,
+        "uncertain_regions": 0
+      },
+      "gate": {
+        "passed": true,
+        "reasons": [],
+        "fail_on": "error",
+        "minimum": 0,
+        "thresholds": {
+          "clarity": 80
+        }
+      },
+      "findings": [],
+      "comparison": {
+        "new": 0,
+        "retained": 0,
+        "resolved": 1,
+        "resolved_fingerprints": [
+          "fccafa74fb9cf28442fdd74e348f1909"
+        ],
+        "resolved_findings": [
+          {
+            "path": "Desk/Seats.lean",
+            "line": 7,
+            "rule": "COR001",
+            "fingerprint": "fccafa74fb9cf28442fdd74e348f1909"
+          }
+        ],
+        "out_of_scope": 0,
+        "missing_files": [],
+        "added_files": [],
+        "score_delta": 31
+      },
+      "bundle": {
+        "report.html": "71ce516002dd2cc8e9e4cb57f889b8a6b4e2345494bf41d9c3cf7f21765ea0c2",
+        "report.json": "21bcbe23f4a4618f2fab595ae956c019ec85268d350abad82f1174571c2cee97",
+        "report.md": "9bd6c55029bee9028bcaf8dda4b5bc2a42e8700b180c40807d0f0b5caa3bbb2f",
+        "report.sarif": "e3548ab9806f62d843c5329f2580b22a67a7d85e6ce7ed2fbf39900107911a92",
+        "report.txt": "62215f8ff4e06f28b12adee0643b9f250901f6cdde526037b0c000799457ab0d"
+      }
+    }
+  ],
+  "first": {
+    "module": "Before",
+    "text": "import Desk.Core\n\nnamespace Desk\n\n/-- Choose the leftmost seat in a nonempty row. -/\ndef firstSeat (n : Nat) : Fin (n + 1) :=\n  \u27e8sorry, by sorry\u27e9\n\ntheorem inRow (n : Nat) : (firstSeat n).val < seats n := (firstSeat n).isLt\n\nend Desk\n",
+    "sha256": "724102eb78164aacdeba189defbd3673db1b47298c8f65d06bcf5d1111c45336"
+  },
+  "rewrite": {
+    "module": "Before",
+    "text": "import Desk.Core\n\nnamespace Desk\n\n/-- Choose the leftmost seat in a nonempty row. -/\ndef firstSeat (n : Nat) : Fin (n + 1) :=\n  \u27e8sorry, by\n    sorry\u27e9\n\ntheorem inRow (n : Nat) : (firstSeat n).val < seats n := by\n  exact (firstSeat n).isLt\n\nend Desk\n",
+    "sha256": "46de837c7faa80e7597c6e4e9d12f98b4fab16246c811e758ca42344319a4262"
+  },
+  "move": {
+    "module": "Seats",
+    "text": "import Desk.Core\n\nnamespace Desk\n\n/-- Choose the leftmost seat in a nonempty row. -/\ndef firstSeat (n : Nat) : Fin (n + 1) :=\n  \u27e8sorry, by\n    sorry\u27e9\n\ntheorem inRow (n : Nat) : (firstSeat n).val < seats n := by\n  exact (firstSeat n).isLt\n\nend Desk\n",
+    "sha256": "46de837c7faa80e7597c6e4e9d12f98b4fab16246c811e758ca42344319a4262"
+  },
+  "repair": {
+    "module": "Seats",
+    "text": "import Desk.Core\n\nnamespace Desk\n\n/-- Choose the leftmost seat in a nonempty row. -/\ndef firstSeat (n : Nat) : Fin (n + 1) :=\n  \u27e80, by\n    exact Nat.succ_pos n\u27e9\n\ntheorem inRow (n : Nat) : (firstSeat n).val < seats n := by\n  exact (firstSeat n).isLt\n\n#guard (firstSeat 0).val == 0\n#guard (firstSeat 9).val == 0\n\nend Desk\n",
+    "sha256": "477ce0a5c750d70aef057dcb59e6c68dc6551fc8d2887e6eab0340d57c6731bf"
+  },
+  "core": "namespace Desk\n/-- Seats available in a nonempty row of n + 1. -/\ndef seats (n : Nat) : Nat := n + 1\nend Desk\n",
+  "settings": "name = \"desk\"\n\n[[lean_lib]]\nname = \"Desk\"\n",
+  "method": "Each original stage uses a fresh two-module Lake build. Both modes compare against the preceding stage of the same mode. Only trusted mode enables Lake for assessment. Source mode uses an empty executable search path.",
+  "scan": [
+    "Desk",
+    "--project-root",
+    ".",
+    "--fail-on",
+    "error",
+    "--min-dimension",
+    "clarity=80"
+  ]
+}

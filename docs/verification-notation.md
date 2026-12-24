@@ -98,3 +98,5 @@ The 80 packaged files matched the reviewed revision. Python 3.11,
 3.12 and 3.13 produced identical sample reports. We verified rollback
 to v1.17 and upgrade to v1.18. These checks provide local evidence.
 See the [merge policy](../CONTRIBUTING.md#github-merge-policy) for separate GitHub checks.
+
+Next, [v1.19 checks possible moves and explains scoring policies](verification-refactors.md).
