@@ -7,8 +7,8 @@ from playwright.sync_api import expect
 from lean_assess.engine import assess
 from lean_assess.scoring import gate
 from lean_assess.web import page
-from tools.browser_saved import payload
 from tools.browser_support import BrowserSession
+from tools.report_fixtures import payload
 
 
 def ledgers(value):

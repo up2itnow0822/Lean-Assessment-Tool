@@ -2,42 +2,44 @@
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import Counter
+from fractions import Fraction
 
 from .policy import Policy
 from .rules import DIMENSIONS, SEVERITIES
 
 COST = {"error": 45, "warning": 12, "info": 4}
-CONFIDENCE = {"high": 1.0, "medium": 0.8, "low": 0.5}
+CONFIDENCE_TENTHS = {"high": 10, "medium": 8, "low": 5}
+CONFIDENCE = {label: value / 10 for label, value in CONFIDENCE_TENTHS.items()}
 
 
 def score(findings: list[dict], units: int, policy: Policy) -> dict:
     counts = Counter(d["severity"] for d in findings)
-    tally = defaultdict(float)
+    tenths: Counter[str] = Counter()
     errors = set()
     for d in findings:
         dimension = d["dimension"]
-        tally[dimension] += COST[d["severity"]] * CONFIDENCE[d["confidence"]]
+        tenths[dimension] += COST[d["severity"]] * CONFIDENCE_TENTHS[d["confidence"]]
         if d["severity"] == "error":
             errors.add(dimension)
-    divisor = max(1, units / 5)
+    # (tenths / 10) / (max(5, units) / 5). Keep exact halves until round().
+    denominator = 2 * max(5, units)
     scores = {}
     for key in DIMENSIONS:
-        value = max(0, 100 - round(tally[key] / divisor))
+        value = max(0, 100 - round(Fraction(tenths[key], denominator)))
         scores[key] = min(value, 55 if key in errors else 100) if units else None
     overall = None
     if units:
-        overall = round(
-            sum(policy.weights[k] * scores[k] for k in DIMENSIONS) / sum(policy.weights.values())
-        )
+        weighted = sum(policy.weights[k] * scores[k] for k in DIMENSIONS)
+        overall = round(Fraction(weighted, sum(policy.weights.values())))
         if errors:
             overall = min(69, overall)
     return {
         "overall": overall,
         "dimensions": scores,
         "severity": {s: counts[s] for s in SEVERITIES},
-        "penalties": {k: round(tally[k], 2) for k in DIMENSIONS},
-        "divisor": round(divisor, 5),
+        "penalties": {k: tenths[k] / 10 for k in DIMENSIONS},
+        "divisor": max(1, units / 5),
         "error_cap": bool(errors),
     }
 

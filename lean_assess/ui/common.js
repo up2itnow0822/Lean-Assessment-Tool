@@ -111,6 +111,17 @@ function scoringGrid(r) {
   return grid;
 }
 
+// The v1 report reader checks the dotted version before using this field.
+function legacyScoring(report) {
+  return Number(report.version.split(".")[1]) < 14;
+}
+
+function roundingNote(report) {
+  if (legacyScoring(report))
+    return "This report keeps its original scores. Before version 1.14, floating-point rounding could change a score by one point at a half-point boundary.";
+  return "Round deductions and the weighted mean to the nearest integer. Exact halves round to the even number, so a deduction of 0.5 rounds to 0 and 1.5 rounds to 2.";
+}
+
 function scoring() {
   const r = state.report;
   const box = dialog("How scoring works");
@@ -168,6 +179,7 @@ function scoring() {
         r.score.divisor +
         ". Subtract the rounded result, down to zero. An error caps its dimension at 55 and the overall score at 69.",
     ),
+    el("p", "", roundingNote(r)),
     el("h3", "", "Reading the result"),
     el(
       "p",

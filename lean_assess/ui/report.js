@@ -250,10 +250,10 @@ function checkFindings(report, files) {
     const observations = files.get(f.path);
     matching(f.finding_count === observations.length);
     checkAssertions(f, observations, report.mode);
-    view.integrity.checkScores(f.score, f.units, observations, report.policy.weights);
+    view.integrity.checkScores(f.score, f.units, observations, report);
   }
   matching(report.summary.findings === identities.size);
-  view.integrity.checkScores(report.score, report.summary.units, report.findings, report.policy.weights);
+  view.integrity.checkScores(report.score, report.summary.units, report.findings, report);
   view.integrity.checkGate(report);
   checkComparison(report, states, files, identities);
 }

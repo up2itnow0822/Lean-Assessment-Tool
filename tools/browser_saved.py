@@ -1,10 +1,11 @@
 """Exercise the real v1 JSON reader in Chromium with the workbench offline."""
 
 import json
+from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from playwright.sync_api import FilePayload, expect
+from playwright.sync_api import expect
 
 from lean_assess.engine import assess
 from lean_assess.policy import Policy
@@ -12,15 +13,9 @@ from lean_assess.rules import DIMENSIONS
 from lean_assess.scoring import gate
 from tests.test_cli import cli
 from tests.test_decisions import routes
+from tests.test_exact_scoring import lanes
 from tools.browser_support import BrowserSession
-
-
-def payload(data: bytes, name="saved.json") -> FilePayload:
-    return {"name": name, "mimeType": "application/json", "buffer": data}
-
-
-def encoded(report: dict) -> bytes:
-    return json.dumps(report, ensure_ascii=True, indent=1).encode()
+from tools.report_fixtures import encoded, inconsistent_records, invalid_files, payload
 
 
 class SavedReportTests(BrowserSession):
@@ -344,6 +339,47 @@ class SavedReportTests(BrowserSession):
                 self.assertEqual(self.download("JSON report").encode(), raw)
         self.assertEqual(self.requests, [])
 
+    def test_half_point_gate_uses_the_saved_rubric(self):
+        current = assess({"Booking.lean": lanes(96, 1)})
+        threshold = {"correctness": 100}
+        current["gate"] = gate(current, thresholds=threshold)
+        # Reproduce the installed v1.13 output for the same 96 definitions.
+        # Its floating-point calculation charged one point for 9.6 / 19.2.
+        legacy = deepcopy(current)
+        legacy["version"] = "1.13.0"
+        for scope in (legacy, legacy["files"][0]):
+            scope["score"]["dimensions"]["correctness"] = 99
+        legacy["gate"] = gate(legacy, thresholds=threshold)
+        for report, value, level, note in (
+            (legacy, "99", "Gate failed", "floating-point"),
+            (current, "100", "1 warning", "Exact halves"),
+        ):
+            with self.subTest(version=report["version"]):
+                raw = encoded(report)
+                self.open_report(raw)
+                expect(self.p.locator("#level")).to_have_text(level)
+                self.press("Scoring")
+                expect(self.p.locator("#body")).to_contain_text(note)
+                expect(self.p.locator(".method-grid b").first).to_have_text(value)
+                self.press("Close")
+                self.assertEqual(self.download("JSON report").encode(), raw)
+
+        # Check file scores, project scores and gates independently. Neither
+        # version may accept the other's calculation as a fallback.
+        self.press("Open report")
+        for altered in (
+            current | {"files": legacy["files"]},
+            current | {"score": legacy["score"], "gate": legacy["gate"]},
+            current | {"gate": legacy["gate"]},
+            legacy | {"version": current["version"]},
+            current | {"version": "1.9.0"},
+        ):
+            self.file.set_input_files(payload(encoded(altered)))
+            expect(self.p.get_by_role("alert")).to_contain_text("disagree")
+        self.p.keyboard.press("Escape")
+        self.assertEqual(self.download("JSON report").encode(), encoded(current))
+        self.assertFalse(self.requests)
+
     def test_oversize_and_abandoned_read(self):
         p = self.p
         self.press("Open report")
@@ -372,76 +408,3 @@ class SavedReportTests(BrowserSession):
         self.open_report(raw.encode())
         expect(p.locator("#name")).to_have_text("Other.lean")
         self.assertEqual(self.requests, [])
-
-
-def invalid_files(record):
-    raw = encoded(record)
-    yield payload(raw, "same.lean"), ".json file"
-    yield payload(b"\xff"), "UTF-8"
-    yield payload(b'{ "a":'), "not valid JSON"
-    yield payload(b"[" * 17 + b"]" * 17), "too complex"
-    yield payload(b'{"schema":"unknown"}'), "Unknown report"
-    yield payload(b'{"__proto__":{},' + raw[1:]), "Unsupported report fields"
-    yield payload(b'{"vers\\u0069on":"1.1.0",' + raw[1:]), "Duplicate fields"
-    for field, value, reason in (
-        ("version", "2.0.0", "unmodified"),
-        ("files.0.path", "\u202eevil.lean", "hidden controls"),
-        ("findings.0.path", "Ghost.lean", "disagree"),
-        ("findings.0.column", 0, "unmodified"),
-        ("findings.0.severity", "other", "unmodified"),
-        ("findings.0.evidence", "compiler", "disagree"),
-        ("files.0.compiler.version", "4.38", "disagree"),
-        ("files.0.proof_ranges", [[1]], "unmodified"),
-        ("score.overall", 101, "unmodified"),
-        ("score.dimensions.clarity", None, "disagree"),
-        ("summary.files", 2, "disagree"),
-        ("summary.checks", 1, "disagree"),
-        ("files.0.checks", 1, "disagree"),
-        ("findings.0.rule", "COR011", "disagree"),
-        ("policy.weights.security", False, "unmodified"),
-        ("gate.fail_on", "error", "disagree"),
-    ):
-        yield payload(encoded(changed(record, field, value))), reason
-
-
-def inconsistent_records(revised):
-    for field, value in (
-        ("files.0.declarations.0.end_line", 1),
-        ("files.0.declarations.1.references", ["Missing"]),
-        ("files.0.cohesion.groups", 2),
-        ("files.0.cohesion.largest_group", 1),
-        ("files.1.score.penalties.correctness", 1),
-        ("score.overall", 58),
-        ("score.dimensions.correctness", 99),
-        ("score.divisor", 2),
-        ("modules.cycle_groups", [["Absent.lean"]]),
-        ("modules.cycle_groups", [["A.lean"]]),
-        ("modules.unmatched_source_roots", ["unused"]),
-        ("comparison.score_delta", 75),
-        ("comparison.score_delta", -42),
-        ("comparison.resolved_findings.0.path", "Absent.lean"),
-    ):
-        yield field, changed(revised, field, value)
-    for path in ("A.lean", "B.lean"):
-        item = changed(revised, "comparison.added_files", [path])
-        item["comparison"]["score_delta"] = None
-        yield "retained on added file", item
-    # Only a resolved finding is left on the newly claimed path.
-    item = changed(revised, "comparison.added_files", ["A.lean"])
-    item["comparison"]["score_delta"] = None
-    for d in item["findings"]:
-        if d["path"] == "A.lean":
-            d["state"] = "new"
-            item["comparison"]["new"] += 1
-            item["comparison"]["retained"] -= 1
-    yield "resolved on added file", item
-
-
-def changed(record, field, value):
-    copy = json.loads(encoded(record))
-    parts = field.split(".")
-    item = copy
-    for part in parts[:-1]:
-        item = item[int(part) if part.isdigit() else part]
-    item[parts[-1]] = value
-    return copy

@@ -112,20 +112,33 @@ function checkImports({ files, modules }) {
   for (const group of modules.cycle_groups) matching(cycles.delete(JSON.stringify([...group].sort())));
 }
 
-// Match the v1 rubric's round-to-even semantics. Accumulate in report order
-// before rounding to keep penalties such as 12 × 0.8 consistent with the CLI.
-function nearestEven(n) {
-  const floor = Math.floor(n);
-  return n - floor === 0.5 ? floor + (floor % 2) : Math.round(n);
+// The viewer limits keep all integer costs, weights and counts below 2^53.
+function nearestEven(numerator, denominator) {
+  const floor = Math.floor(numerator / denominator);
+  const twice = 2 * (numerator % denominator);
+  if (twice === denominator) return floor + (floor % 2);
+  return floor + Number(twice > denominator);
 }
 
-function checkScores(score, units, observations, weights) {
+function deduction(score, key, loss, units, legacy) {
+  if (legacy) {
+    // Reproduce the original floating-point quotient, including its rounding.
+    matching(score.penalties[key] === Math.round(loss * 100) / 100);
+    return nearestEven(loss / score.divisor, 1);
+  }
+  matching(score.penalties[key] === loss / 10);
+  return nearestEven(loss, 2 * Math.max(5, units));
+}
+
+function checkScores(score, units, observations, report) {
+  const legacy = legacyScoring(report);
   const severity = { error: 0, warning: 0, info: 0 };
   const penalties = new Map(),
     errors = new Set();
   for (const d of observations) {
     severity[d.severity]++;
-    const cost = boot.costs[d.severity] * boot.confidence[d.confidence];
+    const factor = boot.confidence[d.confidence];
+    const cost = boot.costs[d.severity] * (legacy ? factor : Math.round(10 * factor));
     penalties.set(d.dimension, (penalties.get(d.dimension) || 0) + cost);
     if (d.severity === "error") errors.add(d.dimension);
   }
@@ -134,16 +147,16 @@ function checkScores(score, units, observations, weights) {
   matching(score.divisor === Math.max(1, units / 5));
   let total = 0,
     scale = 0;
-  for (const [key, weight] of Object.entries(weights)) {
+  for (const [key, weight] of Object.entries(report.policy.weights)) {
     const loss = penalties.get(key) || 0;
-    matching(score.penalties[key] === Math.round(loss * 100) / 100);
+    const points = deduction(score, key, loss, units, legacy);
     const cap = errors.has(key) ? 55 : 100;
-    const actual = Math.min(cap, Math.max(0, 100 - nearestEven(loss / score.divisor)));
+    const actual = Math.min(cap, Math.max(0, 100 - points));
     matching(score.dimensions[key] === (units ? actual : null));
     total += weight * actual;
     scale += weight;
   }
-  const expected = Math.min(errors.size ? 69 : 100, nearestEven(total / scale));
+  const expected = Math.min(errors.size ? 69 : 100, nearestEven(total, scale));
   matching(score.overall === (units ? expected : null));
 }
 
