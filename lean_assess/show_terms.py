@@ -98,12 +98,12 @@ def _ascription(tokens: list[Token], pairs: dict[int, int], left: int, end: int)
             if split is not None or i == left + 1:
                 return []
             split = i
-        elif (
-            word in {",", ";", ":=", "=>", "↦", "←", "|", "▸"}
-            or split is None
-            and word in {"if", "unless", "match", "fun", "λ", "let", "have"}
-        ):
+        elif word in {",", "▸"}:
             return []
+        elif word in {";", ":=", "=>", "↦", "←", "<-", "|", "then", "else", "with"}:
+            # A preceding colon belongs to the condition, binder or local
+            # declaration. A trailing colon can still ascribe the whole term.
+            split = None
         i = pairs.get(i, i) + 1
     if split is None:
         return []
