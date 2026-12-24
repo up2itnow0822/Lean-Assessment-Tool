@@ -89,6 +89,11 @@ To install from a source checkout, run `python -m pip install .` at the
 repository root. Building the wheel requires setuptools 77.0.3 or newer.
 Once installed, `lean-assess` works from any directory in that environment.
 
+Open **Programs** to [find any declaration](docs/programs.md) and follow
+its same-file references in either direction. The [telescope workshop](docs/workshop.md)
+walks through all six dimensions and five failing checks, including a
+private note that appears on a public display.
+
 ## Review a change
 
 ```sh

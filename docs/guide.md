@@ -22,6 +22,10 @@ deliberate warnings. A proof at the end of each example is excluded. See **Scope
 for the recognized proof line ranges. Select **Files** to inspect per-file scores,
 declaration names, explicit references and local imports.
 
+Choose [**Programs**](programs.md) for the complete list, visibility
+filters and links in both directions. Try the [telescope workshop](workshop.md)
+to compare a source review and explicit executable requirements.
+
 ## Try a repair in the browser
 
 Run `lean-assess serve`, visit the displayed loopback address, and choose

@@ -11,6 +11,7 @@ machine without Lean. Treat the JSON as private project data.
    browser export or a file created with `-f json -o results.json`.
 3. Look for **Read-only** beside the file or project name. Read the gate and
    scoring policy under **Scoring**. Use **Files** for individual scores,
+   [**Programs**](programs.md) for declarations and same-file references,
    **Scope** for proof exclusions and **Findings** for code locations.
    **Review changes** shows previous locations when the comparison includes
    them. Use **All changes** to filter by new or retained observations.
@@ -30,11 +31,12 @@ Closing the dialog or choosing an invalid file preserves the current review.
 Use **Export** then **Print current view**. This also works on a new
 assessment or in standalone HTML. Pick the page and row you want first.
 
-- **Findings** and **Files** print up to twelve rows and the selected detail.
+- **Findings**, **Files** and **Programs** print up to twelve rows and the
+  selected detail, including the visible page of any reference list.
   For example, “13–18 of 18 matching · 146 in report” means the paper
   shows six rows from a filtered set. Scores, severity totals and gate
   reasons still refer to the full assessment.
-- **Scope** prints the first 100 matching files. Expand entries before
+- **Scope** prints the current page of up to 100 files. Expand entries before
   printing to include proof line ranges or details of a long directory
   list. The **Files** detail includes the first 100 declaration summaries.
 - An active search is labeled. The search box and source editor are

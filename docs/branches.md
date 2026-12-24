@@ -116,6 +116,18 @@ Changing the proof alone should preserve the score. For a pair
 assembled with `constructor`, a step shared by several goals stays
 visible if any goal requires a value.
 
+## A negation or a repeated calculation
+
+In the [telescope review](workshop.md), **CON007** marks
+`if locked then false else true`. For `locked : Bool`, try `!locked`.
+For a decidable proposition `p`, use `!(decide p)`. Test both outcomes.
+
+**CON008** marks `if seconds == 0 then seconds / 60 else seconds / 60`.
+A copy error and an unnecessary condition look alike here. Confirm
+the units and rounding rule. If one branch should round up, removing
+the condition would preserve a bug. Keep effectful tests and consider
+which overloaded operations Lean selects in the new expression.
+
 ## Before accepting an edit
 
 Use **Compare revision** to inspect other changes, including unused
