@@ -331,3 +331,20 @@ example (ticks : Nat) : Nat × Nat := by
                     r = report(entry + wrapper + "\n" + payload + "\ndef left := 3")
                     self.assertEqual(r["files"][0]["declarations"][0]["end_line"], 1)
                     self.assertEqual(r["summary"]["units"], 2)
+
+    def test_incomplete_operator_before_a_fresh_command(self):
+        for prefix in ("1 +", "2 *", "id <|", "1 %", "by\n  exact"):
+            for scope in WRAPS:
+                for command in ("def right := 3", "#guard true", "lemma ok : True := sorry"):
+                    with self.subTest(prefix=prefix, scope=scope, command=command):
+                        text = "def left : Nat := " + prefix + "\n" + scope + "\n" + command
+                        r = report(text)
+                        errors = [f["rule"] for f in r["findings"] if f["severity"] == "error"]
+                        self.assertEqual(errors, ["COR005"])
+                        self.assertEqual(r["summary"]["units"], 1 + int(command.startswith("def")))
+                        self.assertEqual(
+                            r["summary"].get("checks", 0), int(command.startswith("#guard"))
+                        )
+                        self.assertEqual(
+                            r["summary"]["proofs_excluded"], int(command.startswith("lemma"))
+                        )
