@@ -7,9 +7,10 @@ from bisect import bisect_left
 from .file_methods import MethodLinks
 from .free_names import Captures
 from .identifiers import KEYWORDS, canonical, first_component
-from .model import Program, Span, Token, contains
+from .model import Program, Token, contains
 from .records import Projection
 from .recursion import RecursiveGroups
+from .result_terms import ResultTerms
 
 
 def _selection(n: Projection, i: int, name: str, program: Program) -> None:
@@ -56,7 +57,8 @@ def _checked_names(
             program.targets[n.tokens[i].start] = (candidates[i],)
 
 
-def _signature(n: Projection, program: Program, spans: list[Span]) -> None:
+def _signature(body: ResultTerms, program: Program) -> None:
+    n = body.source
     if n.binders:
         signature = {
             i: canonical(t.value)
@@ -64,32 +66,30 @@ def _signature(n: Projection, program: Program, spans: list[Span]) -> None:
             if t.kind == "ident"
             and "." in t.value
             and first_component(canonical(t.value)) in n.binders
-            and not contains(spans, t.start)
+            and not contains(body.spans, t.start)
         }
         if signature:
-            MethodLinks(n, program).signature(signature)
+            MethodLinks(body, program).signature(signature)
 
 
 def source_links(
-    n: Projection, bindings: RecursiveGroups, program: Program, spans: list[Span], typ: list[Token]
+    body: ResultTerms, bindings: RecursiveGroups, program: Program, typ: list[Token]
 ) -> None:
     """Keep local functions, arguments and pattern binders out of the file graph."""
+    n = body.source
     candidates = {
-        i: canonical(t.value)
-        for i, t in enumerate(n.tokens)
-        if i >= n.body
-        and t.kind == "ident"
-        and t.value not in KEYWORDS
-        and not contains(spans, t.start)
+        i: canonical(n.tokens[i].value)
+        for i in body.positions
+        if n.tokens[i].kind == "ident" and n.tokens[i].value not in KEYWORDS
     }
-    _signature(n, program, spans)
+    _signature(body, program)
     if not candidates:
         return
     local = _local_positions(n, bindings, candidates, program)
     program.local_tokens.update(n.tokens[i].start for i in local)
     _checked_names(n, program, candidates, local)
     if local or any("." in name for name in candidates.values()):
-        MethodLinks(n, program).record(candidates, local, typ)
+        MethodLinks(body, program).record(candidates, local, typ)
 
 
 def compiler_links(program: Program) -> None:

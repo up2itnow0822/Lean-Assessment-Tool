@@ -11,26 +11,10 @@ from .identifiers import canonical, components, first_component, parent_name
 from .model import Program, Token
 from .names import Declaration, Exports
 from .receivers import Receivers
-from .records import Projection
+from .result_terms import ResultTerms
 from .specialization import arity
-from .syntax import LOCAL_BINDINGS, outer_indices
+from .syntax import LOCAL_BINDINGS
 from .type_terms import typed_binders, ungroup
-
-
-def _arms(tokens: list[Token], start: int) -> set[int]:
-    """Recognize only direct alternatives. A nested branch needs its own expected type."""
-    head = tokens[start].value
-    if head not in {"if", "bif", "match", "|"}:
-        return set()
-    markers = {"then", "else"} if head in {"if", "bif"} else {"=>"}
-    starts = set()
-    for i in outer_indices(tokens, start + 1):
-        word = tokens[i].value
-        if word in {"if", "bif", "match", "let", "have", "fun", "λ", "do", "where"}:
-            return set()
-        if word in markers:
-            starts.add(i + 1)
-    return starts
 
 
 def _prefixes(namespace: str) -> tuple[str, ...]:
@@ -45,8 +29,10 @@ def _prefixes(namespace: str) -> tuple[str, ...]:
 class MethodLinks(Receivers):
     """Use the same scoped binder lookup as operations. Never run project code."""
 
-    def __init__(self, n: Projection, program: Program):
+    def __init__(self, body: ResultTerms, program: Program):
+        n = body.source
         super().__init__(n)
+        self.body = body
         self.program = program
         self.table = n.props.names.internal
         self.ambiguous = n.props.names.ambiguous
@@ -114,13 +100,9 @@ class MethodLinks(Receivers):
             if not prefix or prefix == "_root_":
                 break
 
-    @cached_property
-    def _alternatives(self) -> set[int]:
-        return _arms(self.t, self.n.body)
-
     def _leading(self, names: dict[int, str], typ: list[Token]) -> None:
         t = self.t
-        starts = self._alternatives | {self.n.body}
+        starts = {self.body.first, *self.body.arms.values()}
         for i, name in names.items():
             if self._word(i - 1) != ".":
                 continue
@@ -156,16 +138,16 @@ class MethodLinks(Receivers):
     @cached_property
     def _matched_parameter(self) -> list[Token]:
         """Take the type only from a direct match on a named parameter."""
-        start = self.n.body
-        if self._word(start) != "match" or self._word(start + 2) != "with":
+        t = self.body.tokens
+        if len(t) < 3 or t[0].value != "match" or t[2].value != "with":
             return []
-        subject = canonical(self._word(start + 1))
-        parameters = {canonical(k): t for k, t in typed_binders(self.t[:start])}
+        subject = canonical(t[1].value)
+        parameters = {canonical(k): t for k, t in typed_binders(self.t[: self.n.body])}
         return parameters.get(subject, [])
 
     def _payload(self, binder: int, i: int, input_type: list[Token]) -> Declaration | None:
         """In a direct Option arm the some binder has the written element type."""
-        if i + 2 not in self._alternatives or self._word(i + 1) != "=>":
+        if i + 1 not in self.body.arms or self._word(i + 1) != "=>":
             return None
         pattern = binder + 1 + int(self._word(binder + 1) == ".")
         if i != pattern + 1 or self._word(pattern) not in {
@@ -174,10 +156,10 @@ class MethodLinks(Receivers):
             "_root_.Option.some",
         }:
             return None
-        typ = input_type if self._word(self.n.body) == "|" else self._matched_parameter
+        typ = input_type if self._word(self.body.first) == "|" else self._matched_parameter
         if not typ or len(typ) > 96:
             return None
-        scope = self.n.scope_at(self.n.body)
+        scope = self.n.scope_at(self.body.first)
         domain = ungroup(typ)
         if not domain or scope.nominal(domain[0].value) != "_root_.Option":
             return None
