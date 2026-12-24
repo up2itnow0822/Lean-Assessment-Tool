@@ -50,6 +50,23 @@ class LocalAppTests(unittest.TestCase):
         self.assertIn("connect-src 'none'", self.fetch("/report", program)[1])
         self.assertIn("connect-src 'none'", self.fetch("/sample")[1])
 
+    def test_directory_request_contract(self):
+        project = {"files": {"A/Basic.lean": "def a := 4"}, "project": True}
+        self.assertEqual(self.fetch("/assess", project)[0], 200)
+        self.assertEqual(self.fetch("/report", project)[0], 200)
+        for route in ("/assess", "/report", "/source.zip"):
+            bad = project | {"files": {"app/X.lean": "x", "App/Y.lean": "y"}}
+            self.assertEqual(self.fetch(route, bad)[0], 400)
+            self.assertEqual(self.fetch(route, project | {"trusted": True})[0], 400)
+            for body in (
+                '{"files":{"Lib/A.lean":"x","Lib/A.lean":"y"},"project":true}',
+                '{"files":{"Lib/A.lean":"x"},"project":false,"project":true}',
+            ):
+                connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+                self.addCleanup(connection.close)
+                connection.request("POST", route, body, self.headers)
+                self.assertEqual(connection.getresponse().status, 400)
+
     def test_saved_report_reader_is_client_only(self):
         status, html = self.fetch("/")
         self.assertEqual(status, 200)

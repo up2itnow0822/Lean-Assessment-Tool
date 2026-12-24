@@ -43,14 +43,18 @@ python3 -m lean_assess serve
 ```
 
 Visit [the local workbench](http://127.0.0.1:8317/). Click **New assessment** to
-paste Lean or choose files. Select a dimension to narrow the findings, click a
+paste Lean or choose files. Use **Choose project folder** to keep module paths
+such as `East/Basic.lean` and `West/Basic.lean`. Review the selection before
+submitting. See [folder review](docs/guide.md#review-a-project-folder) for
+limits and exclusions. Select a dimension to narrow the findings, click a
 finding for the suggested change, then use **Scope** to check the exclusions.
 Select **Edit at line** to try a fix. **Compare revision** keeps the other files in
 scope and shows the change in score, new, retained and resolved findings. Review
 previous locations under **Review changes**. Revisions live only in this tab.
 The app leaves original files on disk unchanged. To keep your edits, choose
-**Export** and use **Working copy** after assessing them. It downloads one Lean
-file or a ZIP of your files, including proofs and comments. The separate HTML
+**Export** and use **Working copy** after assessing them. Folder reviews save
+a ZIP with the relative paths. A single pasted program or individually
+selected file downloads as a Lean file. Both include proofs and comments. The separate HTML
 and JSON reports contain excerpts and results. Stop the server with Ctrl+C.
 
 To [print a selection](docs/saved-reports.md#print-a-selection), use

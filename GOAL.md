@@ -585,3 +585,10 @@ intermediate candidates, the review findings and the regression studies.
   49 source files. Supplying their relative paths directly restored
   all 32 program links. Recorded the [comparison](docs/evidence/v1.16-projects.json)
   and opened v1.17 for the browser and working copy.
+- 2026-12-24 — Added folder selection, path checks, project comparisons
+  and relative ZIP entries. Selection read exactly three sources from
+  eleven files and sent no requests until assessment. A canceled read
+  could not overwrite later work. All 35 focused checks passed.
+  Lean's source tree contains 22 empty modules. Folder reviews now
+  preserve them along with unchanged UTF-8 byte order marks and line
+  endings. Flat input keeps the previous nonempty text requirement.

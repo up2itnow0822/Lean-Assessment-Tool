@@ -1,4 +1,4 @@
-"""Working copies are opt-in, stateless, flat archives of original Lean text."""
+"""Check flat working copies from individual file selections without folder mode."""
 
 import io
 import unittest

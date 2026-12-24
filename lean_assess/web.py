@@ -5,8 +5,6 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-import re
-import unicodedata
 import zipfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import BytesIO
@@ -15,14 +13,16 @@ from pathlib import Path
 from . import __version__
 from .engine import SCHEMA, assess
 from .evidence import MAX_FILE_FINDINGS, visible
+from .inputs import SKIP
 from .policy import Policy
 from .rules import CATALOG
 from .scoring import CONFIDENCE, COST
+from .working_copy import check_labels
 
 UI = Path(__file__).with_name("ui")
 MAX_REQUEST = 2 * 1024 * 1024
-READERS = ("integrity", "report")
-SCRIPTS = ("common", "table", "revision", *READERS, "app")
+LIVE_SCRIPTS = ("integrity", "report", "selection")
+SCRIPTS = ("common", "table", "revision", *LIVE_SCRIPTS, "app")
 RESOURCES = ("index.html", "style.css", "demo.lean", *(f"{name}.js" for name in SCRIPTS))
 
 
@@ -41,7 +41,7 @@ def page(report: dict, *, interactive: bool = False) -> str:
     scripts = [
         (UI / f"{name}.js").read_text(encoding="utf-8")
         for name in SCRIPTS
-        if interactive or name not in READERS
+        if interactive or name not in LIVE_SCRIPTS
     ]
     js = "\n".join(scripts)
     digest = base64.b64encode(hashlib.sha256(js.encode()).digest()).decode("ascii")
@@ -55,6 +55,7 @@ def page(report: dict, *, interactive: bool = False) -> str:
     }
     if interactive:
         state["contract"] = json.loads((UI.parent / "report-v1.schema.json").read_text("utf-8"))
+        state["skipDirectories"] = sorted(SKIP)
     connect = "'self'" if interactive else "'none'"
     return (
         template.replace("{{HASH}}", digest)
@@ -66,13 +67,21 @@ def page(report: dict, *, interactive: bool = False) -> str:
 
 
 def _inputs(payload: dict) -> dict[str, str]:
-    if not isinstance(payload, dict) or set(payload) not in ({"files"}, {"files", "previous"}):
-        raise ValueError("Supply files and optionally a previous assessment summary")
+    if (
+        not isinstance(payload, dict)
+        or "files" not in payload
+        or payload.keys() - {"files", "previous", "project"}
+    ):
+        raise ValueError("Supply source files and optional project or revision information")
+    if "project" in payload and payload["project"] is not True:
+        raise ValueError("Invalid project selection")
     files = payload["files"]
     if not isinstance(files, dict) or not 1 <= len(files) <= 100:
         raise ValueError("Select between 1 and 100 files")
     for name, text in files.items():
-        _validate_file(name, text)
+        _validate_file(name, text, project="project" in payload)
+    if "project" in payload:
+        check_labels(files, project=True)
     return files
 
 
@@ -108,10 +117,17 @@ def _review(payload: dict) -> dict:
     return assess(files, baseline=prior)
 
 
-def _validate_file(name: str, text: str) -> None:
-    if not isinstance(text, str) or "\0" in text or not text.strip():
+def _validate_file(name: str, text: str, *, project: bool) -> None:
+    if not isinstance(text, str) or "\0" in text:
+        raise ValueError("Each file must contain Lean text without NUL characters")
+    if not project and not text.strip():
         raise ValueError("Each file must contain nonempty Lean text")
-    if not name.endswith(".lean") or len(name) > 240 or visible(name) != name:
+    if (
+        not isinstance(name, str)
+        or not name.endswith(".lean")
+        or len(name) > 240
+        or visible(name) != name
+    ):
         raise ValueError("Use a valid .lean filename")
     if "\\" in name or any(p in {"", ".", ".."} for p in name.split("/")):
         raise ValueError("Use a relative file label")
@@ -119,21 +135,11 @@ def _validate_file(name: str, text: str) -> None:
     name.encode("utf-8")
 
 
-def _archive_name(name: str, used: set[str]) -> None:
-    """Flat portable members only. Guard aliases on case-insensitive filesystems."""
-    normalized = unicodedata.normalize("NFKC", name).casefold()
-    reserved = re.match(
-        r"^(?:con|conin[$]|conout[$]|prn|aux|nul|com[0-9]|lpt[0-9]) *[.]", normalized
-    )
-    if (
-        reserved
-        or normalized in used
-        or normalized.startswith((".", " ", "-"))
-        or set(normalized).intersection('/\\:*?"<>|')
-        or len(name.encode("utf-8")) > 255
-    ):
-        raise ValueError("Use distinct portable filenames without folders to save a ZIP")
-    used.add(normalized)
+def _unique_keys(entries: list[tuple[str, object]]) -> dict:
+    result = dict(entries)
+    if len(result) != len(entries):
+        raise ValueError("Duplicate file or field name in request")
+    return result
 
 
 def source_archive(payload: dict) -> bytes:
@@ -141,11 +147,11 @@ def source_archive(payload: dict) -> bytes:
     files = _inputs(payload)
     if "previous" in payload:
         raise ValueError("Only source files can be saved")
-    used: set[str] = set()
+    if "project" not in payload:
+        check_labels(files, project=False)
     data = BytesIO()
     with zipfile.ZipFile(data, "w", compression=zipfile.ZIP_STORED) as archive:
         for name in sorted(files):
-            _archive_name(name, used)
             info = zipfile.ZipInfo(name)
             info.create_system = 3
             info.external_attr = 0o100600 << 16
@@ -231,7 +237,9 @@ class Handler(BaseHTTPRequestHandler):
             self._reply(413, "Use the CLI for requests above 2 MiB")
             return
         try:
-            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            payload = json.loads(
+                self.rfile.read(length).decode("utf-8"), object_pairs_hook=_unique_keys
+            )
             if self.path == "/source.zip":
                 self._reply(200, source_archive(payload), "application/zip")
                 return

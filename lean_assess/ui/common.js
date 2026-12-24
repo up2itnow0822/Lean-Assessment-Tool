@@ -8,6 +8,7 @@ const state = {
   page: 0,
   selected: 0,
   files: null,
+  folder: null,
   saved: null,
   previous: null,
   current: null,

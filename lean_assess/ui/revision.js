@@ -110,6 +110,7 @@ class SourceEditor {
   constructor(box) {
     this.files = null;
     this.label = el("p", "hint", "Or paste a program");
+    this.label.setAttribute("role", "status");
     this.chooser = el("select", "file-choice");
     this.chooser.setAttribute("aria-label", "Source file");
     this.chooser.hidden = true;
@@ -121,7 +122,7 @@ class SourceEditor {
     this.code.wrap = "off";
     this.code.autocomplete = "off";
     this.code.addEventListener("input", () => {
-      if (this.files) this.files[this.path] = this.code.value;
+      if (this.files) this.files[this.path] = this.prefix + this.code.value;
     });
     this.note = el("div", "edit-note");
     this.note.hidden = true;
@@ -129,8 +130,9 @@ class SourceEditor {
     this.code.focus();
   }
 
-  populate(files, finding = null) {
+  populate(files, finding = null, folder = null) {
     this.files = files ? { ...files } : null;
+    this.folder = folder;
     const paths = Object.keys(files || {});
     this.chooser.hidden = paths.length < 2;
     this.chooser.replaceChildren(...paths.map((p) => new Option(p, p)));
@@ -138,13 +140,19 @@ class SourceEditor {
       paths.length > 1
         ? `${count(paths.length, "file")} · Select a file to edit`
         : paths[0] || "Or paste a program";
+    if (folder) {
+      this.label.textContent += " · Folder paths kept";
+      if (folder.skipped) this.label.textContent += ` · ${count(folder.skipped, "file")} skipped`;
+    }
     this.select(finding?.path || paths[0], finding);
   }
 
   select(path, finding = null) {
     this.path = path;
     this.chooser.value = path || "";
-    this.code.value = this.files?.[path] || "";
+    const text = this.files?.[path] || "";
+    this.prefix = text.startsWith("\uFEFF") ? "\uFEFF" : "";
+    this.code.value = text.slice(this.prefix.length);
     this.note.hidden = !finding?.rule;
     this.note.replaceChildren();
     if (finding?.rule)
@@ -158,7 +166,7 @@ class SourceEditor {
   batch() {
     const files = this.files || { "Input.lean": this.code.value };
     for (const [path, text] of Object.entries(files)) {
-      if (!text.trim()) {
+      if (!this.folder && !text.trim()) {
         if (this.files) this.select(path);
         throw new Error("Paste a Lean program or choose at least one file. Each file needs text.");
       }

@@ -1,14 +1,20 @@
-async function post(route, files, previous = null) {
-  if (!boot.interactive) throw new Error("This report is offline.");
-  const data = JSON.stringify(previous ? { files, previous } : { files });
+function requestData(files, previous, folder) {
+  const payload = previous ? { files, previous } : { files };
+  if (folder) payload.project = true;
+  const data = JSON.stringify(payload);
   if (new Blob([data]).size > 2 * 1024 * 1024)
     throw new Error(
       "This request exceeds 2 MiB including prior findings. Use the CLI for larger assessments.",
     );
+  return data;
+}
+
+async function post(route, files, previous = null, folder = null) {
+  if (!boot.interactive) throw new Error("This report is offline.");
   const response = await fetch(route, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Lean-Assess": "source" },
-    body: data,
+    body: requestData(files, previous, folder),
   });
   if (!response.ok) throw new Error(await response.text());
   return response;
@@ -35,14 +41,14 @@ function sourceMenu(box, option) {
   box.append(section);
   const files = state.files;
   const sources = Object.values(files);
-  if (sources.length === 1) {
+  if (sources.length === 1 && !state.folder) {
     option("Download Lean file", () => {
       const blob = new Blob(sources, { type: "text/plain;charset=utf-8" });
       download(blob, "lean", "LeanWorkingCopy.lean");
     });
   } else {
     option(`Download ${count(sources.length, "Lean file")} (.zip)`, async () => {
-      const response = await post("/source.zip", files);
+      const response = await post("/source.zip", files, null, state.folder);
       download(await response.blob(), "zip", "LeanWorkingCopy.zip");
     });
   }
@@ -89,7 +95,7 @@ function exportMenu() {
   if (boot.interactive && !state.saved) {
     option("Interactive HTML report", async () => {
       const response = state.files
-        ? await post("/report", state.files, state.previous)
+        ? await post("/report", state.files, state.previous, state.folder)
         : await fetch("/sample");
       if (!response.ok) throw new Error("Could not export this report.");
       download(await response.blob(), "html");
@@ -103,54 +109,6 @@ function exportMenu() {
   box.append(problem);
 }
 
-async function decodeSource(file) {
-  const raw = await file.arrayBuffer();
-  let text;
-  try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(raw);
-  } catch {
-    throw new Error("Save the file as UTF-8 and choose it again.");
-  }
-  if (!text.trim() || text.includes("\0")) {
-    throw new Error("Choose nonempty Lean text files without NUL characters.");
-  }
-  return text;
-}
-
-async function readFiles(list) {
-  if (!list.length || list.length > 100) throw new Error("Select between 1 and 100 Lean files.");
-  const files = Object.create(null);
-  let bytes = 0;
-  for (const file of list) {
-    if (!file.name.endsWith(".lean")) throw new Error("Choose only .lean files.");
-    if (Array.from(file.name).length > 240) throw new Error("Use a filename of 240 characters or fewer.");
-    if (file.name in files) throw new Error("Duplicate file name. Use the CLI for nested directories.");
-    bytes += file.size;
-    if (bytes > 2 * 1024 * 1024)
-      throw new Error(
-        "This request exceeds 2 MiB including prior findings. Use the CLI for larger assessments.",
-      );
-    files[file.name] = await decodeSource(file);
-  }
-  return files;
-}
-
-function picker(input, load) {
-  const zone = button("Choose or drop .lean files", () => input.click(), "picker");
-  zone.prepend(icon("file"));
-  zone.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    zone.classList.add("active");
-  });
-  zone.addEventListener("dragleave", () => zone.classList.remove("active"));
-  zone.addEventListener("drop", (e) => {
-    e.preventDefault();
-    zone.classList.remove("active");
-    load(e.dataTransfer.files);
-  });
-  return zone;
-}
-
 class ReviewInput {
   constructor(box, revising = false, finding = null) {
     this.box = box;
@@ -160,12 +118,7 @@ class ReviewInput {
     this.error.setAttribute("role", "alert");
     this.action = revising ? "Compare revision" : "Assess code";
     this.submit = button(this.action, () => this.run(), "primary");
-    this.input = el("input");
-    this.input.type = "file";
-    this.input.multiple = true;
-    this.input.accept = ".lean";
-    this.input.hidden = true;
-    this.input.addEventListener("change", () => this.load(this.input.files));
+    this.folder = revising ? state.folder : null;
     const buttons = el("div", "buttons");
     const cancel = button("Cancel", () => $("modal").close(), "link");
     buttons.append(revising ? cancel : button("Clear", () => this.clear(), "link"), this.submit);
@@ -178,15 +131,12 @@ class ReviewInput {
         ),
       );
     } else {
-      box.append(
-        el("p", "desc", "Code stays on this machine. Source review never executes your program."),
-        this.input,
-        picker(this.input, (list) => this.load(list)),
-      );
+      box.append(el("p", "desc", "Code stays on this machine. Source review never executes your program."));
+      view.sourcePicker(box, (list, project) => this.load(list, project));
     }
     this.editor = new view.SourceEditor(box);
     box.append(this.error, buttons);
-    if (revising) this.editor.populate(state.files, finding);
+    if (revising) this.editor.populate(state.files, finding, this.folder);
   }
 
   active(id) {
@@ -201,25 +151,25 @@ class ReviewInput {
   clear() {
     this.generation++;
     this.busy(false);
-    this.input.value = this.error.textContent = "";
+    this.folder = null;
+    this.error.textContent = "";
     this.editor.populate(null);
   }
 
-  async load(list) {
+  async load(list, project) {
     const id = ++this.generation;
     this.busy(true);
     this.error.textContent = "";
     try {
-      const selected = await readFiles(Array.from(list));
-      if (this.active(id)) this.editor.populate(selected);
+      const { files, folder } = await view.readSources(list, project);
+      if (!this.active(id)) return;
+      this.folder = folder;
+      this.editor.populate(files, null, folder);
     } catch (e) {
       if (this.active(id))
         this.error.textContent = e.message + (this.editor.files ? " Previous selection kept." : "");
     } finally {
-      if (this.active(id)) {
-        this.input.value = "";
-        this.busy(false);
-      }
+      if (this.active(id)) this.busy(false);
     }
   }
 
@@ -230,10 +180,10 @@ class ReviewInput {
       const batch = this.editor.batch();
       const previous = this.revising ? view.previousReview(state.report) : null;
       this.busy(true, "Assessing…");
-      const response = await post("/assess", batch, previous);
+      const response = await post("/assess", batch, previous, this.folder);
       const report = await response.json();
       if (!this.active(id)) return;
-      displayReview(report, batch, previous, null);
+      displayReview(report, batch, previous, null, this.folder);
     } catch (e) {
       if (this.active(id)) this.error.textContent = e.message;
     } finally {
@@ -242,8 +192,8 @@ class ReviewInput {
   }
 }
 
-function displayReview(report, files, previous, saved) {
-  Object.assign(state, { report, files, previous, saved, current: null });
+function displayReview(report, files, previous, saved, folder = null) {
+  Object.assign(state, { report, files, previous, saved, folder, current: null });
   $("coverage").replaceChildren();
   $("detail").replaceChildren();
   $("modal").close();

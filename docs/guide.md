@@ -39,20 +39,62 @@ on submission. Escape closes a dialog without submitting.
 
 The working copy is kept in tab memory. Before closing or reloading the page,
 submit your edits with **Compare revision**, then use **Export**. Under
-**Working copy**, download `LeanWorkingCopy.lean` for one file or
-`LeanWorkingCopy.zip` for several. This explicit download includes all submitted
+**Working copy**, download `LeanWorkingCopy.lean` for one pasted or individually
+selected file. Several files or a folder produce `LeanWorkingCopy.zip`.
+This explicit download includes all submitted
 text, even proofs, comments and literals. It can contain secrets. Move files
 into your own project only after reviewing them.
 
-Multi-file downloads are flat ZIPs with the submitted labels. Use distinct
-portable filenames. The app rejects folder components, case or Unicode aliases,
-device names, hidden names, invalid Windows characters, leading hyphens and
-filenames longer than 255 UTF-8 bytes in ZIPs. Edited lines are saved as UTF-8
-text from the browser editor. It can normalize line endings and omit the BOM.
+Individual file selection and drag and drop use filenames alone. Choose files
+with distinct names. Pasting or selecting files individually requires nonempty
+UTF-8 source. The browser can drop a byte order mark or normalize line endings.
 
 Exported HTML and JSON contain the assessment, projected excerpts and comparison.
 Keep the source separately. Use [**Open report**](saved-reports.md) to inspect
 saved JSON up to 64 MiB. Standalone HTML also works offline.
+
+## Review a project folder
+
+If two modules are both named `Basic.lean`, their directory names matter.
+`import East.Basic` should find `East/Basic.lean`, even when the same project
+contains `West/Basic.lean`.
+
+1. Choose **New assessment** and **Choose project folder**. Pick the directory
+   containing `East` and `West`. This is the root of the review. The browser
+   may ask you to allow access to its contents.
+2. Check the file count and use the selector to inspect relative paths and
+   source text. No source is sent on selection. If the wrong files appear,
+   choose another folder, clear the selection or close the dialog.
+3. Choose **Assess code**. The selected sources go to your local server.
+   **Files** shows the program links and **Scope** lists proof exclusions.
+   A finding opens the corresponding file when you choose **Edit at line**.
+4. Choose **Compare revision** after editing. **Export** → **Working copy**
+   saves a ZIP with the submitted relative paths, even for a single file in
+   one subfolder. Unchanged UTF-8 files keep their byte order marks and line
+   endings. The editor can normalize line endings in files you change.
+
+The selected folder's own name is left out of paths. Only files whose names
+end in `.lean` are read. Empty modules stay in the file list and score no
+units. Hidden entries starting with a dot, including `.lake` and `.git`,
+and the directories `node_modules` and `__pycache__` are skipped. The skip
+count refers to files the browser supplied. It can omit hidden entries that
+the browser itself filtered. Other files such as `lakefile.lean` are included.
+This is a source working copy. It omits non-Lean assets, configuration and
+build products. Keep the original project.
+
+The folder picker needs browser support for directory selection. The request
+limit is 2 MiB including JSON encoding and the prior finding list. Select up
+to 100 Lean files. A failed selection leaves the previous editor contents in
+place. Use the [CLI](#repository-paths) for larger projects, unusual source
+directories, explicit exclusions or symlink checks. You can open the CLI
+report in the browser without selecting the project again.
+
+Paths must fit 240 Unicode characters. For a ZIP, use distinct portable names
+of up to 255 UTF-8 bytes per component. Avoid names starting with a dot, space
+or hyphen, trailing spaces or periods, device names, control characters and
+characters reserved on Windows. For example, `Lib/One.lean` and `lib/Two.lean`
+disagree on the spelling of the same directory on some systems. Case and Unicode
+aliases, file and directory conflicts and absolute paths are rejected.
 
 ## What counts
 

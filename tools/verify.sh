@@ -10,7 +10,7 @@ command -v markdown-it
 python3 -c 'import jsonschema, playwright'
 ruff check lean_assess tests tools
 ruff format --check lean_assess tests tools
-cat lean_assess/ui/{common,table,revision,integrity,report,app}.js | node --check
+cat lean_assess/ui/{common,table,revision,integrity,report,selection,app}.js | node --check
 lean lean_assess/Bridge.lean
 lean --run tools/ExportPredicates.lean | diff -u lean_assess/std-predicates.txt -
 lean --run tools/InputOracle.lean | diff -u lean_assess/std-inputs.txt -
@@ -19,5 +19,5 @@ lean --run tools/ExportKeywords.lean | diff -u lean_assess/keywords.txt -
 python3 -m tools.literal_study > /dev/null
 echo 'Literal comparison passed.'
 python3 -m unittest discover -v
-python3 -m unittest tools.browser_test tools.browser_layout tools.browser_saved tools.browser_print -v
+python3 -m unittest tools.browser_test tools.browser_layout tools.browser_saved tools.browser_print tools.browser_projects -v
 python3 -m tools.smoke --compiler

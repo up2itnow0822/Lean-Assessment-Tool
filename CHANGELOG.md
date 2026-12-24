@@ -1,5 +1,17 @@
 # Change log
 
+## 1.17.0 — 2026-12-24
+
+- [Review a project folder](docs/guide.md#review-a-project-folder) in a supported
+  browser. The workbench keeps module paths through assessment, editing,
+  comparison and ZIP export. Two modules can share the same final filename.
+- Review which files will be assessed before submitting. Folder selection skips
+  hidden entries, `node_modules`, `__pycache__` and files outside `.lean`.
+  Empty Lean modules stay in the file list. Rejected selections keep prior edits.
+- ZIP exports check each path for ambiguous or reserved names. Pasted code and
+  individual file uploads remain available without directory selection.
+  The scoring rules, CLI and saved-report format are unchanged.
+
 ## 1.16.0 — 2026-12-24
 
 - Review [branch simplifications](docs/branches.md) at the opening

@@ -166,6 +166,9 @@ dialog::backdrop {background:#0c21355c; backdrop-filter:blur(3px)}
 #body .buttons {gap:10px; margin-top:15px; flex-wrap:wrap}
 .picker {border:1px dashed #9aafa7; color:var(--green); background:#f4fbf7; width:100%; min-height:64px; margin-top:14px}
 .picker.active {outline:2px solid var(--green)}
+.source-pickers {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr)); column-gap:12px}
+.source-pickers .picker {min-width:0; min-height:54px}
+.source-help {margin:10px 0 14px; font-size:12px; color:var(--muted); line-height:1.55; overflow-wrap:anywhere}
 .hint, .problem {overflow-wrap:anywhere}
 .problem {color:#a82f2f; margin-top:10px}
 .prose p + h3 {margin-top:17px}
@@ -222,6 +225,9 @@ dialog::backdrop {background:#0c21355c; backdrop-filter:blur(3px)}
   #tally {gap:10px}
 }
 @media(max-width:600px){
+  #body .source-pickers ~ textarea {min-height:142px}
+  .source-pickers .picker {min-height:46px}
+  .source-pickers .picker + .picker {margin-top:9px}
   .wrap {width:92%}
   .actions {width:100%; gap:7px}
   .actions button {font-size:13px; padding:0 10px}
