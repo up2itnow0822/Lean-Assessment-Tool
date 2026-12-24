@@ -221,6 +221,76 @@ class DocumentTests(unittest.TestCase):
                     self.assertEqual(holes(r), ["later"])
                     self.assertTrue(all(x["rule"] != "COR005" for x in r["findings"]))
 
+    def test_ordinary_function_named_verso_does_not_end_a_group(self):
+        defs = "def verso (x : Nat) : Nat := x\ndef constant : Nat := 7\n"
+        call = "verso (\nconstant\n)\n"
+        program = review(defs + "def title : Nat := " + call + "#guard title == 7\n")
+        self.assertEqual(program["summary"]["units"], 3)
+        self.assertEqual(program["summary"]["checks"], 1)
+        self.assertFalse(any(i["severity"] == "error" for i in program["findings"]))
+        proof = "theorem ok : True := (fun (_ : Nat) => trivial) <| "
+        r = review(defs + proof + call)
+        self.assertEqual(r["summary"]["units"], 2)
+        self.assertEqual(r["files"][0]["proof_ranges"], [[3, 5]])
+        self.assertEqual(r["score"], review(defs)["score"])
+
+    def test_indented_wrappers_on_named_document_commands(self):
+        command = '#docs (.none) page "Title" :=\n:::::::\nA paragraph.\n:::::::'
+        for wrapper in ("open Nat in", "set_option pp.all true in"):
+            with self.subTest(wrapper=wrapper):
+                r = review("def keep : Nat := 2\n  " + wrapper + "\n  " + command + AFTER)
+                self.assertEqual(r["files"][0]["declarations"][0]["end_line"], 1)
+                self.assertEqual(holes(r), ["later"])
+
+    def test_wrapped_bounded_values_and_proofs(self):
+        term = 'verso (.none) "Title"\n:::\nA paragraph.\n:::'
+        for wrapper in ("open Nat in", "set_option pp.all true in", "open Nat in\nopen Int in"):
+            for extra in ("", "show VersoDoc .none from\n", "id <|\n"):
+                with self.subTest(wrapper=wrapper, extra=extra):
+                    prefix = wrapper + "\n" + extra
+                    code = "def page : VersoDoc .none :=\n" + prefix
+                    r = review(code + term + AFTER)
+                    self.assertEqual(holes(r), ["later"])
+                    self.assertFalse(any(i["rule"] == "COR005" for i in r["findings"]))
+                    self.assertEqual(
+                        r["files"][0]["declarations"][0]["end_line"], code.count("\n") + 2
+                    )
+                    proof = "theorem ok : True := (fun (_ : VersoDoc .none) => trivial) <|\n"
+                    self.assertFalse(
+                        review(proof + prefix + term + AFTER)["files"][0]["unknown_commands"]
+                    )
+                    genre = term.replace(".none", "show Genre from sorry")
+                    self.assertEqual(holes(review(code + genre)), ["page"])
+
+    def test_terminal_body_after_a_local_binding(self):
+        for binding in ("let f := 3", "have _ : True := trivial"):
+            with self.subTest(binding=binding):
+                header = "def page : VersoDoc .none :=\nopen Nat in\n  " + binding
+                r = review(header + '\n  #doc (.none) "Title" =>\nNote.\n')
+                self.assertEqual(r["files"][0]["declarations"][0]["end_line"], 4)
+                self.assertFalse(any("move_key" in i for i in r["findings"]))
+
+    def test_column_one_scopes_in_ordinary_lean_terms(self):
+        code = """def duration (start : Nat) : Nat :=
+open Nat in
+start + 1
+#guard duration 4 == 5
+
+def tomorrow : Nat :=
+set_option pp.all true in
+show Nat from 5
+#guard tomorrow == 5
+
+theorem good : True := (fun (_ : Nat) => trivial) <|
+open Nat in
+42
+"""
+        r = review(code)
+        self.assertEqual(r["summary"]["checks"], 2)
+        self.assertFalse(any(i["severity"] == "error" for i in r["findings"]))
+        self.assertEqual([u["end_line"] for u in r["files"][0]["declarations"]], [3, 8])
+        self.assertEqual(r["files"][0]["proof_ranges"], [[11, 13]])
+
     def test_list_and_quote_prefixes_can_open_a_code_block(self):
         # A closing backtick fence aligns with the opener, past the list marker.
         for prefix in ("- ", "*  ", "+ ", "1. ", "10) ", "> ", ">", "> - ", "  4. > "):
