@@ -119,6 +119,38 @@ def qualified := Hold.start.read
 """
 
 
+FLOWS = """structure Meter where
+  amount : Nat
+def Meter.raise (x : Meter) (n : Nat) : Meter := ⟨x.amount + n⟩
+def Meter.value (x : Meter) : Nat := x.amount
+def Meter.lower (x : Meter) (n : Nat) : Meter := ⟨x.amount - n⟩
+def makeMeter (n m : Nat) : Meter := ⟨n + m⟩
+
+def amount : Nat := 1
+def value : Nat := 9
+def lower (n : Nat) := n
+def parenthesized (x : Meter) := (x.raise 2).value
+def computed (x : Meter) := (x.raise (amount + 1)).value
+def fromCall := (makeMeter 2 4).value
+def stepped (x : Meter) := x.raise 3 |>.lower 1 |>.value
+def folded (x : Meter) := (x.raise 3 |>.lower 1).value
+def viaInput (x : Meter) := x |>.value
+def viaGroup (x : Meter) := ((x.raise 2).lower 1).value
+def indirect (x : Meter) :=
+  let step := x.raise
+  step 2 |>.value
+
+#guard parenthesized ⟨5⟩ == 7
+#guard computed ⟨5⟩ == 7
+#guard fromCall == 6
+#guard stepped ⟨5⟩ == 7
+#guard folded ⟨5⟩ == 7
+#guard viaInput ⟨5⟩ == 5
+#guard viaGroup ⟨5⟩ == 6
+#guard indirect ⟨5⟩ == 7
+"""
+
+
 class DirectedLinks(unittest.TestCase):
     def check(self, result, expected):
         self.assertEqual([f["message"] for f in result["findings"] if f["severity"] == "error"], [])
@@ -181,6 +213,28 @@ class DirectedLinks(unittest.TestCase):
                         result = assess({"Timing.lean": text})
                         self.assertIn("COR008", {d["rule"] for d in result["findings"]})
                         self.assertEqual(result["files"][0]["declarations"][-1]["references"], [])
+
+    def flows(self, reader):
+        self.check(
+            reader(FLOWS),
+            {
+                "parenthesized": "Meter Meter.raise Meter.value",
+                "computed": "Meter Meter.raise Meter.value amount",
+                "fromCall": "Meter.value makeMeter",
+                "stepped": "Meter Meter.lower Meter.raise Meter.value",
+                "folded": "Meter Meter.lower Meter.raise Meter.value",
+                "viaInput": "Meter Meter.value",
+                "viaGroup": "Meter Meter.lower Meter.raise Meter.value",
+                "indirect": "Meter Meter.raise Meter.value",
+            },
+        )
+
+    def test_completed_applications(self):
+        self.flows(lambda body: assess({"Meters.lean": body}))
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_trusted_applications(self):
+        self.flows(evaluate)
 
     def test_ordinary_calls(self):
         self.calls(lambda body: assess({"Timing.lean": body}))
