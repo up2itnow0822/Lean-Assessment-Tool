@@ -45,7 +45,6 @@ class LocalScopes:
         self.initializers: dict[int, int] = {}
         self.action_ends: dict[int, int] = {}
         self.tails: dict[tuple[int, int, bool, int], int] = {}
-        self.line_binders: dict[int, set[int]] = {}
         self.fallbacks: set[int] = set()
         self.remaining = 8 * len(self.t) + 96
 
@@ -207,38 +206,26 @@ class LocalScopes:
         first, stop = self.continuation(binder, first, end)
         return (i if self._word(binder + 1) == "rec" else first), stop
 
-    def _siblings(self, first: int) -> set[int]:
-        """Which semicolons separate statements at this line's indentation?
+    def initializer_limits(self) -> dict[int, int]:
+        """A binding inside another initializer ends no later than that expression.
 
-        A semicolon *inside* a right-hand side continues the inner expression.
-        Walk past complete initializers before accepting a sibling, and share
-        the walk across all bindings on the same line.
+        A nested lambda can have an indented body or share its line with
+        the next outer statement. Track enclosing initializers independently
+        of their layout. Each end is pushed and popped at most once.
         """
-        i, line = first, self.t[first].line
-        if line in self.line_binders:
-            return self.line_binders[line]
-        siblings: set[int] = set()
-        self.line_binders[line] = siblings
-        while i < len(self.t) and self.t[i].line == line:
-            if self._word(i) in LOCAL_NAMES:
-                stop = self._after_initializer(i, i, len(self.t))
-            else:
-                stop = self.body_end(i, i)
-            if stop is None or stop <= i or self._word(stop) != ";":
-                break
-            i = stop + 1
-            siblings.add(i)
-        return siblings
-
-    def _layout(self, binder: int) -> tuple[int, bool]:
-        token = self.t[binder]
-        first = bisect_left(self.t, token.line, hi=binder, key=lambda t: t.line)
-        indent = self.t[first].column
-        if binder > first and self._word(binder - 1) == ";":
-            if binder in self._siblings(first):
-                return indent, self._statement(first)
-            return indent + 1, False
-        return indent + int(binder > first), self._statement(binder)
+        limits: dict[int, int] = {}
+        active: list[int] = []
+        for i in range(self.n.body, len(self.t)):
+            if self._word(i) not in LOCAL_NAMES or self._word(i - 1) in {"if", "unless"}:
+                continue
+            while active and active[-1] <= i:
+                active.pop()
+            if active:
+                limits[i] = active[-1]
+            stop = self._after_initializer(i, i, len(self.t))
+            if i < stop:
+                active.append(min(stop, active[-1]) if active else stop)
+        return limits
 
     def continuation(self, binder: int, first: int, end: int) -> tuple[int, int]:
         """A chain of adjacent lets can share a stop at the same layout depth.
@@ -247,9 +234,15 @@ class LocalScopes:
         too, including a new binding whose type was left out or changed.
         """
         first += int(self._word(first) == ";")
+        end = min(end, self.n.initializer_limits.get(binder, end))
         if binder in self.action_ends:
             return first, min(end, self.action_ends[binder])
-        column, block = self._layout(binder)
+        indent = self._indent(binder)
+        # After a semicolon, adjacent statements can resume at the
+        # containing line's indentation, within the same initializer.
+        inline = self.t[binder].column > indent and self._word(binder - 1) != ";"
+        column = indent + int(inline)
+        block = self._statement(binder)
         stop = self.tails.get((binder, column, block, end))
         if stop is None:
             stop = self.tails.get((first, column, block, end))

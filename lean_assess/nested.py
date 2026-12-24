@@ -5,6 +5,7 @@ from __future__ import annotations
 from bisect import bisect_left, bisect_right
 from copy import copy
 from dataclasses import dataclass, field
+from functools import cached_property
 
 from .applications import Signature
 from .arguments import Arguments, lambda_value
@@ -79,6 +80,11 @@ class Nested:
         self.captured: set[str] = set()
         self.native = _within(self.semantic.terms, self.tokens)
         self.spans.extend(self.native)
+
+    @cached_property
+    def initializer_limits(self) -> dict[int, int]:
+        """Share the same lexical boundaries across all analyses of this declaration."""
+        return LocalScopes(self).initializer_limits()
 
     def scope_at(self, index: int) -> PropNames:
         outer = self.props if index < self.body else self.implementation

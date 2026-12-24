@@ -210,3 +210,62 @@ class ProofContinuations(unittest.TestCase):
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_compiler(self):
         self.compare(evaluate)
+
+
+INITIALIZERS = (
+    "let amount := let k := 2; ANCHOR",
+    "let amount := (let k := 2; ANCHOR)",
+    "let prep := fun (k : Nat) => ANCHOR; let amount := prep 2",
+    "let prep := fun k => let n := 2; ANCHOR; let amount := prep 2",
+    "let amount := if b then let k := 2; ANCHOR else 2",
+    "let amount := match b with | false => 2 | true => let k := 2; ANCHOR",
+    "let amount := let v := let k := 2; ANCHOR; v",
+)
+ROLES = (
+    ("let baseFee := k; baseFee", "amount + baseFee"),
+    ("let True := Nat; (k : True)", "let _w := (sorry : True); amount"),
+    ("let Nat := True; k", "let _v := (sorry : Nat); amount"),
+)
+
+
+def nested():
+    lines = ["def baseFee : Nat := 9"]
+    expected = {"baseFee": []}
+    target = []
+    for i, form in enumerate(INITIALIZERS):
+        for j, (expr, tail) in enumerate(ROLES):
+            body = form.replace("ANCHOR", expr)
+            for k, lead in enumerate((" ", "\n  ")):
+                for m, sep in enumerate(("; ", "\n  ")):
+                    name = f"tariff{i}_{j}_{k}_{m}"
+                    text = f"def {name} (b : Bool) : Nat :={lead}{body}{sep}{tail}"
+                    lines.extend(text.splitlines())
+                    expected[name] = [] if j else ["baseFee"]
+                    if j == 2:
+                        target.append((len(lines), lines[-1].index("sorry") + 1, "COR001"))
+                    else:
+                        lines.append(f"#guard {name} true == {2 if j else 11}")
+    return "\n".join(lines) + "\n", expected, target
+
+
+class NestedBoundaries(unittest.TestCase):
+    def compare(self, reader):
+        text, expected, target = nested()
+        report = reader(text)
+        self.assertFalse(report["summary"].get("unconfirmed_checks"))
+        actual = [
+            (f["line"], f["column"], f["rule"])
+            for f in report["findings"]
+            if f["severity"] == "error"
+        ]
+        self.assertEqual(actual, target)
+        self.assertFalse(report["summary"]["uncertain_regions"])
+        units = report["files"][0]["declarations"]
+        self.assertEqual({r["name"]: r["references"] for r in units}, expected)
+
+    def test_source(self):
+        self.compare(lambda text: assess({"Charges.lean": text}))
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_compiler(self):
+        self.compare(evaluate)
