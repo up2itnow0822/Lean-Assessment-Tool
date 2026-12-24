@@ -342,3 +342,12 @@ eleven candidates, the review findings and the regression studies.
   both pipe directions and read each helper's declared parameters.
   Both modes matched all 594 value positions across 315 pipe layouts
   and all 1,581 in 655 local definitions accepted by Lean.
+
+- 2026-12-24 — Held `ebfa4d1` after the independent reviewers
+  reproduced a lost `return sorry` after a piped proof, a local
+  binding starting with a proof operand and a callback shadowed by a
+  recursive group. Its 304 tests and 42 browser checks had all passed.
+  Added [1,020 Lean programs](tools/callback_boundaries.py) to check
+  2,120 program locations. Compared the same inputs after proof edits
+  and value repairs. Local proof calls now use the declared result type
+  to keep the supplied proof and its name out of program excerpts.

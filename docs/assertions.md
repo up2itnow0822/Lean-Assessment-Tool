@@ -186,6 +186,13 @@ in either order. Each member of a `let rec` or `where` group can
 introduce different callbacks, even with the same name. Group a compound
 argument such as `(xs[0]'bound)` so its parts stay together.
 
+A proof argument ends before the next statement in a `do` block.
+A proof on the left of `|>` can be the input of a computation. In
+`let result := trivial |> lookup sorry`, if `lookup` has type
+`Nat → True → Nat`, the missing number still counts. Conversely,
+`let valid := certify sorry` supplies a proof when `certify` has type
+`Nat → True`. That use of the placeholder stays outside the grade.
+
 Parameter names in a declaration are part of the caller interface.
 Lean can accept a named argument such as `(valid := by decide)`.
 Changing a public parameter name can break such a call. A finding on

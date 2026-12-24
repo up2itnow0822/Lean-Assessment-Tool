@@ -12,6 +12,7 @@ from .local_scopes import LocalScopes
 from .model import Program, Semantic, Span, Token, contains, merge_spans
 from .prop_types import (
     PropNames,
+    proof_head,
     proof_value,
 )
 from .recursion import RecursiveGroups
@@ -162,7 +163,9 @@ class Nested:
         if self._binding_is_proof(i, assign):
             end = self._proof_end(i, assign + 1)
             if end > assign:
-                bindings.local_proof(i, assign, end)
+                bindings.local_proof(
+                    i, assign, end, inferred=contains(self.initial, tokens[assign + 1].start)
+                )
                 return end + int(end < len(tokens) and tokens[end].value == ";")
         if tokens[assign].value == ":=":
             self.argument(assign + 1, len(tokens), False)
@@ -195,11 +198,18 @@ class Nested:
                 return self.scope_at(i).proposition(head[j + 1 :], self.binders)
         if self.tokens[assign].value == "|":
             return False
-        if proof_value(rhs) or contains(self.native, rhs[0].start):
-            return True
+        if contains(self.initial, rhs[0].start):
+            # The proof can be just the first operand. Require the same
+            # proof range to cover the entire initializer.
+            end = self._proof_end(i, assign + 1)
+            pos = bisect_right(self.initial, rhs[0].start, key=lambda span: span[0]) - 1
+            return self.initial[pos][1] >= self.tokens[end - 1].end
+        if proof_head(rhs) is not None:
+            return proof_value(self.tokens[assign + 1 : self._proof_end(i, assign + 1)])
         if self.tokens[i].value == "let" or rhs[0].value not in {"by", "sorry", "admit"}:
             return False
-        if _annotated_data(rhs[: _end(rhs, 0)]):
+        part = rhs[: _end(rhs, 0)]
+        if _annotated_data(part) or any(part[k].value in {"|>", "▸"} for k in outer_indices(part)):
             return False
         self.program.uncertain += 1
         return True
@@ -294,10 +304,10 @@ class Nested:
         self.recursive = bindings.project()
         if not self.program.semantic.version:
             Callbacks(self, bindings).project()
-        initial = merge_spans(self.spans)
+        self.initial = merge_spans(self.spans)
         i = 0
         while i < len(self.tokens):
-            if contains(initial, self.tokens[i].start):
+            if contains(self.initial, self.tokens[i].start):
                 i += 1
                 continue
             j = self._step(i, bindings)

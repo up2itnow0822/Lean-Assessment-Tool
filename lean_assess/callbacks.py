@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .applications import Applications, Slots
+from .applications import Applications, Signature
 from .identifiers import canonical
 from .lexer import CLOSE
 from .local_scopes import ASSIGNMENTS, Shadows
@@ -70,26 +70,32 @@ class Callbacks(Applications):
         result = codomain(domain)
         return False if result and result[0] in DATA else None
 
-    def _slots(self, typ: list[Token], at: int) -> Slots:
+    def _signature(self, typ: list[Token], at: int) -> Signature | None:
         """Only use ordinary arrows. Leave implicit and dependent calls to Lean."""
-        fields = tuple(self._role(domain, at) for domain in domains(typ))
-        return fields if any(role is not None for role in fields) else ()
+        args = domains(typ)
+        if not args:
+            return None
+        fields = tuple(self._role(domain, at) for domain in args)
+        proves = self.n.scope_at(at).proposition(typ, self.n.binders)
+        if proves or any(role is not None for role in fields):
+            return Signature(fields, proves)
+        return None
 
-    def _signatures(self, header: list[Token], at: int) -> dict[str, Slots]:
+    def _signatures(self, header: list[Token], at: int) -> dict[str, Signature]:
         callbacks = {}
         previous = None
-        slots: Slots = ()
+        signature: Signature | None = None
         for name, typ in typed_binders(header):
             if typ is not previous:
-                slots = self._slots(typ, at)
+                signature = self._signature(typ, at)
                 previous = typ
-            if slots and name != "_":
-                callbacks[canonical(name)] = slots
+            if signature and name != "_":
+                callbacks[canonical(name)] = signature
             else:
                 callbacks.pop(canonical(name), None)
         return callbacks
 
-    def _calls(self, first: int, end: int, shapes: dict[str, Slots]) -> None:
+    def _calls(self, first: int, end: int, shapes: dict[str, Signature]) -> None:
         if not shapes:
             return
         shadowed = Shadows()
@@ -108,6 +114,16 @@ class Callbacks(Applications):
             elif self._head(first, i):
                 self._apply(first, i, end, shapes[name])
 
+    def _opens_block(self, i: int, nested: bool) -> bool:
+        if self._word(i) == "{":
+            return False
+        previous = self._word(i - 1)
+        return (
+            previous == "do"
+            or nested
+            and previous in {"then", "else", "=>", "try", "finally", "repeat"}
+        )
+
     def _statements(self, base: int) -> None:
         """Find aligned statements in do blocks, respecting nested delimiters."""
         blocks: list[tuple[int, int]] = []
@@ -118,10 +134,11 @@ class Callbacks(Applications):
             newline = i > base and t.line > self.t[i - 1].line
             while blocks and (depth < blocks[-1][0] or newline and t.column < blocks[-1][1]):
                 blocks.pop()
-            if self._word(i - 1) == "do" and t.value != "{":
+            if self._opens_block(i, bool(blocks) and newline):
                 blocks.append((depth, t.column))
-            elif newline and blocks and blocks[-1] == (depth, t.column):
+            if newline and blocks and blocks[-1] == (depth, t.column):
                 self.continuations.add(i)
+                self.statements.add(i)
             depth += int(i in self.n.pairs)
 
     def _lambda(self, start: int) -> None:
@@ -141,10 +158,12 @@ class Callbacks(Applications):
         helpers = {}
         for member in group:
             sep = member.separator
-            if sep is not None and not member.proof:
+            if sep is None:
+                continue
+            helpers.update(self._named(member.name, sep))
+            if not member.proof:
                 shapes = self._signatures(self.t[member.name + 1 : sep], member.name)
                 self._calls(sep, member.end, shapes)
-                helpers.update(self._named(member.name, sep))
         if helpers:
             for member in group:
                 if member.separator is not None and not member.proof:
@@ -153,17 +172,24 @@ class Callbacks(Applications):
                     self._calls(member.separator, member.end, visible)
             self._following(start, group[-1].end, helpers)
 
-    def _named(self, name: int, sep: int) -> dict[str, Slots]:
+    def _named(self, name: int, sep: int) -> dict[str, Signature]:
         """An annotated local function can also be called directly."""
         if name >= sep or self.t[name].kind != "ident" or self._word(name) in {"_", "mut", "rec"}:
             return {}
-        fields = explicit_domains(self.t[name + 1 : sep])
-        slots = tuple(self._role(typ, name) for typ in fields)
-        if not any(slots):
+        head = self.t[name + 1 : sep]
+        fields = explicit_domains(head)
+        if not fields:
             return {}
-        return {canonical(self.t[name].value): slots}
+        slots = tuple(self._role(typ, name) for typ in fields)
+        start = next((i + 1 for i in outer_indices(head) if head[i].value == ":"), None)
+        proves = start is not None and self.n.scope_at(name).proposition(
+            head[start:], self.n.binders
+        )
+        if proves or any(role is not None for role in slots):
+            return {canonical(self.t[name].value): Signature(slots, proves)}
+        return {}
 
-    def _following(self, start: int, stop: int, helpers: dict[str, Slots]) -> None:
+    def _following(self, start: int, stop: int, helpers: dict[str, Signature]) -> None:
         if helpers:
             first, end = self.continuation(start, stop, len(self.t))
             self._calls(first, end, helpers)

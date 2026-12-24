@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from .local_scopes import LocalScopes
 from .records import Projection
 from .recursive_layout import Scope
@@ -13,7 +15,14 @@ HEAD |= {"+", "-", "*", "/", "%", "++", "==", "!=", "&&", "||", ">", "<", "≥",
 HEAD |= {"if", "bif", "unless", "match", "match?", "from", "while", "in", "do", "refine"}
 HEAD |= {"<-", "|>", "$", "!", "¬", "=", "≠", ">=", "<=", "∧", "∨", "∈", "::"}
 STOP = {"by", "do", "if", "then", "else", "fun", "λ", "match", "with", "let", "have"}
-Slots = tuple[bool | None, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Signature:
+    """The ordinary argument positions in one explicitly typed call."""
+
+    domains: tuple[bool | None, ...]
+    proves: bool = False
 
 
 BOUNDARY = {
@@ -48,6 +57,7 @@ class Applications(LocalScopes):
     def __init__(self, projection: Projection):
         super().__init__(projection)
         self.continuations: set[int] = set()
+        self.statements: set[int] = set()
         self.openers: dict[int, int] = {}
 
     def _limit(self, first: int, end: int) -> int:
@@ -137,32 +147,49 @@ class Applications(LocalScopes):
             i = self.openers.get(i - 1, i - 1)
         return max(first, i)
 
-    def _forwarded(self, first: int, left: int, proof: bool | None) -> None:
+    def _proof_call(self, start: int, stop: int) -> None:
+        # A surrounding pair with other terms, as in (cert x, n), is
+        # part of the program. Only widen over exact parentheses.
+        while self.n.pairs.get(start - 1) == stop and self._word(start - 1) == "(":
+            start -= 1
+            stop += 1
+        self.n.hide(start, stop)
+
+    def _forwarded(
+        self, first: int, left: int, name: int, proof: bool | None, proves: bool
+    ) -> None:
         pipe = left - 1
-        if pipe > first and proof is not None and self._word(pipe) == "|>":
-            self.n.argument(self._left_operand(first, pipe), pipe, proof)
+        if pipe <= first or self._word(pipe) != "|>":
+            return
+        start = self._left_operand(first, pipe)
+        if proves and start < pipe:
+            self._proof_call(start, name + 1)
+        elif proof is not None:
+            self.n.argument(start, pipe, proof)
 
     def _new_line(self, i: int, line: int, indent: int) -> bool:
         t = self.t[i]
         return t.line > line and (i in self.continuations or t.column <= indent)
 
-    def _apply(self, first: int, name: int, end: int, slots: Slots) -> None:
+    def _apply(self, first: int, name: int, end: int, signature: Signature) -> None:
         head = self.t[name]
         indent = self._indent(name)
-        if head.column == indent:
+        if head.column == indent and name not in self.statements:
             indent -= 1
         i = name + 1
         left = name - int(name > first and self._word(name - 1) == "@")
-        for proof in slots:
+        for proof in signature.domains:
             left, i = self._unwrap(first, left, i)
             pipe = self._word(i) in {"<|", "$"}
             i += int(pipe)
             last = pipe or self._word(i) == "do"
             stop = self._operand(i, end, indent) if last else self._limit(i, end)
             if i == stop or self._new_line(i, head.line, indent):
-                self._forwarded(first, left, proof)
+                self._forwarded(first, left, name, proof, signature.proves)
                 return
-            if proof is not None:
+            if signature.proves:
+                self._proof_call(left, stop)
+            elif proof is not None:
                 self.n.argument(i, stop, proof)
             if last:
                 return

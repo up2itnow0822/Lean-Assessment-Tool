@@ -62,6 +62,16 @@ the independent answer key by line. Compare `original`, `proof-only`,
 The integration tests run both the source scanner and the trusted bridge
 on those generated files.
 
+For a reproducible test of proof exclusion, run
+`python3 -m tools.callback_study both` or
+`python3 -m tools.callback_boundaries statements both`. Both print
+Lean source. Add `--answers` to get the expected declaration and
+position of every missing program argument. The boundary study also
+offers `pipelines` and `scopes`. Compare the `proof-tactic` and
+`repair` revisions to check that a proof edit preserves every program
+finding and a data repair removes the expected errors. Run
+`python3 -m unittest -v tests.test_callback_boundaries` for both modes.
+
 Run `python3 -m tools.literal_study` to compare COR010 against 19 independent
 batches with the pinned Lean executable. The [verification record](docs/verification.md)
 describes the corpus and declaration checks. Run `python3 -m tools.course_study

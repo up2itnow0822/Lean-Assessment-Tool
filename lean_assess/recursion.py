@@ -50,6 +50,7 @@ class RecursiveGroups(LocalScopes):
         self.groups: dict[int, list[Member]] = {}
         self.commas: set[int] = set()
         self.parameters: dict[int, tuple[set[str], int]] = {}
+        self.local_names: dict[int, set[str]] = {}
 
     def _member(self, base: int, first: int) -> Member | None:
         name = first
@@ -77,7 +78,7 @@ class RecursiveGroups(LocalScopes):
         """An unknown result is distinct from a recognized data type."""
         if not typ:
             rhs = sep + 1
-            proof = self.t[sep].value == ":=" and proof_value(self.t[rhs : min(end, rhs + 32)])
+            proof = self.t[sep].value == ":=" and proof_value(self.t[rhs:end])
             return proof, False
         proof = self.n.scope_at(base).proposition(typ, self.n.binders)
         tail = codomain(typ)
@@ -154,6 +155,14 @@ class RecursiveGroups(LocalScopes):
 
     def nested_parameters(self, j: int, names: set[str], shadowed: dict[str, int]) -> None:
         """A nested helper can reuse a proof name as a data parameter."""
+        # Every member of a recursive group is in scope from the first
+        # definition through the group's continuation. Resolve the end
+        # only if an enclosing scope actually uses one of those names.
+        if j in self.groups and j not in self.parameters:
+            bound = self.local_names[j]
+            if not bound.isdisjoint(names):
+                _, end = self.continuation(j, self.groups[j][-1].end, len(self.t))
+                self.parameters[j] = bound, end
         if entry := self.parameters.get(j):
             params, stop = entry
             for key in params.intersection(names):
@@ -193,15 +202,15 @@ class RecursiveGroups(LocalScopes):
                 self._uses_in(visible, m.separator, m.end)
         self._continuation(start, group[-1].end, names)
 
-    def local_proof(self, start: int, separator: int, end: int) -> None:
+    def local_proof(self, start: int, separator: int, end: int, *, inferred: bool) -> None:
         """A named nonrecursive proof is visible only after its own body."""
-        if self.sem.version or start + 2 >= separator:
+        if self.sem.version or start + 2 > separator:
             return
         name = self.t[start + 1]
         if name.kind != "ident" or name.value in {"_", "rec", "mut"}:
             return
         head = self.t[start + 2 : separator]
-        if not any(head[i].value == ":" for i in outer_indices(head)):
+        if not inferred and not any(head[i].value == ":" for i in outer_indices(head)):
             return
         self._continuation(start, end, {canonical(name.value)})
 
@@ -239,6 +248,7 @@ class RecursiveGroups(LocalScopes):
                 continue
             if group := self._group(i - 1):
                 self.groups[i - 1] = group
+                self.local_names[i - 1] = {canonical(self.t[m.name].value) for m in group}
                 self._index(group)
         for start, group in self.groups.items():
             self._erase(start, group)

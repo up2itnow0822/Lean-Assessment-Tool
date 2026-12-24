@@ -32,11 +32,19 @@ RELATIONS = {"<=", ">=", "=", "≠", "≤", "≥", "<", ">", "∈", "∉", "⊆"
 PROOF_VALUES = {"rfl", "trivial", "True.intro", "Eq.refl", "And.intro", "Or.inl", "Or.inr"}
 
 
-def proof_value(tokens: list[Token]) -> bool:
+def proof_head(tokens: list[Token]) -> int | None:
     start = 0
     while start < len(tokens) and tokens[start].value in {"by", "exact", "(", "show_term"}:
         start += 1
-    return start < len(tokens) and tokens[start].value in PROOF_VALUES
+    return start if start < len(tokens) and tokens[start].value in PROOF_VALUES else None
+
+
+def proof_value(tokens: list[Token]) -> bool:
+    """A proof piped into another computation is only its input."""
+    start = proof_head(tokens)
+    return start is not None and not any(
+        tokens[i].value in {"|>", "▸", ","} for i in outer_indices(tokens, start)
+    )
 
 
 def _receiver(decl: Declaration, typ: list[Token]) -> Declaration:

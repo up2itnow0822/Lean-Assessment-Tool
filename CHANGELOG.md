@@ -1,6 +1,6 @@
 # Change log
 
-## 1.13.0 — 2026-12-23
+## 1.13.0 — 2026-12-24
 
 - Trusted assessments report failed `#guard` checks at the assertion
   with **COR011**. Each failure counts once. Reports omit the expression
@@ -11,6 +11,10 @@
 - With compiler evidence of unresolved local recursion, a scope notice
   identifies affected checks and suggests a repair. It leaves grades
   and gates unchanged.
+- Source review uses explicit callback types to separate proof and
+  program arguments, including in local functions and piped calls.
+  A proof at the start of a computation no longer hides later program
+  errors. Recreate baselines if proof exclusions changed in your project.
 - Finding rows keep line and column numbers visible on small screens.
 
 ## 1.12.0 — 2026-12-23
