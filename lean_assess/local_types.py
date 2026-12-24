@@ -9,7 +9,7 @@ from .free_names import Captures
 from .identifiers import KEYWORDS, canonical, first_component
 from .model import Token
 from .names import Declaration, Exports
-from .show_terms import shown_domain
+from .show_terms import ascribed_domain, shown_domain
 from .specialization import arity
 from .type_terms import is_predicate_type, matching_pairs, ungroup
 
@@ -60,19 +60,33 @@ class LocalTypes(Captures):
                 extra[first_component(canonical(t.value))] = known[index]
         return self.n.binders | extra if extra else self.n.binders
 
+    def _wrapper(self, i: int, term: list[Token], local: Exports) -> int:
+        """Only standard identity applications can forward their argument's role."""
+        name = canonical(term[0].value)
+        if first_component(name) in local:
+            return 0
+        scope = self.n.scope_at(i)
+        if name in {"id", "_root_.id"} and scope.operation(name, local) == "id":
+            return 1
+        if (
+            name in {"Id.run", "_root_.Id.run"}
+            and scope.nominal(name) in {"Id.run", "_root_.Id.run"}
+            and [t.value for t in term[1:3]] == ["do", "return"]
+        ):
+            return 3
+        return 0
+
     def _inferred(self, i: int, rhs: list[Token], local: Exports) -> Declaration:
         scope = self.n.scope_at(i)
+        # Initializers are bounded by _value. Each step consumes a wrapper,
+        # leaving a single complete argument and its written type intact.
         term = ungroup(rhs)
-        if (
-            len(term) > 1
-            and term[0].value in {"id", "_root_.id"}
-            and term[0].value not in local
-            and scope.nominal(term[0].value) in {"id", "_root_.id"}
-        ):
-            end = matching_pairs(term).get(1, 1)
-            if end == len(term) - 1:
-                term = ungroup(term[1:])
-        if typ := shown_domain(term):
+        while term and (start := self._wrapper(i, term, local)):
+            if matching_pairs(term).get(start, start) != len(term) - 1:
+                break
+            rhs = term[start:]
+            term = ungroup(rhs)
+        if typ := ascribed_domain(rhs) or shown_domain(term):
             return scope.binding(typ, local)
         decl = scope.inferred(term, local)
         if term and term[-1].value in {"Prop", "0"} and is_predicate_type(term):

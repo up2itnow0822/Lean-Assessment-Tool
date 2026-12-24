@@ -86,14 +86,15 @@ def _ascription(tokens: list[Token], pairs: dict[int, int], left: int, end: int)
     return tokens[split + 1 : end]
 
 
-def _ascribed_proof(rhs: list[Token], scope: PropNames, binders: Exports) -> bool:
+def ascribed_domain(rhs: list[Token]) -> list[Token]:
+    """Read an ascription only when it determines the complete result."""
     pairs = matching_pairs(rhs)
     i, end = 0, len(rhs) - 1
     while i < end and rhs[i].value == "(" and pairs.get(i) == end:
         if domain := _ascription(rhs, pairs, i, end):
-            return scope.proposition(domain, binders)
+            return domain
         i, end = i + 1, end - 1
-    return False
+    return []
 
 
 def shown_domain(terms: list[Token]) -> list[Token]:
@@ -111,8 +112,8 @@ def shown_proof(
     rhs: list[Token], scope: PropNames, binders: Exports, types: TermContext | None = None
 ) -> bool:
     """Only treat a whole initializer as evidence when its entire result is shown."""
-    if types is None and rhs and rhs[0].value == "(" and _ascribed_proof(rhs, scope, binders):
-        return True
+    if types is None and rhs and rhs[0].value == "(" and (domain := ascribed_domain(rhs)):
+        return scope.proposition(domain, binders)
     if not any(t.value == "show" for t in rhs[:32]):
         return False
     domain = shown_domain(ungroup(rhs))

@@ -82,8 +82,23 @@ def wholeDisplay (n : Nat) : Nat :=
   let Check := id (show Prop from True)
   let _ok : Check := sorry
   n
+def throughIdentities : Nat :=
+  let Flag := id (_root_.id _root_.True)
+  let _ok := (id sorry : Flag)
+  5
+def throughTactic (n : Nat) : Nat :=
+  let Condition := (by exact n = n : Prop)
+  let _ok := (show Condition by exact sorry)
+  n
+def returnedCondition : Nat :=
+  let Truth := Id.run do return True
+  let _ok : Truth := sorry
+  7
 def witness := (id sorry : True)
 
+#guard throughIdentities == 5
+#guard throughTactic 6 == 6
+#guard returnedCondition == 7
 #guard curried 2 == 2
 #guard wholeDisplay 3 == 3
 #guard room 8 == 8
@@ -123,6 +138,15 @@ def nested (n : Nat) : Nat :=
   let True := Nat
   let v := (id sorry : True)
   v
+def returnPayload : Nat :=
+  let True := Id.run do return Nat
+  (show True from sorry)
+def throughIdentities : Nat :=
+  let Alias := id (_root_.id Nat)
+  (id sorry : Alias)
+def writtenType : Nat :=
+  let True := (by exact Nat : Type)
+  (by exact sorry : True)
 def shadowedIdentity : Nat :=
   let id (_ : Prop) := Nat
   let Number := id True
