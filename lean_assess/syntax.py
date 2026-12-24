@@ -6,7 +6,6 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
-from .documents import blocks_recovery
 from .headers import header_parts
 from .identifiers import canonical, components, declaration_token
 from .lexer import CLOSE, GUARD_DIRECTIVES, OPEN
@@ -23,12 +22,7 @@ EXISTENTIALS = frozenset({"∃", "exists"})
 QUANTIFIERS = EXISTENTIALS | {"∀", "forall"}
 BINDER_PREFIXES = LOCAL_BINDINGS | LET_VARIANTS | QUANTIFIERS | {"rec", "mut", "fun", "λ"}
 TYPES = {"structure", "class", "inductive", "coinductive"}
-META = {
-    "macro",
-    "macro_rules",
-    "elab",
-    "elab_rules",
-    "syntax",
+META = {"macro", "macro_rules", "elab", "elab_rules", "syntax"} | {
     "notation",
     "infix",
     "infixl",
@@ -197,11 +191,11 @@ def outer_indices(tokens: list[Token], start: int = 0) -> Iterator[int]:
             depth += 1
 
 
-def _prefix(tokens: list[Token], i: int, pairs: dict[int, int]) -> int:
+def _prefix(tokens: list[Token], i: int, pairs: dict[int, int], draft: bool) -> int:
     while i:
         if tokens[i - 1].value in MODIFIERS:
             # A previous value like .local is part of that expression.
-            if i > 1 and tokens[i - 2].value in {".", "`", "|"}:
+            if not draft and i > 1 and tokens[i - 2].value in {".", "`", "|"}:
                 break
             i -= 1
         elif (p := pairs.get(i - 1, 0)) and tokens[p - 1].value == "@":
@@ -289,12 +283,13 @@ def _command_start(
     # Complete quotations have already been reduced to inert tokens.
     if t.value in CHECKS or t.kind == "doc_command":
         return i
+    draft = bool(stack and tokens[stack[0]].kind == "unfinished_genre")
+    start = _prefix(tokens, i, pairs, draft)
     if stack:
-        if t.column != 1 or t.value not in NAMED:
+        if (tokens[start] if draft else t).column != 1 or t.value not in NAMED:
             return None
-        if blocks_recovery(tokens, stack[0], i):
-            return None
-    start = _prefix(tokens, i, pairs)
+        if tokens[stack[0]].value == "(":
+            return start if draft and t.value not in ORDINARY else None
     return start if _candidate(tokens, i, start, after_check) else None
 
 

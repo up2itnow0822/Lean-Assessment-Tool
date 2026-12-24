@@ -7,8 +7,16 @@ from dataclasses import replace
 from .model import Token
 
 _WRAPPERS = frozenset({"open", "set_option"})
-_NEEDS_VALUE = frozenset({":=", "=>", "↦", "←", "<-", "<|", "$", "then", "else", "from"})
-_CONTINUE = _NEEDS_VALUE | {"return", "pure", "exact", "do", "show", "unless", "try", "throw"}
+# Required right operands of standard expressions. Do not infer roles
+# for arbitrary user-defined notation or a completed application.
+OPERAND_PREFIX = frozenset(
+    {":=", "=>", "↦", "←", "<-", "<|", "|>", "$", "then", "else", "from", ":"}
+    | {"#guard", "#eval", "#eval!", "run_cmd", "run_meta"}
+    | {"+", "-", "*", "/", "%", "^", "++", "::", "<<<", ">>>", "|||", "&&&", "^^^"}
+    | {"&&", "||", "∧", "∨", "=", "==", "!=", "≠", "<", ">", "≤", "≥", "<=", ">="}
+    | {"→", "->", "↔", "∈", "∉", "∘"}
+)
+_CONTINUE = OPERAND_PREFIX | {"return", "pure", "exact", "do", "show", "unless", "try", "throw"}
 _BINDINGS = frozenset({"let", "letI", "have", "haveI"})
 
 
@@ -30,7 +38,7 @@ def mark_expression_scopes(tokens: list[Token]) -> None:
     for i, token in enumerate(tokens):
         if not i or token.value not in _WRAPPERS or token.kind != "ident":
             continue
-        if i != next_scope and tokens[i - 1].value not in _NEEDS_VALUE:
+        if i != next_scope and tokens[i - 1].value not in OPERAND_PREFIX:
             continue
         if (end := _scope_end(tokens, i)) is not None:
             # A layout decision must not change the lexical token kind.
@@ -51,6 +59,11 @@ def _wrappers(tokens: list[Token], head: int) -> list[int]:
         result.append(i)
         head = i
     return result
+
+
+def empty_scope(tokens: list[Token]) -> bool:
+    """A scoped prefix that consumes the rest of a declaration still needs a value."""
+    return tokens[-1].value == "in" and bool(_wrappers(tokens, len(tokens)))
 
 
 def _binding_body(tokens: list[Token], first: int) -> bool:

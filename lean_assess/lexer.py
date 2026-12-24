@@ -7,7 +7,7 @@ from collections.abc import Collection
 from dataclasses import replace
 from functools import cached_property
 
-from .documents import Documents
+from .documents import Documents, mark_unfinished_genres
 from .headers import header_parts
 from .identifiers import canonical, identifier_continue, identifier_start
 from .model import CLOSE as CLOSE
@@ -69,7 +69,7 @@ class Lexer:
         self.s = source.text
         self.out = Lexed()
         self.documents = Documents(source)
-        self.parens = 0
+        self.groups: list[int] = []
 
     def emit(self, i: int, end: int, kind: str = "symbol") -> int:
         if end > i:
@@ -85,10 +85,10 @@ class Lexer:
                 doc = self.out.docs[-1][0]
                 if not self.out.tokens or self.out.tokens[-1].end <= doc:
                     token = replace(token, doc_column=self.source.at(doc)[1])
-            if token.value == "(":
-                self.parens += 1
-            elif token.value == ")" and self.parens:
-                self.parens -= 1
+            if token.value in OPEN:
+                self.groups.append(len(self.out.tokens))
+            elif token.value in CLOSE and self.groups:
+                self.groups.pop()
             self.out.tokens.append(token)
         return end
 
@@ -111,7 +111,7 @@ class Lexer:
         end = self.s.find(close, m.end())
         if end == -1:
             self.out.errors.append((m.start(), "Unclosed raw string"))
-            return len(self.s)
+            return self.documents.title_end(self.out.tokens, m.start())
         return end + len(close)
 
     def string(self, i: int, depth: int) -> int:
@@ -133,7 +133,8 @@ class Lexer:
             else:
                 i += 1
         self.out.errors.append((start, "Unclosed string"))
-        return self.emit(start, len(self.s), "literal")
+        end = self.documents.title_end(self.out.tokens, start)
+        return self.emit(start, end, "literal")
 
     def hash_token(self, i: int) -> int:
         # Init's BitVec notation has no whitespace around the hash.
@@ -215,7 +216,7 @@ class Lexer:
 
     def symbol(self, i: int, depth: int) -> int:
         if self.s.startswith(("=>", ":::"), i) and (
-            region := self.documents.consume(self.out.tokens, i, bool(depth or self.parens))
+            region := self.documents.consume(self.out.tokens, i, bool(depth or self.groups))
         ):
             end, stop = region
             self.emit(i, end)
@@ -435,6 +436,7 @@ def _templates(tokens: list[Token]) -> list[Token]:
 def lex(source: Source, guards: Collection[int] = ()) -> Lexed:
     lexer = Lexer(source, guards)
     lexer.scan()
+    mark_unfinished_genres(lexer.out.tokens, lexer.groups)
     lexer.out.tokens = _templates(lexer.out.tokens)
     mark_expression_scopes(lexer.out.tokens)
     return lexer.out

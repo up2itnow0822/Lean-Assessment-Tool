@@ -117,6 +117,7 @@ The same projected tokens feed rule checks, line counts, fingerprints and excerp
 | Termination and decreasing hints | Exclude from programming metrics |
 | Built-in `html%{…}` and ProofWidgets `jsx%{…}` text, comments, tag names and literal attributes | Treat as data. Inspect Lean expressions inside content and attribute interpolations |
 | [Executable `#guard` checks](assertions.md) | Count separately. In trusted mode, report program failures at the check |
+| Local `open … in` and `set_option … in` | Keep the expression attached to its declaration after an assignment, arrow or common operator. A missing operand can trigger `COR005`. |
 | [Verso documents](documents.md) in `#doc`, `#docs` and `verso` terms | Mark the start line, skip the body and resume after bounded documents |
 | No program declarations | Report null scores, displayed as N/A |
 

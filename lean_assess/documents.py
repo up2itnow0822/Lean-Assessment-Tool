@@ -13,7 +13,7 @@ from dataclasses import replace
 from functools import cached_property
 
 from .model import CLOSE, OPEN, Source, Token
-from .scoped import document_command
+from .scoped import OPERAND_PREFIX, document_command
 
 # Verso.Doc.Concrete uses exactly seven colons for a #docs command.
 # The scoped verso term supports three through eleven. A longer run
@@ -28,31 +28,27 @@ _SPACE = re.compile(r"[ \n]+")
 _FENCE = re.compile(r":{3,11}(?!:)")
 
 
-def blocks_recovery(tokens: list[Token], opened: int, head: int) -> bool:
-    """Only release a verso parenthesis with evidence of a damaged header.
+_RESTART = re.compile(
+    r"^(?:(?:public|private|protected|noncomputable|unsafe|partial|meta) +)*"
+    r"(?:def|abbrev|theorem|opaque|structure|class|instance|inductive|#guard)\b",
+    re.MULTILINE,
+)
 
-    An ordinary function named verso may be applied to a column-one
-    identifier inside parentheses. That identifier is not a command.
+
+def mark_unfinished_genres(tokens: list[Token], unclosed: list[int]) -> None:
+    """A draft genre can lack even a title or a partial delimiter.
+
+    Look only at parentheses that are still unpaired at EOF. A balanced
+    call to an ordinary function named verso keeps its full operand.
     """
-    if tokens[opened].value != "(":
-        return False
-    marker = tokens[opened - 1].value if opened else ""
-    if marker in {"#doc", "#docs"}:
-        return False
-    if marker == "verso":
-        # An unmatched group never became a document. Its raw opener
-        # consists of a title literal and at least three adjacent colons.
-        for i in range(opened + 1, min(opened + 257, head - 2)):
-            if tokens[i].value.startswith(('literal:"', "literal:r")):
-                left, right = tokens[i + 1 : i + 3]
-                if left.value == "::" and left.end == right.start and right.value.startswith(":"):
-                    return False
-    return True
+    for i in unclosed:
+        if i and tokens[i].value == "(" and tokens[i - 1].value in {"verso", "#doc", "#docs"}:
+            tokens[i] = replace(tokens[i], kind="unfinished_genre")
 
 
 def _genre_start(tokens: list[Token], close: int) -> int | None:
     """Recognize a parenthesized genre. Bound recovery in incomplete editors."""
-    if not close or tokens[close - 1].value in {":=", "=>", "from", ".", ":"}:
+    if not close or tokens[close - 1].value in OPERAND_PREFIX | {".", "if", "let", "by", "in"}:
         return None
     expected = ["("]
     for j in range(close - 1, max(-1, close - 257), -1):
@@ -89,6 +85,15 @@ def _marker(tokens: list[Token], end: int, marker: str) -> int | None:
     if start and tokens[start - 1].value == marker:
         return start - 1
     return None
+
+
+def _title_position(tokens: list[Token]) -> bool:
+    end = len(tokens) - 1
+    if end < 0:
+        return False
+    if _marker(tokens, end, "verso") is not None or _marker(tokens, end, "#doc") is not None:
+        return True
+    return end > 0 and tokens[end].kind == "ident" and _marker(tokens, end - 1, "#docs") is not None
 
 
 class _Fences:
@@ -153,6 +158,23 @@ class Documents:
     def __init__(self, source: Source):
         self.source = source
         self.text = source.text
+        self.recovered_title = False
+
+    def title_end(self, tokens: list[Token], start: int) -> int:
+        """Recover one unfinished title when a subsequent declaration is visible.
+
+        Called only after a full string scan found no closing delimiter.
+        Valid multiline titles and ordinary strings have priority. One
+        restart bounds the cost of rescanning an unfinished raw string.
+        """
+        if (
+            not self.recovered_title
+            and _title_position(tokens)
+            and _RESTART.search(self.text, start)
+        ):
+            self.recovered_title = True
+            return self.text.index("\n", start)
+        return len(self.text)
 
     @cached_property
     def fences(self) -> _Fences:

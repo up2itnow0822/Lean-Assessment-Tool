@@ -63,6 +63,57 @@ class ScopeContinuations(unittest.TestCase):
                     )
                     self.assertFalse(gate(r, fail_on="error")["passed"])
 
+    def test_typing_the_header_one_character_at_a_time(self):
+        after = "\n/-- Missing minutes. -/\ndef minutes : Nat := sorry\n#guard true"
+        headers = [
+            ("", '#doc (.none) "Guide" =>'),
+            ("", '#docs (.none) page "Guide" :=\n:::::::'),
+            ("def guide := ", 'verso (.none) "Guide"\n:::'),
+            ("def guide : VersoDoc .none := ", 'verso "Guide"\n::::'),
+            ("def guide := ", '#doc (.none) "Title" =>'),
+            ("theorem ok : True := by\n  let page := ", 'verso (.none) "Title"\n  :::'),
+        ]
+        for prefix, header in headers:
+            for end in range(1, len(header) + 1):
+                fragment = header[:end]
+                if fragment.endswith("=>"):
+                    continue  # A complete terminal header consumes the entire file.
+                with self.subTest(prefix=prefix, fragment=fragment):
+                    text = (
+                        prefix + fragment + ("\n  trivial" if prefix.startswith("theorem") else "")
+                    )
+                    r = report(text + after)
+                    missing = [i for i in r["findings"] if i["rule"] == "COR001"]
+                    self.assertEqual([i["declaration"] for i in missing], ["minutes"])
+                    self.assertEqual(r["summary"]["checks"], 1)
+                    self.assertFalse(gate(r, fail_on="error")["passed"])
+
+    def test_unfinished_genre_and_raw_title_before_declarations(self):
+        for header in (
+            '#doc (if true then) "Title" =>',
+            '#doc (let a :=) "Title" =>',
+            '#doc (.none) r##"Title',
+            '#docs (.none) page r#"Title',
+            "#doc (.",
+        ):
+            with self.subTest(header=header):
+                r = report(header + "\nprivate def remaining : Nat := sorry\n")
+                self.assertEqual(
+                    [i["declaration"] for i in r["findings"] if i["rule"] == "COR001"],
+                    ["remaining"],
+                )
+
+    def test_complete_multiline_titles_and_non_document_strings_stay_opaque(self):
+        for title in (
+            '"Title\ndef printed := sorry\nEnd"',
+            'r#"Title\ndef printed := sorry\nEnd"#',
+        ):
+            r = report("def page := verso (.none) " + title + "\n:::\nContents\n:::\n")
+            self.assertEqual(r["summary"]["units"], 1)
+            self.assertFalse(any(i["rule"] == "COR001" for i in r["findings"]))
+        r = report('def pending : String := "An ordinary string\ndef printed := sorry')
+        self.assertFalse(any(i["rule"] == "COR001" for i in r["findings"]))
+
     def test_complete_parenthesized_calls_remain_ordinary(self):
         defs = "def verso (x : Nat) := x\ndef constant : Nat := 7\n"
         for count in (1, 2, 7):
