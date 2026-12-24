@@ -236,6 +236,10 @@ class OpenNames:
                     return
                 dest.append(replace(entry, prefix=prefix + "."))
 
+    def selections(self) -> set[str]:
+        """Explicitly selected names, including renamings in the current command."""
+        return {key for o in (*self.active, *self.current) if o.selected for key in o.selected}
+
     def scopes(self) -> set[str]:
         """Plain opens and hiding activate syntax. Selective lists and renaming do not."""
         return {o.prefix for o in (*self.active, *self.current) if o.selected is None}

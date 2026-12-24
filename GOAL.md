@@ -447,3 +447,7 @@ intermediate candidates, the review findings and the regression studies.
   on field labels, defaulted arguments and local recursive helpers.
   Verified nine new exclusions in the combined library scan against
   Lean and found no removed exclusions.
+- 2026-12-24 — Lean confirmed 335 changed proof regions across 79
+  individually scanned Init and Std files. Every replaced region in
+  these files and the syntax fixtures remains covered. Split the
+  name and signature helpers after the first Anvil complexity check.

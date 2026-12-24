@@ -29,8 +29,7 @@ def _candidates(
     n: Projection, program: Program, spans: list[Span], record: Record
 ) -> dict[int, str]:
     """Limit lookup to operation spellings, explicit renames and compiler hits."""
-    opened = n.props.opened
-    selected = {key for o in (*opened.active, *opened.current) if o.selected for key in o.selected}
+    selected = n.props.opened.selections()
     candidates = {}
     for i, t in enumerate(n.tokens):
         if t.kind != "ident":
@@ -48,6 +47,16 @@ def _candidates(
     return candidates
 
 
+def _accessor(operation: str, name: str) -> bool:
+    """A locally bound receiver can still use a partial accessor."""
+    return (operation in PARTIAL or operation in ACCESSORS) and first_component(name) != name
+
+
+def _partial_projection(tokens: list[Token], i: int, name: str) -> bool:
+    """Recognize a separated projection such as (compute xs).get!."""
+    return name in PARTIAL and i > 0 and tokens[i - 1].value == "."
+
+
 def _body(
     n: Projection, bindings: RecursiveGroups, candidates: dict[int, str], program: Program
 ) -> None:
@@ -58,7 +67,7 @@ def _body(
     for i, name in candidates.items():
         if i < n.body:
             continue
-        if name in PARTIAL and i and n.tokens[i - 1].value == ".":
+        if _partial_projection(n.tokens, i, name):
             program.operations[n.tokens[i].start] = name
             continue
         if name in n.binders:
@@ -68,8 +77,7 @@ def _body(
         operation = known[name]
         if not operation:
             continue
-        # A locally bound receiver can still use a partial accessor.
-        if (operation in PARTIAL or operation in ACCESSORS) and first_component(name) != name:
+        if _accessor(operation, name):
             program.operations[n.tokens[i].start] = operation
         else:
             roots.add(first_component(name))

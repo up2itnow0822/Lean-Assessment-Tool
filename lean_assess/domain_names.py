@@ -147,14 +147,24 @@ def local_indices(t: list[Token], pairs: dict[int, int], start: int = 0) -> set[
     return local
 
 
+def _references(t: list[Token]) -> Iterator[tuple[int, str]]:
+    local = local_indices(t, matching_pairs(t))
+    for i, token in enumerate(t):
+        if token.kind == "ident" and i not in local and not label(t, i):
+            yield i, first_component(canonical(token.value))
+
+
 def mentioned(t: list[Token]) -> set[str]:
     """Free identifiers in a written domain or result type."""
-    local = local_indices(t, matching_pairs(t))
-    return {
-        first_component(canonical(token.value))
-        for i, token in enumerate(t)
-        if token.kind == "ident" and i not in local and not label(t, i)
-    }
+    return {name for _, name in _references(t)}
+
+
+def _default_value(group: list[Token], capture: bool) -> Iterator[tuple[int, str]]:
+    """Return the references in a parameter's default at their group offsets."""
+    start = next((j + 1 for j, v in signature_tokens(group, 0) if v == ":="), len(group))
+    if start < len(group) and (not capture or group[start].value != "by"):
+        for j, name in _references(group[start:]):
+            yield start + j, name
 
 
 def default_references(head: list[Token], *, capture: bool = False) -> Iterator[tuple[int, str]]:
@@ -173,16 +183,9 @@ def default_references(head: list[Token], *, capture: bool = False) -> Iterator[
                 bound.add(canonical(head[i].value))
             continue
         group = head[i + 1 : pairs[i]]
-        start = next((j + 1 for j, v in signature_tokens(group, 0) if v == ":="), len(group))
-        if start < len(group) and (not capture or group[start].value != "by"):
-            value = group[start:]
-            local = local_indices(value, matching_pairs(value))
-            for j, t in enumerate(value):
-                if t.kind != "ident" or j in local or label(value, j):
-                    continue
-                name = first_component(canonical(t.value))
-                if name not in bound:
-                    yield i + 1 + start + j, name
+        for j, name in _default_value(group, capture):
+            if name not in bound:
+                yield i + 1 + j, name
         bound.update(canonical(group[j].value) for j in _names(group, 0, len(group)))
 
 

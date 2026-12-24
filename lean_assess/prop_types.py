@@ -15,11 +15,11 @@ from .names import (
     Shape,
 )
 from .notation import Judgments
-from .parameters import class_slots, parameters, register_variables
+from .parameters import declared_inputs, parameters, register_variables
 from .resolution import DATA, Resolution
 from .section_vars import SectionSlots
 from .specialization import arity, declared_result, lambda_parts, specialized, type_argument
-from .syntax import LOCAL_BINDINGS, TYPES, VALUES, Command, Scope, outer_indices
+from .syntax import LOCAL_BINDINGS, VALUES, Command, Scope, outer_indices
 from .type_terms import (
     applied_lambda,
     codomain,
@@ -77,29 +77,6 @@ def _receiver(decl: Declaration, typ: list[Token], scope: Resolution) -> Declara
     if typ and not decl.predicate and (result := codomain(typ)):
         return replace(decl, receiver_type=scope.nominal(canonical(result[0])))
     return decl
-
-
-def _inputs(decl: Declaration, cmd: Command, header: list[Token], typ: list[Token]) -> Declaration:
-    """Keep the arity of a direct alias when it introduces no inputs of its own."""
-    if cmd.kind not in TYPES and cmd.kind not in VALUES:
-        return decl
-    if cmd.kind in TYPES:
-        fields = header[cmd.head + 2 :]
-        # A project scan of Init includes the class declaration itself.
-        # A different, nearer class can take data rather than a proposition.
-        takes_prop = (
-            len(fields) >= 5
-            and fields[0].value == "("
-            and fields[1].kind == "ident"
-            and [t.value for t in fields[2:5]] == [":", "Prop", ")"]
-        )
-        decl = replace(decl, class_slots=class_slots(fields), proposition_input=takes_prop)
-    inputs = arity(header[cmd.head + 2 :], typ)
-    if decl.arity is not None:
-        inputs = inputs.followed_by(decl.arity)
-    elif not (typ or decl.predicate or inputs.total or cmd.kind in TYPES):
-        return decl
-    return replace(decl, arity=inputs)
 
 
 def _standard_bool(cmd: Command, name: str, body: int) -> bool:
@@ -255,7 +232,7 @@ class PropNames(Resolution):
             decl = self._inferred(rhs, local, protected)
             if len(header) == cmd.head + 3 and header[-1].value == ":=":
                 decl = self._alias_signature(rhs, decl)
-        return _inputs(decl, cmd, header, typ)
+        return declared_inputs(decl, cmd, header, typ)
 
     def register(self, cmd: Command, scope: Scope, sig: Registration) -> None:
         typ, body, record = sig.typ, sig.body, sig.record

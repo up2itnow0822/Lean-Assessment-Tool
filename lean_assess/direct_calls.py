@@ -118,8 +118,7 @@ class DirectCalls(Applications):
             root = first_component(label)
             if root != label and props.may_have_inputs(label):
                 self.methods.setdefault(root, set()).add(label)
-        if self.bindings.where is not None:
-            names.difference_update(self.bindings.local_names[self.bindings.where])
+        names.difference_update(self.bindings.where_names)
         return {k: inputs for k in names if (inputs := props.call(k, self.n.binders))}
 
     def _receiver(self, key: str, typ: list[Token], at: int) -> dict[str, Parameters]:

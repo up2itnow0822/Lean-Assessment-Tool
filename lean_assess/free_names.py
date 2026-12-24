@@ -86,9 +86,7 @@ class Captures(LocalScopes):
         found: set[str] = set()
         local = local_indices(self.t, self.n.pairs, self.n.body)
         shadowed = Shadows()
-        helpers = (
-            bindings.local_names.get(bindings.where, set()) if bindings.where is not None else set()
-        )
+        helpers = bindings.where_names
         for i in range(self.n.body, len(self.t)):
             token = self.t[i]
             shadowed.advance(i)
@@ -105,4 +103,3 @@ class Captures(LocalScopes):
                 yield i, name
                 if first_only:
                     found.add(name)
-        return found

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Protocol
 
 from .domain_names import default_names, mentioned
@@ -11,6 +11,8 @@ from .identifiers import canonical, parent_name
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters, Variable
 from .section_vars import SectionSlots
+from .specialization import arity
+from .syntax import TYPES, VALUES, Command
 from .type_terms import ARROWS, arrow_domains, matching_pairs, typed_binders, ungroup
 
 
@@ -158,6 +160,34 @@ def class_slots(head: list[Token]) -> tuple[tuple[str, int], ...]:
             if key in positions:
                 required.append((domain[0].value.removeprefix("_root_."), positions[key]))
     return tuple(required)
+
+
+def _type_inputs(decl: Declaration, fields: list[Token]) -> Declaration:
+    # A project scan of Init includes the class declaration itself.
+    # A different, nearer class can take data rather than a proposition.
+    takes_prop = (
+        len(fields) >= 5
+        and fields[0].value == "("
+        and fields[1].kind == "ident"
+        and [t.value for t in fields[2:5]] == [":", "Prop", ")"]
+    )
+    return replace(decl, class_slots=class_slots(fields), proposition_input=takes_prop)
+
+
+def declared_inputs(
+    decl: Declaration, cmd: Command, header: list[Token], typ: list[Token]
+) -> Declaration:
+    """Keep the arity of a direct alias when it introduces no inputs of its own."""
+    if cmd.kind not in TYPES and cmd.kind not in VALUES:
+        return decl
+    if cmd.kind in TYPES:
+        decl = _type_inputs(decl, header[cmd.head + 2 :])
+    inputs = arity(header[cmd.head + 2 :], typ)
+    if decl.arity is not None:
+        inputs = inputs.followed_by(decl.arity)
+    elif not (typ or decl.predicate or inputs.total or cmd.kind in TYPES):
+        return decl
+    return replace(decl, arity=inputs)
 
 
 def _class_uses(props: ParameterScope, typ: list[Token]) -> Iterator[tuple[str, str]]:

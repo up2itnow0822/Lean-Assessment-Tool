@@ -73,41 +73,41 @@ def controls() -> str:
 def references():
     """Check definitional equality without applying an IO operation."""
     lines, expected = [], {}
-    for parent, names in OPERATIONS.items():
-        for leaf in names:
-            target = parent + "." + leaf
-            namespace = "Probe" + str(len(lines))
-            using = f"open {parent}"
-            for i, (before, expression) in enumerate(
-                (
-                    ("", target),
-                    ("", "_root_." + target),
-                    ("", parent + ".«" + leaf + "»"),
-                    ("open IO", target[3:]),
-                    (using, leaf),
-                    (using + f" ({leaf})", leaf),
-                    (using + " in", leaf),
-                    (using + f" renaming {leaf} → action", "action"),
-                    ("", leaf),
-                    (f"export {parent} ({leaf})", leaf),
-                    (using, f"let {leaf} := 17; {leaf}"),
-                    (using, f"(fun {leaf} : Nat => {leaf}) 17"),
-                    (f"def {target} := 17", target),
-                    (using + f" hiding {leaf}\ndef {leaf} := 17", leaf),
-                )
-            ):
-                ns = parent if i == 8 else namespace + "_" + str(i)
-                name = f"value{len(lines)}"
-                lines.append("namespace " + ns)
-                lines.extend(before.splitlines())
-                prefix = f"def {name} := "
-                lines.append(prefix + expression)
-                want = "17"
-                if i < 10:
-                    want = "_root_." + target
-                    code = "SEC004" if parent == "IO.Process" else "SEC007"
-                    expected[len(lines), len(prefix) + 1] = code, target
-                lines += [f"example : {name} = {want} := rfl", "end " + ns]
+    pairs = [(parent, leaf) for parent, names in OPERATIONS.items() for leaf in names]
+    for parent, leaf in pairs:
+        target = parent + "." + leaf
+        namespace = "Probe" + str(len(lines))
+        using = f"open {parent}"
+        for i, (before, expression) in enumerate(
+            (
+                ("", target),
+                ("", "_root_." + target),
+                ("", parent + ".«" + leaf + "»"),
+                ("open IO", target[3:]),
+                (using, leaf),
+                (using + f" ({leaf})", leaf),
+                (using + " in", leaf),
+                (using + f" renaming {leaf} → action", "action"),
+                ("", leaf),
+                (f"export {parent} ({leaf})", leaf),
+                (using, f"let {leaf} := 17; {leaf}"),
+                (using, f"(fun {leaf} : Nat => {leaf}) 17"),
+                (f"def {target} := 17", target),
+                (using + f" hiding {leaf}\ndef {leaf} := 17", leaf),
+            )
+        ):
+            ns = parent if i == 8 else namespace + "_" + str(i)
+            name = f"value{len(lines)}"
+            lines.append("namespace " + ns)
+            lines.extend(before.splitlines())
+            prefix = f"def {name} := "
+            lines.append(prefix + expression)
+            want = "17"
+            if i < 10:
+                want = "_root_." + target
+                code = "SEC004" if parent == "IO.Process" else "SEC007"
+                expected[len(lines), len(prefix) + 1] = code, target
+            lines += [f"example : {name} = {want} := rfl", "end " + ns]
     return "\n".join(lines) + "\n", expected
 
 

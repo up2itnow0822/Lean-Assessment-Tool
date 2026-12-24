@@ -54,6 +54,11 @@ class RecursiveGroups(LocalScopes):
         self.parameters: dict[int, tuple[set[str], int]] = {}
         self.local_names: dict[int, set[str]] = {}
 
+    @property
+    def where_names(self) -> set[str]:
+        """Names bound over the whole declaration by a trailing where group."""
+        return self.local_names.get(self.where, set()) if self.where is not None else set()
+
     def _member(self, base: int, first: int) -> Member | None:
         name = first
         if self._word(first) == "@" and first + 1 in self.n.pairs:
