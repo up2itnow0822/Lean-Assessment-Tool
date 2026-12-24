@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from .applications import Applications, Supplied
+from dataclasses import dataclass, field
+
+from .applications import Applications, Signature, Supplied
 from .identifiers import canonical, first_component
-from .local_scopes import Shadows
 from .model import Token
 from .names import Parameter, Parameters
 from .records import Projection
@@ -17,11 +18,55 @@ def _next(inputs: Parameters, explicit: bool) -> Parameter | None:
     return next((p for p in inputs if explicit or not p.implicit), None)
 
 
+@dataclass(slots=True)
+class Binding:
+    first: int
+    end: int
+    calls: dict[str, Signature] = field(default_factory=dict)
+
+
+@dataclass
+class CallScopes:
+    """The nearest binding wins, including one without a known signature."""
+
+    outer: dict[str, Parameters]
+    locals: dict[int, Binding]
+    active: dict[str, list[Binding]] = field(default_factory=dict)
+    pending: dict[int, list[tuple[str, Binding]]] = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.names = {first_component(k) for k in self.outer}
+        for binding in self.locals.values():
+            self.names.update(first_component(k) for k in binding.calls)
+
+    def advance(self, i: int) -> None:
+        for name, binding in self.pending.pop(i, ()):
+            self.active.setdefault(name, []).append(binding)
+
+    def bind(self, i: int, name: str, binding: Binding) -> None:
+        if binding.first >= binding.end:
+            return
+        if binding.first <= i:
+            self.active.setdefault(name, []).append(binding)
+        else:
+            self.pending.setdefault(binding.first, []).append((name, binding))
+
+    def lookup(self, i: int, label: str) -> Signature | None:
+        stack = self.active.get(first_component(label))
+        while stack and stack[-1].end <= i:
+            stack.pop()
+        if stack:
+            return stack[-1].calls.get(label)
+        inputs = self.outer.get(label)
+        return Signature(inputs) if inputs else None
+
+
 class DirectCalls(Applications):
     def __init__(self, projection: Projection, bindings: RecursiveGroups):
         super().__init__(projection)
         self.bindings = bindings
         self.methods: dict[str, set[str]] = {}
+        self.local_calls: dict[int, dict[str, Signature]] = {}
         self.grouped: dict[int, tuple[str, int]] = {}
         self.ascribed: dict[int, Parameters] = {}
 
@@ -98,36 +143,65 @@ class DirectCalls(Applications):
             result.update(self._receiver(name, typ, at))
         return result
 
-    def local_receiver(self, start: int, assign: int, first: int) -> None:
+    def local(self, start: int, assign: int, helpers: dict[str, Signature]) -> None:
+        """Record the call signatures supplied by this local name."""
         key = start + 1 + int(self._word(start + 1) == "mut")
-        if self._word(key + 1) != ":" or key + 2 >= assign:
-            return
-        shapes = self._receiver(self._word(key), self.t[key + 2 : assign], start)
-        if shapes:
-            first, end = self.continuation(start, first, len(self.t))
-            self.calls(first, end, shapes)
+        if self._word(key + 1) == ":" and key + 2 < assign:
+            shapes = self._receiver(self._word(key), self.t[key + 2 : assign], start)
+            helpers.update({k: Signature(v) for k, v in shapes.items()})
+        if helpers:
+            self.local_calls[key] = helpers
 
-    def calls(self, first: int, end: int, shapes: dict[str, Parameters]) -> None:
-        """A local variable may shadow the callee or its receiver."""
-        if not shapes:
+    def _index(self) -> dict[int, Binding]:
+        """A later let can shadow a function without declaring its own type."""
+        bindings = {}
+        if self.local_calls:
+            for start in sorted(self.initializers, reverse=True):
+                key = start + 1 + int(self._word(start + 1) == "mut")
+                first, stop = self.continuation(start, self.initializers[start], len(self.t))
+                if helpers := self.local_calls.get(key):
+                    bindings[key] = Binding(first, stop, helpers)
+        return bindings
+
+    def _bind(self, scopes: CallScopes, i: int, name: str, first: int, end: int) -> bool:
+        if name not in scopes.names:
+            return False
+        if binding := scopes.locals.get(i):
+            scopes.bind(i, name, binding)
+            return True
+        if (binder := self._binding_at(first, i)) is None:
+            return False
+        start, stop = self.shadow(binder, i, end)
+        scopes.bind(i, name, Binding(start, stop))
+        return True
+
+    def calls(
+        self, first: int, end: int, shapes: dict[str, Parameters], *, local: bool = False
+    ) -> None:
+        """Visit each token once across all local signatures in this region."""
+        if not shapes and not (local and self.local_calls):
             return
-        roots = {first_component(k) for k in shapes}
-        shadowed = Shadows()
+        scopes = CallScopes(shapes, self._index() if local else {})
         for i in range(first, end):
             self.remaining -= 1
             if self.remaining < 0:
                 return
-            shadowed.advance(i)
-            self.bindings.nested_parameters(i, roots, shadowed.active)
+            scopes.advance(i)
+            hidden: dict[str, int] = {}
+            self.bindings.nested_parameters(i, scopes.names, hidden)
+            for key, stop in hidden.items():
+                scopes.bind(i, key, Binding(i, stop))
             name = self.grouped[i][0] if i in self.grouped else canonical(self.t[i].value)
-            if name in roots and (binder := self._binding_at(first, i)) is not None:
-                shadowed.record(name, i, *self.shadow(binder, i, end))
-            elif (
-                name in shapes
-                and i >= shadowed.active.get(first_component(name), 0)
-                and self._head(first, i)
-            ):
-                self._direct(first, i, end, shapes[name])
+            if self._bind(scopes, i, name, first, end):
+                continue
+            if (sig := scopes.lookup(i, name)) and self._head(first, i):
+                self.apply_signature(first, i, end, sig)
+
+    def apply_signature(self, first: int, i: int, end: int, sig: Signature) -> None:
+        if sig.proves:
+            self._apply(first, i, end, sig)
+        else:
+            self._direct(first, i, end, sig.inputs)
 
     def _collect(
         self, i: int, end: int, line: int, indent: int, count: int

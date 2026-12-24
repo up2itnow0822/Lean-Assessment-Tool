@@ -36,6 +36,8 @@ class LocalScopes:
         self.t = projection.tokens
         # Nested, incomplete input can cause repeated visits to the same tail.
         self.initializers: dict[int, int] = {}
+        self.action_ends: dict[int, int] = {}
+        self.tails: dict[tuple[int, int, bool, int], int] = {}
         self.fallbacks: set[int] = set()
         self.remaining = 8 * len(self.t) + 96
 
@@ -140,10 +142,23 @@ class LocalScopes:
         return (i if self._word(binder + 1) == "rec" else first), stop
 
     def continuation(self, binder: int, first: int, end: int) -> tuple[int, int]:
+        """A chain of adjacent lets can share a stop at the same layout depth.
+
+        Compute it while visiting locals in reverse. Reuse it for shadowing
+        too, including a new binding whose type was left out or changed.
+        """
         first += int(self._word(first) == ";")
+        if binder in self.action_ends:
+            return first, min(end, self.action_ends[binder])
         indent = self._indent(binder)
-        scope = Scope(indent + int(self.t[binder].column > indent), block=self._statement(binder))
-        stop = self._scope_end(first, first - 1, end, scope)
+        column = indent + int(self.t[binder].column > indent)
+        block = self._statement(binder)
+        stop = self.tails.get((binder, column, block, end))
+        if stop is None:
+            stop = self.tails.get((first, column, block, end))
+        if stop is None:
+            stop = self._scope_end(first, first - 1, end, Scope(column, block=block))
+        self.tails[binder, column, block, end] = stop
         return first, stop
 
     def _shadow_end(self, binder: int, i: int, end: int) -> int:

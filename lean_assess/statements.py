@@ -48,6 +48,7 @@ class Sequence:
     depth: int
     column: int
     opening: str
+    stop: int
     action: str = ""
     conditions: int = 0
     fallback: bool = False
@@ -146,8 +147,8 @@ class Sequence:
 
 def statements(
     tokens: list[Token], pairs: dict[int, int], first: int
-) -> Iterator[tuple[int, int, bool]]:
-    """Yield the token, enclosing statement column and whether it starts an action."""
+) -> Iterator[tuple[int, Sequence, bool]]:
+    """A sequence's final stop is known after this traversal completes."""
     blocks: list[Sequence] = []
     depth = 0
     opens = False
@@ -157,13 +158,13 @@ def statements(
         previous = tokens[i - 1].value if i else ""
         newline = i > first and t.line > tokens[i - 1].line
         while blocks and blocks[-1].ends(t, depth, newline, previous):
-            blocks.pop()
+            blocks.pop().stop = i
         new = (previous == "do" or opens) and t.value != "{"
         if new:
-            blocks.append(Sequence(depth, t.column, previous))
+            blocks.append(Sequence(depth, t.column, previous, len(tokens)))
         opens = False
         if blocks and depth == blocks[-1].depth:
             block = blocks[-1]
             start, opens = block.observe(tokens, i, new, newline)
-            yield i, block.column, start
+            yield i, block, start
         depth += int(i in pairs)

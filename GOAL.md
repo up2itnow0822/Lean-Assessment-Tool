@@ -380,3 +380,10 @@ intermediate candidates, the review findings and the regression studies.
   Both modes matched 89 data holes across two proof variants. Rechecked
   [the reviewer examples](docs/input-development.md) before requesting fresh
   review of the revised candidate.
+
+- 2026-12-24 — Held `ca48034` for a delayed value lost after an inner
+  proof and a false grade for a group of twelve local receivers. Kept
+  nested tactic holes separate and indexed the lifetime of local names.
+  Verified the 21 new examples and 19 prior comparisons. Separate
+  [checks of shadowing and interleaved actions](docs/input-development.md)
+  matched all 183 and 192 expected locations respectively.

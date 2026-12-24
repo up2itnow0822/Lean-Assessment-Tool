@@ -117,11 +117,16 @@ class Delayed:
         if self.remaining < 0:
             return []
         holes: dict[int, Hole] = {}
-        for i in range(start, end):
-            if i in self.refined:
+        i = start
+        while i < end:
+            if self._word(i) == "by" and i + 1 < end:
+                # A nested tactic block owns all of its holes, even if
+                # the entire block already lies inside a proof argument.
+                i = self._through(i + 1, end, sequence=True)
                 continue
-            if label := self._label(i, end, wildcards):
+            if i not in self.refined and (label := self._label(i, end, wildcards)):
                 holes[i] = label, self._role(i)
+            i += 1
         if refine:
             # refine owns its placeholders. They are no longer available
             # for the declaration's later where-finally sequence.

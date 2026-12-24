@@ -49,3 +49,51 @@ data positions per revision. Both modes must keep the score and every
 finding under proof-only edits and omit the proof identifier from the
 report. The answer key is generated before replacing the data and proof
 markers with identical Lean tokens.
+
+## Independent review of `ca48034`
+
+The archive SHA-256 was
+`6471111f1eeb853e21f408a650a4e5a3726a7e43826fe1bb9f26e265368343bf`.
+Both reviewers held the candidate. A complete tactic in a proof
+argument could shift the next bullet. In the following program only the
+second field is unfinished. Its error belongs on the last line.
+
+```lean
+structure Port where
+  usable : True
+  number : Nat
+
+def socket : Port := by
+  refine ⟨(by refine ?_; exact trivial), ?_⟩
+  · exact sorry
+```
+
+In another example the source scan graded three of twelve
+`List.head` proof arguments. Changing the first proof could put one of
+its local names in an excerpt. The trusted scan correctly excluded all
+twelve. Neither reviewer found a high or critical security issue.
+
+The correction keeps the holes of a nested tactic inside that tactic.
+It indexes visible local signatures and visits calls in source order.
+The name to the right of `let xs := xs.head h` still refers to the
+earlier list. A sequence of bindings shares its end, and a binding
+inside a `do` branch expires when the branch ends. This avoids scanning
+the rest of a function separately for each receiver. The traversal
+budget and the default compiler limits stay unchanged.
+
+### Checks on the revised working copy
+
+- All 21 valid reviewer fixtures matched the 48 expected value
+  positions in source review. The earlier 19 comparisons still passed.
+- Separate probes with repeated names matched Lean on all 183 value
+  positions. Interleaved actions matched all 192. The probes exposed
+  22 extra errors each before the corrections.
+- The [regression tests](../tests/test_call_index.py) cover proof edits
+  in five exports, nested `refine` and `refine'`, method receivers,
+  rebindings and branch exits. A short proof-only change keeps the
+  original 100. The 65-line function keeps an existing clarity
+  observation and scores 99 in both revisions.
+- Source tests reach 640 typed bindings per function. A separate Lean
+  run on the three largest functions required higher limits for that
+  test file. Lean accepted the declarations with the expected warnings
+  for `sorry`. The routine tests use smaller compiler comparisons.

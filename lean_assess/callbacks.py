@@ -87,19 +87,19 @@ class Callbacks(DirectCalls):
             if (binder := self._binding_at(first, i)) is not None:
                 shadowed.record(name, i, *self.shadow(binder, i, end))
             elif self._head(first, i):
-                signature = shapes[name]
-                if signature.proves:
-                    self._apply(first, i, end, signature)
-                else:
-                    self._direct(first, i, end, signature.inputs)
+                self.apply_signature(first, i, end, shapes[name])
 
     def _statements(self, base: int) -> None:
-        for i, column, start in statements(self.t, self.n.pairs, base):
-            self.do_indent[i] = column
+        bindings = {}
+        for i, block, start in statements(self.t, self.n.pairs, base):
+            self.do_indent[i] = block.column
             if start:
                 self.continuations.add(i)
+                if self._word(i) in LOCAL_BINDINGS:
+                    bindings[i] = block
                 if self._word(i - 1) == "|":
                     self.fallbacks.add(i - 1)
+        self.action_ends = {i: block.stop for i, block in bindings.items()}
 
     def _lambda(self, start: int) -> None:
         head = self.t[start + 1 : start + 97]
@@ -199,9 +199,8 @@ class Callbacks(DirectCalls):
             self.continuations.add(end)
             self.initializers[start] = end
             self._member(start + 1, assign, end)
-            self.local_receiver(start, assign, end)
-            if self.t[assign].value in {":=", "|"}:
-                self._following(start, end, self._named(start + 1, assign))
+            named = self._named(start + 1, assign) if self._word(assign) in {":=", "|"} else {}
+            self.local(start, assign, named)
 
     def _local_scopes(self, base: int) -> None:
         self._statements(base)
@@ -243,4 +242,4 @@ class Callbacks(DirectCalls):
             for name in self.bindings.local_names[self.bindings.where]:
                 signatures.pop(name, None)
         self._calls(base, len(self.t), signatures)
-        self.calls(base, len(self.t), selected)
+        self.calls(base, len(self.t), selected, local=True)
