@@ -397,3 +397,13 @@ eleven candidates, the review findings and the regression studies.
   values in 304 calls. The update found every value in both modes.
   Verified 19 more program holes around early returns. Lean kept all
   seven unreachable-code warnings, including on braced sequences.
+
+- 2026-12-24 — Held `ccf1183` after both reviewers found a skipped
+  proof argument in a command that consumed the warning. One proof
+  name reached an excerpt. Used the jump and the next action recorded
+  by Lean to identify skipped code. Both reproductions now preserve
+  the error gate after proof edits and omit the proof name in all five
+  formats. The [new tests](tests/test_suppressed_diagnostics.py) and a
+  210-function study retained all 553 program locations in both modes.
+  Replaying that input against the earlier wheel exposed 294 extra
+  proof errors across six of the seven control flows. None remain.

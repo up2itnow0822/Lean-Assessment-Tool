@@ -69,8 +69,7 @@ private def localHelpers (ctx : ContextInfo) (env : Environment) (ti : TermInfo)
       spans := spans.push ⟨kind, name.start, body.stop⟩
     return spans
 
-def classify (ctx : ContextInfo) (env : Environment) (info : Info) :
-    IO (Option Span) := do
+def classify (ctx : ContextInfo) (env : Environment) (info : Info) : IO (Option Span) := do
   match info with
   | .ofCommandInfo ci =>
     -- Use the actual evaluator's command, including commands under a local
@@ -182,6 +181,7 @@ structure BodyWork where
 structure Evidence where
   spans : Array Span := #[]
   missing : Nat := 0
+  actions : Std.HashMap Nat Bool := {}
   unfinishedCheckEnd : Nat := 0
   awaiting : Std.HashMap Name Pending := {}
   bodies : List BodyWork := []
@@ -274,13 +274,18 @@ def finishBodies (s : Evidence) (env : Environment) : IO Evidence := do
     catch _ =>
       if helper then helpers := helpers.insert work.name { incomplete := true }
       missing := missing + 1
-  return { spans, missing }
+  return { spans, missing, actions := s.actions }
 
 def accumulate (s : Evidence) (ctx : ContextInfo) (env : Environment) (info : Info) :
     IO Evidence := do
   let mut s := s
   if let .ofTermInfo ti := info then
     if ti.isBinder then return ← binder s ctx ti
+    if (`Lean.Elab.Do).isPrefixOf ti.elaborator then
+      if let some pos := ti.stx.getPos? then
+        let jump := [``Do.elabDoReturn, ``Do.elabDoBreak, ``Do.elabDoContinue].contains ti.elaborator
+        let ends := jump || s.actions.getD pos.byteIdx false
+        s := { s with actions := s.actions.insert pos.byteIdx ends }
     if ti.stx.isOfKind ``Lean.Parser.Term.letrec then
       s := { s with spans := s.spans ++ (← localHelpers ctx env ti) }
   if let some body := Term.getBodyInfo? info then
@@ -288,9 +293,8 @@ def accumulate (s : Evidence) (ctx : ContextInfo) (env : Environment) (info : In
     let some entry := s.awaiting[name]? | return s
     return { s with bodies := ⟨name, ctx, body, entry⟩ :: s.bodies }
   let some span ← classify ctx env info | return s
-  -- A complete proof can be the last argument in a broken outer
-  -- expression. Consult Lean's parser only at the unfinished command's
-  -- tail. Checking every proof subtree would repeat work in large terms.
+  -- A complete proof can end a broken expression. Check missing syntax
+  -- only at the command tail to avoid revisiting every proof subtree.
   if span.kind == "term" && span.stop == s.unfinishedCheckEnd then
     if let .ofTermInfo ti := info then
       if ti.stx.hasMissing then
@@ -304,7 +308,27 @@ def accumulate (s : Evidence) (ctx : ContextInfo) (env : Environment) (info : In
         return { s with awaiting := s.awaiting.insert d.declName { header := some span } }
   return s
 
-def inspect (s : Command.State) : IO (Array Span × Nat) := do
+/-- A jump stops elaboration of its own sequence, even under #guard_msgs.
+A macro may contain a jump and still fall through. Check the next action too. -/
+private def skippedActions (commands : Array Syntax) (actions : Std.HashMap Nat Bool) :
+    Array Span := Id.run do
+  if actions.isEmpty then return #[]
+  let mut spans := #[]
+  for cmd in commands do
+    for seq in cmd.topDown do
+      let items := Parser.Term.getDoElems ⟨seq⟩
+      let some last := items.back? | continue
+      let some stop := last.raw.getTailPos? | continue
+      let mut afterJump := false
+      for item in items do
+        let some s := spanOf "skippedAction" item.raw | continue
+        if afterJump && !actions.contains s.start then
+          spans := spans.push { s with stop := stop.byteIdx }
+          break
+        afterJump := actions.getD s.start false
+  return spans
+
+def inspect (s : Command.State) (commands : Array Syntax) : IO (Array Span × Nat) := do
   let mut result : Evidence := {}
   for tree in s.infoState.trees do
     result ← tree.foldInfoM (init := result) fun ctx info acc => do
@@ -314,7 +338,7 @@ def inspect (s : Command.State) : IO (Array Span × Nat) := do
         -- Unresolved metavariables on recovery trees are not evidence of non-use.
         return { acc with missing := acc.missing + 1 }
     result ← finishBodies result s.env
-  return (result.spans, result.missing)
+  return (result.spans ++ skippedActions commands result.actions, result.missing)
 
 /-- Inspect the metavariables carried by a diagnostic before it becomes plain text.
 An error can cover the outer data-producing `by` while only proofs are outstanding. -/
@@ -388,52 +412,29 @@ def inductives (env : Environment) (file : FileMap) : IO (Array Span × Nat) := 
           missing := missing + 1
   return (spans, missing)
 
-/-- Syntactic dead code stops elaboration at the first skipped item. The
-warning points at that one item. Use its own sequence to bound the rest. -/
-private def skippedActions (commands : Array Syntax) (skips : Std.HashMap Nat Nat) : Array Span := Id.run do
-  if skips.isEmpty then return #[]
-  let mut spans := #[]
-  for cmd in commands do
-    for seq in cmd.topDown do
-      let items := Parser.Term.getDoElems ⟨seq⟩
-      let some last := items.back? | continue
-      let some stop := last.raw.getTailPos? | continue
-      for item in items do
-        let some s := spanOf "skippedAction" item.raw | continue
-        if skips[s.start]? == some s.stop then
-          spans := spans.push { s with stop := stop.byteIdx }
-  return spans
-
 def analyze (input fileName moduleName : String) : IO Json := do
   let ctx := Parser.mkInputContext input fileName
   let (header, parser, log) ← Parser.parseHeader ctx
   let opts := ({} : Options).setBool `Elab.async false
   let (env, log) ← processHeader header opts log ctx (mainModule := moduleName.toName)
   let failed := log.hasErrors
-  let (commands, messages, spans, missed) ← if failed then
-    pure (#[], log, #[], 0)
+  let (messages, spans, missed) ← if failed then
+    pure (log, #[], 0)
   else do
     let state ← IO.processCommands ctx parser (Command.mkState env log opts)
-    let (ranges, count) ← inspect state.commandState
+    let (ranges, count) ← inspect state.commandState state.commands
     let (types, lost) ← inductives state.commandState.env ctx.fileMap
-    pure (state.commands, state.commandState.messages, ranges ++ types, count + lost)
+    pure (state.commandState.messages, ranges ++ types, count + lost)
   let mut missing := missed
-  let mut skips : Std.HashMap Nat Nat := {}
   let mut diagnostics := #[]
   for msg in messages.toList do
     if msg.severity != .information then
       try
         if let some diagnostic ← diagnostic? msg then
           diagnostics := diagnostics.push diagnostic
-          let skipped := "This `do` element and its control-flow region are dead code. Consider removing it."
-          if !msg.isSilent && msg.fileName == fileName &&
-              (diagnostic.getObjVal? "data").toOption == some (toJson skipped) then
-            if let some stop := msg.endPos then
-              skips := skips.insert (ctx.fileMap.ofPosition msg.pos).byteIdx (ctx.fileMap.ofPosition stop).byteIdx
       catch _ =>
         missing := missing + 1
         diagnostics := diagnostics.push (← msg.toJson)
-  let spans := spans ++ skippedActions commands skips
   return Json.mkObj [("lean", toJson Lean.versionString), ("headerFailed", toJson failed),
     ("spans", toJson spans), ("missing", toJson missing), ("messages", toJson diagnostics)]
 

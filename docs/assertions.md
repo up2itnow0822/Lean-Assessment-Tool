@@ -279,12 +279,14 @@ def selectValue (check : True → IO Unit) (ok : Bool) : IO Int := do
   return n
 ```
 
-An early `return` can make later actions unreachable. Lean sometimes
-skips type-checking all remaining actions in that sequence. In trusted
-mode, look for `COR007` on the first action Lean skipped. The scanner
-uses the parser’s sequence boundaries and explicit callback types there.
+An early `return`, `break` or `continue` can make later actions
+unreachable. Lean sometimes skips type-checking the remaining actions
+in that sequence. In trusted mode, look for `COR007` on the first action
+Lean skipped. Even if `#guard_msgs` consumes that warning, the scanner
+can use the jump recorded by Lean, the parser’s sequence boundaries and
+explicit callback types to identify proof arguments in skipped actions.
 A missing value in unreachable code still counts as unfinished program
-code. Remove dead actions or move them before the return, then reassess
+code. Remove dead actions or move them before the jump, then reassess
 to see the compiler’s diagnosis of code it can reach.
 
 A predicate such as `def Ready (n : Nat) : Prop := n = 0` needs an

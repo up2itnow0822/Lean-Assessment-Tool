@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 from collections.abc import Iterator
+from itertools import product
 from textwrap import indent
 
 from .callback_families import choices, families, resumed
@@ -277,7 +278,39 @@ def _inline() -> Iterator[tuple[str, str]]:
                 yield name, header + start + form + "\n" + indent(tail, " " * gap) + suffix
 
 
+def _jumps() -> Iterator[tuple[str, str]]:
+    """Consume all warnings. Include a live continuation after two returning branches."""
+    bodies = [
+        "do\n  return 1\n  #\n  return @data",
+        "do { return 1; #; return @data }",
+        "do\n  return ← pure 1\n  #\n  return @data",
+        "do\n  for _ in [1] do\n    break\n    #\n  return @data",
+        "do\n  for _ in [1] do\n    continue\n    #\n  return @data",
+        "do\n  if yes then\n    return 1\n    #\n  return @data",
+        "do\n  if yes then return 0 else return 1\n  #\n  return @data",
+    ]
+    for size in range(1, 5):
+        for mask in product("DP", repeat=size):
+            domains = ["Nat" if x == "D" else "True" for x in mask]
+            typ = " → ".join([*domains, "IO Unit"])
+            args = ["@data" if x == "D" else "@proof" for x in mask]
+            call = " ".join(["check", *args])
+            for i, body in enumerate(bodies):
+                name = f"stop{i}With{''.join(mask)}"
+                flag = " (yes : Bool)" if "yes" in body else ""
+                head = f"def {name}{flag} (check : {typ}) : IO Nat := "
+                yield (
+                    name,
+                    (
+                        "#guard_msgs (drop warning) in\n/-- Track a skipped action. -/\n"
+                        + head
+                        + body.replace("#", call)
+                    ),
+                )
+
+
 CASES = {
+    "jumps": _jumps,
     "starters": starters,
     "wrapped": wrapped,
     "families": families,
