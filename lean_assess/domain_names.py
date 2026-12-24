@@ -9,6 +9,7 @@ from .identifiers import canonical, first_component
 from .lexer import CLOSE
 from .model import Token
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS, signature_tokens
+from .tactic_names import tactic_head
 from .type_terms import ARROWS, group_indices, let_parts, matching_pairs, typed_binders
 
 QUANTIFIED = QUANTIFIERS | {"Σ", "Σ'"}
@@ -20,8 +21,10 @@ LIMIT = 192
 def label(tokens: list[Token], i: int) -> bool:
     """A goal tag, field label or quoted name is not a variable use."""
     before = tokens[i - 1].value if i else ""
-    if before in {".", "`", "case", "case'"}:
+    if before in {".", "`"} or tactic_head(tokens, i):
         return True
+    if before in {"case", "case'"}:
+        return tactic_head(tokens, i - 1)
     if before == "?" and tokens[i - 1].end == tokens[i].start:
         return True
     if before == "|":
@@ -37,7 +40,7 @@ def _case_tag(tokens: list[Token], i: int) -> bool:
     """Allow 'case first | second => …' as well as an ordinary match arm."""
     for j in range(i - 2, max(-1, i - 97), -1):
         if tokens[j].value in {"case", "case'"}:
-            return True
+            return tactic_head(tokens, j)
         if tokens[j].kind != "ident" and tokens[j].value != "|":
             break
     return False

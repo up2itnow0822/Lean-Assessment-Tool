@@ -9,9 +9,9 @@ from .model import CLOSE, Token
 from .records import Projection
 from .recursive_layout import Body, Scope
 from .syntax import BINDER_PREFIXES, FUN_ARROWS, LOCAL_BINDINGS, outer_indices
+from .tactic_names import INTRODUCTIONS, TACTIC_NAMES, tactic_head
 
 ASSIGNMENTS = {":=", "←", "<-"}
-INTRODUCTIONS = {"intro", "rintro", "rename_i", "next"}
 LOCAL_NAMES = LOCAL_BINDINGS | {"obtain"}
 BINDING_END = FUN_ARROWS | {":=", ";", "return", "exact", "in", "←", "<-"}
 BINDERS = BINDER_PREFIXES | INTRODUCTIONS | {"|", "for", "obtain", "case", "case'"}
@@ -108,6 +108,8 @@ class LocalScopes:
             if v in BINDING_END:
                 break
             if v in BINDERS:
+                if v in TACTIC_NAMES and not tactic_head(self.t, j):
+                    continue
                 if v in {"mut", "rec"} and self._word(j - 1) == "let":
                     return j - 1
                 return j
@@ -117,7 +119,7 @@ class LocalScopes:
         """In 'rcases term with pattern', only the pattern introduces names."""
         for j in range(split - 1, max(first, split - 96) - 1, -1):
             word = self._word(j)
-            if word == "rcases":
+            if word == "rcases" and tactic_head(self.t, j):
                 return j
             if word in FUN_ARROWS or word in {
                 "match",
