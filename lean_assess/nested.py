@@ -6,8 +6,9 @@ from bisect import bisect_left, bisect_right
 from copy import copy
 from dataclasses import dataclass, field
 
+from .applications import Signature
 from .arguments import Arguments, lambda_value
-from .callbacks import Callbacks
+from .callbacks import Callbacks, DefaultScope
 from .delayed import Delayed
 from .domain_names import default_values
 from .free_names import Captures
@@ -95,6 +96,8 @@ class Nested:
     binders: Exports = field(default_factory=dict)
     spans: list[Span] = field(default_factory=list)
     data: set[int] = field(default_factory=set)
+    parameters_start: int = 0
+    inherited: dict[str, Signature] | None = None
 
     def __post_init__(self):
         self.pairs = matching_pairs(self.tokens)
@@ -118,18 +121,33 @@ class Nested:
 
     def defaults(self) -> None:
         """Review each default as a term in the scope of earlier parameters."""
-        local: Exports = {}
+        scope = DefaultScope(self.props)
         self.default_ends: dict[int, int] = {}
-        for first, end, typ, names in default_values(self.tokens[: self.body]):
-            local.update((name, self.binders[name]) for name in names if name in self.binders)
+        for binder, first, end, typ, earlier in default_values(
+            self.tokens[: self.body], self.parameters_start
+        ):
+            scope.extend(earlier)
             self.default_ends[first] = end
-            if typ and self.props.proposition(typ, local):
+            native = self.program.semantic.proof_defaults.get(binder)
+            if native or (native is None and typ and self.props.proposition(typ, scope.local)):
+                self.hide(first, end)
+                continue
+            if native is None and not typ and self.tokens[first].value == "by":
+                # Lean stores an autoParam tactic for later elaboration. A missing
+                # type gives source review no evidence that the goal is data.
+                self.program.uncertain += 1
                 self.hide(first, end)
                 continue
             # Only the assignment precedes this expression. Its header has
             # no binders, so projecting it cannot recursively add defaults.
             sub = Nested(
-                self.program, self.tokens[first - 1 : end], 1, self.props, self.props, local
+                self.program,
+                self.tokens[first - 1 : end],
+                1,
+                self.props,
+                self.props,
+                scope.local,
+                inherited=scope.callbacks,
             )
             self.spans.extend(sub.regions(typ, Record()))
 
@@ -322,7 +340,7 @@ class Nested:
     def _callbacks(self, bindings: RecursiveGroups) -> None:
         semantic = self.program.semantic
         if not semantic.version:
-            Callbacks(self, bindings).project()
+            Callbacks(self, bindings).project(self.inherited)
             return
         skipped = _within(semantic.skipped_actions, self.tokens)
         if not skipped:
@@ -332,7 +350,7 @@ class Nested:
         local = copy(self)
         local.spans, local.data = [], set()
         local.permutations = []
-        Callbacks(local, bindings).project()
+        Callbacks(local, bindings).project(self.inherited)
         for a, b in local.spans:
             i = bisect_right(skipped, a, key=lambda span: span[0]) - 1
             if i >= 0 and b <= skipped[i][1]:

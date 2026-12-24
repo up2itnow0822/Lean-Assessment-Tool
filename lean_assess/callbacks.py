@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from .applications import Signature
 from .direct_calls import DirectCalls
+from .domain_names import Earlier
 from .identifiers import canonical
 from .local_scopes import ASSIGNMENTS, Shadows
 from .model import Token
-from .names import Parameter
+from .names import Declaration, Exports, Parameter
 from .parameters import domains
+from .prop_types import PropNames
 from .statements import statements
 from .syntax import LOCAL_BINDINGS, outer_indices
 from .type_terms import ARROWS, matching_pairs, typed_binders
@@ -35,20 +37,46 @@ def explicit_domains(head: list[Token]) -> list[tuple[str, list[Token]]]:
     return fields
 
 
+def callback_signature(typ: list[Token], props: PropNames, local: Exports) -> Signature | None:
+    """Keep the argument roles visible when a callback was bound."""
+    args = domains(typ)
+    if not args:
+        return None
+    fields = tuple(Parameter(canonical(k), props.role(domain, local)) for k, domain in args)
+    proves = props.proposition(typ, local)
+    if proves or any(p.proof is not None for p in fields):
+        return Signature(fields, proves)
+    return None
+
+
+class DefaultScope:
+    """Accumulate the typed names preceding a default in declaration order."""
+
+    def __init__(self, props: PropNames):
+        self.props = props
+        self.local: Exports = {}
+        self.callbacks: dict[str, Signature] = {}
+
+    def extend(self, earlier: list[Earlier]) -> None:
+        for names, typ in earlier:
+            if typ:
+                self.props.infer_proposition(typ, self.local)
+            decl = self.props.binding(typ, self.local) if typ else Declaration(False)
+            signature = callback_signature(typ, self.props, self.local)
+            for name in names:
+                self.local[name] = decl
+                if signature:
+                    self.callbacks[name] = signature
+                else:
+                    self.callbacks.pop(name, None)
+
+
 class Callbacks(DirectCalls):
     def _role(self, domain: list[Token], at: int) -> bool | None:
         return self.n.scope_at(at).role(domain, self.n.binders)
 
     def _signature(self, typ: list[Token], at: int) -> Signature | None:
-        """Keep explicit dependent and ordinary arrow positions in binder order."""
-        args = domains(typ)
-        if not args:
-            return None
-        fields = tuple(Parameter(canonical(k), self._role(domain, at)) for k, domain in args)
-        proves = self.n.scope_at(at).proposition(typ, self.n.binders)
-        if proves or any(p.proof is not None for p in fields):
-            return Signature(fields, proves)
-        return None
+        return callback_signature(typ, self.n.scope_at(at), self.n.binders)
 
     def _signatures(
         self, header: list[Token], at: int, *, bare: bool = False
@@ -219,11 +247,12 @@ class Callbacks(DirectCalls):
             if self._head(base, i):
                 self._direct(base, i, len(self.t), inputs)
 
-    def project(self) -> None:
+    def project(self, inherited: dict[str, Signature] | None = None) -> None:
         """Classify uses within an explicitly typed callback's own scope."""
         selected = self.selected()
         if (
             not selected
+            and not inherited
             and not self.ascribed
             and not self.methods
             and not any(
@@ -241,5 +270,7 @@ class Callbacks(DirectCalls):
             self._recursive(self.bindings.where)
             for name in self.bindings.local_names[self.bindings.where]:
                 signatures.pop(name, None)
+        if inherited:
+            self._calls(base, len(self.t), inherited, self.bindings.where_names)
         self._calls(base, len(self.t), signatures)
         self.calls(base, len(self.t), selected, local=True)

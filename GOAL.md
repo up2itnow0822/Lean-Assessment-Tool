@@ -463,3 +463,10 @@ intermediate candidates, the review findings and the regression studies.
   preceding parameters. Both modes now agree about three real list
   reads and three missing map keys, with no charges for the six
   membership proofs or the three numeric fields in the review sample.
+- 2026-12-24 — Reproduced a later parameter hiding an earlier missing
+  number and a proof edit changing a callback's score. Earlier defaults
+  now use the ordered types and signatures visible at that position.
+  Verified the numeric error at 8:42 and the unchanged callback score
+  of 100. Lean now reports inferred default roles even for stored tactics.
+  The combined library check kept every prior region and found nine new
+  ones. Five earlier regions now also cover their surrounding parentheses.

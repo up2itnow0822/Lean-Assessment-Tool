@@ -60,6 +60,14 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   the key and excludes the membership proof. In contrast,
   `(n : Nat := xs.head!)` with `xs : List Nat` warrants a review of the
   empty-list case. You can still pass an explicit value for `n`.
+  A later parameter with the same name cannot change an earlier default.
+  The same rule applies to a callback like `get : Nat → True → Nat`.
+* Lean can store a tactic default to run at the call site. For an
+  untyped `(h := by …)`, the offline scanner records uncertainty and
+  leaves the tactic out of scoring. Trusted review can use the compiler's
+  inferred parameter type. For example, `Nat.succ n` can constrain
+  `n` to be data even when its type is omitted. Add a type annotation to
+  make that distinction available to offline readers.
 * `@` exposes inputs that Lean normally infers. Parentheses matter.
   In `(@choose Nat) x h`, `@` applies to the inner call. The scanner
   accounts for supported section variables, including changes scoped

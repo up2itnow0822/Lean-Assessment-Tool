@@ -9,7 +9,7 @@ from .identifiers import canonical, first_component
 from .lexer import CLOSE
 from .model import Token
 from .syntax import LOCAL_BINDINGS, signature_tokens
-from .type_terms import ARROWS, group_indices, let_parts, matching_pairs
+from .type_terms import ARROWS, group_indices, let_parts, matching_pairs, typed_binders
 
 QUANTIFIED = {"∀", "forall", "∃", "Σ", "Σ'"}
 DEPENDENT = ARROWS | {"×", "×'"}
@@ -160,14 +160,26 @@ def mentioned(t: list[Token]) -> set[str]:
     return {name for _, name in _references(t)}
 
 
+class Earlier(NamedTuple):
+    names: list[str]
+    typ: list[Token]
+
+
 class DefaultValue(NamedTuple):
+    binder: int
     first: int
     end: int
     typ: list[Token]
-    earlier: list[str]
+    earlier: list[Earlier]
 
 
-def _default(group: list[Token], start: int, earlier: list[str]) -> DefaultValue | None:
+def _domain(head: list[Token], i: int, stop: int) -> Earlier:
+    names = [canonical(head[k].value) for k in _names(head, i + 1, stop)]
+    typ = next((t for _, t in typed_binders(head[i : stop + 1])), [])
+    return Earlier(names, typ)
+
+
+def _default(group: list[Token], start: int, earlier: list[Earlier]) -> DefaultValue | None:
     """Locate a parameter initializer outside nested domains and named arguments."""
     colon = None
     for j, word in signature_tokens(group, 0):
@@ -175,11 +187,11 @@ def _default(group: list[Token], start: int, earlier: list[str]) -> DefaultValue
             colon = j
         elif word == ":=" and j + 1 < len(group):
             typ = [] if colon is None else group[colon + 1 : j]
-            return DefaultValue(start + j + 1, start + len(group), typ, earlier)
+            return DefaultValue(group[0].start, start + j + 1, start + len(group), typ, earlier)
     return None
 
 
-def default_values(head: list[Token]) -> Iterator[DefaultValue]:
+def default_values(head: list[Token], start: int = 0) -> Iterator[DefaultValue]:
     """Report defaults and the new binders since the previous initializer.
 
     The current parameter only enters scope after its own default. Passing
@@ -188,19 +200,19 @@ def default_values(head: list[Token]) -> Iterator[DefaultValue]:
     if not any(t.value == ":=" for t in head[:-1]):
         return
     pairs = matching_pairs(head)
-    earlier: list[str] = []
-    for i in group_indices(head, pairs, 0, len(head)):
-        if head[i].value in {":", ":="}:
+    earlier: list[Earlier] = []
+    for i in group_indices(head, pairs, start, len(head)):
+        if head[i].value == ":=":
             break
         if i not in pairs:
             if head[i].kind == "ident":
-                earlier.append(canonical(head[i].value))
+                earlier.append(Earlier([canonical(head[i].value)], []))
             continue
         group = head[i + 1 : pairs[i]]
         if head[i].value == "(" and (value := _default(group, i + 1, earlier)):
             yield value
             earlier = []
-        earlier.extend(canonical(group[j].value) for j in _names(group, 0, len(group)))
+        earlier.append(_domain(head, i, pairs[i]))
 
 
 def default_names(head: list[Token]) -> set[str]:
@@ -208,7 +220,7 @@ def default_names(head: list[Token]) -> set[str]:
     bound: set[str] = set()
     names: set[str] = set()
     for value in default_values(head):
-        bound.update(value.earlier)
+        bound.update(name for binder in value.earlier for name in binder.names)
         if head[value.first].value != "by":
             names.update(mentioned(head[value.first : value.end]) - bound)
     return names

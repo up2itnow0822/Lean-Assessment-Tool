@@ -187,7 +187,18 @@ structure Evidence where
   awaiting : Std.HashMap Name Pending := {}
   bodies : List BodyWork := []
 
+/-- An autoParam tactic may be stored as syntax without a term info entry.
+Use the actual binder type even if its source annotation was omitted. -/
+private def defaultRole (s : Evidence) (ctx : ContextInfo) (ti : TermInfo) : IO Evidence := do
+  let .fvar id := ti.expr | return s
+  let some d := ti.lctx.find? id | return s
+  unless d.type.isAutoParam || d.type.isOptParam do return s
+  let proof ← ti.runMetaM ctx do Meta.isProp (← instantiateMVars d.type)
+  let some loc := spanOf (if proof then "proofDefault" else "dataDefault") ti.stx | return s
+  return { s with spans := s.spans.push loc }
+
 def binder (s : Evidence) (ctx : ContextInfo) (ti : TermInfo) : IO Evidence := do
+  let s ← defaultRole s ctx ti
   let some name := ctx.parentDecl? | return s
   let some entry := s.awaiting[name]? | return s
   let .fvar id := ti.expr | return s

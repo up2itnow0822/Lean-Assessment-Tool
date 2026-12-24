@@ -40,12 +40,6 @@ def _span(result: Semantic, kind: str, start: int, end: int) -> None:
             result.terms.append((start, end))
             if kind == "incompleteProof":
                 result.incomplete_proof_ends.add(end)
-        case "recursiveProof" | "recursiveData" | "unresolvedRecursion":
-            result.recursive_bindings[start] = (end, kind == "recursiveProof")
-            if kind == "unresolvedRecursion":
-                result.unresolved_recursions.add(start)
-        case "unusedDataBinder":
-            result.unused_data_binders.add(start)
         case "programHole":
             result.program_holes.add(start)
         case "guard" | "incompleteGuard":
@@ -58,6 +52,21 @@ def _span(result: Semantic, kind: str, start: int, end: int) -> None:
             result.data_tactics.add(start)
         case "program" | "proof":
             result.declarations.append((start, kind == "proof"))
+        case _:
+            _binding(result, kind, start, end)
+
+
+def _binding(result: Semantic, kind: str, start: int, end: int) -> None:
+    """Read binder-level facts, keyed by the declaration of the local name."""
+    match kind:
+        case "recursiveProof" | "recursiveData" | "unresolvedRecursion":
+            result.recursive_bindings[start] = (end, kind == "recursiveProof")
+            if kind == "unresolvedRecursion":
+                result.unresolved_recursions.add(start)
+        case "unusedDataBinder":
+            result.unused_data_binders.add(start)
+        case "proofDefault" | "dataDefault":
+            result.proof_defaults[start] = kind == "proofDefault"
 
 
 def _reference(result: Semantic, name: str, start: int, end: int) -> None:
