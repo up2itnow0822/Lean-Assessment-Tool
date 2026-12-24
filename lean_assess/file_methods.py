@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from itertools import islice
 
 from .identifiers import canonical, components, first_component, parent_name
@@ -9,7 +10,9 @@ from .model import Program, Token
 from .names import Declaration, Exports
 from .receivers import Receivers
 from .records import Projection
-from .syntax import outer_indices
+from .specialization import arity
+from .syntax import LOCAL_BINDINGS, outer_indices
+from .type_terms import typed_binders
 
 
 def _arms(tokens: list[Token], start: int) -> set[int]:
@@ -46,6 +49,7 @@ class MethodLinks(Receivers):
         self.table = n.props.names.internal
         self.prefixes = _prefixes(n.props.namespace)
         self.results: dict[int, Declaration] = {}
+        self.functions: dict[int, Declaration] = {}
 
     def _lookup(self, path: str) -> str:
         if path.startswith("_root_."):
@@ -110,6 +114,30 @@ class MethodLinks(Receivers):
             if expected and expected[0].kind == "ident":
                 self._target(i, self.n.scope_at(i).binding(expected, self.n.binders), name)
 
+    def signature(self, names: dict[int, str]) -> None:
+        """Only an earlier parameter can supply the type of a signature receiver."""
+        ends = {canonical(k): t[-1].end for k, t in typed_binders(self.t[: self.n.body]) if t}
+        for i, path in names.items():
+            key = first_component(path)
+            owner = self.n.binders.get(key)
+            if owner and key in ends and ends[key] <= self.t[i].start:
+                self._target(i, owner, path[len(key) + 1 :])
+
+    def _function(self, binder: int, i: int) -> Declaration | None:
+        """Read a local function with grouped parameters and a written result."""
+        if i != binder + 1 or self._word(binder) not in LOCAL_BINDINGS:
+            return None
+        j = i + 1
+        while j in self.n.pairs and j - i < 96:
+            j = self.n.pairs[j] + 1
+        if j == i + 1 or j - i > 96 or self._word(j) != ":":
+            return None
+        if result := self._annotation(j - 1):
+            header = self.t[i + 1 : j]
+            decl = self.n.scope_at(i).binding(result, self.n.binders, header)
+            return replace(decl, arity=arity(header, result))
+        return None
+
     def _type(self, binder: int, i: int, input_type: list[Token]) -> Declaration:
         """Follow a complete single-term initializer through one local alias."""
         if self._word(i + 1) == ":=" and i + 2 in self.results:
@@ -122,7 +150,9 @@ class MethodLinks(Receivers):
                     and self.t[end].column <= self.t[binder].column
                 )
             ):
-                return self.results[i + 2]
+                return replace(self.results[i + 2], arity=None)
+        if function := self._function(binder, i):
+            return function
         return super()._type(binder, i, input_type)
 
     def _group(self, first: int, end: int, names: dict[int, str]) -> Declaration | None:
@@ -134,11 +164,15 @@ class MethodLinks(Receivers):
         if first + 1 not in names and self.t[first + 1].kind not in {"number", "literal"}:
             return None
         if self.t[first].start in self.program.local_tokens:
-            return None
+            return self.functions.get(first)
         if key := self._lookup(names[first]):
             decl = self.table[key]
             if decl.arity and decl.arity.accepts(1):
                 return decl
+        elif (
+            names[first] in {"id", "_root_.id"} and self.t[first].start not in self.program.targets
+        ):
+            return self.results.get(first + 1)
         return None
 
     def _groups(self, names: dict[int, str]) -> None:
@@ -159,14 +193,28 @@ class MethodLinks(Receivers):
     def _resolve(self, uses: dict[int, str], typ: list[Token]) -> None:
         for i, path, context in self.contexts(uses, typ):
             key = first_component(path)
-            if owner := self._owner(key, context):
+            if not (owner := self._owner(key, context)):
+                continue
+            if owner.arity and not owner.arity.accepts(0):
+                if owner.arity.accepts(1) and key == path:
+                    self.functions[i] = owner
+            elif key == path:
+                self.results[i] = owner
+            else:
                 self._target(i, owner, path[len(key) + 1 :])
 
     def record(self, names: dict[int, str], local: set[int], typ: list[Token]) -> None:
         """Keep the method as a target even when its receiver is a local variable."""
-        uses = {i: names[i] for i in local if first_component(names[i]) != names[i]}
+        uses = {
+            i: names[i]
+            for i in local
+            if first_component(names[i]) != names[i]
+            or self._word(i - 1) in {"(", ":=", "id", "_root_.id"}
+        }
         for i, name in names.items():
-            if i not in local and ("." in name or self._word(i - 1) in {"(", ":="}):
+            if i not in local and (
+                "." in name or self._word(i - 1) in {"(", ":=", "id", "_root_.id"}
+            ):
                 self._file_value(i, name)
         for _, i, name, receiver in self.grouped_receivers(self.n.body):
             if i not in names:

@@ -68,6 +68,17 @@ def source_links(
         and t.value not in KEYWORDS
         and not contains(spans, t.start)
     }
+    if n.binders:
+        signature = {
+            i: canonical(t.value)
+            for i, t in enumerate(n.tokens[: n.body])
+            if t.kind == "ident"
+            and "." in t.value
+            and first_component(canonical(t.value)) in n.binders
+            and not contains(spans, t.start)
+        }
+        if signature:
+            MethodLinks(n, program).signature(signature)
     if not candidates:
         return
     local = _local_positions(n, bindings, candidates, program)
