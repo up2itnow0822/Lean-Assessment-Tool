@@ -233,3 +233,20 @@ class ScopeContinuations(unittest.TestCase):
                         self.assertEqual(r["summary"]["units"], 2)
                         self.assertEqual(r["files"][0]["declarations"][0]["end_line"], 1)
                         self.assertTrue(gate(r, fail_on="error")["passed"])
+
+    def test_decl_name_macro_and_remainder_are_distinct(self):
+        src = """def title : Lean.Name := decl_name%
+open Nat in
+def late : Nat := succ 1
+def cutoff (decl_name : Nat) : Nat := decl_name %
+open Nat in
+succ 1
+#guard cutoff 3 == 1
+#guard title == `title
+"""
+        r = report(src)
+        self.assertEqual([d["end_line"] for d in r["files"][0]["declarations"]], [1, 3, 6])
+        self.assertEqual(r["summary"]["checks"], 2)
+        self.assertTrue(gate(r, fail_on="error")["passed"])
+        broken = report(src.replace("succ 1\n#guard cutoff", "sorry\n#guard cutoff"))
+        self.assertEqual([f["line"] for f in broken["findings"] if f["rule"] == "COR001"], [6])
