@@ -9,6 +9,10 @@ from .recursive_layout import term_break
 BOUNDARIES = {":=", ";", "return", "←", "<-", "then", "else", "do", "=>", "↦", "from", "exact", "("}
 
 
+def _separate(t: list[Token], i: int) -> bool:
+    return t[i].line > t[i - 1].line and t[i].column <= t[i - 1].column and term_break(t, i)
+
+
 def _head(t: list[Token], reverse: dict[int, int], lower: int, end: int) -> int:
     """Find the head of just the preceding stage. Leave operators to Lean."""
     i = end - 1
@@ -16,12 +20,34 @@ def _head(t: list[Token], reverse: dict[int, int], lower: int, end: int) -> int:
         i = reverse.get(i, i)
         if i <= lower or t[i - 1].value in BOUNDARIES:
             break
-        if t[i - 1].value == "." and i >= 2 and t[i - 2].value in {")", "|>"}:
+        if t[i - 1].value == "." and i >= 2 and t[i - 2].value == "|>":
             return i
-        if t[i].line > t[i - 1].line and t[i].column <= t[i - 1].column and term_break(t, i):
+        if _separate(t, i):
             break
         i -= 1
     return i if i >= lower and end - i <= 96 else end
+
+
+def _projection(n: Projection, i: int, end: int) -> int:
+    """A field following a grouped operand is part of that operand."""
+    close = n.pairs.get(i)
+    if close is not None and close + 2 < end and n.tokens[close + 1].value == ".":
+        return close + 2
+    return i
+
+
+def _after_argument(n: Projection, names: dict[int, str], i: int, end: int) -> int:
+    if i in n.pairs:
+        close = n.pairs[i]
+        if close >= end or (close > i + 2 and n.tokens[i + 2].value == ":="):
+            return end + 1
+        field = _projection(n, i, end)
+        return field + 1 if field != i else close + 1
+    if i in names or n.tokens[i].kind in {"number", "literal"}:
+        return i + 1
+    if n.tokens[i].value == "." and i + 1 in names:
+        return i + 2
+    return end + 1
 
 
 def _arity(n: Projection, names: dict[int, str], first: int, end: int) -> int | None:
@@ -30,16 +56,8 @@ def _arity(n: Projection, names: dict[int, str], first: int, end: int) -> int | 
         return None
     i, count = first + 1, 0
     while i < end and count < 12:
-        if i in n.pairs:
-            close = n.pairs[i]
-            if close >= end or (close > i + 2 and n.tokens[i + 2].value == ":="):
-                return None
-            i = close + 1
-        elif i in names or n.tokens[i].kind in {"number", "literal"}:
-            i += 1
-        elif n.tokens[i].value == "." and i + 1 in names:
-            i += 2
-        else:
+        i = _after_argument(n, names, i, end)
+        if i > end:
             return None
         count += 1
     return count if i == end else None
@@ -60,7 +78,7 @@ def completed_calls(n: Projection, names: dict[int, str]) -> dict[int, tuple[int
             lower = n.body
         else:
             continue
-        first = _head(t, reverse, lower, end)
+        first = _projection(n, _head(t, reverse, lower, end), end)
         if (count := _arity(n, names, first, end)) is not None:
             result[i] = first, count
     return result
