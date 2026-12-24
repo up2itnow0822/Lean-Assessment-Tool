@@ -154,9 +154,10 @@ direct type arguments such as `@id Bool true` and standard Hoare triples
 such as `⦃P⦄ program ⦃Q⦄`. Simple notation declared earlier in the same file
 can identify a proof when its expansion directly applies a known predicate.
 A `local` notation ends with its enclosing scope. An `open scoped` command
-can reactivate simple notation in a named namespace. Parser precedence
-annotations on named arguments are accepted, but competing matching
-expansions are conservatively retained for review. The scanner does not load
+can reactivate simple notation in a named namespace. The scanner uses
+[operator and operand precedence](judgments.md) to distinguish a proof
+from a program that takes a proposition as an input. It keeps conflicting
+recognized interpretations in review. The scanner does not load
 user parsers, elaborate type classes or reconstruct arbitrary precedence,
 overloading and macro expansion. A proof can be counted as code or a
 program can be excluded. Inspect the reported ranges and use the compiler

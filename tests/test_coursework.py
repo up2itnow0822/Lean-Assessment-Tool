@@ -7,6 +7,7 @@ import unittest
 
 from lean_assess.engine import assess
 
+from .notation_cases import ALIASES, CHAINS, JUDGMENTS, WRAPPERS
 from .test_cli import cli
 
 BOOLEANS = """def enabled (n : Nat) : Bool := n == 0
@@ -288,6 +289,18 @@ class Coursework(unittest.TestCase):
     def test_assertions_around_effects(self):
         self.verify_pair(TRIPLES)
 
+    def test_nested_operators_predicate_types_and_shared_symbols(self):
+        self.verify_pair(JUDGMENTS)
+
+    def test_custom_prefix_postfix_and_delimited_forms_keep_relation_arguments(self):
+        self.verify_pair(WRAPPERS)
+
+    def test_comparison_symbols_inside_builtin_control_operators(self):
+        self.verify_pair(CHAINS)
+
+    def test_predicate_type_aliases_are_values_and_respect_shadowing(self):
+        self.verify_pair(ALIASES)
+
     def test_custom_equality_produces_data(self):
         self.verify_pair(PRIORITY)
 
@@ -374,6 +387,10 @@ example : inBounds 0 := §
                 SPECIALIZATIONS,
                 SHADOWS,
                 LOCAL_VALUES,
+                JUDGMENTS,
+                ALIASES,
+                CHAINS,
+                WRAPPERS,
             )
         ):
             with self.subTest(case=name):

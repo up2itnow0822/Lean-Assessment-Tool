@@ -83,16 +83,8 @@ def _standard_bool(cmd: Command, name: str, body: int) -> bool:
     """Do not let the definition of Bool itself suppress the built-in coercion."""
     if name != "Bool" or cmd.kind != "inductive":
         return False
-    return [t.value for t in cmd.tokens[body:]] == [
-        "|",
-        "false",
-        ":",
-        "Bool",
-        "|",
-        "true",
-        ":",
-        "Bool",
-    ]
+    constructors = ["|", "false", ":", "Bool", "|", "true", ":", "Bool"]
+    return [t.value for t in cmd.tokens[body:]] == constructors
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,7 +116,14 @@ class PropNames(Resolution):
         binders: Exports | None = None,
     ) -> Declaration:
         visible = not any(t.value == "Bool" for t in typ) or self._bool_visible(binders)
-        return declared_result(typ, header, protected, builtin_bool=visible)
+        decl = declared_result(typ, header, protected, builtin_bool=visible)
+        if decl.predicate or decl.parameter or len(typ) != 1 or typ[0].kind != "ident":
+            return decl
+        name = canonical(typ[0].value)
+        if header and any(canonical(x) == name for x, _ in typed_binders(header)):
+            return decl
+        domain = self._head(name, binders).predicate_domain
+        return replace(decl, predicate=True, arity=domain) if domain else decl
 
     def binding(
         self, typ: list[Token], binders: Exports, header: list[Token] | None = None
@@ -232,6 +231,13 @@ class PropNames(Resolution):
             decl = self._inferred(rhs, local, protected)
             if len(header) == cmd.head + 3 and header[-1].value == ":=":
                 decl = self._alias_signature(rhs, decl)
+        elif (
+            cmd.kind == "abbrev"
+            and len(header) == cmd.head + 2
+            and typ
+            and typ[0].value in {"Type", "Sort"}
+        ):
+            decl = self._alias_signature(cmd.tokens[body:], decl)
         return declared_inputs(decl, cmd, header, typ)
 
     def register(self, cmd: Command, scope: Scope, sig: Registration) -> None:
@@ -251,16 +257,18 @@ class PropNames(Resolution):
         self.names.register(name, decl, record.projections, scope.exposed(cmd))
 
     def _alias_signature(self, rhs: list[Token], decl: Declaration) -> Declaration:
-        """An unchanged function alias accepts the original direct inputs."""
+        """Keep predicate types separate from aliases for the functions themselves."""
         term = ungroup(rhs)
+        if term and term[-1].value in {"Prop", "0"} and is_predicate_type(term):
+            return replace(decl, predicate_domain=arity([], term))
         if len(term) == 2 and term[0].value == "@":
             term = term[1:]
-        if (
-            len(term) == 1
-            and term[0].kind == "ident"
-            and (args := self.call(canonical(term[0].value), {}))
-        ):
-            return replace(decl, inputs=tuple(replace(p, receiver=False) for p in args))
+        if len(term) == 1 and term[0].kind == "ident":
+            name = canonical(term[0].value)
+            if domain := self._resolve(name).predicate_domain:
+                return replace(decl, predicate_domain=domain)
+            if args := self.call(name, {}):
+                return replace(decl, inputs=tuple(replace(p, receiver=False) for p in args))
         return decl
 
     def _unapplied(self, tokens: list[Token], local: Exports | None) -> Arity | None:

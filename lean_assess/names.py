@@ -81,6 +81,9 @@ class Declaration:
     class_slots: tuple[tuple[str, int], ...] = ()
     operation: str = ""
     proposition_input: bool = False
+    # An alias for a type such as State → Prop is data. A value of
+    # that type can be used as a predicate once its arguments are supplied.
+    predicate_domain: Arity | None = None
 
 
 Exports = dict[str, Declaration]

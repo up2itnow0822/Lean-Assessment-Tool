@@ -23,6 +23,8 @@ The source scanner reports the first hole and excludes the second. Inspect
 the proof ranges in **Scope** before using a score for a review. See
 [function inputs and deferred values](docs/function-inputs.md) for a
 worked example that includes both kinds of hole on one line.
+[Reading custom notation](docs/judgments.md) shows how a program
+can carry a proposition and still need a value.
 
 A review warning on `launch` may point to `IO.Process.run` under a local
 name. The [reference guide](docs/references.md) shows how to distinguish

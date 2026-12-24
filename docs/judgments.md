@@ -1,0 +1,69 @@
+# Does this notation describe a proof or a value?
+
+Look at the type of the whole declaration. A comparison can be an
+input to a data type. The value that carries it is still program code.
+
+```lean
+/-- Check whether a payload fits the available capacity. -/
+abbrev Fits (used limit : Nat) : Prop := used ≤ limit
+/-- A payload paired with evidence that it meets the condition. -/
+def Ticket (α : Type) (p : Prop) : Type := Subtype fun _ : α => p
+local notation:45 n:46 " fits " limit:46 => Fits n limit
+local notation:30 payload:31 " audited " p:31 => Ticket payload p
+
+example : 12 fits 16 := by sorry
+/-- Record the accepted twelve-byte payload label. -/
+def stored : String audited 12 fits 16 := by sorry
+```
+
+The first body supplies evidence of `Fits 12 16`. It is excluded from
+all six scores. The second body has to build a `Ticket String (Fits 12 16)`.
+It must supply a string. The missing value receives **COR001** even
+though both bodies use identical tactics.
+
+Paste the example into **New assessment** in `lean-assess serve`.
+Open **Scope** to check the proof range and choose **Revise code**.
+Replace the last `by sorry` with `⟨"sent", by decide⟩` and choose
+**Compare revision**. The program error should resolve. Editing only
+the first example should leave scores and findings unchanged.
+
+## How the scanner groups the terms
+
+The notation for `fits` has precedence 45. The right input of `audited`
+accepts precedence 31 or higher, so it includes `12 fits 16`. The
+outer expression constructs a data type. Changing operand priorities
+can change that grouping. Parentheses make the intention explicit.
+
+Source mode uses visible notation declarations in the same file. It
+checks simple direct expansions, including fixed arguments, aliases
+such as `abbrev Rule := Nat → Prop`, and unambiguous uses of a symbol
+in different sections. It recognizes prefix, postfix and infix forms
+and simple forms with several literal delimiters. It never runs a user
+parser. It ignores the interiors of grouped operands while looking for
+the outer operator.
+
+The scanner limits a search to eight candidate forms and a chain to 64
+operators. It retains a possible program for review on conflicting
+recognized interpretations. Imported notation, custom precedence
+expressions, complex macros and type-directed overload resolution can
+still produce a wrong classification. Check **Scope**. For code and
+dependencies you trust, compare the result with `--trusted-lean` or
+`--trusted-lake`. These modes can execute project code.
+
+## Check the classifier
+
+With Lean 4.38.0-rc2 on the path, run these commands at the repository root.
+
+```sh
+python3 -m unittest tests.test_coursework tests.test_judgments
+python3 -m tools.notation_study
+```
+
+The [paired exercises](../tests/notation_cases.py) keep data holes next
+to proofs. The [packet](../tests/fixtures/local-notation/Packets.lean)
+and [quota](../tests/fixtures/local-notation/Quota.lean) files were
+labelled independently. The [generated study](../tools/notation_study.py)
+asks Lean to print the type of each expression. It drops every expression
+that produced an error, including those for which Lean printed the type
+of only an initial fragment. It compiles the accepted examples again
+and checks the program locations and proof ranges individually.

@@ -1,5 +1,14 @@
 # Change log
 
+## 1.18.0 — 2026-12-24
+
+- Source review follows precedence and associativity in visible local
+  judgments. It keeps program data that contains a proposition and
+  excludes proofs about programs using other operators.
+- Recognize simple predicate type aliases and direct notation with a
+  fixed argument. Competing interpretations and unsupported forms
+  can still require trusted Lean. Report fields and weights are unchanged.
+
 ## 1.17.0 — 2026-12-24
 
 - [Review a project folder](docs/guide.md#review-a-project-folder) in a supported

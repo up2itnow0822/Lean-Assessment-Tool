@@ -468,7 +468,7 @@ relation as a parameter to a data type.
 **Market and research.** The [Gradescope autograder](https://github.com/robertylewis/lean4-autograder-main)
 checks declarations including functions and theorems. [Lean Game](https://github.com/leanprover-community/lean4game/blob/main/doc/game/writing_exercises.md)
 supports proof exercises. Here the same submission contains both kinds
-of work and the instructor wants a separate view of programming.
+of work and the requested assessment concerns only the programs.
 [Lean's notation reference](https://github.com/leanprover/reference-manual/blob/release-2025-03-28/Manual/NotationsMacros/Notations.lean#L69-L79)
 distinguishes the precedence of a form from that of each operand.
 [Operator expansion](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/Mixfix.lean#L19-L31)

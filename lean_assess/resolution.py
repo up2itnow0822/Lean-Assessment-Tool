@@ -385,8 +385,10 @@ class Resolution:
             return name[7:] in {"ite", "dite"}
         return name in {"ite", "dite"} and self._find(name, None) is None
 
-    def resolves(self, name: str) -> bool:
-        return self._resolve(canonical(name)).predicate
+    def resolves(self, name: str, supplied: int) -> bool:
+        """Check the complete direct application in a notation declaration."""
+        decl = self._resolve(canonical(name), supplied)
+        return decl.predicate and (decl.arity is None or decl.arity.accepts(supplied))
 
     def _lookup(self, label: str, protected: bool = True) -> Declaration | None:
         decl = self._direct(label)

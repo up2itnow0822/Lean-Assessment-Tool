@@ -627,3 +627,8 @@ intermediate candidates, the review findings and the regression studies.
   checked the other examples in the same files. Editing six proofs
   produced twelve new findings. A trusted original program confirmed
   errors in both directions. Planned fixes for the observed forms.
+- 2026-12-24 — Repaired the six coursework examples and tested
+  operand precedence on 1,412 expressions accepted by Lean. Restored
+  all ten library declarations affected by the separate spelling of
+  `>>=`. Checked predicate aliases and prefix, postfix and delimited
+  forms. The 24 independent labels and all 38 focused tests passed.

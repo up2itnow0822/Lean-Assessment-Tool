@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from itertools import islice
+from typing import NamedTuple
 
 from .identifiers import canonical, parent_name
 from .lexer import CLOSE, OPEN, lex
 from .model import Source, Token, Unit
 from .names import OpenNames
+from .precedence import LEVELS, Covered, Operator, binding, classify_chain, level
 from .syntax import Command, Scope
-from .type_terms import matching_pairs
+from .type_terms import group_indices, matching_pairs
 
 PUNCTUATION = set(OPEN) | set(CLOSE) | {",", ";"}
 ATOMS = {"num", "ident", "str", "char"}
@@ -96,85 +98,138 @@ class Notation:
 # A slot must cover a non-empty term. Fixed tokens come from the declaration,
 # never from an untrusted parser or macro expansion.
 Pattern = tuple[str | None, ...]
-Form = tuple[Pattern, bool]
+Predicate = Callable[[str, int], bool]
 OPERATORS = {"infix", "infixl", "infixr", "notation", "prefix", "postfix"}
 
 
-def _items(tokens: list[Token]) -> Iterator[Token]:
+class Form(NamedTuple):
+    pattern: Pattern
+    operator: Operator
+
+    def marker(self) -> str:
+        fixed = next((p for p in self.pattern if p is not None), "")
+        if fixed == ";" and len(self.operator.symbol) > 1:
+            return fixed
+        return "" if fixed in PUNCTUATION else fixed
+
+
+class Shape(NamedTuple):
+    pattern: Pattern
+    names: list[str]
+    operands: list[int | None]
+    precedence: int | None
+
+
+def _items(tokens: list[Token]) -> Iterator[tuple[Token, int | None]]:
     """A notation hole can carry a parser precedence, as in e:51 or e:max."""
     pairs = matching_pairs(tokens)
     i = 0
     while i < len(tokens):
         t = tokens[i]
-        yield t
         i += 1
+        precedence = 0
         if t.kind == "ident" and i + 1 < len(tokens) and tokens[i].value == ":":
-            i = pairs.get(i + 1, i + 1) + 1
+            end = pairs.get(i + 1, i + 1) + 1
+            precedence = level(tokens[i + 1 : end])
+            i = end
+        yield t, precedence
 
 
-def _parts(tokens: list[Token]) -> tuple[Pattern, list[str]]:
+def _parts(tokens: list[Token], precedence: int | None) -> Shape | None:
     parts: list[str | None] = []
     names = []
-    for t in _items(tokens):
+    operands = []
+    for t, limit in _items(tokens):
         if t.kind == "ident":
             names.append(t.value)
+            operands.append(limit)
             parts.append(None)
         elif (symbol := _literal(t)) and len(symbol) <= 32:
             fragment = lex(Source("", symbol))
             if fragment.errors or fragment.comments or not fragment.tokens:
-                return (), []
+                return None
             parts.extend(item.value for item in fragment.tokens)
         else:
-            return (), []
-    return tuple(parts), names
+            return None
+    if not parts or len(parts) > 24:
+        return None
+    return Shape(tuple(parts), names, operands, precedence)
 
 
-def _pattern(lhs: list[Token]) -> tuple[Pattern, list[str]]:
-    i = 2 if len(lhs) > 2 and lhs[0].value == ":" else 0
+def _pattern(lhs: list[Token]) -> Shape | None:
+    i = 0
+    precedence = LEVELS["lead"]
     pairs = matching_pairs(lhs)
+    if len(lhs) > 2 and lhs[0].value == ":":
+        i = pairs.get(1, 1) + 1
+        precedence = level(lhs[1:i])
     while i in pairs and lhs[i].value == "(" and lhs[i + 1].value in {"priority", "name"}:
         i = pairs[i] + 1
-    return _parts(lhs[i:])
+    return _parts(lhs[i:], precedence)
 
 
-def _expansion(kind: str, lhs: list[Token], rhs: list[Token]) -> tuple[Pattern, str]:
-    parts, names = _pattern(lhs)
-    if not parts or len(parts) > 24:
-        return (), ""
+def _direct(rhs: list[Token], names: list[str], extra: int, known: Predicate) -> bool:
+    """Each slot occurs once, optionally alongside fixed names or numbers."""
+    if not rhs or rhs[0].kind != "ident" or rhs[0].value in names:
+        return False
+    if any(t.kind not in {"ident", "number"} for t in rhs[1:]):
+        return False
+    if sorted(t.value for t in rhs[1:] if t.value in names) != sorted(names):
+        return False
+    return known(rhs[0].value, len(rhs) - 1 + extra)
+
+
+def _expansion(kind: str, lhs: list[Token], rhs: list[Token], known: Predicate) -> Form | None:
+    shape = _pattern(lhs)
+    if shape is None or (kind != "notation" and shape.names):
+        return None
+    parts = shape.pattern
     if kind != "notation":
-        if names:
-            return (), ""
         if kind != "prefix":
             parts = (None, *parts)
         if kind != "postfix":
             parts = (*parts, None)
-    if not rhs or rhs[0].kind != "ident" or rhs[0].value in names:
-        return parts, ""
-    # A direct application must use exactly the declared holes. A more
-    # complex expansion can change the result sort, even with the same head.
-    if sorted(t.value for t in rhs[1:]) != sorted(names):
-        return parts, ""
-    return parts, rhs[0].value
+    predicate = _direct(rhs, shape.names, parts.count(None) - len(shape.names), known)
+    left, right = parts[0] is None, parts[-1] is None
+    limits = binding(kind, shape.precedence, shape.operands, left, right)
+    # A single declared atom may consist of several lexical tokens. More
+    # complex forms need their whole sequence of delimiters to match.
+    symbol = ()
+    if parts.count(None) == left + right and sum(bool(_literal(t)) for t in lhs) == 1:
+        symbol = tuple(word for word in parts if word is not None)
+    return Form(parts, Operator(symbol, limits, predicate))
 
 
-def _match(pattern: Pattern, tokens: list[Token], pairs: dict[int, int]) -> bool:
+def _slot_end(tokens: list[Token], pairs: dict[int, int], index: int, stop: str | None) -> int:
+    while index < len(tokens) and tokens[index].value != stop:
+        index = pairs.get(index, index) + 1
+    return index
+
+
+def _match(form: Form, tokens: list[Token], pairs: dict[int, int]) -> Covered | None:
+    """Keep interior operands inside the form, leaving both outer slots to the parser."""
+    pattern = form.pattern
+    first = None
     i = 0
     for j, atom in enumerate(pattern):
         if i == len(tokens):
-            return False
+            return None
         if atom is None:
             if j + 1 == len(pattern):
-                return True
+                break
             start = i
-            while i < len(tokens) and tokens[i].value != pattern[j + 1]:
-                i = pairs.get(i, i) + 1
+            i = _slot_end(tokens, pairs, i, pattern[j + 1])
             if i == start:
-                return False
+                return None
         elif tokens[i].value != atom:
-            return False
+            return None
         else:
+            if first is None:
+                first = tokens[i].start
             i += 1
-    return i == len(tokens)
+    if first is None or (pattern[-1] is not None and i != len(tokens)):
+        return None
+    return Covered(first, tokens[i - 1].end, form.operator)
 
 
 class Judgments:
@@ -195,9 +250,7 @@ class Judgments:
                 if not self.forms[marker]:
                     del self.forms[marker]
 
-    def update(
-        self, cmd: Command, scope: Scope, opened: OpenNames, known: Callable[[str], bool]
-    ) -> None:
+    def update(self, cmd: Command, scope: Scope, opened: OpenNames, known: Predicate) -> None:
         depth = len(scope.stack)
         if cmd.kind == "end":
             self._close(depth)
@@ -210,16 +263,14 @@ class Judgments:
                 self.active.add(namespace + ".")
                 namespace = parent_name(namespace)
 
-    def _register(self, cmd: Command, scope: Scope, known: Callable[[str], bool]) -> None:
+    def _register(self, cmd: Command, scope: Scope, known: Predicate) -> None:
         rest = cmd.rest
         split = next((i for i, t in enumerate(rest) if t.value == "=>"), None)
         if split is None:
             return
-        pattern, head = _expansion(cmd.kind, rest[:split], rest[split + 1 :])
-        marker = next((p for p in pattern if p is not None), "")
-        if not marker or marker in PUNCTUATION:
+        form = _expansion(cmd.kind, rest[:split], rest[split + 1 :], known)
+        if form is None or not (marker := form.marker()):
             return
-        form = (pattern, bool(head) and known(head))
         if "scoped" in cmd.modifiers:
             scopes = self.scoped.setdefault(marker, {})
             scopes.setdefault(canonical(scope.namespace), []).append(form)
@@ -246,13 +297,21 @@ class Judgments:
             return None
         if len(visible) > 8:
             return False
-        pairs = matching_pairs(tokens)
-        matched = [(p, result) for p, result in visible if _match(p, tokens, pairs)]
-        if not matched:
-            return None
-        if len(matched) > 1:
-            return False
-        pattern, result = matched[0]
-        # An unrelated outer equality remains a proposition. An equality
-        # token inside a declared symbol such as |= belongs to that symbol.
-        return bool(relations.difference(pattern)) or result
+        return _classify(tokens, len(tail), visible, relations)
+
+
+def _classify(
+    tokens: list[Token], outer_count: int, visible: list[Form], relations: set[str]
+) -> bool | None:
+    pairs = matching_pairs(tokens)
+    operators = [f.operator for f in visible if f.operator.symbol]
+    matched = [
+        match for f in visible if not f.operator.symbol and (match := _match(f, tokens, pairs))
+    ]
+    if len(matched) > 1:
+        return False
+    if not operators and not matched:
+        return None
+    top = group_indices(tokens, pairs, 0, len(tokens))[:outer_count]
+    covered = matched[0] if matched else None
+    return classify_chain([tokens[i] for i in top], operators, relations, covered)
