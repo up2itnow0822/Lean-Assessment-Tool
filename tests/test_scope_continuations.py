@@ -189,7 +189,7 @@ class ScopeContinuations(unittest.TestCase):
             ("Option Bool", "do\n  return {}"),
             ("Bool", "\n  have k := true\n  {} && k"),
             ("Bool", "\n  let k := true\n  {} && k"),
-            ("Option Bool", "do\n  pure ()\n  {} |> some"),
+            ("Option Bool", "do\n  pure ()\n  return {}"),
             ("Bool", "!( !({}) )"),
         )
         for typ, body in cases:
@@ -221,3 +221,15 @@ class ScopeContinuations(unittest.TestCase):
                         [f["declaration"] for f in r["findings"] if f["rule"] == "COR001"],
                         ["Main.remain"],
                     )
+
+    def test_command_wrappers_after_complete_functions(self):
+        for value in ("pure", "fun n => some n"):
+            for prefix in ("\n", "\n  ", " "):
+                for wrap in WRAPS:
+                    with self.subTest(value=value, prefix=prefix, wrap=wrap):
+                        start = "def emit : Nat → Option Nat := " + value
+                        pair = start + prefix + wrap + "\ndef takeTwo : Nat := 2"
+                        r = report(pair + "\n#guard takeTwo == 2")
+                        self.assertEqual(r["summary"]["units"], 2)
+                        self.assertEqual(r["files"][0]["declarations"][0]["end_line"], 1)
+                        self.assertTrue(gate(r, fail_on="error")["passed"])
