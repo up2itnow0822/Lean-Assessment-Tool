@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
+from .domain_names import shadows_type
 from .identifiers import canonical, first_component
 from .model import Token
 from .names import (
@@ -16,6 +17,7 @@ from .names import (
 )
 from .notation import Judgments
 from .parameters import declared_inputs, parameters, register_variables
+from .precedence import RELATIONS, Product
 from .resolution import DATA, Resolution
 from .section_vars import SectionSlots
 from .specialization import arity, declared_result, lambda_parts, specialized, type_argument
@@ -34,26 +36,6 @@ from .type_terms import (
     ungroup,
 )
 
-RELATIONS = {
-    "<=",
-    ">=",
-    "=",
-    "≠",
-    "≤",
-    "≥",
-    "<",
-    ">",
-    "∈",
-    "∉",
-    "⊆",
-    "∧",
-    "∨",
-    "↔",
-    "∣",
-    "∼",
-    "≃ₚ",
-    "≍",
-}
 PROOF_VALUES = {"rfl", "trivial", "True.intro", "Eq.refl", "And.intro", "Or.inl", "Or.inr"}
 
 
@@ -120,10 +102,10 @@ class PropNames(Resolution):
         if decl.predicate or decl.parameter or len(typ) != 1 or typ[0].kind != "ident":
             return decl
         name = canonical(typ[0].value)
-        if header and any(canonical(x) == name for x, _ in typed_binders(header)):
-            return decl
         domain = self._head(name, binders).predicate_domain
-        return replace(decl, predicate=True, arity=domain) if domain else decl
+        if domain is None or (header and shadows_type(header, name)):
+            return decl
+        return replace(decl, predicate=True, arity=domain)
 
     def binding(
         self, typ: list[Token], binders: Exports, header: list[Token] | None = None
@@ -189,7 +171,7 @@ class PropNames(Resolution):
         depth = len(scope.stack)
         self.section_slots.advance(self.variables, cmd, depth)
         self.opened.update(cmd, depth, self.open_targets)
-        self.notation.update(cmd, scope, self.opened, self.resolves)
+        self.notation.update(cmd, scope, self.opened, self._resolve)
         if cmd.kind == "export":
             self.export(cmd)
         if cmd.kind == "variable":
@@ -238,7 +220,7 @@ class PropNames(Resolution):
             and typ[0].value in {"Type", "Sort"}
         ):
             decl = self._alias_signature(cmd.tokens[body:], decl)
-        return declared_inputs(decl, cmd, header, typ)
+        return declared_inputs(decl, cmd, header, typ, sig.inputs)
 
     def register(self, cmd: Command, scope: Scope, sig: Registration) -> None:
         typ, body, record = sig.typ, sig.body, sig.record
@@ -367,6 +349,8 @@ class PropNames(Resolution):
         if FUN_ARROWS.isdisjoint(tail):
             relations.update({"==", "!=", "&&", "||"}.intersection(tail))
         decision = self.notation.classify(section, tail, relations)
+        if isinstance(decision, Product):
+            return self._product(decision.arguments(section), binders, depth)
         if decision is not None:
             return decision
         if relations or self._standard_relation(tail):
@@ -421,6 +405,21 @@ class PropNames(Resolution):
                 return self.proposition(arg[i + 1 :], binders, depth + 1)
         return self.proposition(arg, binders, depth + 1)
 
+    def _product(self, domains: list[list[Token]], binders: Exports | None, depth: int) -> bool:
+        """PProd has sort max u v. Both domains must be propositions to erase its value."""
+        return len(domains) == 2 and all(
+            self.proposition(domain, binders, depth + 1) for domain in domains
+        )
+
+    def _call_head(
+        self, section: list[Token], tail: list[str], binders: Exports | None
+    ) -> Declaration:
+        # A dot call may have supplied the receiver. For ordinary calls,
+        # use arity to distinguish opened data types and predicates.
+        name = projection_name(section[1:] if tail[0] == "@" and len(tail) > 1 else section)
+        supplied = None if tail[0] == "@" or "." in tail else len(tail) - 1
+        return self._head(name, binders, supplied)
+
     def _application(
         self, section: list[Token], tail: list[str], binders: Exports | None, depth: int
     ) -> bool:
@@ -428,13 +427,10 @@ class PropNames(Resolution):
             return True
         if tail[-2:] == [":", "Bool"]:
             return self._bool_visible(binders)
-        name = projection_name(section[1:] if tail[0] == "@" and len(tail) > 1 else section)
-        supplied = None if tail[0] == "@" or "." in tail else len(tail) - 1
-        decl = self._head(name, binders, supplied)
+        decl = self._call_head(section, tail, binders)
+        if decl.polymorphic_product:
+            return self._product(Product.direct(section), binders, depth)
         if decl.parameter is None:
-            # Lean can disambiguate an opened data type from a predicate
-            # with the same spelling by the number of supplied arguments.
-            # A dot call may already have supplied the receiver.
             if decl.predicate and len(section) == 1 and self._unapplied(section, binders):
                 return False
             return decl.predicate

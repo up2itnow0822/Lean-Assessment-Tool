@@ -42,6 +42,12 @@ and simple forms with several literal delimiters. It never runs a user
 parser. It ignores the interiors of grouped operands while looking for
 the outer operator.
 
+An ordinary product or sum contains data. Lean also has a polymorphic
+product, `PProd`, written `×'`. Both `True ×' True` and `2 = 2 ×' 3 = 3`
+require proofs. A value of type `Nat ×' True` still supplies a number.
+A sum such as `True ⊕' True` still makes a choice between alternatives.
+The scanner keeps the program in both of those last two cases.
+
 The scanner limits a search to eight candidate forms and a chain to 64
 operators. It retains a possible program for review on conflicting
 recognized interpretations. Imported notation, custom precedence

@@ -9,8 +9,8 @@ from typing import NamedTuple
 from .identifiers import canonical, parent_name
 from .lexer import CLOSE, OPEN, lex
 from .model import Source, Token, Unit
-from .names import OpenNames
-from .precedence import LEVELS, Covered, Operator, binding, classify_chain, level
+from .names import Declaration, OpenNames
+from .precedence import LEVELS, Covered, Operator, Product, binding, classify_chain, level
 from .syntax import Command, Scope
 from .type_terms import group_indices, matching_pairs
 
@@ -98,7 +98,7 @@ class Notation:
 # A slot must cover a non-empty term. Fixed tokens come from the declaration,
 # never from an untrusted parser or macro expansion.
 Pattern = tuple[str | None, ...]
-Predicate = Callable[[str, int], bool]
+Resolve = Callable[[str, int], Declaration]
 OPERATORS = {"infix", "infixl", "infixr", "notation", "prefix", "postfix"}
 
 
@@ -165,21 +165,32 @@ def _pattern(lhs: list[Token]) -> Shape | None:
         precedence = level(lhs[1:i])
     while i in pairs and lhs[i].value == "(" and lhs[i + 1].value in {"priority", "name"}:
         i = pairs[i] + 1
-    return _parts(lhs[i:], precedence)
+    items = lhs[i:]
+    if lhs and lhs[0].value != ":" and items and _literal(items[0]) and _literal(items[-1]):
+        precedence = LEVELS["max"]
+    return _parts(items, precedence)
 
 
-def _direct(rhs: list[Token], names: list[str], extra: int, known: Predicate) -> bool:
+def _arguments(args: list[Token], names: list[str]) -> bool:
+    if any(t.kind not in {"ident", "number"} for t in args):
+        return False
+    return sorted(t.value for t in args if t.value in names) == sorted(names)
+
+
+def _direct(rhs: list[Token], names: list[str], extra: int, known: Resolve) -> bool | Product:
     """Each slot occurs once, optionally alongside fixed names or numbers."""
     if not rhs or rhs[0].kind != "ident" or rhs[0].value in names:
         return False
-    if any(t.kind not in {"ident", "number"} for t in rhs[1:]):
+    if not _arguments(rhs[1:], names):
         return False
-    if sorted(t.value for t in rhs[1:] if t.value in names) != sorted(names):
-        return False
-    return known(rhs[0].value, len(rhs) - 1 + extra)
+    supplied = len(rhs) - 1 + extra
+    decl = known(canonical(rhs[0].value), supplied)
+    if decl.polymorphic_product and supplied == len(names) + extra == 2:
+        return Product()
+    return decl.predicate and (decl.arity is None or decl.arity.accepts(supplied))
 
 
-def _expansion(kind: str, lhs: list[Token], rhs: list[Token], known: Predicate) -> Form | None:
+def _expansion(kind: str, lhs: list[Token], rhs: list[Token], known: Resolve) -> Form | None:
     shape = _pattern(lhs)
     if shape is None or (kind != "notation" and shape.names):
         return None
@@ -209,27 +220,33 @@ def _slot_end(tokens: list[Token], pairs: dict[int, int], index: int, stop: str 
 def _match(form: Form, tokens: list[Token], pairs: dict[int, int]) -> Covered | None:
     """Keep interior operands inside the form, leaving both outer slots to the parser."""
     pattern = form.pattern
-    first = None
+    spans = []
+    fixed = []
     i = 0
     for j, atom in enumerate(pattern):
         if i == len(tokens):
             return None
         if atom is None:
-            if j + 1 == len(pattern):
-                break
             start = i
-            i = _slot_end(tokens, pairs, i, pattern[j + 1])
+            i = (
+                len(tokens)
+                if j + 1 == len(pattern)
+                else _slot_end(tokens, pairs, i, pattern[j + 1])
+            )
             if i == start:
                 return None
-        elif tokens[i].value != atom:
-            return None
-        else:
-            if first is None:
-                first = tokens[i].start
+            spans.append((tokens[start].start, tokens[i - 1].end))
+        elif tokens[i].value == atom:
+            fixed.append(tokens[i])
             i += 1
-    if first is None or (pattern[-1] is not None and i != len(tokens)):
+        else:
+            return None
+    if not fixed or i != len(tokens):
         return None
-    return Covered(first, tokens[i - 1].end, form.operator)
+    op = form.operator
+    if isinstance(op.predicate, Product):
+        op = op._replace(predicate=Product(tuple(spans)))
+    return Covered(fixed[0].start, fixed[-1].end, op)
 
 
 class Judgments:
@@ -250,7 +267,7 @@ class Judgments:
                 if not self.forms[marker]:
                     del self.forms[marker]
 
-    def update(self, cmd: Command, scope: Scope, opened: OpenNames, known: Predicate) -> None:
+    def update(self, cmd: Command, scope: Scope, opened: OpenNames, known: Resolve) -> None:
         depth = len(scope.stack)
         if cmd.kind == "end":
             self._close(depth)
@@ -263,7 +280,7 @@ class Judgments:
                 self.active.add(namespace + ".")
                 namespace = parent_name(namespace)
 
-    def _register(self, cmd: Command, scope: Scope, known: Predicate) -> None:
+    def _register(self, cmd: Command, scope: Scope, known: Resolve) -> None:
         rest = cmd.rest
         split = next((i for i, t in enumerate(rest) if t.value == "=>"), None)
         if split is None:
@@ -287,13 +304,16 @@ class Judgments:
                 for namespace in self.active:
                     yield from names.get(namespace, ())
 
-    def classify(self, tokens: list[Token], tail: list[str], relations: set[str]) -> bool | None:
-        if not self.forms and not self.scoped:
+    def classify(
+        self, tokens: list[Token], tail: list[str], relations: set[str]
+    ) -> bool | Product | None:
+        compound = "×" in tail or "⊕" in tail
+        if not self.forms and not self.scoped and not compound:
             return None
         # The marker must be at top level. Only inspect a bounded number
         # of candidate grammars, even for many declarations of one symbol.
         visible = list(islice(self._visible(tail), 9))
-        if not visible:
+        if not visible and not compound:
             return None
         if len(visible) > 8:
             return False
@@ -302,7 +322,7 @@ class Judgments:
 
 def _classify(
     tokens: list[Token], outer_count: int, visible: list[Form], relations: set[str]
-) -> bool | None:
+) -> bool | Product | None:
     pairs = matching_pairs(tokens)
     operators = [f.operator for f in visible if f.operator.symbol]
     matched = [
@@ -310,8 +330,6 @@ def _classify(
     ]
     if len(matched) > 1:
         return False
-    if not operators and not matched:
-        return None
     top = group_indices(tokens, pairs, 0, len(tokens))[:outer_count]
     covered = matched[0] if matched else None
     return classify_chain([tokens[i] for i in top], operators, relations, covered)

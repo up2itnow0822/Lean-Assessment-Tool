@@ -6,7 +6,29 @@ from collections.abc import Sequence
 from typing import NamedTuple
 
 from .model import Token
-from .type_terms import ungroup
+from .type_terms import group_indices, matching_pairs, ungroup
+
+RELATIONS = {
+    "<=",
+    ">=",
+    "=",
+    "≠",
+    "≤",
+    "≥",
+    "<",
+    ">",
+    "∈",
+    "∉",
+    "⊆",
+    "∧",
+    "∨",
+    "↔",
+    "∣",
+    "∼",
+    "≃ₚ",
+    "≍",
+}
+
 
 # Init.Notation and Lean.Elab.Mixfix. An unannotated term parser starts
 # at zero. Writing the named precedence min explicitly requests ten.
@@ -20,10 +42,31 @@ class Binding(NamedTuple):
     right: int | None
 
 
+class Product(NamedTuple):
+    """Only evaluate product arguments when this operator is the outer result."""
+
+    spans: tuple[tuple[int, int | None], ...] = ()
+
+    def arguments(self, tokens: list[Token]) -> list[list[Token]]:
+        return [
+            [t for t in tokens if t.start >= start and (end is None or t.start < end)]
+            for start, end in self.spans
+        ]
+
+    @staticmethod
+    def direct(tokens: list[Token]) -> list[list[Token]]:
+        pairs = matching_pairs(tokens)
+        start = 2 if tokens[0].value == "@" else 1
+        return [
+            tokens[i : pairs.get(i, i) + 1]
+            for i in group_indices(tokens, pairs, start, len(tokens))
+        ]
+
+
 class Operator(NamedTuple):
     symbol: tuple[str, ...]
     binding: Binding | None
-    predicate: bool
+    predicate: bool | Product
 
 
 class Covered(NamedTuple):
@@ -77,6 +120,10 @@ BUILTIN = {
 # Init.Notation and Init.Control.Basic also declare multi-token operators.
 # A comparison inside the spelling of >>= or <$> is not a separate relation.
 COMPOSITE = (
+    Operator(("×", "'"), Binding(35, 36, 35), Product()),
+    Operator(("⊕", "'"), Binding(30, 31, 30), False),
+    Operator(("×",), Binding(35, 36, 35), False),
+    Operator(("⊕",), Binding(30, 31, 30), False),
     Operator((">", ">="), Binding(55, 55, 56), False),
     Operator(("=", "<", "<"), Binding(55, 56, 55), False),
     Operator((">=", ">"), Binding(55, 56, 55), False),
@@ -118,12 +165,18 @@ def _local(tokens: Sequence[Token], index: int, choices: list[Operator]) -> Oper
 def _operator(
     tokens: list[Token], index: int, choices: list[Operator], relations: set[str]
 ) -> tuple[Operator | None, bool]:
+    current = tokens[index]
+    if current.value == "." and index + 1 < len(tokens):
+        # Anonymous constructors and projections are not isolated infix dots.
+        field = tokens[index + 1]
+        if current.end == field.start and field.kind in {"ident", "number"}:
+            return None, False
     local = _local(tokens, index, choices)
     for builtin in COMPOSITE:
         if local and len(local.symbol) >= len(builtin.symbol):
             continue
         if _spells(tokens, index, builtin.symbol):
-            return builtin, False
+            return builtin, current.value in {"×", "⊕"}
     word = tokens[index].value
     if not local and word in relations:
         return Operator((word,), BUILTIN.get(word, RELATION), True), False
@@ -133,6 +186,21 @@ def _operator(
 # The content of an ordinary operand is irrelevant to the outer operator.
 # Its original tokens are retained by every other phase of the assessment.
 ATOM = Operator((), Binding(LEVELS["max"], None, None), False)
+
+
+# Lean.Parser.Term.app accepts a function at max and arguments at arg.
+APPLICATION = Operator((), Binding(LEVELS["lead"], LEVELS["max"], LEVELS["arg"]), False)
+
+
+def _append(chain: list[Operator], term: Operator) -> None:
+    if chain:
+        previous = chain[-1]
+        if previous is ATOM and term is ATOM:
+            return
+        before, after = previous.binding, term.binding
+        if before and before.right is None and after and after.left is None:
+            chain.append(APPLICATION)
+    chain.append(term)
 
 
 def _outer(chain: list[Operator], start: int, minimum: int) -> tuple[int, Operator | None]:
@@ -160,6 +228,13 @@ def _outer(chain: list[Operator], start: int, minimum: int) -> tuple[int, Operat
     return i, root
 
 
+def _locate(op: Operator, tokens: list[Token], i: int) -> Operator:
+    if not isinstance(op.predicate, Product):
+        return op
+    last = tokens[i + len(op.symbol) - 1]
+    return op._replace(predicate=Product(((0, tokens[i].start), (last.end, None))))
+
+
 def _after(tokens: list[Token], i: int, end: int) -> int:
     while i < len(tokens) and tokens[i].start < end:
         i += 1
@@ -168,8 +243,8 @@ def _after(tokens: list[Token], i: int, end: int) -> int:
 
 def classify_chain(
     tokens: list[Token], choices: list[Operator], relations: set[str], covered: Covered | None
-) -> bool | None:
-    """Grouped operands are single tokens. Only a local operator activates this path."""
+) -> bool | Product | None:
+    """Grouped operands are single tokens. Resolve the result before looking inside."""
     chain: list[Operator] = []
     custom = False
     count = i = 0
@@ -181,16 +256,24 @@ def classify_chain(
         else:
             op, local = _operator(tokens, i, choices, relations)
             custom |= local
+            if op is not None:
+                op = _locate(op, tokens, i)
             i += len(op.symbol) if op else 1
-        if op is None:
-            if not chain or chain[-1] is not ATOM:
-                chain.append(ATOM)
-            continue
-        count += 1
-        if count > MAX_CHAIN:
-            return False
-        chain.append(op)
+        if op is not None:
+            count += 1
+            if count > MAX_CHAIN:
+                return False
+        _append(chain, op or ATOM)
     if not custom:
         return None
+    return _result(chain, relations)
+
+
+def _result(chain: list[Operator], relations: set[str]) -> bool | Product | None:
     end, result = _outer(chain, 0, 0)
-    return end == len(chain) and result is not None and result.predicate
+    if end != len(chain) or result is None:
+        return False
+    # Pass ordinary applications back for lookup by function name.
+    if result is APPLICATION and not relations:
+        return None
+    return result.predicate

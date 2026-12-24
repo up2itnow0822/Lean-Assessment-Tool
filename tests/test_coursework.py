@@ -7,7 +7,7 @@ import unittest
 
 from lean_assess.engine import assess
 
-from .notation_cases import ALIASES, CHAINS, JUDGMENTS, WRAPPERS
+from .notation_cases import ALIASES, CHAINS, CONTEXT, JUDGMENTS, PRODUCTS, WRAPPERS
 from .test_cli import cli
 
 BOOLEANS = """def enabled (n : Nat) : Bool := n == 0
@@ -301,6 +301,12 @@ class Coursework(unittest.TestCase):
     def test_predicate_type_aliases_are_values_and_respect_shadowing(self):
         self.verify_pair(ALIASES)
 
+    def test_section_inputs_local_binders_and_applications(self):
+        self.verify_pair(CONTEXT)
+
+    def test_polymorphic_products_and_sums(self):
+        self.verify_pair(PRODUCTS)
+
     def test_custom_equality_produces_data(self):
         self.verify_pair(PRIORITY)
 
@@ -390,6 +396,8 @@ example : inBounds 0 := §
                 JUDGMENTS,
                 ALIASES,
                 CHAINS,
+                CONTEXT,
+                PRODUCTS,
                 WRAPPERS,
             )
         ):

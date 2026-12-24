@@ -99,7 +99,7 @@ DATA_INPUTS = dict.fromkeys(DATA, 0)
 DATA_INPUTS.update(
     dict.fromkeys(("Array", "Decidable", "Fin", "IO", "Inhabited", "List", "Option", "Subtype"), 1)
 )
-DATA_INPUTS.update(dict.fromkeys(("EIO", "Except", "Prod", "Vector"), 2))
+DATA_INPUTS.update(dict.fromkeys(("EIO", "Except", "Prod", "PProd", "PSum", "Vector"), 2))
 # In iterator methods, Total names an enclosing structure. Std.Total
 # is the homogeneous relation class and would erase iterator values.
 DATA_INPUTS.update({"Std.Iter.Total": 1, "Std.IterM.Total": 2})
@@ -110,6 +110,7 @@ PRIMITIVES = {
         shape=BUILTINS.get(name),
         arity=Arity(n, n),
         proposition_input=name == "Decidable",
+        polymorphic_product=name == "PProd",
     )
     for name, n in DATA_INPUTS.items()
 }
@@ -384,11 +385,6 @@ class Resolution:
         if name.startswith("_root_."):
             return name[7:] in {"ite", "dite"}
         return name in {"ite", "dite"} and self._find(name, None) is None
-
-    def resolves(self, name: str, supplied: int) -> bool:
-        """Check the complete direct application in a notation declaration."""
-        decl = self._resolve(canonical(name), supplied)
-        return decl.predicate and (decl.arity is None or decl.arity.accepts(supplied))
 
     def _lookup(self, label: str, protected: bool = True) -> Declaration | None:
         decl = self._direct(label)

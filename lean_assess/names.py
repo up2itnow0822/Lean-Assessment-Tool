@@ -84,6 +84,7 @@ class Declaration:
     # An alias for a type such as State → Prop is data. A value of
     # that type can be used as a predicate once its arguments are supplied.
     predicate_domain: Arity | None = None
+    polymorphic_product: bool = False
 
 
 Exports = dict[str, Declaration]

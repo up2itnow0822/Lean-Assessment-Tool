@@ -632,3 +632,10 @@ intermediate candidates, the review findings and the regression studies.
   all ten library declarations affected by the separate spelling of
   `>>=`. Checked predicate aliases and prefix, postfix and delimited
   forms. The 24 independent labels and all 38 focused tests passed.
+- 2026-12-24 — Independent review identified four errors in the
+  first candidate. Restored five program holes under mixed products,
+  sums and a shadowed type name. Corrected two proof judgments by
+  counting section inputs and respecting application precedence.
+  Replayed all ten reviewer inputs and 54 focused tests. Rechecked
+  six changed library files. Two contained newly recognized proofs,
+  and the other four again matched the previous release.

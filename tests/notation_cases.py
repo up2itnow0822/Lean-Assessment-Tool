@@ -131,3 +131,68 @@ end
 def build (Can : Type 1) : Can := sorry
 example : build Type := sorry
 """
+
+CONTEXT = """section
+variable (capacity : Nat)
+def Enough (used : Nat) : Prop := used ≤ capacity
+local infix:45 " accepts " => Enough
+example : 5 accepts 3 := §
+end
+section
+variable {α : Type}
+def EqualItems (x y : α) : Prop := x = y
+local infix:45 " agreesWith " => EqualItems
+example : 1 agreesWith 1 := §
+end
+def Fits (used : Nat) : Prop := used ≤ 7
+local prefix:max "allowed " => Fits
+example : Decidable allowed 2 := sorry
+example : Decidable allowed 2 = Decidable allowed 2 := §
+example : allowed 2 := §
+namespace Inc
+scoped notation "stepFor" => Nat.succ
+end Inc
+open scoped Inc
+example : stepFor 0 = 1 := §
+section
+local infixr:70 (priority:=high) "." => Nat.add
+example : compare 0 0 = .eq := §
+example : (3 . 2) = 5 := §
+end
+abbrev Rule := Nat → Prop
+def pick {Rule} (x : Rule) : Rule := x
+def use (Rule) (x : Rule) : Rule := x
+def choose Rule (x : Rule) : Rule := x
+def fromDefault {Rule} [Inhabited Rule] : Rule := default
+example : pick Nat := sorry
+example : use Type Nat := sorry
+example : choose Type Nat := sorry
+example : fromDefault (Rule := Type) := sorry
+"""
+
+PRODUCTS = """def Fits (used cap : Nat) : Prop := used ≤ cap
+local infix:45 " fits " => Fits
+local infixl:65 " adds " => Nat.add
+example : Nat ×' 1 adds 2 fits 5 := sorry
+example : 1 adds 2 fits 5 ×' Nat := sorry
+example : Nat ⊕' 1 adds 2 fits 5 := sorry
+example : 1 adds 2 fits 5 ⊕' Nat := sorry
+example : 1 adds 2 fits 5 ×' 3 fits 7 := §
+example : 1 adds 2 fits 5 ⊕' 3 fits 7 := sorry
+example : True ×' True := §
+example : True ⊕' True := sorry
+example : PProd (2 fits 3) True := §
+example : PProd (2 fits 3) String := sorry
+example : 0 = 0 ×' 1 = 1 ×' True := §
+example : 0 = 0 ×' 1 = 1 ×' Nat := sorry
+example : True ×' (Nat ⊕' False) := sorry
+example : 0 = 0 ⊕' 1 = 1 := sorry
+local notation:20 "ticket " p:21 " including " n:21 => PProd p n
+example : ticket 1 adds 2 fits 5 including Nat := sorry
+example : ticket 1 adds 2 fits 5 including Nat = Nat := §
+namespace Alternatives
+abbrev PProd (_ _ : Prop) : Type := Nat
+example : PProd True False := sorry
+example : _root_.PProd True False := §
+end Alternatives
+"""

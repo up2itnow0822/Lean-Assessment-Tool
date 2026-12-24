@@ -176,6 +176,19 @@ def parameter_group(tokens: list[Token]) -> list[tuple[str, list[Token]]]:
     return []
 
 
+def shadows_type(head: list[Token], name: str) -> bool:
+    """A parameter can reuse the name of a type without an explicit annotation."""
+    pairs = matching_pairs(head)
+    for i in group_indices(head, pairs, 0, len(head)):
+        if head[i].kind == "ident" and canonical(head[i].value) == name:
+            return True
+        if i in pairs and head[i].value in {"(", "{", "⦃", "["}:
+            fields = parameter_group(head[i : pairs[i] + 1])
+            if any(canonical(label) == name for label, _ in fields):
+                return True
+    return False
+
+
 class Earlier(NamedTuple):
     names: list[str]
     typ: list[Token]

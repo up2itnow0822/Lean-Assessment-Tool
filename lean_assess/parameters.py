@@ -9,7 +9,7 @@ from typing import Protocol
 from .domain_names import default_names, mentioned, parameter_group
 from .identifiers import canonical, parent_name
 from .model import Token
-from .names import Declaration, Exports, Parameter, Parameters, Variable
+from .names import Arity, Declaration, Exports, Parameter, Parameters, Variable
 from .section_vars import SectionSlots
 from .specialization import arity
 from .syntax import TYPES, VALUES, Command
@@ -172,7 +172,7 @@ def _type_inputs(decl: Declaration, fields: list[Token]) -> Declaration:
 
 
 def declared_inputs(
-    decl: Declaration, cmd: Command, header: list[Token], typ: list[Token]
+    decl: Declaration, cmd: Command, header: list[Token], typ: list[Token], slots: Parameters
 ) -> Declaration:
     """Keep the arity of a direct alias when it introduces no inputs of its own."""
     if cmd.kind not in TYPES and cmd.kind not in VALUES:
@@ -180,6 +180,10 @@ def declared_inputs(
     if cmd.kind in TYPES:
         decl = _type_inputs(decl, header[cmd.head + 2 :])
     inputs = arity(header[cmd.head + 2 :], typ)
+    # Generalized section inputs precede written inputs, including optional ones.
+    extra = sum(p.generalized and not p.implicit for p in slots)
+    if extra:
+        inputs = Arity(extra, extra).followed_by(inputs)
     if decl.arity is not None:
         inputs = inputs.followed_by(decl.arity)
     elif not (typ or decl.predicate or inputs.total or cmd.kind in TYPES):
