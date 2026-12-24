@@ -8,6 +8,7 @@ from .model import CLOSE, Token
 from .names import Exports
 from .prop_types import PROOF_VALUES, PropNames
 from .records import Projection
+from .syntax import QUANTIFIERS
 from .type_terms import matching_pairs, ungroup
 
 
@@ -86,6 +87,18 @@ def _binder(tokens: list[Token], left: int, split: int, end: int) -> bool:
     return False
 
 
+def _after_binders(tokens: list[Token], pairs: dict[int, int], i: int, end: int) -> int:
+    """Skip the domain colon and comma of one quantified type."""
+    i += 1
+    while i < end:
+        if tokens[i].value == ",":
+            return i + 1
+        if tokens[i].value in {";", ":=", "=>", "↦", "←", "|"}:
+            break
+        i = pairs.get(i, i) + 1
+    return end + 1
+
+
 def _ascription(tokens: list[Token], pairs: dict[int, int], left: int, end: int) -> list[Token]:
     """Recognize a complete (term : type), without treating a binder as an operand."""
     if not 4 <= end - left <= 512:
@@ -94,6 +107,9 @@ def _ascription(tokens: list[Token], pairs: dict[int, int], left: int, end: int)
     i = left + 1
     while i < end:
         word = tokens[i].value
+        if split is not None and word in QUANTIFIERS:
+            i = _after_binders(tokens, pairs, i, end)
+            continue
         if word == ":":
             if split is not None or i == left + 1:
                 return []
@@ -105,7 +121,7 @@ def _ascription(tokens: list[Token], pairs: dict[int, int], left: int, end: int)
             # declaration. A trailing colon can still ascribe the whole term.
             split = None
         i = pairs.get(i, i) + 1
-    if split is None:
+    if split is None or i != end:
         return []
     if _binder(tokens, left, split, end):
         return []

@@ -37,6 +37,21 @@ def viaHave : Nat :=
 def branch (n : Nat) :=
   let _h := (if h : n = rate then allowed n else sorry : True)
   n
+def forallProof (n : Nat) : Nat :=
+  let _h := (if n == rate then sorry else sorry : ∀ i : Nat, i = i)
+  n
+def arrowProof : Nat :=
+  let _h := (fun (_ : Nat) => sorry : forall (_ : Nat), True)
+  1
+def witness : Nat :=
+  let _h := (show ∃ i : Nat, i = 0 from sorry)
+  2
+def witnessTerm : Nat :=
+  let _h := (id sorry : ∃ i : Nat, i = 0)
+  3
+def multiple : Nat :=
+  let _h := (by exact sorry : ∀ i : Nat, ∃ j : Nat, i = j)
+  4
 def allCases := (if rate == 10 then allowed rate else sorry : True)
 def allNatural := (fun (_ : Nat) => sorry : Nat → True)
 #guard total false 8 == 8
@@ -47,6 +62,11 @@ def allNatural := (fun (_ : Nat) => sorry : Nat → True)
 #guard viaType == 4
 #guard viaHave == 5
 #guard branch 8 == 8
+#guard forallProof 7 == 7
+#guard arrowProof == 1
+#guard witness == 2
+#guard witnessTerm == 3
+#guard multiple == 4
 """
 )
 
@@ -71,6 +91,10 @@ def typedLet : Nat := (let _h : True := trivial; sorry)
 def typedHave : Nat := (have _h : True := trivial; sorry)
 def dependent : Nat → Nat := (fun x => if h : x = rate then sorry else x)
 def tuple : Nat × Nat := (sorry, 2)
+def allValues : (n : Nat) → Fin (n+1) := (sorry : ∀ n : Nat, Fin (n+1))
+def allTruthValues : Nat → Bool := (sorry : forall (_ : Nat), Bool)
+def nestedData : Nat := (let _x := (sorry : ∀ _ : Nat, Nat); 2)
+def pairWithFunction : Nat × (Nat → Nat) := (sorry, fun k => k)
 """
 )
 
