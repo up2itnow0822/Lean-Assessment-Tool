@@ -94,6 +94,22 @@ class ProjectSelection(unittest.TestCase):
                 with self.subTest(pair=pair):
                     self.reject(pair)
 
+    def test_uppercase_and_decomposed_greek_paths(self):
+        for word in ["Μαΐου", "ΐ", "ΰ", "ᾷ", "ῇ", "ῒ", "ΐ", "ῗ", "ῢ", "ΰ", "ῧ", "ῷ"]:
+            upper = word.upper()
+            self.assertNotEqual(word, upper)
+            with self.subTest(word=word):
+                self.reject([f"Books/{word}.lean", f"Books/{upper}.lean"])
+                self.reject([f"{upper}/A.lean", f"{word}/B.lean"])
+        self.reject(["ᾷ.lean", "ᾷ".title() + ".lean"])
+
+    def test_labels_from_different_unicode_versions(self):
+        # U+A7CB, the uppercase form of ɤ, was added in Unicode 16.
+        # An older runtime must reject the unknown letter. A newer one detects the alias.
+        self.reject(["ɤ.lean", "Ɤ.lean"])
+        self.reject(["𐞑.lean", "ɤ.lean"])
+        self.reject(["Lib/noncharacter\ufdd0.lean"])
+
     def test_single_file_and_strict_opt_in(self):
         parts = {"files": {"A/B.lean": "def n := 1"}}
         self.assertEqual(_review(parts), _review(parts | {"project": True}))

@@ -11,8 +11,12 @@ _SKIPPED = {name.upper() for name in SKIP}
 
 
 def _component(name: str) -> str:
-    # Fold before testing separators, dot segments and device aliases (including LPT²).
-    key = unicodedata.normalize("NFKC", name).lower().upper()
+    # Decompose marks before changing case, then recompose the result.
+    # For example, ΐ and its uppercase spelling use different numbers of scalars.
+    decomposed = unicodedata.normalize("NFKD", name)
+    key = unicodedata.normalize("NFKC", decomposed.lower().upper())
+    if any(unicodedata.category(c) == "Cn" for c in name):
+        raise ValueError("Unsupported Unicode in a source path. Rename it or use the CLI.")
     if (
         not key
         or key.startswith((".", " ", "-"))

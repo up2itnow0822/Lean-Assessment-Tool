@@ -95,6 +95,9 @@ or hyphen, trailing spaces or periods, device names, control characters and
 characters reserved on Windows. For example, `Lib/One.lean` and `lib/Two.lean`
 disagree on the spelling of the same directory on some systems. Case and Unicode
 aliases, file and directory conflicts and absolute paths are rejected.
+The browser and server check names with their own Unicode versions. When
+a name contains a character unassigned in an older runtime, use the CLI
+to assess the original file.
 
 ## What counts
 

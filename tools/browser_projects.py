@@ -142,6 +142,8 @@ class FolderReviews(BrowserSession):
         self.assertTrue(p.locator("#modal").evaluate("d=>d.scrollWidth<=d.clientWidth"))
         for files, expected in [
             ({"A.lean": "def x := 1", "a.lean": "def y := 2"}, "overlap"),
+            ({"Μαΐου.lean": "a", "Μαΐου".upper() + ".lean": "b"}, "overlap"),
+            ({"ᾷ/X.lean": "a", "ᾷ".title() + "/Y.lean": "b"}, "overlap"),
             ({"LPT²/Example.lean": "def x := 0"}, "portable"),
             ({"Doc.txt": b"\xff", "node_modules/Extra.lean": b"\xff"}, "No .lean files"),
             ({"Bad.lean": b"\xff"}, "UTF-8"),
@@ -239,6 +241,30 @@ class FolderReviews(BrowserSession):
             expect(code).to_have_value("def fresh := 2")
         self.assertFalse(self.sent)
         self.assertEqual(self.review()["files"][0]["path"], "Sub/Fresh.lean")
+
+    def test_edit_at_mixed_line_breaks(self):
+        source = "/-- Pick a fee. -/\r\ndef fee : Nat :=\r  sorry\r\n"
+        name = "Shipment/Fee.lean"
+        self.select(self.project("Mixed", {name: "\ufeff" + source}))
+        expect(self.p.locator("#modal [role=status]")).to_contain_text(name)
+        report = self.review()
+        self.assertEqual(report, assess({name: source}))
+        (finding,) = report["findings"]
+        self.assertEqual((finding["rule"], finding["line"], finding["column"]), ("COR001", 2, 20))
+        self.press("Edit at line 2")
+        code = self.p.get_by_label("Lean source")
+        self.assertEqual(
+            code.evaluate("t=>t.value.slice(t.selectionStart,t.selectionEnd)"), "sorry"
+        )
+        self.p.keyboard.insert_text("7")
+        after = self.review("Compare revision")
+        self.assertEqual(after["comparison"]["resolved"], 1)
+        self.compare_zip(
+            {
+                name: "\ufeff"
+                + source.replace("\r\n", "\n").replace("\r", "\n").replace("sorry", "7")
+            }
+        )
 
     def test_browser_without_directory_picker(self):
         p = self.p

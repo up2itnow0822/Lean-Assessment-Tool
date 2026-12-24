@@ -91,19 +91,22 @@ function revealHorizontally(code, prefix, style) {
   code.scrollLeft = Math.max(0, x - code.clientWidth / 4);
 }
 
-function selectPosition(code, finding) {
+function selectPosition(code, finding, source) {
   code.focus();
   code.scrollTop = code.scrollLeft = 0;
   if (!finding?.line) return;
-  const lines = code.value.split("\n");
+  // Source counts a lone carriage return as a column. A textarea displays it as a
+  // line break of the same UTF-16 length. Position by source, scroll by display.
+  const lines = source.replaceAll("\r\n", "\n").split("\n");
   const text = Array.from(lines[finding.line - 1] || "");
   const offset = lines.slice(0, finding.line - 1).reduce((n, s) => n + s.length + 1, 0);
   const position = (col) => offset + text.slice(0, col - 1).join("").length;
   code.setSelectionRange(position(finding.column), position(finding.end_column));
   const style = getComputedStyle(code);
-  revealHorizontally(code, text.slice(0, finding.column - 1).join(""), style);
+  const visible = code.value.slice(0, code.selectionStart).split("\n");
+  revealHorizontally(code, visible.at(-1), style);
   const height = Number.parseFloat(style.lineHeight);
-  code.scrollTop = Math.max(0, (finding.line - 1) * height - code.clientHeight / 2);
+  code.scrollTop = Math.max(0, (visible.length - 1) * height - code.clientHeight / 2);
 }
 
 class SourceEditor {
@@ -152,7 +155,8 @@ class SourceEditor {
     this.chooser.value = path || "";
     const text = this.files?.[path] || "";
     this.prefix = text.startsWith("\uFEFF") ? "\uFEFF" : "";
-    this.code.value = text.slice(this.prefix.length);
+    const source = text.slice(this.prefix.length);
+    this.code.value = source;
     this.note.hidden = !finding?.rule;
     this.note.replaceChildren();
     if (finding?.rule)
@@ -160,7 +164,7 @@ class SourceEditor {
         el("strong", "", `${finding.rule} · Line ${finding.line}`),
         el("div", "", finding.advice),
       );
-    selectPosition(this.code, finding);
+    selectPosition(this.code, finding, source);
   }
 
   batch() {

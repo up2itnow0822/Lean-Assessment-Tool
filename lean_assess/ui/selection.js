@@ -1,6 +1,7 @@
 // Folder selection is explicit. Only eligible files inside that folder reach the text reader.
 function pathKey(name) {
-  return name.normalize("NFKC").toLowerCase().toUpperCase();
+  // Match the ZIP check for case mappings that expand a letter into combining marks.
+  return name.normalize("NFKD").toLowerCase().toUpperCase().normalize("NFKC");
 }
 
 function projectLabel(file, root, skip) {
@@ -20,7 +21,7 @@ function portableComponent(part) {
   const device = /^(?:CON|CONIN\$|CONOUT\$|PRN|AUX|NUL|COM[0-9]|LPT[0-9]) *(?:\.|$)/;
   const key = pathKey(part);
   if (
-    /(^[-. ]|[. ]$|[\\/:*?"<>|\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}])/u.test(key) ||
+    /(^[-. ]|[. ]$|[\\/:*?"<>|\p{Cc}\p{Cf}\p{Cs}\p{Cn}\p{Zl}\p{Zp}])/u.test(key) ||
     device.test(key) ||
     new Blob([part]).size > 255
   ) {

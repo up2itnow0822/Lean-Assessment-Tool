@@ -592,3 +592,11 @@ intermediate candidates, the review findings and the regression studies.
   Lean's source tree contains 22 empty modules. Folder reviews now
   preserve them along with unchanged UTF-8 byte order marks and line
   endings. Flat input keeps the previous nonempty text requirement.
+- 2026-12-24 — Independent review of the first folder build found an
+  uppercase Greek filename that escaped collision checks. The editor
+  could also miss its target after a lone carriage return. Reproduced
+  both issues. Decomposing characters before changing case and
+  recomposing afterward gave consistent results in 18,987 Unicode families.
+  Chromium and Python agreed on how to group all 39,283 spellings.
+  Selection now follows original source columns and scrolling follows
+  the displayed line. All 38 focused checks passed.
