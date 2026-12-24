@@ -1,0 +1,193 @@
+{
+  "version": "1.13.0",
+  "candidate": "bc4e44cce497241b2efbdc535b60fd0ac5a6b88f",
+  "wheel_sha256": "8336c3f161b3a15e3381e66c534211bdf00b88c098f25b48d1f79886d3e95ed4",
+  "lean": "4.38.0-rc2",
+  "branch_contexts": 42,
+  "local_scopes": 35,
+  "proof_bodies": 45,
+  "line_endings": "CRLF",
+  "source_path_empty": true,
+  "corpus": "Outside callbacks and nested bindings compared with a renamed proof. Inner contains placeholders only in proofs. Active and Repeat contain a separate program hole in each function.",
+  "expected_by_declaration_line_and_column": true,
+  "cases": [
+    {
+      "case": "Same",
+      "sha256": "4d08826dfaafea870a8716a3fae69b49d1f52a2a327ba446f78f35fec4fcae8d",
+      "programs": 43,
+      "direct_lean_errors": 0,
+      "expected_holes": 42,
+      "proof_only_change_to": null,
+      "source": {
+        "score": 69,
+        "exit": 1,
+        "findings": 48,
+        "holes": 42,
+        "all_locations_match": true
+      },
+      "trusted": {
+        "score": 69,
+        "exit": 1,
+        "findings": 48,
+        "holes": 42,
+        "all_locations_match": true
+      }
+    },
+    {
+      "case": "Different",
+      "sha256": "7860ca0c401dc28414a3c1bf9079ac0ad37fdac7ede083e5c0e871a70021630a",
+      "programs": 43,
+      "direct_lean_errors": 0,
+      "expected_holes": 42,
+      "proof_only_change_to": "Same",
+      "source": {
+        "score": 69,
+        "exit": 0,
+        "findings": 48,
+        "holes": 42,
+        "all_locations_match": true,
+        "new": 0,
+        "resolved": 0,
+        "retained": 48
+      },
+      "trusted": {
+        "score": 69,
+        "exit": 0,
+        "findings": 48,
+        "holes": 42,
+        "all_locations_match": true,
+        "new": 0,
+        "resolved": 0,
+        "retained": 48
+      }
+    },
+    {
+      "case": "Overlap",
+      "sha256": "50ba5e64b39c6156ad43690f41b68597dab5896dd90d54ce18002c4a111ecae6",
+      "programs": 36,
+      "direct_lean_errors": 0,
+      "expected_holes": 35,
+      "proof_only_change_to": null,
+      "source": {
+        "score": 69,
+        "exit": 1,
+        "findings": 38,
+        "holes": 35,
+        "all_locations_match": true
+      },
+      "trusted": {
+        "score": 69,
+        "exit": 1,
+        "findings": 38,
+        "holes": 35,
+        "all_locations_match": true
+      }
+    },
+    {
+      "case": "Separate",
+      "sha256": "8516aa3ea7faae6067314fc06d7b72309b0c281c5714082d37a73d71e45ac9fa",
+      "programs": 36,
+      "direct_lean_errors": 0,
+      "expected_holes": 35,
+      "proof_only_change_to": "Overlap",
+      "source": {
+        "score": 69,
+        "exit": 0,
+        "findings": 38,
+        "holes": 35,
+        "all_locations_match": true,
+        "new": 0,
+        "resolved": 0,
+        "retained": 38
+      },
+      "trusted": {
+        "score": 69,
+        "exit": 0,
+        "findings": 38,
+        "holes": 35,
+        "all_locations_match": true,
+        "new": 0,
+        "resolved": 0,
+        "retained": 38
+      }
+    },
+    {
+      "case": "Inner",
+      "sha256": "483953e453867db271e2317a77c3ee02c736abf0cdab6d4fa0e59db58b7d0fa5",
+      "programs": 46,
+      "direct_lean_errors": 0,
+      "expected_holes": 0,
+      "proof_only_change_to": null,
+      "source": {
+        "score": 100,
+        "exit": 0,
+        "findings": 1,
+        "holes": 0,
+        "all_locations_match": true,
+        "unused_inputs": 0
+      },
+      "trusted": {
+        "score": 94,
+        "exit": 0,
+        "findings": 91,
+        "holes": 0,
+        "all_locations_match": true,
+        "unused_inputs": 90
+      }
+    },
+    {
+      "case": "Active",
+      "sha256": "56b7b5100c7272429788ee7968197c6227775201d7c6c3b4eac0764415858d5b",
+      "programs": 46,
+      "direct_lean_errors": 0,
+      "expected_holes": 45,
+      "proof_only_change_to": null,
+      "source": {
+        "score": 69,
+        "exit": 1,
+        "findings": 46,
+        "holes": 45,
+        "all_locations_match": true
+      },
+      "trusted": {
+        "score": 69,
+        "exit": 1,
+        "findings": 46,
+        "holes": 45,
+        "all_locations_match": true
+      }
+    },
+    {
+      "case": "Repeat",
+      "sha256": "68ff364a1ff6e932558661be21ea21a3866adf5064e6aaa9ae1d8dafbd894a7d",
+      "programs": 46,
+      "direct_lean_errors": 0,
+      "expected_holes": 45,
+      "proof_only_change_to": "Active",
+      "source": {
+        "score": 69,
+        "exit": 0,
+        "findings": 46,
+        "holes": 45,
+        "all_locations_match": true,
+        "new": 0,
+        "resolved": 0,
+        "retained": 46
+      },
+      "trusted": {
+        "score": 69,
+        "exit": 0,
+        "findings": 46,
+        "holes": 45,
+        "all_locations_match": true,
+        "new": 0,
+        "resolved": 0,
+        "retained": 46
+      }
+    }
+  ],
+  "reviews": 14,
+  "reports": 70,
+  "schema_errors": 0,
+  "proof_marker_leaks": 0
+}

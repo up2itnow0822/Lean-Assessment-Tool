@@ -1,0 +1,643 @@
+{
+  "version": "1.13.0",
+  "candidate": "bc4e44cce497241b2efbdc535b60fd0ac5a6b88f",
+  "wheel_sha256": "8336c3f161b3a15e3381e66c534211bdf00b88c098f25b48d1f79886d3e95ed4",
+  "lean": "4.38.0-rc2",
+  "exercises": {
+    "basis": "Five versions of a collection program with independently calculated results and direct Lean diagnostics. Each version has 6 units, 14 program lines, one theorem and one embedded proof.",
+    "outcomes": 655,
+    "comparison_order": [
+      "original",
+      "proof-only vs original",
+      "regression vs original",
+      "bad-proof vs regression",
+      "repair vs bad-proof"
+    ],
+    "versions": {
+      "original": {
+        "source_sha256": "2cf1cca29640374da0bf49eb2e0eddfcda28f74c29ad88bda8fa314271cfb2e4",
+        "checks": 131,
+        "expected_and_observed_failure_lines": [],
+        "lean_exit": 0,
+        "source_score": 100,
+        "trusted_score": 100,
+        "correctness": 100,
+        "error_gate_exit": 0,
+        "changes": null
+      },
+      "proof-only": {
+        "source_sha256": "b83d760f06a9242e4b71d3256d3de1d047f500fa60fdffea3ebba9d9da8c8d36",
+        "checks": 131,
+        "expected_and_observed_failure_lines": [],
+        "lean_exit": 0,
+        "source_score": 100,
+        "trusted_score": 100,
+        "correctness": 100,
+        "error_gate_exit": 0,
+        "changes": {
+          "new": 0,
+          "retained": 0,
+          "resolved": 0,
+          "out_of_scope": 0,
+          "score_delta": 0
+        }
+      },
+      "regression": {
+        "source_sha256": "bdd61d1c0fd43cde7425b9dc9605add4884d4efb38a3086f966d16dbccd06a20",
+        "checks": 131,
+        "expected_and_observed_failure_lines": [
+          43,
+          54,
+          65,
+          73,
+          82,
+          83,
+          84,
+          92,
+          93,
+          95,
+          102,
+          104,
+          114,
+          122,
+          124,
+          125,
+          132,
+          135,
+          142,
+          145,
+          155
+        ],
+        "lean_exit": 1,
+        "source_score": 100,
+        "trusted_score": 69,
+        "correctness": 0,
+        "error_gate_exit": 1,
+        "changes": {
+          "new": 21,
+          "retained": 0,
+          "resolved": 0,
+          "out_of_scope": 0,
+          "score_delta": -31
+        }
+      },
+      "bad-proof": {
+        "source_sha256": "c64920a31c355b90863ea2047dd00adce0654828d69d6fa534cd3bf172b30dba",
+        "checks": 131,
+        "expected_and_observed_failure_lines": [
+          43,
+          54,
+          65,
+          73,
+          82,
+          83,
+          84,
+          92,
+          93,
+          95,
+          102,
+          104,
+          114,
+          122,
+          124,
+          125,
+          132,
+          135,
+          142,
+          145,
+          155
+        ],
+        "lean_exit": 1,
+        "source_score": 100,
+        "trusted_score": 69,
+        "correctness": 0,
+        "error_gate_exit": 0,
+        "changes": {
+          "new": 0,
+          "retained": 21,
+          "resolved": 0,
+          "out_of_scope": 0,
+          "score_delta": 0
+        }
+      },
+      "repair": {
+        "source_sha256": "b83d760f06a9242e4b71d3256d3de1d047f500fa60fdffea3ebba9d9da8c8d36",
+        "checks": 131,
+        "expected_and_observed_failure_lines": [],
+        "lean_exit": 0,
+        "source_score": 100,
+        "trusted_score": 100,
+        "correctness": 100,
+        "error_gate_exit": 0,
+        "changes": {
+          "new": 0,
+          "retained": 0,
+          "resolved": 21,
+          "out_of_scope": 0,
+          "score_delta": 31
+        }
+      }
+    },
+    "retained_identical_fingerprints": 21
+  },
+  "controls": {
+    "single": {
+      "sha256": "a6b08e5af1c1cb365c5d3295795d661dbeb92173bc44a57cbea11773506ec4d1",
+      "checks": 1,
+      "lean_error_lines": [
+        1
+      ],
+      "reported_at": [
+        [
+          1,
+          1
+        ]
+      ],
+      "score": null,
+      "trusted_exit": 1,
+      "source_exit": 0
+    },
+    "positive": {
+      "sha256": "2dbe62b09b9edf783904cc89b1ce1218f50128d4af0f2960020487099eb75709",
+      "checks": 1,
+      "lean_error_lines": [],
+      "reported_at": [],
+      "score": null,
+      "trusted_exit": 0,
+      "source_exit": 0
+    },
+    "decidable": {
+      "sha256": "6c74b83c65afccb5207c1c661e836aa2942c5115626fe11527ecabd1e5dd9595",
+      "checks": 1,
+      "lean_error_lines": [
+        1
+      ],
+      "reported_at": [
+        [
+          1,
+          1
+        ]
+      ],
+      "score": null,
+      "trusted_exit": 1,
+      "source_exit": 0
+    },
+    "syntax": {
+      "sha256": "0d79d759cfec9c7620384bce76a74c5db7f317343e5dc37333ae054c63c00ba0",
+      "checks": 1,
+      "lean_error_lines": [],
+      "reported_at": [],
+      "score": 99,
+      "trusted_exit": 0,
+      "source_exit": 0
+    },
+    "expected": {
+      "sha256": "994f4180c300937ddf71fa9f063bf7e3e853984cf83e00f4a3baded49a823411",
+      "checks": 2,
+      "lean_error_lines": [],
+      "reported_at": [],
+      "score": null,
+      "trusted_exit": 0,
+      "source_exit": 0
+    },
+    "linked": {
+      "sha256": "9823522c26994571e96a6d2e6fa12de1db226b921eea6a57141df644018aa338",
+      "checks": 1,
+      "lean_error_lines": [
+        3
+      ],
+      "reported_at": [
+        [
+          3,
+          1
+        ]
+      ],
+      "score": 69,
+      "trusted_exit": 1,
+      "source_exit": 0
+    },
+    "interleaved": {
+      "sha256": "ea009cda553bd4ce2ca49b694f2e98e7fac9a2d1d463da2af700eda6a13bfe39",
+      "checks": 3,
+      "lean_error_lines": [
+        4,
+        6
+      ],
+      "reported_at": [
+        [
+          4,
+          1
+        ],
+        [
+          6,
+          1
+        ]
+      ],
+      "score": 69,
+      "trusted_exit": 1,
+      "source_exit": 0
+    },
+    "multiline": {
+      "sha256": "986bc09c7f41bea316313893cbc35f273603882c5505fdc956a748358fab5607",
+      "checks": 1,
+      "lean_error_lines": [
+        4
+      ],
+      "reported_at": [
+        [
+          4,
+          3
+        ]
+      ],
+      "score": 69,
+      "trusted_exit": 1,
+      "source_exit": 0
+    },
+    "closed": {
+      "sha256": "9c27f989982a6c89145b03e5ac91b008c2bf0930bbe93f83c7880028cb07d4fc",
+      "checks": 2,
+      "lean_error_lines": [
+        4
+      ],
+      "reported_at": [
+        [
+          4,
+          1
+        ]
+      ],
+      "score": 69,
+      "trusted_exit": 1,
+      "source_exit": 0
+    },
+    "open": {
+      "sha256": "67d9de9079f1adcd8854415ebf87a50ac7772689a1158d0b668c91d3ec7bf7d1",
+      "checks": 2,
+      "lean_error_lines": [
+        4
+      ],
+      "reported_at": [
+        [
+          4,
+          1
+        ]
+      ],
+      "score": 69,
+      "trusted_exit": 1,
+      "source_exit": 0
+    },
+    "invalidEvidence": {
+      "sha256": "c368875e5823877a2c4e68b2fa31889144753700528daf8d81c6bd7571ff4b3e",
+      "checks": 2,
+      "lean_error_lines": [
+        3,
+        4
+      ],
+      "reported_at": [],
+      "score": 100,
+      "trusted_exit": 0,
+      "source_exit": 0
+    },
+    "sensitive": {
+      "sha256": "6b69efeed1abf4fdc896df1e35a8753232c23cad5090eedf276aecec12f24183",
+      "checks": 2,
+      "lean_error_lines": [
+        1,
+        2
+      ],
+      "reported_at": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "score": null,
+      "trusted_exit": 1,
+      "source_exit": 0
+    },
+    "proof": {
+      "sha256": "569608488c6d6401c4ebbdb20d7bed49d0406c9e504bab59a8da3352cad6aeb2",
+      "checks": 0,
+      "lean_error_lines": [
+        1
+      ],
+      "reported_at": [],
+      "score": null,
+      "trusted_exit": 0,
+      "source_exit": 0
+    },
+    "dataError": {
+      "sha256": "8730a7bbd4528e0319c46fda3e26a51516e023dd944765e4a3dd121575162827",
+      "checks": 1,
+      "lean_error_lines": [
+        3,
+        3
+      ],
+      "reported_at": [
+        [
+          3,
+          1
+        ]
+      ],
+      "score": 69,
+      "trusted_exit": 1,
+      "source_exit": 0
+    }
+  },
+  "operands": {
+    "names": [
+      "constant",
+      "corollary",
+      "fact",
+      "initialize_simps_projections",
+      "lemma",
+      "module",
+      "prelude",
+      "proposition",
+      "register_builtin_option",
+      "register_option",
+      "syntax_cat",
+      "universes",
+      "variable?",
+      "_infos",
+      "_infosValue",
+      "_widgets",
+      "_widgetsEnabled",
+      "_msg_kind",
+      "_msg_kindFlag",
+      "_ready",
+      "_Δ"
+    ],
+    "checks_per_revision": 113,
+    "revisions": 3,
+    "changed_inputs": 113,
+    "retained_after_change": 0,
+    "gate_blocked_changed_inputs": true,
+    "resolved_after_repair": 113,
+    "units": 22,
+    "locations_compared_to_lean": 226
+  },
+  "installed_replays": [
+    {
+      "case": "read",
+      "mode": "source",
+      "sha256": "a08d5785637d556115777f317800fd5de1dc6dd4c41dcef5bcba8bf5a1e10f1a",
+      "exit": 0,
+      "score": 100,
+      "checks": 2,
+      "units": 1,
+      "program_lines": 2,
+      "proofs": 0,
+      "failures": 0,
+      "other_findings": 0,
+      "changes": null
+    },
+    {
+      "case": "before",
+      "mode": "trusted",
+      "sha256": "a08d5785637d556115777f317800fd5de1dc6dd4c41dcef5bcba8bf5a1e10f1a",
+      "exit": 1,
+      "score": 69,
+      "checks": 2,
+      "units": 1,
+      "program_lines": 2,
+      "proofs": 0,
+      "failures": 1,
+      "other_findings": 0,
+      "changes": null
+    },
+    {
+      "case": "after",
+      "mode": "trusted",
+      "sha256": "39dc78eaf2edc68b4623cc1c6477115ad6090f911f424c3ae39fe92d905c01fd",
+      "exit": 0,
+      "score": 100,
+      "checks": 2,
+      "units": 1,
+      "program_lines": 2,
+      "proofs": 0,
+      "failures": 0,
+      "other_findings": 0,
+      "changes": {
+        "new": 0,
+        "retained": 0,
+        "resolved": 1
+      }
+    },
+    {
+      "case": "invalid-source",
+      "mode": "source",
+      "sha256": "d8e0bac0ca917f1dc8e057d7c153bac6a277d19e400b31bbe27edde2b4067091",
+      "exit": 0,
+      "score": 100,
+      "checks": 113,
+      "units": 22,
+      "program_lines": 22,
+      "proofs": 0,
+      "failures": 0,
+      "other_findings": 0,
+      "changes": null
+    },
+    {
+      "case": "different-source",
+      "mode": "source",
+      "sha256": "1a80e41a8bf713b0499d057a151c52ee05726d6d268b57cff9309d847cbc7cff",
+      "exit": 0,
+      "score": 100,
+      "checks": 113,
+      "units": 22,
+      "program_lines": 22,
+      "proofs": 0,
+      "failures": 0,
+      "other_findings": 0,
+      "changes": {
+        "new": 0,
+        "retained": 0,
+        "resolved": 0
+      }
+    },
+    {
+      "case": "ok-source",
+      "mode": "source",
+      "sha256": "f96d72bb8cd0eb0673a17157993cbc03511f891647647c4b2a4cb8a2b0376a2d",
+      "exit": 0,
+      "score": 100,
+      "checks": 113,
+      "units": 22,
+      "program_lines": 22,
+      "proofs": 0,
+      "failures": 0,
+      "other_findings": 0,
+      "changes": {
+        "new": 0,
+        "retained": 0,
+        "resolved": 0
+      }
+    },
+    {
+      "case": "Widgets-source",
+      "mode": "source",
+      "sha256": "168e99fd0195b36f42887053fdc5d768328a74190244e2a21a87aedfafa243f7",
+      "exit": 0,
+      "score": 100,
+      "checks": 1,
+      "units": 1,
+      "program_lines": 1,
+      "proofs": 0,
+      "failures": 0,
+      "other_findings": 0,
+      "changes": null
+    },
+    {
+      "case": "CompactWrapper-source",
+      "mode": "source",
+      "sha256": "d050dac744f94e85a1fe14f41e883310c96053cc32165859d563c9442ee37e91",
+      "exit": 0,
+      "score": 100,
+      "checks": 1,
+      "units": 1,
+      "program_lines": 1,
+      "proofs": 0,
+      "failures": 0,
+      "other_findings": 0,
+      "changes": null
+    },
+    {
+      "case": "Inline-source",
+      "mode": "source",
+      "sha256": "c28626996a1af83ed1cd8a6edf9d4eff032bbf8078f5d9492fe07cfce669b279",
+      "exit": 0,
+      "score": 100,
+      "checks": 1,
+      "units": 1,
+      "program_lines": 1,
+      "proofs": 0,
+      "failures": 0,
+      "other_findings": 0,
+      "changes": null
+    },
+    {
+      "case": "Aliases-source",
+      "mode": "source",
+      "sha256": "83de20e2843e9ca3eb9ba4d7cba3631fe088cb69e63f13763a1a2a41219c3a0e",
+      "exit": 0,
+      "score": 100,
+      "checks": 8,
+      "units": 5,
+      "program_lines": 5,
+      "proofs": 0,
+      "failures": 0,
+      "other_findings": 0,
+      "changes": null
+    },
+    {
+      "case": "invalid-trusted",
+      "mode": "trusted",
+      "sha256": "d8e0bac0ca917f1dc8e057d7c153bac6a277d19e400b31bbe27edde2b4067091",
+      "exit": 1,
+      "score": 69,
+      "checks": 113,
+      "units": 22,
+      "program_lines": 22,
+      "proofs": 0,
+      "failures": 113,
+      "other_findings": 0,
+      "changes": null
+    },
+    {
+      "case": "different-trusted",
+      "mode": "trusted",
+      "sha256": "1a80e41a8bf713b0499d057a151c52ee05726d6d268b57cff9309d847cbc7cff",
+      "exit": 1,
+      "score": 69,
+      "checks": 113,
+      "units": 22,
+      "program_lines": 22,
+      "proofs": 0,
+      "failures": 113,
+      "other_findings": 0,
+      "changes": {
+        "new": 113,
+        "retained": 0,
+        "resolved": 113
+      }
+    },
+    {
+      "case": "ok-trusted",
+      "mode": "trusted",
+      "sha256": "f96d72bb8cd0eb0673a17157993cbc03511f891647647c4b2a4cb8a2b0376a2d",
+      "exit": 0,
+      "score": 100,
+      "checks": 113,
+      "units": 22,
+      "program_lines": 22,
+      "proofs": 0,
+      "failures": 0,
+      "other_findings": 0,
+      "changes": {
+        "new": 0,
+        "retained": 0,
+        "resolved": 113
+      }
+    },
+    {
+      "case": "Widgets-trusted",
+      "mode": "trusted",
+      "sha256": "168e99fd0195b36f42887053fdc5d768328a74190244e2a21a87aedfafa243f7",
+      "exit": 1,
+      "score": 69,
+      "checks": 1,
+      "units": 1,
+      "program_lines": 1,
+      "proofs": 0,
+      "failures": 1,
+      "other_findings": 0,
+      "changes": null
+    },
+    {
+      "case": "CompactWrapper-trusted",
+      "mode": "trusted",
+      "sha256": "d050dac744f94e85a1fe14f41e883310c96053cc32165859d563c9442ee37e91",
+      "exit": 0,
+      "score": 100,
+      "checks": 1,
+      "units": 1,
+      "program_lines": 1,
+      "proofs": 0,
+      "failures": 0,
+      "other_findings": 0,
+      "changes": null
+    },
+    {
+      "case": "Inline-trusted",
+      "mode": "trusted",
+      "sha256": "c28626996a1af83ed1cd8a6edf9d4eff032bbf8078f5d9492fe07cfce669b279",
+      "exit": 0,
+      "score": 100,
+      "checks": 1,
+      "units": 1,
+      "program_lines": 1,
+      "proofs": 0,
+      "failures": 0,
+      "other_findings": 0,
+      "changes": null
+    },
+    {
+      "case": "Aliases-trusted",
+      "mode": "trusted",
+      "sha256": "83de20e2843e9ca3eb9ba4d7cba3631fe088cb69e63f13763a1a2a41219c3a0e",
+      "exit": 1,
+      "score": 69,
+      "checks": 8,
+      "units": 5,
+      "program_lines": 5,
+      "proofs": 0,
+      "failures": 4,
+      "other_findings": 0,
+      "changes": null
+    }
+  ]
+}

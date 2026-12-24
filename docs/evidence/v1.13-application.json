@@ -1,0 +1,314 @@
+{
+  "version": "1.13.0",
+  "candidate": "bc4e44cce497241b2efbdc535b60fd0ac5a6b88f",
+  "wheel_sha256": "8336c3f161b3a15e3381e66c534211bdf00b88c098f25b48d1f79886d3e95ed4",
+  "lean": "4.38.0-rc2",
+  "lake": {
+    "profile": "2 UTF-8 files, CRLF driver, 3 units, 1 theorem, 1 local link. Per revision 15 price checks plus one intentionally consumed failure.",
+    "versions": {
+      "base": {
+        "build": "pass",
+        "inputs": {
+          "lakefile.toml": "1b155ce413eff9f1dab0f54679506b9aa18e0565c47a72309f5423c07cd9ed4d",
+          "src/Parking/Tariff.lean": "eb191185961fbe1edb8a2ef8e5bb4c5f5ec487f99fe29deeafbdb2866c28f7e9",
+          "specs août/Garage.lean": "2010acebfd75df4da5e8933a6c9f7ee5e2fe589cda201c2e431c21c449d59bb1"
+        },
+        "checks": 16,
+        "expected_and_observed_lean_errors": [],
+        "source": {
+          "exit": 0,
+          "score": 100,
+          "changes": null,
+          "edges": 1
+        },
+        "trusted": {
+          "exit": 0,
+          "score": 100,
+          "changes": null,
+          "edges": 1
+        }
+      },
+      "regression": {
+        "build": "pass",
+        "inputs": {
+          "lakefile.toml": "1b155ce413eff9f1dab0f54679506b9aa18e0565c47a72309f5423c07cd9ed4d",
+          "src/Parking/Tariff.lean": "397995a8db9dae308fb528fdd8dacf69bac37de1df96962b2d0e84c5ea5c1e42",
+          "specs août/Garage.lean": "2010acebfd75df4da5e8933a6c9f7ee5e2fe589cda201c2e431c21c449d59bb1"
+        },
+        "checks": 16,
+        "expected_and_observed_lean_errors": [
+          [
+            11,
+            3
+          ],
+          [
+            12,
+            1
+          ],
+          [
+            13,
+            1
+          ],
+          [
+            17,
+            3
+          ],
+          [
+            18,
+            1
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            23,
+            3
+          ],
+          [
+            25,
+            1
+          ],
+          [
+            29,
+            3
+          ]
+        ],
+        "source": {
+          "exit": 0,
+          "score": 100,
+          "changes": {
+            "new": 0,
+            "retained": 0,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "edges": 1
+        },
+        "trusted": {
+          "exit": 1,
+          "score": 69,
+          "changes": {
+            "new": 9,
+            "retained": 0,
+            "resolved": 0,
+            "score_delta": -31
+          },
+          "edges": 1
+        }
+      },
+      "proof": {
+        "build": "pass",
+        "inputs": {
+          "lakefile.toml": "1b155ce413eff9f1dab0f54679506b9aa18e0565c47a72309f5423c07cd9ed4d",
+          "src/Parking/Tariff.lean": "397995a8db9dae308fb528fdd8dacf69bac37de1df96962b2d0e84c5ea5c1e42",
+          "specs août/Garage.lean": "a9df7fac4009ab664345f38d8207caea9e3b82ab250e6d8b7bd6389c956fb337"
+        },
+        "checks": 16,
+        "expected_and_observed_lean_errors": [
+          [
+            13,
+            3
+          ],
+          [
+            14,
+            1
+          ],
+          [
+            15,
+            1
+          ],
+          [
+            19,
+            3
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            22,
+            1
+          ],
+          [
+            25,
+            3
+          ],
+          [
+            27,
+            1
+          ],
+          [
+            31,
+            3
+          ]
+        ],
+        "source": {
+          "exit": 0,
+          "score": 100,
+          "changes": {
+            "new": 0,
+            "retained": 0,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "edges": 1
+        },
+        "trusted": {
+          "exit": 0,
+          "score": 69,
+          "changes": {
+            "new": 0,
+            "retained": 9,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "edges": 1
+        }
+      },
+      "repair": {
+        "build": "pass",
+        "inputs": {
+          "lakefile.toml": "1b155ce413eff9f1dab0f54679506b9aa18e0565c47a72309f5423c07cd9ed4d",
+          "src/Parking/Tariff.lean": "eb191185961fbe1edb8a2ef8e5bb4c5f5ec487f99fe29deeafbdb2866c28f7e9",
+          "specs août/Garage.lean": "a9df7fac4009ab664345f38d8207caea9e3b82ab250e6d8b7bd6389c956fb337"
+        },
+        "checks": 16,
+        "expected_and_observed_lean_errors": [],
+        "source": {
+          "exit": 0,
+          "score": 100,
+          "changes": {
+            "new": 0,
+            "retained": 0,
+            "resolved": 0,
+            "score_delta": 0
+          },
+          "edges": 1
+        },
+        "trusted": {
+          "exit": 0,
+          "score": 100,
+          "changes": {
+            "new": 0,
+            "retained": 0,
+            "resolved": 9,
+            "score_delta": 31
+          },
+          "edges": 1
+        }
+      }
+    }
+  },
+  "bundles": {
+    "bundles": 51,
+    "source": 28,
+    "artifacts": 255,
+    "recognized_source": 807,
+    "trusted": 23,
+    "recognized_trusted": 739,
+    "matched_locations": 95,
+    "failed_assertions": 71,
+    "failed_retained": 30,
+    "failed_new": 30,
+    "failed_observed": 11,
+    "removed_complexity_warning": {
+      "example": "extra-fp-lean/book/expect/Expect/Buffer.lean",
+      "declaration": "Expect.incompleteSuffix",
+      "bitwise_masks": 5,
+      "decisions": 8,
+      "limit": 12,
+      "earlier_count": 13
+    }
+  },
+  "installed_browser": {
+    "widths": [
+      320,
+      1366
+    ],
+    "offline_documents": 24,
+    "same_line_columns": [
+      1,
+      14
+    ],
+    "same_line_widths": [
+      320,
+      375,
+      850,
+      1366
+    ],
+    "inspected_detail_and_position": 212,
+    "reexported_without_change": 12,
+    "requests_while_offline": 0,
+    "page_errors": 0,
+    "second_pages_checked": 8
+  },
+  "previous_reports": {
+    "widths": [
+      320,
+      1366
+    ],
+    "unique_documents": 18,
+    "displays_with_exact_reexport": 36,
+    "versions": [
+      "1.0.0",
+      "1.1.0",
+      "1.2.0",
+      "1.3.0",
+      "1.4.0",
+      "1.5.0",
+      "1.6.0",
+      "1.7.0",
+      "1.8.0",
+      "1.9.0",
+      "1.10.0",
+      "1.11.0",
+      "1.12.0"
+    ],
+    "largest_bytes": 46806134,
+    "largest_files": 2701
+  },
+  "limits": [
+    {
+      "trial": "token_limit",
+      "bytes": 1575011,
+      "trusted": false,
+      "exit": 0,
+      "sha256": "d516b1cf8ce578734914ce23b72c89b1700f89db8956a31783ab2b64b92d65f8",
+      "checks": 174997
+    },
+    {
+      "trial": "one_more_token",
+      "bytes": 1575018,
+      "trusted": false,
+      "exit": 2,
+      "sha256": "edb9f88306781bd1de57272f47303a4e1627b728476f310a6d6ca34374d0dce9",
+      "checks": null
+    },
+    {
+      "trial": "two_MiB",
+      "bytes": 2097152,
+      "trusted": false,
+      "exit": 0,
+      "sha256": "d5d0d196adc3828ddd022cbf815e548d037727f8d1c90e3baa79723b54c2ea9b",
+      "checks": 174762
+    },
+    {
+      "trial": "one_more_byte",
+      "bytes": 2097153,
+      "trusted": false,
+      "exit": 2,
+      "sha256": "b12ecefcb072d27205799e8790af42e2fae9b0a5df2ebdad37fda32358d70775",
+      "checks": null
+    },
+    {
+      "trial": "many_trusted",
+      "bytes": 51146,
+      "trusted": true,
+      "exit": 1,
+      "locations_verified": 121,
+      "sha256": "f30a45d6241ab040f7ce43e6a9027f468e6889c4a81c0614def2004cca1494f7",
+      "checks": 2048
+    }
+  ]
+}

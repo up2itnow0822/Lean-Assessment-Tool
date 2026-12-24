@@ -1,0 +1,47 @@
+{
+  "commit": "bc4e44cce497241b2efbdc535b60fd0ac5a6b88f",
+  "tree": "1126a411f74bf8911795205507e929fc8f558ef1",
+  "branch": "build/lean-code-assesser",
+  "version": "1.13.0",
+  "unit_and_integration": 323,
+  "browser": 42,
+  "actionlint": "pass",
+  "anvil_checks": 38,
+  "anvil_passed": 38,
+  "requirements": 40,
+  "preflight": [
+    "git_clean",
+    "semver_sync",
+    "head_receipt_quality",
+    "head_receipt_security",
+    "head_receipt_uat",
+    "release_docs"
+  ],
+  "quality": {
+    "blocking_high": 0,
+    "blocking_medium": 0,
+    "blocking_total": 0,
+    "legacy_debt_queued": 0
+  },
+  "security": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "total": 0
+  },
+  "market": {
+    "high": 0,
+    "medium": 0,
+    "total": 0
+  },
+  "smoke_source": "git_head",
+  "remote_validation": false,
+  "python": [
+    "3.11.18",
+    "3.12.14",
+    "3.13.5"
+  ],
+  "rollback_upgrade": "pass",
+  "wheel_filename": "lean_code_assesser-1.13.0-py3-none-any.whl",
+  "wheel_sha256": "8336c3f161b3a15e3381e66c534211bdf00b88c098f25b48d1f79886d3e95ed4"
+}

@@ -1,0 +1,4215 @@
+{
+  "version": "1.13.0",
+  "candidate": "bc4e44cce497241b2efbdc535b60fd0ac5a6b88f",
+  "wheel_sha256": "8336c3f161b3a15e3381e66c534211bdf00b88c098f25b48d1f79886d3e95ed4",
+  "lean": "4.38.0-rc2",
+  "init_parser": {
+    "selected": 2036,
+    "files_with_matching_controls": 1696,
+    "with_assertions": 135,
+    "no_assertions": 1561,
+    "checks": 1881,
+    "excluded_due_to_parse_errors": 340,
+    "differences": {},
+    "selection": "Files containing the text #guard. The separate parser loads only Init. No source project is built or run."
+  },
+  "selected_files": {
+    "cslib-4.38.0-rc2/CslibTests/Query.lean": {
+      "sha256": "bd855e3d81a35f950d974317ad7499759a6526a5ef65b932fd2b8bf854050c56",
+      "text_markers": 8,
+      "parser_positions_matched": 8,
+      "units": 2,
+      "excluded": 3,
+      "rules": {}
+    },
+    "extra-batteries/BatteriesTest/array_scan.lean": {
+      "sha256": "6fdca8535e0a5d9f3b0d0f591119f6ed600377bf96953f041e3cac1a465b96ca",
+      "text_markers": 2,
+      "parser_positions_matched": 2,
+      "units": 0,
+      "excluded": 4,
+      "rules": {}
+    },
+    "extra-fp-lean/book/expect/Expect/Buffer.lean": {
+      "sha256": "bb8004a0717589276a40988c3e25e9a81344f3fc034025addd0700b6422a5ced",
+      "text_markers": 6,
+      "parser_positions_matched": 12,
+      "units": 7,
+      "excluded": 0,
+      "rules": {
+        "COR003": 1
+      }
+    },
+    "lean4-4.38.0-rc2/tests/elab/specbug.lean": {
+      "sha256": "d6e1445a6716be9bbd4e0e0ac5dd2328a570dad8380ef4e033b85720f7438ab6",
+      "text_markers": 4,
+      "parser_positions_matched": 4,
+      "units": 6,
+      "excluded": 2,
+      "rules": {
+        "CLR001": 6,
+        "CLR002": 4
+      }
+    },
+    "lean4-4.38.0-rc2/tests/elab/array1.lean": {
+      "sha256": "a93b92674653dd90b9c631f9f62c90e820b27c4687c0a87d5492f130749d50f2",
+      "text_markers": 42,
+      "parser_positions_matched": 42,
+      "units": 9,
+      "excluded": 2,
+      "rules": {
+        "SEC005": 2,
+        "CLR001": 7
+      }
+    }
+  },
+  "isolated_scans": {
+    "older": "1.12.0",
+    "source_trees": [
+      "cslib-4.38.0-rc2",
+      "lean4-4.38.0-rc2",
+      "reference-manual-release-2025-03-28",
+      "extra-fp-lean"
+    ],
+    "files": 9391,
+    "files_with_assertions": 136,
+    "assertions": 1682,
+    "check_count_excluded_from_diff": true,
+    "all_graph_and_reference_records_equal": true,
+    "differences": {
+      "cslib-4.38.0-rc2/Cslib/Foundations/RelationAlgebra/Relativization.lean": {
+        "delta": {
+          "embedded_excluded": 2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Core.lean": {
+        "delta": {
+          "embedded_excluded": 8
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Array/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 14,
+          "program_lines": -1,
+          "uncertain_regions": -1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Array/BasicAux.lean": {
+        "delta": {
+          "embedded_excluded": 1,
+          "uncertain_regions": -1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Array/BinSearch.lean": {
+        "delta": {
+          "program_lines": -1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Array/InsertionSort.lean": {
+        "delta": {
+          "embedded_excluded": 1,
+          "uncertain_regions": -1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Array/Sort/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 2,
+          "uncertain_regions": -4
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/BitVec/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/BitVec/Bitblast.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/ByteArray/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 4
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/ByteArray/Extra.lean": {
+        "delta": {
+          "findings": -3
+        },
+        "added": [
+          [
+            "COR003",
+            "ByteArray.toUInt64LE!",
+            23
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64LE!",
+            24
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64LE!",
+            25
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64LE!",
+            26
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64LE!",
+            27
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64LE!",
+            28
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64LE!",
+            29
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64BE!",
+            39
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64BE!",
+            40
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64BE!",
+            41
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64BE!",
+            42
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64BE!",
+            43
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64BE!",
+            44
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64BE!",
+            45
+          ]
+        ],
+        "removed": [
+          [
+            "CLR003",
+            "ByteArray.toUInt64LE!",
+            20
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64LE!",
+            23
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64LE!",
+            24
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64LE!",
+            25
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64LE!",
+            26
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64LE!",
+            27
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64LE!",
+            28
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64LE!",
+            29
+          ],
+          [
+            "CLR003",
+            "ByteArray.toUInt64BE!",
+            36
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64BE!",
+            39
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64BE!",
+            40
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64BE!",
+            41
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64BE!",
+            42
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64BE!",
+            43
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64BE!",
+            44
+          ],
+          [
+            "COR003",
+            "ByteArray.toUInt64BE!",
+            45
+          ],
+          [
+            "CLR003",
+            "ByteArray.ugetUInt64LE",
+            119
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Char/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 8
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Fin/Iterate.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/FloatArray/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 4
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Int/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 1,
+          "program_lines": -3
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Iterators/Lemmas/Combinators/Monadic/FilterMap.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/List/Control.lean": {
+        "delta": {
+          "embedded_excluded": -1,
+          "program_lines": -1,
+          "uncertain_regions": -1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Nat/Big/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Nat/Big/Div.lean": {
+        "delta": {
+          "embedded_excluded": 5
+        },
+        "added": [
+          [
+            "COR003",
+            "Lean.Runtime.Big.parsePows",
+            397
+          ]
+        ],
+        "removed": [
+          [
+            "COR003",
+            "Lean.Runtime.Big.parsePows",
+            397
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Nat/Internal/Linear.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Nat/Power2/Basic.lean": {
+        "delta": {
+          "uncertain_regions": -2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Ord/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Rat/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 8
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/String/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 1,
+          "uncertain_regions": -4
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/String/Decode.lean": {
+        "delta": {
+          "embedded_excluded": 9,
+          "findings": -4
+        },
+        "added": [
+          [
+            "FMT003",
+            "<instance>",
+            1555
+          ]
+        ],
+        "removed": [
+          [
+            "CLR003",
+            "String.utf8EncodeCharFast",
+            103
+          ],
+          [
+            "FMT003",
+            "ByteArray.Internal.assemble₂",
+            620
+          ],
+          [
+            "FMT003",
+            "ByteArray.Internal.assemble₃",
+            772
+          ],
+          [
+            "FMT003",
+            "ByteArray.Internal.assemble₃",
+            775
+          ],
+          [
+            "FMT003",
+            "<instance>",
+            1555
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/String/Pattern/String.lean": {
+        "delta": {
+          "embedded_excluded": 7,
+          "program_lines": -1,
+          "uncertain_regions": -8
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Vector/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 5,
+          "uncertain_regions": -2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Data/Vector/OfFn.lean": {
+        "delta": {
+          "embedded_excluded": 1,
+          "uncertain_regions": -3
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Grind/Lemmas.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Internal/Order/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/NotationExtra.lean": {
+        "delta": {
+          "embedded_excluded": 2,
+          "uncertain_regions": -2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Init/Prelude.lean": {
+        "delta": {
+          "embedded_excluded": 7
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/Compiler/LCNF/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [
+          [
+            "COR002",
+            "Lean.Compiler.LCNF.Purity.withAssertPurity",
+            61
+          ]
+        ],
+        "removed": [
+          [
+            "COR002",
+            "Lean.Compiler.LCNF.Purity.withAssertPurity",
+            61
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/Lean/Compiler/LCNF/PassManager.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [
+          [
+            "COR002",
+            "Lean.Compiler.LCNF.Phase.withPurityCheck",
+            33
+          ]
+        ],
+        "removed": [
+          [
+            "COR002",
+            "Lean.Compiler.LCNF.Phase.withPurityCheck",
+            33
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/Lean/ConstTrie.lean": {
+        "delta": {
+          "embedded_excluded": 5,
+          "program_lines": -1,
+          "uncertain_regions": -1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/CoreM.lean": {
+        "delta": {
+          "findings": -1
+        },
+        "added": [],
+        "removed": [
+          [
+            "CLR003",
+            "Lean.OptionFlags.ofOptions",
+            206
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/Lean/Data/Json/Parser.lean": {
+        "delta": {
+          "findings": -1
+        },
+        "added": [],
+        "removed": [
+          [
+            "CLR003",
+            "Lean.Json.Parser.finishSurrogatePair",
+            31
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/Lean/Data/Json/Printer.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/Data/Markdown/InlineSource.lean": {
+        "delta": {
+          "embedded_excluded": 3,
+          "uncertain_regions": -1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/Data/Markdown/Parser/Inline.lean": {
+        "delta": {
+          "embedded_excluded": 2,
+          "program_lines": -1,
+          "uncertain_regions": -1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/Data/PersistentHashMap.lean": {
+        "delta": {
+          "embedded_excluded": 2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/Data/RArray.lean": {
+        "delta": {
+          "embedded_excluded": 3,
+          "uncertain_regions": -3
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/DocString/Add.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/DocString/Parser.lean": {
+        "delta": {
+          "embedded_excluded": 16
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/Elab/Deriving/Meta/Util.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/Elab/Parallel.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/Elab/RawTerm/Lexer.lean": {
+        "delta": {
+          "findings": -1
+        },
+        "added": [],
+        "removed": [
+          [
+            "CLR003",
+            "Lean.Elab.RawTerm.decodeAt",
+            45
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/Lean/EnvExtension.lean": {
+        "delta": {
+          "embedded_excluded": 14,
+          "uncertain_regions": -16
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/Environment.lean": {
+        "delta": {},
+        "added": [
+          [
+            "COR003",
+            "Lean.checkImportConflicts",
+            2805
+          ]
+        ],
+        "removed": [
+          [
+            "COR003",
+            "Lean.checkImportConflicts",
+            2805
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/Lean/Meta/Basic.lean": {
+        "delta": {
+          "findings": -1
+        },
+        "added": [],
+        "removed": [
+          [
+            "CLR003",
+            "Lean.Meta.Config.toKey",
+            227
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/Lean/Meta/Sym/AbstractS.lean": {
+        "delta": {
+          "uncertain_regions": -4
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/Meta/Sym/Arith/Kronecker.lean": {
+        "delta": {
+          "findings": -1
+        },
+        "added": [],
+        "removed": [
+          [
+            "CLR003",
+            "Lean.Meta.Sym.Arith.exprLinS",
+            57
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/Lean/Meta/Sym/Arith/Norm.lean": {
+        "delta": {
+          "embedded_excluded": 8
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/Meta/Sym/InstantiateS.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/Meta/Sym/Simp/App.lean": {
+        "delta": {
+          "uncertain_regions": -2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/Meta/Sym/Simp/Have.lean": {
+        "delta": {
+          "embedded_excluded": 1,
+          "uncertain_regions": -1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Lean/Meta/Tactic/Grind/Arith/Propagate.lean": {
+        "delta": {},
+        "added": [
+          [
+            "FMT003",
+            "Lean.Meta.Grind.Arith.propagateNatBinOp",
+            66
+          ],
+          [
+            "FMT003",
+            "Lean.Meta.Grind.Arith.propagateNatBinOp",
+            67
+          ],
+          [
+            "FMT003",
+            "Lean.Meta.Grind.Arith.propagateNatBinOp",
+            68
+          ]
+        ],
+        "removed": [
+          [
+            "FMT003",
+            "Lean.Meta.Grind.Arith.propagateNatBinOp",
+            66
+          ],
+          [
+            "FMT003",
+            "Lean.Meta.Grind.Arith.propagateNatBinOp",
+            67
+          ],
+          [
+            "FMT003",
+            "Lean.Meta.Grind.Arith.propagateNatBinOp",
+            68
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/Lean/Server/Completion/CompletionUtils.lean": {
+        "delta": {
+          "embedded_excluded": 8
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Data/DHashMap/Internal/AssocList/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Data/DTreeMap/Internal/Cell.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Data/DTreeMap/Internal/Model.lean": {
+        "delta": {
+          "embedded_excluded": 2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Http/Data/URI/Encoding.lean": {
+        "delta": {
+          "embedded_excluded": 6,
+          "findings": -2
+        },
+        "added": [],
+        "removed": [
+          [
+            "FMT003",
+            "Std.Http.URI.EncodedString.byteToHex",
+            303
+          ],
+          [
+            "FMT003",
+            "Std.Http.URI.EncodedQueryString.byteToHex",
+            511
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/Std/Internal/Sat/AIG/Basic.lean": {
+        "delta": {
+          "embedded_excluded": 5,
+          "uncertain_regions": -2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Internal/Sat/AIG/CNF.lean": {
+        "delta": {
+          "embedded_excluded": 6,
+          "uncertain_regions": -5
+        },
+        "added": [
+          [
+            "CON003",
+            "Std.Internal.Sat.AIG.toCNF.Cache.addAtom",
+            306
+          ]
+        ],
+        "removed": [
+          [
+            "CON003",
+            "Std.Internal.Sat.AIG.toCNF.Cache.addAtom",
+            306
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/Std/Internal/Sat/AIG/Relabel.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Const.lean": {
+        "delta": {
+          "embedded_excluded": 1,
+          "uncertain_regions": -2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Operations/Add.lean": {
+        "delta": {
+          "embedded_excluded": 1,
+          "uncertain_regions": -2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Operations/Cpop.lean": {
+        "delta": {
+          "embedded_excluded": 4
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Operations/RotateLeft.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Operations/RotateRight.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Operations/ShiftLeft.lean": {
+        "delta": {
+          "embedded_excluded": 1,
+          "uncertain_regions": -3
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Operations/ShiftRight.lean": {
+        "delta": {
+          "embedded_excluded": 2,
+          "uncertain_regions": -3
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Operations/ZeroExtend.lean": {
+        "delta": {
+          "embedded_excluded": 1,
+          "uncertain_regions": -3
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Var.lean": {
+        "delta": {
+          "embedded_excluded": 1,
+          "uncertain_regions": -2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Time/Date/ValidDate.lean": {
+        "delta": {
+          "uncertain_regions": -2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Time/Duration.lean": {
+        "delta": {
+          "embedded_excluded": 1,
+          "findings": -1,
+          "program_lines": -8,
+          "uncertain_regions": -2
+        },
+        "added": [],
+        "removed": [
+          [
+            "FMT003",
+            "Std.Time.Duration.ofNanoseconds",
+            111
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/Std/Time/Internal/Bounded.lean": {
+        "delta": {
+          "embedded_excluded": 5
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/Std/Time/Zoned/Database/TzIf.lean": {
+        "delta": {},
+        "added": [
+          [
+            "COR003",
+            "Std.Time.TimeZone.TZif.toUInt32",
+            185
+          ],
+          [
+            "COR003",
+            "Std.Time.TimeZone.TZif.toUInt32",
+            186
+          ],
+          [
+            "COR003",
+            "Std.Time.TimeZone.TZif.toUInt32",
+            187
+          ]
+        ],
+        "removed": [
+          [
+            "COR003",
+            "Std.Time.TimeZone.TZif.toUInt32",
+            185
+          ],
+          [
+            "COR003",
+            "Std.Time.TimeZone.TZif.toUInt32",
+            186
+          ],
+          [
+            "COR003",
+            "Std.Time.TimeZone.TZif.toUInt32",
+            187
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/lake/Lake/Load/Resolve.lean": {
+        "delta": {
+          "embedded_excluded": 7
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/src/lake/Lake/Util/String.lean": {
+        "delta": {
+          "findings": -1
+        },
+        "added": [],
+        "removed": [
+          [
+            "CLR003",
+            "Lake.lowerHexUInt64",
+            52
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/src/lake/Lake/Util/Url.lean": {
+        "delta": {
+          "findings": -1
+        },
+        "added": [],
+        "removed": [
+          [
+            "CLR003",
+            "Lake.foldlUtf8M",
+            44
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/tests/compile/bitvec_zero_counts.lean": {
+        "delta": {},
+        "added": [
+          [
+            "FMT004",
+            "main",
+            31
+          ]
+        ],
+        "removed": [
+          [
+            "FMT004",
+            "main",
+            31
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/tests/compile/bytearray_uint16_uint64.lean": {
+        "delta": {
+          "findings": -1
+        },
+        "added": [
+          [
+            "COR003",
+            "getSpec16",
+            11
+          ],
+          [
+            "COR003",
+            "getSpec64",
+            14
+          ],
+          [
+            "COR003",
+            "getSpec64",
+            15
+          ],
+          [
+            "COR003",
+            "getSpec64",
+            15
+          ],
+          [
+            "COR003",
+            "getSpec64",
+            16
+          ],
+          [
+            "COR003",
+            "getSpec64",
+            16
+          ],
+          [
+            "COR003",
+            "getSpec64",
+            17
+          ],
+          [
+            "COR003",
+            "getSpec64",
+            17
+          ]
+        ],
+        "removed": [
+          [
+            "COR003",
+            "getSpec16",
+            11
+          ],
+          [
+            "CLR003",
+            "getSpec64",
+            13
+          ],
+          [
+            "COR003",
+            "getSpec64",
+            14
+          ],
+          [
+            "COR003",
+            "getSpec64",
+            15
+          ],
+          [
+            "COR003",
+            "getSpec64",
+            15
+          ],
+          [
+            "COR003",
+            "getSpec64",
+            16
+          ],
+          [
+            "COR003",
+            "getSpec64",
+            16
+          ],
+          [
+            "COR003",
+            "getSpec64",
+            17
+          ],
+          [
+            "COR003",
+            "getSpec64",
+            17
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/tests/compile/bytearray_uint32.lean": {
+        "delta": {},
+        "added": [
+          [
+            "COR003",
+            "getSpec",
+            9
+          ],
+          [
+            "COR003",
+            "getSpec",
+            10
+          ],
+          [
+            "COR003",
+            "getSpec",
+            10
+          ]
+        ],
+        "removed": [
+          [
+            "COR003",
+            "getSpec",
+            9
+          ],
+          [
+            "COR003",
+            "getSpec",
+            10
+          ],
+          [
+            "COR003",
+            "getSpec",
+            10
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/tests/compile/olean_truncated.lean": {
+        "delta": {},
+        "added": [
+          [
+            "COR003",
+            "getUInt64LE",
+            16
+          ]
+        ],
+        "removed": [
+          [
+            "COR003",
+            "getUInt64LE",
+            16
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/tests/compile/string_fromUTF8Lossy.lean": {
+        "delta": {},
+        "added": [
+          [
+            "COR003",
+            "reference",
+            23
+          ]
+        ],
+        "removed": [
+          [
+            "COR003",
+            "reference",
+            23
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/tests/elab/addDecorationsWithoutPartial.lean": {
+        "delta": {
+          "embedded_excluded": 12,
+          "findings": -1
+        },
+        "added": [],
+        "removed": [
+          [
+            "FMT003",
+            "Lean.Expr.replace'",
+            62
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/tests/elab/bigop.lean": {
+        "delta": {
+          "embedded_excluded": 1,
+          "uncertain_regions": -1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab/bitwise.lean": {
+        "delta": {},
+        "added": [
+          [
+            "SEC005",
+            "<#eval>",
+            2
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            3
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            4
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            5
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            6
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            12
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            19
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            20
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            21
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            33
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            34
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            35
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            47
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            48
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            49
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            59
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            60
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            61
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            71
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            72
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            73
+          ]
+        ],
+        "removed": [
+          [
+            "SEC005",
+            "<#eval>",
+            2
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            3
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            4
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            5
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            6
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            12
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            19
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            20
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            21
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            33
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            34
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            35
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            47
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            48
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            49
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            59
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            60
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            61
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            71
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            72
+          ],
+          [
+            "SEC005",
+            "<#eval>",
+            73
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/tests/elab/combinatorsAndWF.lean": {
+        "delta": {
+          "embedded_excluded": 6
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab/divExact.lean": {
+        "delta": {
+          "embedded_excluded": 23,
+          "uncertain_regions": 23
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab/doMatchDiscrDep.lean": {
+        "delta": {
+          "embedded_excluded": 2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab/doNotation3.lean": {
+        "delta": {
+          "embedded_excluded": 3
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab/funind_ungeneralized_match.lean": {
+        "delta": {
+          "embedded_excluded": 4
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab/issue12404.lean": {
+        "delta": {
+          "uncertain_regions": -2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab/letRecTheorem.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab/matrix.lean": {
+        "delta": {
+          "embedded_excluded": 2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab/multiTargetCasesInductionIssue.lean": {
+        "delta": {
+          "embedded_excluded": 2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab/openssl.lean": {
+        "delta": {},
+        "added": [
+          [
+            "SEC005",
+            "<#eval>",
+            16
+          ]
+        ],
+        "removed": [
+          [
+            "SEC005",
+            "<#eval>",
+            16
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/tests/elab/overlappingTokens.lean": {
+        "delta": {
+          "embedded_excluded": 3
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab/prefixTableStep.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab/rawTermTacHole.lean": {
+        "delta": {
+          "findings": 1,
+          "program_lines": 3,
+          "proofs_excluded": 4,
+          "scored_files": 1,
+          "units": 1
+        },
+        "added": [
+          [
+            "SEC005",
+            "<#eval>",
+            93
+          ]
+        ],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab/reducibleClassField_perf.lean": {
+        "delta": {
+          "findings": -1
+        },
+        "added": [],
+        "removed": [
+          [
+            "CLR003",
+            "finishSurrogatePair",
+            32
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/tests/elab/smartUnfoldingBug.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab/string_slice.lean": {
+        "delta": {
+          "embedded_excluded": 14,
+          "uncertain_regions": 14
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab/structuralEqn6.lean": {
+        "delta": {
+          "embedded_excluded": 6,
+          "uncertain_regions": -10
+        },
+        "added": [
+          [
+            "CON003",
+            "trailingZeros'",
+            26
+          ],
+          [
+            "CON003",
+            "trailingZeros2'",
+            68
+          ]
+        ],
+        "removed": [
+          [
+            "CON003",
+            "trailingZeros'",
+            26
+          ],
+          [
+            "CON003",
+            "trailingZeros2'",
+            68
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/tests/elab_bench/cbv_aes.lean": {
+        "delta": {
+          "embedded_excluded": 17
+        },
+        "added": [
+          [
+            "COR003",
+            "AESArm.KeyExpansion_helper",
+            374
+          ]
+        ],
+        "removed": [
+          [
+            "COR003",
+            "AESArm.KeyExpansion_helper",
+            374
+          ]
+        ]
+      },
+      "lean4-4.38.0-rc2/tests/elab_bench/cbv_arm_ldst.lean": {
+        "delta": {
+          "embedded_excluded": 9
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab_fail/linterUnusedVariables.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/elab_fail/matchErrorLocation.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/pkg/deriving_meta/DerivingTest/Handlers.lean": {
+        "delta": {
+          "embedded_excluded": 1
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/pkg/deriving_meta/DerivingTest/Instances.lean": {
+        "delta": {
+          "embedded_excluded": 2
+        },
+        "added": [],
+        "removed": []
+      },
+      "lean4-4.38.0-rc2/tests/verif/Verif/Init/Data/Nat/Big/Basic.lean": {
+        "delta": {
+          "findings": -1
+        },
+        "added": [
+          [
+            "COR003",
+            "ByteArray.readU64",
+            16
+          ],
+          [
+            "COR003",
+            "ByteArray.readU64",
+            16
+          ],
+          [
+            "COR003",
+            "ByteArray.readU64",
+            16
+          ],
+          [
+            "COR003",
+            "ByteArray.readU64",
+            17
+          ],
+          [
+            "COR003",
+            "ByteArray.readU64",
+            17
+          ],
+          [
+            "COR003",
+            "ByteArray.readU64",
+            17
+          ],
+          [
+            "COR003",
+            "ByteArray.readU64",
+            18
+          ],
+          [
+            "COR003",
+            "ByteArray.readU64",
+            18
+          ]
+        ],
+        "removed": [
+          [
+            "CLR003",
+            "ByteArray.readU64",
+            15
+          ],
+          [
+            "COR003",
+            "ByteArray.readU64",
+            16
+          ],
+          [
+            "COR003",
+            "ByteArray.readU64",
+            16
+          ],
+          [
+            "COR003",
+            "ByteArray.readU64",
+            16
+          ],
+          [
+            "COR003",
+            "ByteArray.readU64",
+            17
+          ],
+          [
+            "COR003",
+            "ByteArray.readU64",
+            17
+          ],
+          [
+            "COR003",
+            "ByteArray.readU64",
+            17
+          ],
+          [
+            "COR003",
+            "ByteArray.readU64",
+            18
+          ],
+          [
+            "COR003",
+            "ByteArray.readU64",
+            18
+          ]
+        ]
+      },
+      "extra-fp-lean/book/expect/Expect/Buffer.lean": {
+        "delta": {
+          "findings": -1
+        },
+        "added": [],
+        "removed": [
+          [
+            "CLR003",
+            "Expect.incompleteSuffix",
+            39
+          ]
+        ]
+      }
+    }
+  },
+  "lean_source_project": {
+    "header_check": {
+      "files": 2701,
+      "program_files": 2090,
+      "qualifiers_collapsed_to_names": true,
+      "official_explicit_imports": 11973,
+      "observed_explicit_imports": 11973,
+      "files_with_different_headers": 0,
+      "missing_references": 0,
+      "extra_references": 0,
+      "expected_program_edges": 7077,
+      "actual_program_edges": 7077,
+      "missing_edges": 0,
+      "additional_edges": 0
+    },
+    "selected_declarations": {
+      "version": "1.13.0",
+      "source_files": 2701,
+      "records": 122136,
+      "sampled_files": 2333,
+      "counts": {
+        "other_spellings_or_generated": 35859,
+        "programs": 38005,
+        "proofs": 48272
+      },
+      "keywords": {
+        "abbrev": 1539,
+        "axiom": 16,
+        "class": 412,
+        "def": 28879,
+        "inductive": 709,
+        "instance": 5369,
+        "opaque": 710,
+        "structure": 2268,
+        "theorem": 46375
+      },
+      "compared": 86277,
+      "mismatches": []
+    },
+    "previous_summary": {
+      "files": 2701,
+      "scored_files": 2090,
+      "findings": 32693,
+      "unknown_commands": 0,
+      "units": 40104,
+      "program_lines": 258106,
+      "proofs_excluded": 48381,
+      "embedded_excluded": 2571,
+      "uncertain_regions": 1540
+    },
+    "summary": {
+      "files": 2701,
+      "scored_files": 2090,
+      "findings": 32678,
+      "unknown_commands": 0,
+      "units": 40104,
+      "program_lines": 258089,
+      "proofs_excluded": 48381,
+      "embedded_excluded": 2781,
+      "uncertain_regions": 1456
+    },
+    "score": 95,
+    "same_overall_and_six_scores": true,
+    "files_changed": 96,
+    "identical_finding_records": 32617,
+    "same_id_updated_message": 5,
+    "same_id_excerpt_only": 30,
+    "updated_identifiers_at_same_location": 26,
+    "bitwise": {
+      "corrected_decisions": 418,
+      "occurrences": {
+        "|||": 145,
+        "&&&": 128
+      },
+      "declarations": 128,
+      "retired_complexity_notices": 9,
+      "counts_by_path_declaration_line_and_or": [
+        [
+          "Init/Data/BitVec/Basic.lean",
+          "BitVec.and",
+          532,
+          1,
+          0
+        ],
+        [
+          "Init/Data/BitVec/Basic.lean",
+          "BitVec.or",
+          545,
+          0,
+          1
+        ],
+        [
+          "Init/Data/BitVec/Basic.lean",
+          "BitVec.rotateLeftAux",
+          629,
+          0,
+          1
+        ],
+        [
+          "Init/Data/BitVec/Basic.lean",
+          "BitVec.rotateRightAux",
+          652,
+          0,
+          1
+        ],
+        [
+          "Init/Data/BitVec/Basic.lean",
+          "BitVec.append",
+          679,
+          0,
+          1
+        ],
+        [
+          "Init/Data/BitVec/Bitblast.lean",
+          "BitVec.Bitblast.shiftLeftRec",
+          722,
+          1,
+          0
+        ],
+        [
+          "Init/Data/BitVec/Bitblast.lean",
+          "BitVec.Bitblast.sshiftRightRec",
+          1197,
+          1,
+          0
+        ],
+        [
+          "Init/Data/BitVec/Bitblast.lean",
+          "BitVec.Bitblast.ushiftRightRec",
+          1269,
+          1,
+          0
+        ],
+        [
+          "Init/Data/BitVec/Lemmas.lean",
+          "BitVec.flattenList.toNatAux",
+          3135,
+          0,
+          1
+        ],
+        [
+          "Init/Data/ByteArray/Extra.lean",
+          "ByteArray.toUInt64LE!",
+          20,
+          0,
+          7
+        ],
+        [
+          "Init/Data/ByteArray/Extra.lean",
+          "ByteArray.toUInt64BE!",
+          36,
+          0,
+          7
+        ],
+        [
+          "Init/Data/ByteArray/Extra.lean",
+          "ByteArray.ugetUInt32LE",
+          53,
+          0,
+          3
+        ],
+        [
+          "Init/Data/ByteArray/Extra.lean",
+          "ByteArray.ugetUInt16LE",
+          96,
+          0,
+          1
+        ],
+        [
+          "Init/Data/ByteArray/Extra.lean",
+          "ByteArray.ugetUInt64LE",
+          119,
+          0,
+          7
+        ],
+        [
+          "Init/Data/Nat/Big/Basic.lean",
+          "Lean.Runtime.Big.shlLoop",
+          421,
+          0,
+          1
+        ],
+        [
+          "Init/Data/Nat/Big/Basic.lean",
+          "Lean.Runtime.Big.shiftLeft",
+          438,
+          1,
+          0
+        ],
+        [
+          "Init/Data/Nat/Big/Basic.lean",
+          "Lean.Runtime.Big.shrLoop",
+          471,
+          0,
+          1
+        ],
+        [
+          "Init/Data/Nat/Big/Basic.lean",
+          "Lean.Runtime.Big.shiftRight",
+          491,
+          1,
+          0
+        ],
+        [
+          "Init/Data/Nat/Big/Basic.lean",
+          "Lean.Runtime.Big.land",
+          524,
+          1,
+          0
+        ],
+        [
+          "Init/Data/Nat/Big/Basic.lean",
+          "Lean.Runtime.Big.lor",
+          528,
+          0,
+          1
+        ],
+        [
+          "Init/Data/Nat/Big/Basic.lean",
+          "Lean.Runtime.Big.ctz64",
+          614,
+          1,
+          0
+        ],
+        [
+          "Init/Data/Nat/Big/Div.lean",
+          "Lean.Runtime.Big.powModLoop",
+          323,
+          2,
+          0
+        ],
+        [
+          "Init/Data/Nat/Big/Mul.lean",
+          "Lean.Runtime.Big.powLoop",
+          258,
+          1,
+          0
+        ],
+        [
+          "Init/Data/Nat/BigRuntime.lean",
+          "Lean.Runtime.isNegBig",
+          92,
+          1,
+          0
+        ],
+        [
+          "Init/Data/Nat/BigRuntime.lean",
+          "Lean.Runtime.trailingZerosUSize",
+          108,
+          1,
+          0
+        ],
+        [
+          "Init/Data/Nat/BigRuntime.lean",
+          "Lean.Runtime.NumRepr.scalarToInt64",
+          145,
+          1,
+          1
+        ],
+        [
+          "Init/Data/Nat/BigRuntime.lean",
+          "Lean.Runtime.NumRepr.ofIntMag",
+          170,
+          1,
+          0
+        ],
+        [
+          "Init/Data/Nat/BigRuntime.lean",
+          "Lean.Runtime.NumRepr.intTrailingZeros",
+          331,
+          1,
+          0
+        ],
+        [
+          "Init/Data/Nat/Bitwise/Basic.lean",
+          "Nat.testBit",
+          147,
+          1,
+          0
+        ],
+        [
+          "Init/Data/SInt/Basic.lean",
+          "Int8.land",
+          289,
+          1,
+          0
+        ],
+        [
+          "Init/Data/SInt/Basic.lean",
+          "Int8.lor",
+          299,
+          0,
+          1
+        ],
+        [
+          "Init/Data/SInt/Basic.lean",
+          "Int16.land",
+          662,
+          1,
+          0
+        ],
+        [
+          "Init/Data/SInt/Basic.lean",
+          "Int16.lor",
+          672,
+          0,
+          1
+        ],
+        [
+          "Init/Data/SInt/Basic.lean",
+          "Int32.land",
+          1051,
+          1,
+          0
+        ],
+        [
+          "Init/Data/SInt/Basic.lean",
+          "Int32.lor",
+          1061,
+          0,
+          1
+        ],
+        [
+          "Init/Data/SInt/Basic.lean",
+          "Int64.land",
+          1460,
+          1,
+          0
+        ],
+        [
+          "Init/Data/SInt/Basic.lean",
+          "Int64.lor",
+          1470,
+          0,
+          1
+        ],
+        [
+          "Init/Data/SInt/Basic.lean",
+          "ISize.land",
+          1868,
+          1,
+          0
+        ],
+        [
+          "Init/Data/SInt/Basic.lean",
+          "ISize.lor",
+          1878,
+          0,
+          1
+        ],
+        [
+          "Init/Data/String/Decode.lean",
+          "String.utf8EncodeCharFast",
+          103,
+          9,
+          9
+        ],
+        [
+          "Init/Data/String/Decode.lean",
+          "ByteArray.Internal.parseFirstByte",
+          319,
+          4,
+          0
+        ],
+        [
+          "Init/Data/String/Decode.lean",
+          "UInt8.isUTF8ContinuationByte",
+          426,
+          1,
+          0
+        ],
+        [
+          "Init/Data/String/Decode.lean",
+          "ByteArray.Internal.assemble₂Unchecked",
+          596,
+          2,
+          1
+        ],
+        [
+          "Init/Data/String/Decode.lean",
+          "ByteArray.Internal.assemble₂",
+          602,
+          2,
+          0
+        ],
+        [
+          "Init/Data/String/Decode.lean",
+          "ByteArray.Internal.assemble₃Unchecked",
+          739,
+          3,
+          2
+        ],
+        [
+          "Init/Data/String/Decode.lean",
+          "ByteArray.Internal.assemble₃",
+          746,
+          3,
+          0
+        ],
+        [
+          "Init/Data/String/Decode.lean",
+          "ByteArray.Internal.assemble₄Unchecked",
+          903,
+          4,
+          3
+        ],
+        [
+          "Init/Data/String/Decode.lean",
+          "UInt8.IsUTF8FirstByte",
+          1550,
+          4,
+          0
+        ],
+        [
+          "Init/Data/String/Decode.lean",
+          "<instance>",
+          1554,
+          4,
+          0
+        ],
+        [
+          "Init/Data/String/Decode.lean",
+          "UInt8.utf8ByteSize",
+          1589,
+          3,
+          0
+        ],
+        [
+          "Init/Data/UInt/Basic.lean",
+          "UInt8.land",
+          99,
+          1,
+          0
+        ],
+        [
+          "Init/Data/UInt/Basic.lean",
+          "UInt8.lor",
+          109,
+          0,
+          1
+        ],
+        [
+          "Init/Data/UInt/Basic.lean",
+          "UInt16.land",
+          281,
+          1,
+          0
+        ],
+        [
+          "Init/Data/UInt/Basic.lean",
+          "UInt16.lor",
+          291,
+          0,
+          1
+        ],
+        [
+          "Init/Data/UInt/Basic.lean",
+          "UInt32.land",
+          475,
+          1,
+          0
+        ],
+        [
+          "Init/Data/UInt/Basic.lean",
+          "UInt32.lor",
+          485,
+          0,
+          1
+        ],
+        [
+          "Init/Data/UInt/Basic.lean",
+          "UInt64.land",
+          646,
+          1,
+          0
+        ],
+        [
+          "Init/Data/UInt/Basic.lean",
+          "UInt64.lor",
+          656,
+          0,
+          1
+        ],
+        [
+          "Init/Data/UInt/Basic.lean",
+          "USize.land",
+          841,
+          1,
+          0
+        ],
+        [
+          "Init/Data/UInt/Basic.lean",
+          "USize.lor",
+          851,
+          0,
+          1
+        ],
+        [
+          "Lean/Cadical/Basic.lean",
+          "Lean.Cadical.State.ready",
+          58,
+          0,
+          4
+        ],
+        [
+          "Lean/Cadical/Basic.lean",
+          "Lean.Cadical.State.valid",
+          68,
+          0,
+          1
+        ],
+        [
+          "Lean/Cadical/Basic.lean",
+          "Lean.Cadical.State.invalid",
+          72,
+          0,
+          1
+        ],
+        [
+          "Lean/Cadical/Basic.lean",
+          "Lean.Cadical.State.isReady",
+          76,
+          1,
+          0
+        ],
+        [
+          "Lean/Cadical/Basic.lean",
+          "Lean.Cadical.State.isValid",
+          79,
+          1,
+          0
+        ],
+        [
+          "Lean/Cadical/Basic.lean",
+          "Lean.Cadical.State.isInvalid",
+          82,
+          1,
+          0
+        ],
+        [
+          "Lean/Compiler/NameMangling.lean",
+          "String.pushHex",
+          23,
+          1,
+          0
+        ],
+        [
+          "Lean/Compiler/NameMangling.lean",
+          "Lean.parseLowerHex?",
+          75,
+          0,
+          1
+        ],
+        [
+          "Lean/ConstTrie.lean",
+          "Lean.ImportedConsts.collectDupsAux",
+          517,
+          1,
+          0
+        ],
+        [
+          "Lean/CoreM.lean",
+          "Lean.OptionFlags.respectTransparency",
+          188,
+          1,
+          0
+        ],
+        [
+          "Lean/CoreM.lean",
+          "Lean.OptionFlags.respectTransparencyTypes",
+          189,
+          1,
+          0
+        ],
+        [
+          "Lean/CoreM.lean",
+          "Lean.OptionFlags.respectTransparencyInstanceSearchTypes",
+          190,
+          1,
+          0
+        ],
+        [
+          "Lean/CoreM.lean",
+          "Lean.OptionFlags.implicitBump",
+          192,
+          1,
+          0
+        ],
+        [
+          "Lean/CoreM.lean",
+          "Lean.OptionFlags.reducibleClassField",
+          193,
+          1,
+          0
+        ],
+        [
+          "Lean/CoreM.lean",
+          "Lean.OptionFlags.lazyProjDelta",
+          194,
+          1,
+          0
+        ],
+        [
+          "Lean/CoreM.lean",
+          "Lean.OptionFlags.lazyWhnfCore",
+          195,
+          1,
+          0
+        ],
+        [
+          "Lean/CoreM.lean",
+          "Lean.OptionFlags.smartUnfolding",
+          196,
+          1,
+          0
+        ],
+        [
+          "Lean/CoreM.lean",
+          "Lean.OptionFlags.throwOnStuckAfterApp",
+          197,
+          1,
+          0
+        ],
+        [
+          "Lean/CoreM.lean",
+          "Lean.OptionFlags.diag",
+          198,
+          1,
+          0
+        ],
+        [
+          "Lean/CoreM.lean",
+          "Lean.OptionFlags.ofOptions",
+          206,
+          0,
+          9
+        ],
+        [
+          "Lean/Data/Json/Parser.lean",
+          "Lean.Json.Parser.finishSurrogatePair",
+          31,
+          2,
+          3
+        ],
+        [
+          "Lean/Data/Json/Parser.lean",
+          "Lean.Json.Parser.escapedChar",
+          47,
+          0,
+          3
+        ],
+        [
+          "Lean/Data/Lsp/LanguageFeatures.lean",
+          "Lean.Lsp.SemanticTokenModifiers.union",
+          573,
+          0,
+          1
+        ],
+        [
+          "Lean/Data/Lsp/LanguageFeatures.lean",
+          "Lean.Lsp.SemanticTokenModifiers.inter",
+          576,
+          1,
+          0
+        ],
+        [
+          "Lean/Data/Lsp/LanguageFeatures.lean",
+          "Lean.Lsp.SemanticTokenModifiers.sdiff",
+          579,
+          1,
+          0
+        ],
+        [
+          "Lean/Elab/Deriving/Meta/Util.lean",
+          "Lean.Meta.Deriving.DepGraph.topoSort",
+          785,
+          0,
+          1
+        ],
+        [
+          "Lean/Elab/PreDefinition/Structural/SmartUnfolding.lean",
+          "Lean.Elab.Structural.smartUnfoldingInputMask",
+          22,
+          0,
+          1
+        ],
+        [
+          "Lean/Elab/PreDefinition/Structural/SmartUnfolding.lean",
+          "Lean.Elab.Structural.addSmartUnfoldingDefAux",
+          33,
+          0,
+          1
+        ],
+        [
+          "Lean/Elab/RawTerm/Lexer.lean",
+          "Lean.Elab.RawTerm.decodeAt",
+          45,
+          9,
+          6
+        ],
+        [
+          "Lean/Environment.lean",
+          "Lean.checkImportConflicts",
+          2761,
+          3,
+          6
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.FullnessState.mk",
+          49,
+          0,
+          3
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.FullnessState.isFullBefore",
+          56,
+          1,
+          0
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.FullnessState.isFullAfter",
+          61,
+          1,
+          0
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.FullnessState.isInitialBefore",
+          66,
+          1,
+          0
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.FullnessState.isInitialAfter",
+          71,
+          1,
+          0
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.FullnessState.setFullBefore",
+          76,
+          1,
+          1
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.FullnessState.setFullAfter",
+          81,
+          1,
+          1
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.FullnessState.setInitialBefore",
+          86,
+          1,
+          1
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.FullnessState.setInitialAfter",
+          91,
+          1,
+          1
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.FullnessStateSet.contains",
+          102,
+          1,
+          0
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.FullnessStateSet.ofPredBelow",
+          107,
+          0,
+          1
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.FullnessStateSet.finalAny",
+          124,
+          1,
+          1
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.FullnessStateSet.finalAll",
+          133,
+          2,
+          0
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.FullnessStateSet.initialAny",
+          142,
+          1,
+          1
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.FullnessStateSet.initialAll",
+          151,
+          2,
+          0
+        ],
+        [
+          "Lean/Fmt/Core/Basic.lean",
+          "Lean.Fmt.Doc.hasContextDependentFailure",
+          1015,
+          0,
+          1
+        ],
+        [
+          "Lean/Meta/Basic.lean",
+          "Lean.Meta.Config.toKey",
+          227,
+          0,
+          20
+        ],
+        [
+          "Lean/Meta/Basic.lean",
+          "Lean.Meta.ConfigWithKey.withCanUnfoldAtMatcherPred",
+          262,
+          0,
+          1
+        ],
+        [
+          "Lean/Meta/Basic.lean",
+          "Lean.Meta.ConfigWithKey.setTransparency",
+          268,
+          0,
+          1
+        ],
+        [
+          "Lean/Meta/HasNotBit.lean",
+          "Lean.mkHasNotBit",
+          20,
+          0,
+          1
+        ],
+        [
+          "Lean/Meta/Sym/Arith/Kronecker.lean",
+          "Lean.Meta.Sym.Arith.exprLin",
+          48,
+          0,
+          1
+        ],
+        [
+          "Lean/Meta/Sym/Arith/Kronecker.lean",
+          "Lean.Meta.Sym.Arith.exprLinS",
+          57,
+          0,
+          1
+        ],
+        [
+          "Lean/Meta/Sym/Arith/Kronecker.lean",
+          "Lean.Meta.Sym.Arith.exprDegQL",
+          222,
+          0,
+          1
+        ],
+        [
+          "Lean/Meta/Tactic/BVDecide/Counterexample.lean",
+          "Lean.Meta.Tactic.BVDecide.reconstructCounterExample",
+          33,
+          0,
+          1
+        ],
+        [
+          "Lean/Meta/Tactic/Grind/Arith/Propagate.lean",
+          "Lean.Meta.Grind.Arith.propagateNatBinOp",
+          63,
+          1,
+          1
+        ],
+        [
+          "Lean/Meta/Tactic/Grind/BitVec.lean",
+          "Lean.Meta.Grind.getBitBV",
+          133,
+          1,
+          1
+        ],
+        [
+          "Lean/Server/Completion/CompletionUtils.lean",
+          "Lean.String.charactersIn",
+          22,
+          2,
+          0
+        ],
+        [
+          "Lean/Util/CollectLooseBVars.lean",
+          "Lean.Expr.looseBVarMask",
+          67,
+          0,
+          1
+        ],
+        [
+          "Std/Data/DHashMap/Internal/Index.lean",
+          "Std.DHashMap.Internal.mkIdx",
+          51,
+          1,
+          0
+        ],
+        [
+          "Std/Http/Data/URI/Encoding.lean",
+          "Std.Http.URI.EncodedString.byteToHex",
+          287,
+          1,
+          0
+        ],
+        [
+          "Std/Http/Data/URI/Encoding.lean",
+          "Std.Http.URI.EncodedQueryString.byteToHex",
+          500,
+          1,
+          0
+        ],
+        [
+          "Std/Internal/Sat/AIG/Basic.lean",
+          "Std.Internal.Sat.AIG.Fanin.mk",
+          48,
+          0,
+          1
+        ],
+        [
+          "Std/Internal/Sat/AIG/Basic.lean",
+          "Std.Internal.Sat.AIG.Fanin.invert",
+          61,
+          1,
+          0
+        ],
+        [
+          "Std/Tactic/BVDecide/Bitblast/BVExpr/Basic.lean",
+          "Std.Tactic.BVDecide.BVBinOp.eval",
+          101,
+          1,
+          1
+        ],
+        [
+          "Std/Tactic/BVDecide/LRAT/Parser.lean",
+          "Std.Tactic.BVDecide.LRAT.Parser.Binary.parseLit",
+          167,
+          4,
+          1
+        ],
+        [
+          "Std/Tactic/BVDecide/LRAT/Parser.lean",
+          "Std.Tactic.BVDecide.LRAT.Parser.Binary.manyTillNegOrZero",
+          219,
+          1,
+          0
+        ],
+        [
+          "Std/Tactic/BVDecide/LRAT/Parser.lean",
+          "Std.Tactic.BVDecide.LRAT.lratProofToBinary",
+          349,
+          2,
+          1
+        ],
+        [
+          "Std/Time/Zoned/Database/TzIf.lean",
+          "Std.Time.TimeZone.TZif.toUInt32",
+          182,
+          0,
+          3
+        ]
+      ],
+      "file_scores_old_to_new": [
+        [
+          "Init/Data/ByteArray/Extra.lean",
+          65,
+          67
+        ],
+        [
+          "Lean/Data/Json/Parser.lean",
+          91,
+          92
+        ],
+        [
+          "Lean/Elab/RawTerm/Lexer.lean",
+          94,
+          95
+        ],
+        [
+          "Lean/Meta/Sym/Arith/Kronecker.lean",
+          98,
+          99
+        ]
+      ],
+      "count_basis": "Operator spellings on changed declarations in Lean 4.38.0-rc2, excluding line comments and four inspected local proof lines.",
+      "skipped_proof_lines": [
+        [
+          "Init/Data/String/Decode.lean",
+          615
+        ],
+        [
+          "Init/Data/String/Decode.lean",
+          765
+        ],
+        [
+          "Std/Http/Data/URI/Encoding.lean",
+          299
+        ],
+        [
+          "Std/Http/Data/URI/Encoding.lean",
+          509
+        ]
+      ]
+    },
+    "withdrawn_line_length_notices": 6,
+    "declaration_keys_preserved": true,
+    "declaration_changes_limited_to": [
+      "program_lines",
+      "end_line",
+      "decisions"
+    ],
+    "declaration_differences": [
+      {
+        "path": "Init/Data/Array/Basic.lean",
+        "name": "Array.reverse",
+        "changed": {
+          "program_lines": [
+            15,
+            14
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Array/BinSearch.lean",
+        "name": "Array.binInsertAux",
+        "changed": {
+          "program_lines": [
+            17,
+            16
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/BitVec/Basic.lean",
+        "name": "BitVec.and",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/BitVec/Basic.lean",
+        "name": "BitVec.or",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/BitVec/Basic.lean",
+        "name": "BitVec.rotateLeftAux",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/BitVec/Basic.lean",
+        "name": "BitVec.rotateRightAux",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/BitVec/Basic.lean",
+        "name": "BitVec.append",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/BitVec/Bitblast.lean",
+        "name": "BitVec.Bitblast.shiftLeftRec",
+        "changed": {
+          "decisions": [
+            3,
+            2
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/BitVec/Bitblast.lean",
+        "name": "BitVec.Bitblast.sshiftRightRec",
+        "changed": {
+          "decisions": [
+            3,
+            2
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/BitVec/Bitblast.lean",
+        "name": "BitVec.Bitblast.ushiftRightRec",
+        "changed": {
+          "decisions": [
+            3,
+            2
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/BitVec/Lemmas.lean",
+        "name": "BitVec.flattenList.toNatAux",
+        "changed": {
+          "decisions": [
+            5,
+            3
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/ByteArray/Extra.lean",
+        "name": "ByteArray.toUInt64LE!",
+        "changed": {
+          "decisions": [
+            14,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/ByteArray/Extra.lean",
+        "name": "ByteArray.toUInt64BE!",
+        "changed": {
+          "decisions": [
+            14,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/ByteArray/Extra.lean",
+        "name": "ByteArray.ugetUInt32LE",
+        "changed": {
+          "decisions": [
+            6,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/ByteArray/Extra.lean",
+        "name": "ByteArray.ugetUInt16LE",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/ByteArray/Extra.lean",
+        "name": "ByteArray.ugetUInt64LE",
+        "changed": {
+          "decisions": [
+            14,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Int/Basic.lean",
+        "name": "Int.decNonneg",
+        "changed": {
+          "program_lines": [
+            9,
+            6
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/List/Control.lean",
+        "name": "List.forIn'",
+        "changed": {
+          "program_lines": [
+            10,
+            9
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Nat/Big/Basic.lean",
+        "name": "Lean.Runtime.Big.shlLoop",
+        "changed": {
+          "decisions": [
+            3,
+            1
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Nat/Big/Basic.lean",
+        "name": "Lean.Runtime.Big.shiftLeft",
+        "changed": {
+          "decisions": [
+            3,
+            2
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Nat/Big/Basic.lean",
+        "name": "Lean.Runtime.Big.shrLoop",
+        "changed": {
+          "decisions": [
+            4,
+            2
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Nat/Big/Basic.lean",
+        "name": "Lean.Runtime.Big.shiftRight",
+        "changed": {
+          "decisions": [
+            3,
+            2
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Nat/Big/Basic.lean",
+        "name": "Lean.Runtime.Big.land",
+        "changed": {
+          "decisions": [
+            2,
+            1
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Nat/Big/Basic.lean",
+        "name": "Lean.Runtime.Big.lor",
+        "changed": {
+          "decisions": [
+            3,
+            1
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Nat/Big/Basic.lean",
+        "name": "Lean.Runtime.Big.ctz64",
+        "changed": {
+          "decisions": [
+            2,
+            1
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Nat/Big/Div.lean",
+        "name": "Lean.Runtime.Big.powModLoop",
+        "changed": {
+          "decisions": [
+            5,
+            3
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Nat/Big/Mul.lean",
+        "name": "Lean.Runtime.Big.powLoop",
+        "changed": {
+          "decisions": [
+            4,
+            3
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Nat/BigRuntime.lean",
+        "name": "Lean.Runtime.isNegBig",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Nat/BigRuntime.lean",
+        "name": "Lean.Runtime.trailingZerosUSize",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Nat/BigRuntime.lean",
+        "name": "Lean.Runtime.NumRepr.scalarToInt64",
+        "changed": {
+          "decisions": [
+            5,
+            2
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Nat/BigRuntime.lean",
+        "name": "Lean.Runtime.NumRepr.ofIntMag",
+        "changed": {
+          "decisions": [
+            7,
+            6
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Nat/BigRuntime.lean",
+        "name": "Lean.Runtime.NumRepr.intTrailingZeros",
+        "changed": {
+          "decisions": [
+            3,
+            2
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/Nat/Bitwise/Basic.lean",
+        "name": "Nat.testBit",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/SInt/Basic.lean",
+        "name": "Int8.land",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/SInt/Basic.lean",
+        "name": "Int8.lor",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/SInt/Basic.lean",
+        "name": "Int16.land",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/SInt/Basic.lean",
+        "name": "Int16.lor",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/SInt/Basic.lean",
+        "name": "Int32.land",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/SInt/Basic.lean",
+        "name": "Int32.lor",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/SInt/Basic.lean",
+        "name": "Int64.land",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/SInt/Basic.lean",
+        "name": "Int64.lor",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/SInt/Basic.lean",
+        "name": "ISize.land",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/SInt/Basic.lean",
+        "name": "ISize.lor",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/String/Decode.lean",
+        "name": "String.utf8EncodeCharFast",
+        "changed": {
+          "decisions": [
+            30,
+            3
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/String/Decode.lean",
+        "name": "ByteArray.Internal.parseFirstByte",
+        "changed": {
+          "decisions": [
+            8,
+            4
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/String/Decode.lean",
+        "name": "UInt8.isUTF8ContinuationByte",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/String/Decode.lean",
+        "name": "ByteArray.Internal.assemble₂Unchecked",
+        "changed": {
+          "decisions": [
+            4,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/String/Decode.lean",
+        "name": "ByteArray.Internal.assemble₂",
+        "changed": {
+          "decisions": [
+            4,
+            2
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/String/Decode.lean",
+        "name": "ByteArray.Internal.assemble₃Unchecked",
+        "changed": {
+          "decisions": [
+            7,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/String/Decode.lean",
+        "name": "ByteArray.Internal.assemble₃",
+        "changed": {
+          "decisions": [
+            8,
+            5
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/String/Decode.lean",
+        "name": "ByteArray.Internal.assemble₄Unchecked",
+        "changed": {
+          "decisions": [
+            10,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/String/Decode.lean",
+        "name": "UInt8.IsUTF8FirstByte",
+        "changed": {
+          "decisions": [
+            4,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/String/Decode.lean",
+        "name": "<instance>",
+        "changed": {
+          "decisions": [
+            4,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/String/Decode.lean",
+        "name": "UInt8.utf8ByteSize",
+        "changed": {
+          "decisions": [
+            6,
+            3
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/String/Pattern/String.lean",
+        "name": "String.Slice.Pattern.ForwardSliceSearcher.buildTable",
+        "changed": {
+          "program_lines": [
+            27,
+            26
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/UInt/Basic.lean",
+        "name": "UInt8.land",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/UInt/Basic.lean",
+        "name": "UInt8.lor",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/UInt/Basic.lean",
+        "name": "UInt16.land",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/UInt/Basic.lean",
+        "name": "UInt16.lor",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/UInt/Basic.lean",
+        "name": "UInt32.land",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/UInt/Basic.lean",
+        "name": "UInt32.lor",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/UInt/Basic.lean",
+        "name": "UInt64.land",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/UInt/Basic.lean",
+        "name": "UInt64.lor",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/UInt/Basic.lean",
+        "name": "USize.land",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Init/Data/UInt/Basic.lean",
+        "name": "USize.lor",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Cadical/Basic.lean",
+        "name": "Lean.Cadical.State.ready",
+        "changed": {
+          "decisions": [
+            8,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Cadical/Basic.lean",
+        "name": "Lean.Cadical.State.valid",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Cadical/Basic.lean",
+        "name": "Lean.Cadical.State.invalid",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Cadical/Basic.lean",
+        "name": "Lean.Cadical.State.isReady",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Cadical/Basic.lean",
+        "name": "Lean.Cadical.State.isValid",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Cadical/Basic.lean",
+        "name": "Lean.Cadical.State.isInvalid",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Compiler/NameMangling.lean",
+        "name": "String.pushHex",
+        "changed": {
+          "decisions": [
+            3,
+            2
+          ]
+        }
+      },
+      {
+        "path": "Lean/Compiler/NameMangling.lean",
+        "name": "Lean.parseLowerHex?",
+        "changed": {
+          "decisions": [
+            7,
+            5
+          ]
+        }
+      },
+      {
+        "path": "Lean/ConstTrie.lean",
+        "name": "Lean.ImportedConsts.foldChildGroups",
+        "changed": {
+          "program_lines": [
+            55,
+            54
+          ]
+        }
+      },
+      {
+        "path": "Lean/ConstTrie.lean",
+        "name": "Lean.ImportedConsts.collectDupsAux",
+        "changed": {
+          "decisions": [
+            5,
+            4
+          ]
+        }
+      },
+      {
+        "path": "Lean/CoreM.lean",
+        "name": "Lean.OptionFlags.respectTransparency",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/CoreM.lean",
+        "name": "Lean.OptionFlags.respectTransparencyTypes",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/CoreM.lean",
+        "name": "Lean.OptionFlags.respectTransparencyInstanceSearchTypes",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/CoreM.lean",
+        "name": "Lean.OptionFlags.implicitBump",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/CoreM.lean",
+        "name": "Lean.OptionFlags.reducibleClassField",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/CoreM.lean",
+        "name": "Lean.OptionFlags.lazyProjDelta",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/CoreM.lean",
+        "name": "Lean.OptionFlags.lazyWhnfCore",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/CoreM.lean",
+        "name": "Lean.OptionFlags.smartUnfolding",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/CoreM.lean",
+        "name": "Lean.OptionFlags.throwOnStuckAfterApp",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/CoreM.lean",
+        "name": "Lean.OptionFlags.diag",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/CoreM.lean",
+        "name": "Lean.OptionFlags.ofOptions",
+        "changed": {
+          "decisions": [
+            18,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Data/Json/Parser.lean",
+        "name": "Lean.Json.Parser.finishSurrogatePair",
+        "changed": {
+          "decisions": [
+            14,
+            6
+          ]
+        }
+      },
+      {
+        "path": "Lean/Data/Json/Parser.lean",
+        "name": "Lean.Json.Parser.escapedChar",
+        "changed": {
+          "decisions": [
+            19,
+            13
+          ]
+        }
+      },
+      {
+        "path": "Lean/Data/Lsp/LanguageFeatures.lean",
+        "name": "Lean.Lsp.SemanticTokenModifiers.union",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Data/Lsp/LanguageFeatures.lean",
+        "name": "Lean.Lsp.SemanticTokenModifiers.inter",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Data/Lsp/LanguageFeatures.lean",
+        "name": "Lean.Lsp.SemanticTokenModifiers.sdiff",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Data/Markdown/Parser/Inline.lean",
+        "name": "Lean.Markdown.closeBracket",
+        "changed": {
+          "end_line": [
+            559,
+            558
+          ],
+          "program_lines": [
+            45,
+            44
+          ]
+        }
+      },
+      {
+        "path": "Lean/Elab/Deriving/Meta/Util.lean",
+        "name": "Lean.Meta.Deriving.DepGraph.topoSort",
+        "changed": {
+          "decisions": [
+            4,
+            2
+          ]
+        }
+      },
+      {
+        "path": "Lean/Elab/PreDefinition/Structural/SmartUnfolding.lean",
+        "name": "Lean.Elab.Structural.smartUnfoldingInputMask",
+        "changed": {
+          "decisions": [
+            4,
+            2
+          ]
+        }
+      },
+      {
+        "path": "Lean/Elab/PreDefinition/Structural/SmartUnfolding.lean",
+        "name": "Lean.Elab.Structural.addSmartUnfoldingDefAux",
+        "changed": {
+          "decisions": [
+            19,
+            17
+          ]
+        }
+      },
+      {
+        "path": "Lean/Elab/RawTerm/Lexer.lean",
+        "name": "Lean.Elab.RawTerm.decodeAt",
+        "changed": {
+          "decisions": [
+            24,
+            3
+          ]
+        }
+      },
+      {
+        "path": "Lean/Environment.lean",
+        "name": "Lean.checkImportConflicts",
+        "changed": {
+          "decisions": [
+            36,
+            21
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.FullnessState.mk",
+        "changed": {
+          "decisions": [
+            6,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.FullnessState.isFullBefore",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.FullnessState.isFullAfter",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.FullnessState.isInitialBefore",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.FullnessState.isInitialAfter",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.FullnessState.setFullBefore",
+        "changed": {
+          "decisions": [
+            3,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.FullnessState.setFullAfter",
+        "changed": {
+          "decisions": [
+            3,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.FullnessState.setInitialBefore",
+        "changed": {
+          "decisions": [
+            3,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.FullnessState.setInitialAfter",
+        "changed": {
+          "decisions": [
+            3,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.FullnessStateSet.contains",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.FullnessStateSet.ofPredBelow",
+        "changed": {
+          "decisions": [
+            5,
+            3
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.FullnessStateSet.finalAny",
+        "changed": {
+          "decisions": [
+            3,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.FullnessStateSet.finalAll",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.FullnessStateSet.initialAny",
+        "changed": {
+          "decisions": [
+            3,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.FullnessStateSet.initialAll",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Fmt/Core/Basic.lean",
+        "name": "Lean.Fmt.Doc.hasContextDependentFailure",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Meta/Basic.lean",
+        "name": "Lean.Meta.Config.toKey",
+        "changed": {
+          "decisions": [
+            40,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Meta/Basic.lean",
+        "name": "Lean.Meta.ConfigWithKey.withCanUnfoldAtMatcherPred",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Meta/Basic.lean",
+        "name": "Lean.Meta.ConfigWithKey.setTransparency",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Lean/Meta/HasNotBit.lean",
+        "name": "Lean.mkHasNotBit",
+        "changed": {
+          "decisions": [
+            3,
+            1
+          ]
+        }
+      },
+      {
+        "path": "Lean/Meta/Sym/Arith/Kronecker.lean",
+        "name": "Lean.Meta.Sym.Arith.exprLin",
+        "changed": {
+          "decisions": [
+            11,
+            9
+          ]
+        }
+      },
+      {
+        "path": "Lean/Meta/Sym/Arith/Kronecker.lean",
+        "name": "Lean.Meta.Sym.Arith.exprLinS",
+        "changed": {
+          "decisions": [
+            13,
+            11
+          ]
+        }
+      },
+      {
+        "path": "Lean/Meta/Sym/Arith/Kronecker.lean",
+        "name": "Lean.Meta.Sym.Arith.exprDegQL",
+        "changed": {
+          "decisions": [
+            12,
+            10
+          ]
+        }
+      },
+      {
+        "path": "Lean/Meta/Tactic/BVDecide/Counterexample.lean",
+        "name": "Lean.Meta.Tactic.BVDecide.reconstructCounterExample",
+        "changed": {
+          "decisions": [
+            10,
+            8
+          ]
+        }
+      },
+      {
+        "path": "Lean/Meta/Tactic/Grind/Arith/Propagate.lean",
+        "name": "Lean.Meta.Grind.Arith.propagateNatBinOp",
+        "changed": {
+          "decisions": [
+            4,
+            1
+          ]
+        }
+      },
+      {
+        "path": "Lean/Meta/Tactic/Grind/BitVec.lean",
+        "name": "Lean.Meta.Grind.getBitBV",
+        "changed": {
+          "decisions": [
+            29,
+            26
+          ]
+        }
+      },
+      {
+        "path": "Lean/Server/Completion/CompletionUtils.lean",
+        "name": "Lean.String.charactersIn",
+        "changed": {
+          "decisions": [
+            11,
+            9
+          ]
+        }
+      },
+      {
+        "path": "Lean/Util/CollectLooseBVars.lean",
+        "name": "Lean.Expr.looseBVarMask",
+        "changed": {
+          "decisions": [
+            4,
+            2
+          ]
+        }
+      },
+      {
+        "path": "Std/Data/DHashMap/Internal/Index.lean",
+        "name": "Std.DHashMap.Internal.mkIdx",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Std/Http/Data/URI/Encoding.lean",
+        "name": "Std.Http.URI.EncodedString.byteToHex",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Std/Http/Data/URI/Encoding.lean",
+        "name": "Std.Http.URI.EncodedQueryString.byteToHex",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Std/Internal/Sat/AIG/Basic.lean",
+        "name": "Std.Internal.Sat.AIG.Fanin.mk",
+        "changed": {
+          "decisions": [
+            2,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Std/Internal/Sat/AIG/Basic.lean",
+        "name": "Std.Internal.Sat.AIG.Fanin.invert",
+        "changed": {
+          "decisions": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Std/Tactic/BVDecide/Bitblast/BVExpr/Basic.lean",
+        "name": "Std.Tactic.BVDecide.BVBinOp.eval",
+        "changed": {
+          "decisions": [
+            10,
+            7
+          ]
+        }
+      },
+      {
+        "path": "Std/Tactic/BVDecide/LRAT/Parser.lean",
+        "name": "Std.Tactic.BVDecide.LRAT.Parser.Binary.parseLit",
+        "changed": {
+          "decisions": [
+            11,
+            5
+          ]
+        }
+      },
+      {
+        "path": "Std/Tactic/BVDecide/LRAT/Parser.lean",
+        "name": "Std.Tactic.BVDecide.LRAT.Parser.Binary.manyTillNegOrZero",
+        "changed": {
+          "decisions": [
+            3,
+            2
+          ]
+        }
+      },
+      {
+        "path": "Std/Tactic/BVDecide/LRAT/Parser.lean",
+        "name": "Std.Tactic.BVDecide.LRAT.lratProofToBinary",
+        "changed": {
+          "decisions": [
+            12,
+            8
+          ]
+        }
+      },
+      {
+        "path": "Std/Time/Duration.lean",
+        "name": "Std.Time.Duration.ofNanoseconds",
+        "changed": {
+          "end_line": [
+            117,
+            108
+          ],
+          "program_lines": [
+            13,
+            5
+          ],
+          "decisions": [
+            4,
+            0
+          ]
+        }
+      },
+      {
+        "path": "Std/Time/Zoned/Database/TzIf.lean",
+        "name": "Std.Time.TimeZone.TZif.toUInt32",
+        "changed": {
+          "decisions": [
+            6,
+            0
+          ]
+        }
+      }
+    ],
+    "last_scored_line_changes": [
+      [
+        "Lean/Data/Markdown/Parser/Inline.lean",
+        "Lean.Markdown.closeBracket",
+        559,
+        558
+      ],
+      [
+        "Std/Time/Duration.lean",
+        "Std.Time.Duration.ofNanoseconds",
+        117,
+        108
+      ]
+    ],
+    "sha256": "5d36b70fe40de162a2241512914f55487c329ea951397929987c3d86355d217e"
+  }
+}

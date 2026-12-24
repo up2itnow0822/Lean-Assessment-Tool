@@ -1,0 +1,380 @@
+{
+  "version": "1.13.0",
+  "candidate": "bc4e44cce497241b2efbdc535b60fd0ac5a6b88f",
+  "wheel_sha256": "8336c3f161b3a15e3381e66c534211bdf00b88c098f25b48d1f79886d3e95ed4",
+  "lean": "4.38.0-rc2",
+  "groups": {
+    "crlf": true,
+    "reviews": 10,
+    "exports_checked": 50,
+    "schema_errors": 0,
+    "private_marker_leaks": 0,
+    "cases": [
+      {
+        "case": "initial",
+        "sha256": "5c1ea09d3383e0a5785d79364c7330a5e8c0d74bac41699298cefe4473494b11",
+        "direct_lean_exit": 1,
+        "direct_lean_errors": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          12,
+          15,
+          16
+        ],
+        "source": {
+          "score": 100,
+          "gate_exit": 0,
+          "checks": 10,
+          "data_holes": [],
+          "assertion_errors": [],
+          "changes": null
+        },
+        "trusted": {
+          "score": 69,
+          "gate_exit": 1,
+          "checks": 10,
+          "data_holes": [],
+          "assertion_errors": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            13,
+            16
+          ],
+          "changes": null
+        }
+      },
+      {
+        "case": "proof-edit",
+        "sha256": "1016e323d3ba5dd62cc0c223069ae11b838a31f93c9b076350bf60c64151249a",
+        "direct_lean_exit": 1,
+        "direct_lean_errors": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          12,
+          15,
+          16
+        ],
+        "source": {
+          "score": 100,
+          "gate_exit": 0,
+          "checks": 10,
+          "data_holes": [],
+          "assertion_errors": [],
+          "changes": {
+            "new": 0,
+            "retained": 0,
+            "resolved": 0
+          }
+        },
+        "trusted": {
+          "score": 69,
+          "gate_exit": 0,
+          "checks": 10,
+          "data_holes": [],
+          "assertion_errors": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            13,
+            16
+          ],
+          "changes": {
+            "new": 0,
+            "retained": 10,
+            "resolved": 0
+          }
+        }
+      },
+      {
+        "case": "data-edit",
+        "sha256": "3083c2235a00ad2abd22431837ad8940d3c26ca0bfc33f17a5f602b6520225e7",
+        "direct_lean_exit": 1,
+        "direct_lean_errors": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          12,
+          15,
+          16
+        ],
+        "source": {
+          "score": 100,
+          "gate_exit": 0,
+          "checks": 10,
+          "data_holes": [],
+          "assertion_errors": [],
+          "changes": {
+            "new": 0,
+            "retained": 0,
+            "resolved": 0
+          }
+        },
+        "trusted": {
+          "score": 69,
+          "gate_exit": 1,
+          "checks": 10,
+          "data_holes": [],
+          "assertion_errors": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            13,
+            16
+          ],
+          "changes": {
+            "new": 4,
+            "retained": 6,
+            "resolved": 4
+          }
+        }
+      },
+      {
+        "case": "program",
+        "sha256": "2bd20a6058c7b4bb934a9e4716ad984b66ed6922271a11c7cabe4a9b7778c19c",
+        "direct_lean_exit": 0,
+        "direct_lean_errors": [],
+        "source": {
+          "score": 69,
+          "gate_exit": 1,
+          "checks": 0,
+          "data_holes": [
+            6,
+            17,
+            28,
+            37,
+            44,
+            50
+          ],
+          "assertion_errors": [],
+          "changes": null
+        },
+        "trusted": {
+          "score": 68,
+          "gate_exit": 1,
+          "checks": 0,
+          "data_holes": [
+            6,
+            17,
+            28,
+            37,
+            44,
+            50
+          ],
+          "assertion_errors": [],
+          "changes": null
+        }
+      },
+      {
+        "case": "program-edit",
+        "sha256": "4e2e97bf5224bcdbe90ae288d2b838b3df766318d5cc2b255d05326ae776b957",
+        "direct_lean_exit": 0,
+        "direct_lean_errors": [],
+        "source": {
+          "score": 69,
+          "gate_exit": 0,
+          "checks": 0,
+          "data_holes": [
+            6,
+            17,
+            28,
+            37,
+            44,
+            50
+          ],
+          "assertion_errors": [],
+          "changes": {
+            "new": 0,
+            "retained": 7,
+            "resolved": 0
+          }
+        },
+        "trusted": {
+          "score": 68,
+          "gate_exit": 0,
+          "checks": 0,
+          "data_holes": [
+            6,
+            17,
+            28,
+            37,
+            44,
+            50
+          ],
+          "assertion_errors": [],
+          "changes": {
+            "new": 0,
+            "retained": 11,
+            "resolved": 0
+          }
+        }
+      }
+    ]
+  },
+  "layout": {
+    "binding_forms": 18,
+    "orders": 2,
+    "proof_layout_variants": 94,
+    "line_endings": "CRLF",
+    "source_path_empty": true,
+    "corpus": "The same data callbacks with a coincident or distinct proof name. Proofs, Implementation and Renamed use the same 94 proof layouts, inserting one additional program hole per example for the last two.",
+    "expected_by_declaration_line_and_column": true,
+    "cases": [
+      {
+        "case": "Shadow",
+        "sha256": "9939c27e058bccc7762cdbace963091331243b2582f5d3a4e833c9fd30fb9085",
+        "programs": 37,
+        "direct_lean_errors": 0,
+        "expected_holes": 36,
+        "proof_only_change_to": null,
+        "source": {
+          "score": 67,
+          "exit": 1,
+          "findings": 55,
+          "holes": 36,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 67,
+          "exit": 1,
+          "findings": 55,
+          "holes": 36,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "Distinct",
+        "sha256": "4b3f93ff09be64837089ef5f41de3a211b344261ec870f1f6deb967077a4ba64",
+        "programs": 37,
+        "direct_lean_errors": 0,
+        "expected_holes": 36,
+        "proof_only_change_to": "Shadow",
+        "source": {
+          "score": 67,
+          "exit": 0,
+          "findings": 55,
+          "holes": 36,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 55
+        },
+        "trusted": {
+          "score": 67,
+          "exit": 0,
+          "findings": 55,
+          "holes": 36,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 55
+        }
+      },
+      {
+        "case": "Proofs",
+        "sha256": "02833f5132546349046f17b2b38a4e6ebdb0d5077f3b27a3164a0e1b3f43fb90",
+        "programs": 95,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "proof_only_change_to": null,
+        "source": {
+          "score": 100,
+          "exit": 0,
+          "findings": 1,
+          "holes": 0,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 100,
+          "exit": 0,
+          "findings": 1,
+          "holes": 0,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "Implementation",
+        "sha256": "303845d26bacfd1b7cdd0a001daa43ba500781e0598f96d4d6d63ed1df9c3858",
+        "programs": 95,
+        "direct_lean_errors": 0,
+        "expected_holes": 94,
+        "proof_only_change_to": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 95,
+          "holes": 94,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 95,
+          "holes": 94,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "Renamed",
+        "sha256": "d7de5b0eac375721555f8567a9d9cffe0b588d8468801b4d009658ddbad41e25",
+        "programs": 95,
+        "direct_lean_errors": 0,
+        "expected_holes": 94,
+        "proof_only_change_to": "Implementation",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 95,
+          "holes": 94,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 95
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 95,
+          "holes": 94,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 95
+        }
+      }
+    ],
+    "reviews": 10,
+    "reports": 50,
+    "schema_errors": 0,
+    "proof_marker_leaks": 0
+  }
+}

@@ -1,0 +1,491 @@
+{
+  "version": "1.13.0",
+  "candidate": "bc4e44cce497241b2efbdc535b60fd0ac5a6b88f",
+  "wheel_sha256": "8336c3f161b3a15e3381e66c534211bdf00b88c098f25b48d1f79886d3e95ed4",
+  "lean": "4.38.0-rc2",
+  "bindings": {
+    "identifiers": [
+      "constant",
+      "corollary",
+      "fact",
+      "initialize_simps_projections",
+      "lemma",
+      "module",
+      "prelude",
+      "proposition",
+      "register_builtin_option",
+      "register_option",
+      "syntax_cat",
+      "universes",
+      "variable?"
+    ],
+    "binders": [
+      "let",
+      "have",
+      "letI",
+      "haveI",
+      "let rec",
+      "let_fun",
+      "let_λ",
+      "let_delayed",
+      "let_tmp",
+      "let +nondep",
+      "let +generalize",
+      "let -nondep",
+      "have +nondep",
+      "let +zeta",
+      "let +nondep\n  ",
+      "let\n  ",
+      "by\n  let"
+    ],
+    "cases": [
+      {
+        "script": "OK",
+        "sha256": "021c13bed92f9430ea6ee692ace70fb393f70483bf20f23009dab94985139165",
+        "mode": "source",
+        "summary": {
+          "files": 1,
+          "checks": 221,
+          "scored_files": 0,
+          "findings": 0,
+          "unknown_commands": 0,
+          "units": 0,
+          "program_lines": 0,
+          "proofs_excluded": 0,
+          "embedded_excluded": 0,
+          "uncertain_regions": 0
+        },
+        "exit": 0,
+        "score": null,
+        "private_identifier_in_exports": false
+      },
+      {
+        "script": "OK",
+        "sha256": "021c13bed92f9430ea6ee692ace70fb393f70483bf20f23009dab94985139165",
+        "mode": "trusted",
+        "summary": {
+          "files": 1,
+          "checks": 221,
+          "unconfirmed_checks": 13,
+          "scored_files": 0,
+          "findings": 0,
+          "unknown_commands": 0,
+          "units": 0,
+          "program_lines": 0,
+          "proofs_excluded": 0,
+          "embedded_excluded": 0,
+          "uncertain_regions": 0
+        },
+        "exit": 0,
+        "score": null,
+        "private_identifier_in_exports": false
+      },
+      {
+        "script": "Failure",
+        "sha256": "15a06009dbbc0d8c4b71f2803254d3f1143499e5cc9c0cbd9bcd7a7cbf42590f",
+        "mode": "source",
+        "summary": {
+          "files": 1,
+          "checks": 39,
+          "scored_files": 0,
+          "findings": 0,
+          "unknown_commands": 0,
+          "units": 0,
+          "program_lines": 0,
+          "proofs_excluded": 0,
+          "embedded_excluded": 0,
+          "uncertain_regions": 0
+        },
+        "exit": 0,
+        "score": null,
+        "private_identifier_in_exports": false
+      },
+      {
+        "script": "Failure",
+        "sha256": "15a06009dbbc0d8c4b71f2803254d3f1143499e5cc9c0cbd9bcd7a7cbf42590f",
+        "mode": "trusted",
+        "summary": {
+          "files": 1,
+          "checks": 39,
+          "scored_files": 0,
+          "findings": 39,
+          "unknown_commands": 0,
+          "units": 0,
+          "program_lines": 0,
+          "proofs_excluded": 0,
+          "embedded_excluded": 0,
+          "uncertain_regions": 0
+        },
+        "exit": 1,
+        "score": null,
+        "private_identifier_in_exports": false
+      },
+      {
+        "script": "LocalRec",
+        "sha256": "28c81a10dd696fc7f5a4c9cd54b261cfae301ff77539f6e9832b065139d18791",
+        "mode": "source",
+        "summary": {
+          "files": 1,
+          "checks": 13,
+          "scored_files": 0,
+          "findings": 0,
+          "unknown_commands": 0,
+          "units": 0,
+          "program_lines": 0,
+          "proofs_excluded": 0,
+          "embedded_excluded": 0,
+          "uncertain_regions": 0
+        },
+        "exit": 0,
+        "score": null,
+        "private_identifier_in_exports": false
+      },
+      {
+        "script": "LocalRec",
+        "sha256": "28c81a10dd696fc7f5a4c9cd54b261cfae301ff77539f6e9832b065139d18791",
+        "mode": "trusted",
+        "summary": {
+          "files": 1,
+          "checks": 13,
+          "unconfirmed_checks": 13,
+          "scored_files": 0,
+          "findings": 0,
+          "unknown_commands": 0,
+          "units": 0,
+          "program_lines": 0,
+          "proofs_excluded": 0,
+          "embedded_excluded": 0,
+          "uncertain_regions": 0
+        },
+        "exit": 0,
+        "score": null,
+        "private_identifier_in_exports": false
+      }
+    ]
+  },
+  "evaluation": {
+    "direct_eval": false,
+    "direct_do_by_let_eval": [
+      "false",
+      "false",
+      "false"
+    ],
+    "gate_and_finding_priority_views": 12,
+    "cli_reviews": [
+      {
+        "case": "direct",
+        "source_sha256": "bf5076f5c7c5db1aa762a6bdfec1b9d7b329a5431b33f4f05645dac23124a7ae",
+        "unconfirmed": [
+          [
+            1,
+            1
+          ]
+        ],
+        "gate_exit": 0,
+        "reported_errors": [],
+        "units": 0,
+        "other_findings": [],
+        "direct_lean_error_lines": [],
+        "score": null,
+        "checks": 1
+      },
+      {
+        "case": "separate",
+        "source_sha256": "ca185953d6fcbfe556930cfb03bf9305f97b7d221785348e5c60e26ec91ceb5a",
+        "unconfirmed": [],
+        "gate_exit": 1,
+        "reported_errors": [
+          [
+            3,
+            1
+          ]
+        ],
+        "units": 1,
+        "other_findings": [],
+        "direct_lean_error_lines": [
+          3
+        ],
+        "score": 69,
+        "checks": 1
+      },
+      {
+        "case": "repair",
+        "source_sha256": "5256c64d7d0978b40283a39b2072857ea6000bcd917b4df05a348061ae1c3c92",
+        "unconfirmed": [],
+        "gate_exit": 0,
+        "reported_errors": [],
+        "units": 1,
+        "other_findings": [],
+        "direct_lean_error_lines": [],
+        "score": 100,
+        "checks": 1
+      },
+      {
+        "case": "mixed",
+        "source_sha256": "cf65c235b107e1263b25bab834cc3dc9a197f08abc87497551e1f68a7e5bcc83",
+        "unconfirmed": [
+          [
+            9,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            11,
+            1
+          ],
+          [
+            13,
+            1
+          ],
+          [
+            14,
+            14
+          ]
+        ],
+        "gate_exit": 1,
+        "reported_errors": [
+          [
+            8,
+            1
+          ],
+          [
+            12,
+            1
+          ],
+          [
+            14,
+            1
+          ]
+        ],
+        "units": 1,
+        "other_findings": [],
+        "direct_lean_error_lines": [
+          8,
+          12,
+          14
+        ],
+        "score": 69,
+        "checks": 10
+      },
+      {
+        "case": "local",
+        "source_sha256": "350109529a5b8be3c3f4b8d79a01c21cb9dd079164d9079c19ff92f313c81e05",
+        "unconfirmed": [],
+        "gate_exit": 1,
+        "reported_errors": [
+          [
+            1,
+            1
+          ]
+        ],
+        "units": 0,
+        "other_findings": [],
+        "direct_lean_error_lines": [
+          1
+        ],
+        "score": null,
+        "checks": 2
+      },
+      {
+        "case": "bindings",
+        "source_sha256": "383c6612755c2fbfcbf73111125957be3a577e68f5ca7f09f161df20b685f1e4",
+        "unconfirmed": [
+          [
+            5,
+            1
+          ]
+        ],
+        "gate_exit": 0,
+        "reported_errors": [],
+        "units": 0,
+        "other_findings": [],
+        "direct_lean_error_lines": [],
+        "score": null,
+        "checks": 10
+      },
+      {
+        "case": "unicode",
+        "source_sha256": "3aebeb97be018c224585fe6cdcdd0ffe4e25ab55073cf2e4fb26a260e2af32e1",
+        "unconfirmed": [
+          [
+            3,
+            19
+          ]
+        ],
+        "gate_exit": 0,
+        "reported_errors": [],
+        "units": 1,
+        "other_findings": [],
+        "direct_lean_error_lines": [],
+        "score": 100,
+        "checks": 2
+      },
+      {
+        "case": "forms",
+        "source_sha256": "9ee28082c3f7aa9e9a75105ada88d30bab3918830422717faf4bec5f65374b2e",
+        "unconfirmed": [
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            9,
+            1
+          ]
+        ],
+        "gate_exit": 0,
+        "reported_errors": [],
+        "units": 1,
+        "other_findings": [],
+        "direct_lean_error_lines": [],
+        "score": 100,
+        "checks": 3
+      },
+      {
+        "case": "extracted",
+        "source_sha256": "5766bd1e66f1779d78ad76b5d52878318d463d767bcbadb41c47dd6ecc52167d",
+        "unconfirmed": [],
+        "gate_exit": 1,
+        "reported_errors": [
+          [
+            5,
+            1
+          ],
+          [
+            7,
+            1
+          ],
+          [
+            9,
+            1
+          ]
+        ],
+        "units": 2,
+        "other_findings": [],
+        "direct_lean_error_lines": [
+          5,
+          7,
+          9
+        ],
+        "score": 69,
+        "checks": 3
+      },
+      {
+        "case": "proofs",
+        "source_sha256": "d6b42f934d29a410f0462f56a466802e7edf5b299d25fe4cf4029a0dc762d142",
+        "unconfirmed": [
+          [
+            20,
+            1
+          ]
+        ],
+        "gate_exit": 0,
+        "reported_errors": [],
+        "units": 1,
+        "other_findings": [],
+        "direct_lean_error_lines": [],
+        "score": 100,
+        "checks": 7
+      },
+      {
+        "case": "contexts",
+        "source_sha256": "2f9ef460294c2a9b4abc9d59da0047ca6bf30d5aafc3876f25253fe385556f47",
+        "unconfirmed": [],
+        "gate_exit": 0,
+        "reported_errors": [],
+        "units": 1,
+        "other_findings": [],
+        "direct_lean_error_lines": [
+          14,
+          19
+        ],
+        "score": 100,
+        "checks": 11
+      },
+      {
+        "case": "mutual",
+        "source_sha256": "4e2e8085b44404d84073d161e927c416e230b7fc9b49fbc41c0a9d7986601255",
+        "unconfirmed": [
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            9,
+            1
+          ]
+        ],
+        "gate_exit": 0,
+        "reported_errors": [],
+        "units": 1,
+        "other_findings": [],
+        "direct_lean_error_lines": [],
+        "score": 100,
+        "checks": 5
+      },
+      {
+        "case": "warning",
+        "source_sha256": "997ba9e818087ab1af35e8575a82ab96e6ab80d3006b51fbe627fe783233b638",
+        "unconfirmed": [
+          [
+            3,
+            1
+          ]
+        ],
+        "gate_exit": 0,
+        "reported_errors": [],
+        "units": 1,
+        "other_findings": [
+          "COR003"
+        ],
+        "direct_lean_error_lines": [],
+        "score": 97,
+        "checks": 1
+      },
+      {
+        "case": "info",
+        "source_sha256": "d36ce5f17879f46c4bb91150ad21025fd6908a120d9567c8c0ec2ca4702d5c4e",
+        "unconfirmed": [
+          [
+            2,
+            1
+          ]
+        ],
+        "gate_exit": 0,
+        "reported_errors": [],
+        "units": 1,
+        "other_findings": [
+          "CLR001"
+        ],
+        "direct_lean_error_lines": [],
+        "score": 99,
+        "checks": 1
+      }
+    ],
+    "validated_artifacts": 70,
+    "offline_views": 36,
+    "visible_locations": 76,
+    "browser_requests_while_offline": 0,
+    "browser_errors": 0,
+    "byte_identical_reexports": 18
+  }
+}

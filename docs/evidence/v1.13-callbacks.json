@@ -1,0 +1,2368 @@
+{
+  "version": "1.13.0",
+  "candidate": "bc4e44cce497241b2efbdc535b60fd0ac5a6b88f",
+  "wheel_sha256": "8336c3f161b3a15e3381e66c534211bdf00b88c098f25b48d1f79886d3e95ed4",
+  "lean": "4.38.0-rc2",
+  "jumps": {
+    "line_endings": "CRLF",
+    "source_path_empty": true,
+    "corpus": "Run tools.callback_boundaries jumps. The three versions for each are both, proof-tactic, repair. All layouts accepted directly by Lean. Input has Windows line endings.",
+    "expected_by_declaration_line_and_column": true,
+    "cases": [
+      {
+        "case": "Jumps",
+        "sha256": "eefbfdf40d5d5065d84be7136797fd3a5159af2a117215a1f5a0b2c113cda212",
+        "programs": 210,
+        "direct_lean_errors": 0,
+        "expected_holes": 553,
+        "prior": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 597,
+          "holes": 553,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 597,
+          "holes": 553,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "JumpsProof",
+        "sha256": "7606f78db0c4394036254413fa3b21cb37e448ae560e784084dedc16882e3724",
+        "programs": 210,
+        "direct_lean_errors": 0,
+        "expected_holes": 553,
+        "prior": "Jumps",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 597,
+          "holes": 553,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 597
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 597,
+          "holes": 553,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 597
+        }
+      },
+      {
+        "case": "JumpsFix",
+        "sha256": "7fa53c6da8f94da9f5b662f99d86050dde8dcd2f6eb7bce3fe0fce03e3da13c4",
+        "programs": 210,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "JumpsProof",
+        "source": {
+          "score": 99,
+          "exit": 0,
+          "findings": 43,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 41,
+          "resolved": 595,
+          "retained": 2
+        },
+        "trusted": {
+          "score": 96,
+          "exit": 0,
+          "findings": 253,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 251,
+          "resolved": 595,
+          "retained": 2
+        }
+      }
+    ],
+    "reviews": 6,
+    "reports": 30,
+    "schema_errors": 0,
+    "direct_lean_messages": 0,
+    "suppressed_diagnostics_reported": 0,
+    "layouts": 7,
+    "type_sequences": 30,
+    "prior_trusted": {
+      "revision": "ccf1183d2df8cf64f2673964fda135a2c72dd4b1",
+      "observed_placeholders": 847,
+      "program_locations_lost": 0,
+      "extra_proof_locations": 294,
+      "per_layout": [
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        0
+      ]
+    }
+  },
+  "starters": {
+    "line_endings": "CRLF",
+    "source_path_empty": true,
+    "corpus": "Run tools.callback_boundaries starters. The three versions for each are both, proof-tactic, repair. All layouts accepted directly by Lean. Input has Windows line endings.",
+    "expected_by_declaration_line_and_column": true,
+    "cases": [
+      {
+        "case": "Starters",
+        "sha256": "308be26437c2b9bc224c518d6ee12ec0299d241845c258e9ca0229555716d737",
+        "programs": 304,
+        "direct_lean_errors": 0,
+        "expected_holes": 304,
+        "prior": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 306,
+          "holes": 304,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 314,
+          "holes": 304,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "StartersProof",
+        "sha256": "eff397b6e22991dd44e03e0b3d3c271d808d4a46c730ac0903dd3afa15fc6f15",
+        "programs": 304,
+        "direct_lean_errors": 0,
+        "expected_holes": 304,
+        "prior": "Starters",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 306,
+          "holes": 304,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 306
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 314,
+          "holes": 304,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 314
+        }
+      },
+      {
+        "case": "StartersFix",
+        "sha256": "3ca40a0cee47d94990f6733e5e79c12f1a7c30414958eb6fa2f4406e26162dad",
+        "programs": 304,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "StartersProof",
+        "source": {
+          "score": 100,
+          "exit": 0,
+          "findings": 2,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 304,
+          "retained": 2
+        },
+        "trusted": {
+          "score": 99,
+          "exit": 0,
+          "findings": 26,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 16,
+          "resolved": 304,
+          "retained": 10
+        }
+      }
+    ],
+    "reviews": 6,
+    "reports": 30,
+    "schema_errors": 0,
+    "syntax": {
+      "leading": 165,
+      "trailing": 89,
+      "shared": [
+        "$",
+        "-",
+        ".",
+        "@",
+        "["
+      ],
+      "distinct": 249,
+      "per_version_dead_actions": 8,
+      "all_compiler_warnings_located": true
+    }
+  },
+  "wrapped": {
+    "line_endings": "CRLF",
+    "source_path_empty": true,
+    "corpus": "Run tools.callback_boundaries wrapped. The three versions for each are both, proof-tactic, repair. All layouts accepted directly by Lean. Input has Windows line endings.",
+    "expected_by_declaration_line_and_column": true,
+    "cases": [
+      {
+        "case": "Wrapped",
+        "sha256": "c7298787cf60c95e38308fde5f68848a3bd7e9cf67e897ab9392df15eafad009",
+        "programs": 484,
+        "direct_lean_errors": 0,
+        "expected_holes": 484,
+        "prior": null,
+        "source": {
+          "score": 65,
+          "exit": 1,
+          "findings": 892,
+          "holes": 484,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 65,
+          "exit": 1,
+          "findings": 892,
+          "holes": 484,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "WrappedProof",
+        "sha256": "37e35389a3552ef1dc6c6582c588cf11bff18c0d0a393766256298b0ffb74666",
+        "programs": 484,
+        "direct_lean_errors": 0,
+        "expected_holes": 484,
+        "prior": "Wrapped",
+        "source": {
+          "score": 65,
+          "exit": 0,
+          "findings": 892,
+          "holes": 484,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 892
+        },
+        "trusted": {
+          "score": 65,
+          "exit": 0,
+          "findings": 892,
+          "holes": 484,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 892
+        }
+      },
+      {
+        "case": "WrappedFix",
+        "sha256": "0ba75e937866a370fcc5967d6bc8adb68db1737c99d1da3a7c21b6e4af076588",
+        "programs": 484,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "WrappedProof",
+        "source": {
+          "score": 95,
+          "exit": 0,
+          "findings": 408,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 406,
+          "resolved": 890,
+          "retained": 2
+        },
+        "trusted": {
+          "score": 95,
+          "exit": 0,
+          "findings": 408,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 406,
+          "resolved": 890,
+          "retained": 2
+        }
+      }
+    ],
+    "reviews": 6,
+    "reports": 30,
+    "schema_errors": 0
+  },
+  "blocks": {
+    "statement_contexts": 48,
+    "tactic_contexts": 22,
+    "line_endings": "CRLF",
+    "source_path_empty": true,
+    "corpus": "Caller changes only a proof name. Certificate contains only proof placeholders. Missing and Renamed add a program placeholder in each function.",
+    "expected_by_declaration_line_and_column": true,
+    "cases": [
+      {
+        "case": "Caller",
+        "sha256": "a197e2807287b0551bc394b779f65262542380f90df85b37c679c87814f5e624",
+        "programs": 49,
+        "direct_lean_errors": 0,
+        "expected_holes": 48,
+        "proof_only_change_to": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 51,
+          "holes": 48,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 51,
+          "holes": 48,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "RenamedCaller",
+        "sha256": "ad47cfd528a88ae33cb84a32904a9a7ad40469fd572e284ff81fca65d4b85996",
+        "programs": 49,
+        "direct_lean_errors": 0,
+        "expected_holes": 48,
+        "proof_only_change_to": "Caller",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 51,
+          "holes": 48,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 51
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 51,
+          "holes": 48,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 51
+        }
+      },
+      {
+        "case": "Certificate",
+        "sha256": "be755dac2ab9d1f9ae59babf8f3679bf0487ca4c214068c8246032ab09517354",
+        "programs": 23,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "proof_only_change_to": null,
+        "source": {
+          "score": 100,
+          "exit": 0,
+          "findings": 0,
+          "holes": 0,
+          "all_locations_match": true,
+          "unused_inputs": 0
+        },
+        "trusted": {
+          "score": 97,
+          "exit": 0,
+          "findings": 22,
+          "holes": 0,
+          "all_locations_match": true,
+          "unused_inputs": 22
+        }
+      },
+      {
+        "case": "Missing",
+        "sha256": "902c27d2bdd6355e1bd9042c249895395fc25f134519152d68e23690de2a5442",
+        "programs": 23,
+        "direct_lean_errors": 0,
+        "expected_holes": 22,
+        "proof_only_change_to": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 22,
+          "holes": 22,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 22,
+          "holes": 22,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "Renamed",
+        "sha256": "a8933342b81ed833e63d6d1c544011f913884e668b5384abd2b7beab06004987",
+        "programs": 23,
+        "direct_lean_errors": 0,
+        "expected_holes": 22,
+        "proof_only_change_to": "Missing",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 22,
+          "holes": 22,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 22
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 22,
+          "holes": 22,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 22
+        }
+      }
+    ],
+    "reviews": 10,
+    "reports": 50,
+    "schema_errors": 0,
+    "proof_marker_leaks": 0
+  },
+  "domains": {
+    "type_sequences": 30,
+    "layouts": [
+      "direct",
+      "grouped",
+      "typed",
+      "inferred",
+      "helper",
+      "lambda",
+      "branch"
+    ],
+    "line_endings": "CRLF",
+    "source_path_empty": true,
+    "corpus": "All ordinary Nat and True argument permutations from 1 through 4 with Nat result. ByProof uses grouped tactics. Controls include named and implicit arguments, passing a callback, calls on shadowed names, and multiline terms.",
+    "expected_by_declaration_line_and_column": true,
+    "cases": [
+      {
+        "case": "OnlyEvidence",
+        "sha256": "a4a5ad9e337caa251ac23719850009d855904fa27489f1dd9a834aaa05003fe2",
+        "programs": 210,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": null,
+        "source": {
+          "score": 100,
+          "exit": 0,
+          "findings": 8,
+          "holes": 0,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 100,
+          "exit": 0,
+          "findings": 8,
+          "holes": 0,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "Both",
+        "sha256": "22c7263ff6615485b3aeeb4afd53067ee95515b2f1cc0150ea4bd7b848e97d97",
+        "programs": 210,
+        "direct_lean_errors": 0,
+        "expected_holes": 343,
+        "prior": "OnlyEvidence",
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 356,
+          "holes": 343,
+          "all_locations_match": true,
+          "new": 352,
+          "resolved": 4,
+          "retained": 4
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 356,
+          "holes": 343,
+          "all_locations_match": true,
+          "new": 352,
+          "resolved": 4,
+          "retained": 4
+        }
+      },
+      {
+        "case": "ProofRepair",
+        "sha256": "4538816ecd899743675f94bd16334491256ad387cad212059ae4c5423436f2c3",
+        "programs": 210,
+        "direct_lean_errors": 0,
+        "expected_holes": 343,
+        "prior": "Both",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 356,
+          "holes": 343,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 356
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 356,
+          "holes": 343,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 356
+        }
+      },
+      {
+        "case": "ByProof",
+        "sha256": "e48cc1fb1365b0684186a9869ab50abae1490a184953239f8fb4120a71736e90",
+        "programs": 210,
+        "direct_lean_errors": 0,
+        "expected_holes": 343,
+        "prior": "ProofRepair",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 356,
+          "holes": 343,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 356
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 356,
+          "holes": 343,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 356
+        }
+      },
+      {
+        "case": "DataRepair",
+        "sha256": "0f1d00d02c89d3c00e1c2b9e9ce3e10fcc4f72570198fcbc1eed42ca4e929eaf",
+        "programs": 210,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "ByProof",
+        "source": {
+          "score": 100,
+          "exit": 0,
+          "findings": 8,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 4,
+          "resolved": 352,
+          "retained": 4
+        },
+        "trusted": {
+          "score": 100,
+          "exit": 0,
+          "findings": 8,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 4,
+          "resolved": 352,
+          "retained": 4
+        }
+      },
+      {
+        "case": "Annotation",
+        "sha256": "3463f8a7ba945785d0821733f22e19957f78f3d359a0b3ebd404e00316afa184",
+        "programs": 11,
+        "direct_lean_errors": 0,
+        "expected_holes": 4,
+        "prior": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 5,
+          "holes": 4,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 5,
+          "holes": 4,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "Controls",
+        "sha256": "837ae6b9d1dee389618379f639d9581954b713fd0e0d04fc1cfa7994e02958c7",
+        "programs": 15,
+        "direct_lean_errors": 0,
+        "expected_holes": 13,
+        "prior": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 15,
+          "holes": 13,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 15,
+          "holes": 13,
+          "all_locations_match": true
+        }
+      }
+    ],
+    "reviews": 14,
+    "reports": 70,
+    "schema_errors": 0
+  },
+  "layouts": {
+    "type_sequences": 14,
+    "layouts": [
+      "direct",
+      "condition",
+      "conditionDecl",
+      "matchResult",
+      "matchDecl",
+      "discriminant",
+      "pairEnd",
+      "identity",
+      "repeated",
+      "letVar",
+      "letSame",
+      "letHave",
+      "letSameInline",
+      "letWrapped",
+      "wrapped",
+      "inline",
+      "groupHead",
+      "groupTwice",
+      "inside",
+      "compute",
+      "tactic",
+      "tacticLet",
+      "result",
+      "statements",
+      "task",
+      "action",
+      "actionLast",
+      "actionFirst",
+      "counter",
+      "negative",
+      "number",
+      "nonzero",
+      "pair",
+      "record",
+      "matchLambda",
+      "fallback",
+      "recursion",
+      "fallbackCall",
+      "anonymous",
+      "grouped",
+      "right",
+      "left",
+      "ascii",
+      "multiline",
+      "exactCall"
+    ],
+    "line_endings": "CRLF",
+    "source_path_empty": true,
+    "corpus": "All ordinary Nat and True domain sequences from one to three in each of 45 contexts. Expected positions calculated while generating original Lean files, then checked again on CRLF copies. Public parameter names retained in signature excerpts.",
+    "expected_by_declaration_line_and_column": true,
+    "cases": [
+      {
+        "case": "valid",
+        "sha256": "79b7042473d10f17cf99f1a3e7b82ec88e75cc6663953b4c7a184d56fa1c628d",
+        "programs": 630,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": null,
+        "source": {
+          "score": 99,
+          "exit": 0,
+          "findings": 80,
+          "holes": 0,
+          "named_interface_excerpts": 0,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 99,
+          "exit": 0,
+          "findings": 80,
+          "holes": 0,
+          "named_interface_excerpts": 0,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "proof-gaps",
+        "sha256": "9f82499d243d807d0678b583692952d8d6b2949e64ecdbe850a0702e10634954",
+        "programs": 630,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "valid",
+        "source": {
+          "score": 99,
+          "exit": 0,
+          "findings": 80,
+          "holes": 0,
+          "named_interface_excerpts": 0,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 80
+        },
+        "trusted": {
+          "score": 99,
+          "exit": 0,
+          "findings": 80,
+          "holes": 0,
+          "named_interface_excerpts": 0,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 80
+        }
+      },
+      {
+        "case": "data-gaps",
+        "sha256": "5477e4ba72f968f2af9c4cead9687b5bb83532239ec7d4fd2dfcb63bcf23136b",
+        "programs": 630,
+        "direct_lean_errors": 0,
+        "expected_holes": 782,
+        "prior": "proof-gaps",
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 862,
+          "holes": 782,
+          "named_interface_excerpts": 0,
+          "all_locations_match": true,
+          "new": 852,
+          "resolved": 70,
+          "retained": 10
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 862,
+          "holes": 782,
+          "named_interface_excerpts": 0,
+          "all_locations_match": true,
+          "new": 852,
+          "resolved": 70,
+          "retained": 10
+        }
+      },
+      {
+        "case": "both",
+        "sha256": "e1360f29860ff9f11a6c96f9eec600f854d7f0d084862a59a7f84edfbae3d057",
+        "programs": 630,
+        "direct_lean_errors": 0,
+        "expected_holes": 782,
+        "prior": "data-gaps",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 862,
+          "holes": 782,
+          "named_interface_excerpts": 0,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 862
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 862,
+          "holes": 782,
+          "named_interface_excerpts": 0,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 862
+        }
+      },
+      {
+        "case": "named",
+        "sha256": "d65310e26605ee45fc46cabe8e2bd456f171aba4c71e4da5625069a8060d8ee7",
+        "programs": 630,
+        "direct_lean_errors": 0,
+        "expected_holes": 782,
+        "prior": "both",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 862,
+          "holes": 782,
+          "named_interface_excerpts": 78,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 862
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 862,
+          "holes": 782,
+          "named_interface_excerpts": 78,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 862
+        }
+      },
+      {
+        "case": "renamed",
+        "sha256": "5dd2ff88304a9ab139ae89a81c54dd1cf25a32e7ab14208278b60403f2464f73",
+        "programs": 630,
+        "direct_lean_errors": 0,
+        "expected_holes": 782,
+        "prior": "named",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 862,
+          "holes": 782,
+          "named_interface_excerpts": 78,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 862
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 862,
+          "holes": 782,
+          "named_interface_excerpts": 78,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 862
+        }
+      },
+      {
+        "case": "proof-tactic",
+        "sha256": "9a952f834f52c27f43675fec7914277a95eb1c0fa43f9369df942dc690ac7f8a",
+        "programs": 630,
+        "direct_lean_errors": 0,
+        "expected_holes": 782,
+        "prior": "both",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 862,
+          "holes": 782,
+          "named_interface_excerpts": 0,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 862
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 862,
+          "holes": 782,
+          "named_interface_excerpts": 0,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 862
+        }
+      },
+      {
+        "case": "tactics",
+        "sha256": "3e37ed9749e3e9120f4e0934b5c8e7e1670667ac1d66cbe1f23d5fbbd0625cc7",
+        "programs": 630,
+        "direct_lean_errors": 0,
+        "expected_holes": 782,
+        "prior": null,
+        "source": {
+          "score": 68,
+          "exit": 1,
+          "findings": 965,
+          "holes": 782,
+          "named_interface_excerpts": 0,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 68,
+          "exit": 1,
+          "findings": 965,
+          "holes": 782,
+          "named_interface_excerpts": 0,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "repair",
+        "sha256": "9bd2ebfce13849f548556eaeed356cbb8b0d85addf4bccdd08abf78ece615e5a",
+        "programs": 630,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "proof-tactic",
+        "source": {
+          "score": 99,
+          "exit": 0,
+          "findings": 80,
+          "holes": 0,
+          "named_interface_excerpts": 0,
+          "all_locations_match": true,
+          "new": 70,
+          "resolved": 852,
+          "retained": 10
+        },
+        "trusted": {
+          "score": 99,
+          "exit": 0,
+          "findings": 80,
+          "holes": 0,
+          "named_interface_excerpts": 0,
+          "all_locations_match": true,
+          "new": 70,
+          "resolved": 852,
+          "retained": 10
+        }
+      }
+    ],
+    "reviews": 18,
+    "reports": 90,
+    "schema_errors": 0
+  },
+  "terms": {
+    "line_endings": "CRLF",
+    "source_path_empty": true,
+    "corpus": "315 accepted arrangements of pipes and parentheses plus 655 accepted local helper variations. The generator omitted 8 ambiguous pipe combinations. Lean rejected 5 local helper layouts during selection. RenamedTest changes proof names, including the length of a name. LowModes and Aligned exercise alignment, chains, let continuations and both pipe directions.",
+    "expected_by_declaration_line_and_column": true,
+    "cases": [
+      {
+        "case": "Pipes",
+        "sha256": "7191edad9be3c78a11f0226c5a4456ec11f02260b00347a152e5572c4282c14c",
+        "programs": 315,
+        "direct_lean_errors": 0,
+        "expected_holes": 594,
+        "prior": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 658,
+          "holes": 594,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 658,
+          "holes": 594,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "PipeRename",
+        "sha256": "43502caa6144392a2f05bc2bb22149b33de3aef6d33e6010f7dedea33a4b224e",
+        "programs": 315,
+        "direct_lean_errors": 0,
+        "expected_holes": 594,
+        "prior": "Pipes",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 658,
+          "holes": 594,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 658
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 658,
+          "holes": 594,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 658
+        }
+      },
+      {
+        "case": "PipeProof",
+        "sha256": "3d6a311d47630977252b88000af7a0de630422eb435b0a518c9e5356a5d6a33a",
+        "programs": 315,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "PipeRename",
+        "source": {
+          "score": 99,
+          "exit": 0,
+          "findings": 64,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 62,
+          "resolved": 656,
+          "retained": 2
+        },
+        "trusted": {
+          "score": 87,
+          "exit": 0,
+          "findings": 1257,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 1255,
+          "resolved": 656,
+          "retained": 2
+        }
+      },
+      {
+        "case": "Helpers",
+        "sha256": "8a147f62d040c1744bd2fdb22306857045f04663246d3522ec1ede101f8bb2fa",
+        "programs": 655,
+        "direct_lean_errors": 0,
+        "expected_holes": 1581,
+        "prior": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 1698,
+          "holes": 1581,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 1698,
+          "holes": 1581,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "HelperEdit",
+        "sha256": "8b0603fb49e5caafb7a9d6f6336c656a0c4994473fb58a0fb455c3dd8fe0001e",
+        "programs": 655,
+        "direct_lean_errors": 0,
+        "expected_holes": 1581,
+        "prior": "Helpers",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 1698,
+          "holes": 1581,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 1698
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 1698,
+          "holes": 1581,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 1698
+        }
+      },
+      {
+        "case": "HelperProof",
+        "sha256": "1e749aea80fe4aab1641fe073e5b4bf62ce290c38a7c08caf3bc8452662c5c9b",
+        "programs": 655,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "HelperEdit",
+        "source": {
+          "score": 99,
+          "exit": 0,
+          "findings": 117,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 105,
+          "resolved": 1686,
+          "retained": 12
+        },
+        "trusted": {
+          "score": 99,
+          "exit": 0,
+          "findings": 117,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 105,
+          "resolved": 1686,
+          "retained": 12
+        }
+      },
+      {
+        "case": "Retest",
+        "sha256": "10cc190167ca6ae504960aed28938feec6cddbd78b67a94631e9f3346f956ee9",
+        "programs": 15,
+        "direct_lean_errors": 0,
+        "expected_holes": 15,
+        "prior": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 16,
+          "holes": 15,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 16,
+          "holes": 15,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "RenamedTest",
+        "sha256": "43ffc9770fb302ea644b84f7b92a869ca5f4b9f447eaa895076df359d8ad10e1",
+        "programs": 15,
+        "direct_lean_errors": 0,
+        "expected_holes": 15,
+        "prior": "Retest",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 16,
+          "holes": 15,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 16
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 16,
+          "holes": 15,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 16
+        }
+      },
+      {
+        "case": "LowModes",
+        "sha256": "21525ae87e3c6ec426a18a766443e462e9811a8495b0247e0f11e7bd365a1be7",
+        "programs": 6,
+        "direct_lean_errors": 0,
+        "expected_holes": 2,
+        "prior": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 2,
+          "holes": 2,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 2,
+          "holes": 2,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "Aligned",
+        "sha256": "162397f6432203377731b4d86e35c748436df0da828ea887aacb9f29c0bc367a",
+        "programs": 16,
+        "direct_lean_errors": 0,
+        "expected_holes": 8,
+        "prior": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 10,
+          "holes": 8,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 10,
+          "holes": 8,
+          "all_locations_match": true
+        }
+      }
+    ],
+    "reviews": 20,
+    "reports": 100,
+    "schema_errors": 0
+  },
+  "boundaries": {
+    "line_endings": "CRLF",
+    "source_path_empty": true,
+    "corpus": "Run tools.callback_boundaries statements, pipelines and scopes. The three versions for each are both, proof-tactic, repair. All layouts accepted directly by Lean. Input has Windows line endings.",
+    "expected_by_declaration_line_and_column": true,
+    "cases": [
+      {
+        "case": "EffectsGrid",
+        "sha256": "a5c69f6fe1626d85f7339a27eca102a43161d174775caea6f19534cfed5f21f8",
+        "programs": 300,
+        "direct_lean_errors": 0,
+        "expected_holes": 540,
+        "prior": null,
+        "source": {
+          "score": 66,
+          "exit": 1,
+          "findings": 961,
+          "holes": 540,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 66,
+          "exit": 1,
+          "findings": 961,
+          "holes": 540,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "EffectsGridProof",
+        "sha256": "f0ba744ec2c545ba81472852cffec35a4f5635cf319ea09e2c4e6053bf66451e",
+        "programs": 300,
+        "direct_lean_errors": 0,
+        "expected_holes": 540,
+        "prior": "EffectsGrid",
+        "source": {
+          "score": 66,
+          "exit": 0,
+          "findings": 961,
+          "holes": 540,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 961
+        },
+        "trusted": {
+          "score": 66,
+          "exit": 0,
+          "findings": 961,
+          "holes": 540,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 961
+        }
+      },
+      {
+        "case": "EffectsGridFix",
+        "sha256": "3ae00c7a8d62b90947620395c736a4037cfd2488edb752a329eb2e66ac5d1447",
+        "programs": 300,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "EffectsGridProof",
+        "source": {
+          "score": 96,
+          "exit": 0,
+          "findings": 421,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 119,
+          "resolved": 659,
+          "retained": 302
+        },
+        "trusted": {
+          "score": 91,
+          "exit": 0,
+          "findings": 901,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 599,
+          "resolved": 659,
+          "retained": 302
+        }
+      },
+      {
+        "case": "ReverseGrid",
+        "sha256": "34d876a71e2f017d6674b68a1c2a69e7a432a2b8de653369720a400468b688ab",
+        "programs": 420,
+        "direct_lean_errors": 0,
+        "expected_holes": 830,
+        "prior": null,
+        "source": {
+          "score": 68,
+          "exit": 1,
+          "findings": 1019,
+          "holes": 830,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 68,
+          "exit": 1,
+          "findings": 1019,
+          "holes": 830,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "ReverseGridProof",
+        "sha256": "5a32b16024d0faa65691ba36d0d3965204d597b3e2b6120d57995c7c210e9cf8",
+        "programs": 420,
+        "direct_lean_errors": 0,
+        "expected_holes": 830,
+        "prior": "ReverseGrid",
+        "source": {
+          "score": 68,
+          "exit": 0,
+          "findings": 1019,
+          "holes": 830,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 1019
+        },
+        "trusted": {
+          "score": 68,
+          "exit": 0,
+          "findings": 1019,
+          "holes": 830,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 1019
+        }
+      },
+      {
+        "case": "ReverseGridFix",
+        "sha256": "61aeb53c312b01bba5c3afd7764bde4153508242fdb607e00bf0ad4d88b5c1ba",
+        "programs": 420,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "ReverseGridProof",
+        "source": {
+          "score": 98,
+          "exit": 0,
+          "findings": 189,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 117,
+          "resolved": 947,
+          "retained": 72
+        },
+        "trusted": {
+          "score": 95,
+          "exit": 0,
+          "findings": 549,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 477,
+          "resolved": 947,
+          "retained": 72
+        }
+      },
+      {
+        "case": "ScopesGrid",
+        "sha256": "228a5a71021c23aa3a342cf3cae472891fe1f7078f297a558cef33ce591a4820",
+        "programs": 300,
+        "direct_lean_errors": 0,
+        "expected_holes": 750,
+        "prior": null,
+        "source": {
+          "score": 68,
+          "exit": 1,
+          "findings": 872,
+          "holes": 750,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 68,
+          "exit": 1,
+          "findings": 882,
+          "holes": 750,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "ScopesGridProof",
+        "sha256": "6619e383d4b7ce7d24de10b26148ab5f302e2a2f820e49698b0916f2fb0e6884",
+        "programs": 300,
+        "direct_lean_errors": 0,
+        "expected_holes": 750,
+        "prior": "ScopesGrid",
+        "source": {
+          "score": 68,
+          "exit": 0,
+          "findings": 872,
+          "holes": 750,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 872
+        },
+        "trusted": {
+          "score": 68,
+          "exit": 0,
+          "findings": 882,
+          "holes": 750,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 882
+        }
+      },
+      {
+        "case": "ScopesGridFix",
+        "sha256": "fc41b5f5cc8142dc672b95a09f917049d44938b4fd808f3fa009637942429aec",
+        "programs": 300,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "ScopesGridProof",
+        "source": {
+          "score": 98,
+          "exit": 0,
+          "findings": 122,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 120,
+          "resolved": 870,
+          "retained": 2
+        },
+        "trusted": {
+          "score": 95,
+          "exit": 0,
+          "findings": 372,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 360,
+          "resolved": 870,
+          "retained": 12
+        }
+      }
+    ],
+    "reviews": 18,
+    "reports": 90,
+    "schema_errors": 0
+  },
+  "helpers": {
+    "line_endings": "CRLF",
+    "source_path_empty": true,
+    "corpus": "Run tools.callback_boundaries grouping, inline and trailing. The three versions for each are both, proof-tactic, repair. All layouts accepted directly by Lean. Input has Windows line endings.",
+    "expected_by_declaration_line_and_column": true,
+    "cases": [
+      {
+        "case": "Pipelines",
+        "sha256": "a6c5dd88a2edce7e636ce356406a89e53b8165b238f22246a7d96caa2fb099d5",
+        "programs": 168,
+        "direct_lean_errors": 0,
+        "expected_holes": 192,
+        "prior": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 194,
+          "holes": 192,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 194,
+          "holes": 192,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "PipelinesProof",
+        "sha256": "20bd761e258b912c3c7b19e400c974b26f5955ba3510aa589832a3cb90b8ff82",
+        "programs": 168,
+        "direct_lean_errors": 0,
+        "expected_holes": 192,
+        "prior": "Pipelines",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 194,
+          "holes": 192,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 194
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 194,
+          "holes": 192,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 194
+        }
+      },
+      {
+        "case": "PipelinesFix",
+        "sha256": "d3c14380e5da301571c7df3831af9d6386d255059e322decf417ba6eb83cd5c0",
+        "programs": 168,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "PipelinesProof",
+        "source": {
+          "score": 100,
+          "exit": 0,
+          "findings": 2,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 192,
+          "retained": 2
+        },
+        "trusted": {
+          "score": 100,
+          "exit": 0,
+          "findings": 2,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 192,
+          "retained": 2
+        }
+      },
+      {
+        "case": "InlineGrid",
+        "sha256": "42c807662f8b74d0935715584d4a9eab235976a441707e2cc5f8abe52d8a39f8",
+        "programs": 528,
+        "direct_lean_errors": 0,
+        "expected_holes": 616,
+        "prior": null,
+        "source": {
+          "score": 67,
+          "exit": 1,
+          "findings": 873,
+          "holes": 616,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 67,
+          "exit": 1,
+          "findings": 873,
+          "holes": 616,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "InlineGridProof",
+        "sha256": "c27b8f6f22cb50734b34d0e9d0416d248aa7684ccbd231a57595efb6719bafec",
+        "programs": 528,
+        "direct_lean_errors": 0,
+        "expected_holes": 616,
+        "prior": "InlineGrid",
+        "source": {
+          "score": 67,
+          "exit": 0,
+          "findings": 873,
+          "holes": 616,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 873
+        },
+        "trusted": {
+          "score": 67,
+          "exit": 0,
+          "findings": 873,
+          "holes": 616,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 873
+        }
+      },
+      {
+        "case": "InlineGridFix",
+        "sha256": "4b1a912702bf5a60ff1f6708a98a075ab57a3a678f4e90480b90126232c37a30",
+        "programs": 528,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "InlineGridProof",
+        "source": {
+          "score": 97,
+          "exit": 0,
+          "findings": 257,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 255,
+          "resolved": 871,
+          "retained": 2
+        },
+        "trusted": {
+          "score": 96,
+          "exit": 0,
+          "findings": 477,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 475,
+          "resolved": 871,
+          "retained": 2
+        }
+      },
+      {
+        "case": "Trailing",
+        "sha256": "6ccee473a85e2b077e12093037daf0a359edb47b4299f2152679d7f2f3842269",
+        "programs": 468,
+        "direct_lean_errors": 0,
+        "expected_holes": 606,
+        "prior": null,
+        "source": {
+          "score": 65,
+          "exit": 1,
+          "findings": 994,
+          "holes": 606,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 65,
+          "exit": 1,
+          "findings": 1064,
+          "holes": 606,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "TrailingProof",
+        "sha256": "ef501be59bef6f3d21ececaefe8cb7a3479cbe0c44f1f48dc8c3573dcad474c8",
+        "programs": 468,
+        "direct_lean_errors": 0,
+        "expected_holes": 606,
+        "prior": "Trailing",
+        "source": {
+          "score": 65,
+          "exit": 0,
+          "findings": 994,
+          "holes": 606,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 994
+        },
+        "trusted": {
+          "score": 65,
+          "exit": 0,
+          "findings": 1064,
+          "holes": 606,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 1064
+        }
+      },
+      {
+        "case": "TrailingFix",
+        "sha256": "de250a2d27786110854c83571b108777e85ac6513f5056e0d8b5865d153a645a",
+        "programs": 468,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "TrailingProof",
+        "source": {
+          "score": 95,
+          "exit": 0,
+          "findings": 388,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 355,
+          "resolved": 961,
+          "retained": 33
+        },
+        "trusted": {
+          "score": 90,
+          "exit": 0,
+          "findings": 1132,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 1029,
+          "resolved": 961,
+          "retained": 103
+        }
+      }
+    ],
+    "reviews": 18,
+    "reports": 90,
+    "schema_errors": 0
+  },
+  "sequences": {
+    "line_endings": "CRLF",
+    "source_path_empty": true,
+    "corpus": "Run tools.callback_boundaries expression, continuation and actions. The three versions for each are both, proof-tactic, repair. All layouts accepted directly by Lean. Input has Windows line endings.",
+    "expected_by_declaration_line_and_column": true,
+    "cases": [
+      {
+        "case": "Pure",
+        "sha256": "3fef49df518abe84f13f3b376ab13322e53e6c0b42ceae279831b13b04b1700a",
+        "programs": 325,
+        "direct_lean_errors": 0,
+        "expected_holes": 495,
+        "prior": null,
+        "source": {
+          "score": 68,
+          "exit": 1,
+          "findings": 602,
+          "holes": 495,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 68,
+          "exit": 1,
+          "findings": 608,
+          "holes": 495,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "PureProof",
+        "sha256": "ccb06aa12cd17ee87aefd585c40db95cc9d2c3c422b7c5170e20464876d7c76f",
+        "programs": 325,
+        "direct_lean_errors": 0,
+        "expected_holes": 495,
+        "prior": "Pure",
+        "source": {
+          "score": 68,
+          "exit": 0,
+          "findings": 602,
+          "holes": 495,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 602
+        },
+        "trusted": {
+          "score": 68,
+          "exit": 0,
+          "findings": 608,
+          "holes": 495,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 608
+        }
+      },
+      {
+        "case": "PureFix",
+        "sha256": "e82ac41f2b42e50dfedc886b032442825622e265006f2903f69e1459398c988c",
+        "programs": 325,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "PureProof",
+        "source": {
+          "score": 98,
+          "exit": 0,
+          "findings": 128,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 126,
+          "resolved": 600,
+          "retained": 2
+        },
+        "trusted": {
+          "score": 97,
+          "exit": 0,
+          "findings": 180,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 172,
+          "resolved": 600,
+          "retained": 8
+        }
+      },
+      {
+        "case": "Later",
+        "sha256": "fcd47a435fcc08d337abaab40f362e9b0da72c428d6ecccb4e19fe8afe562a02",
+        "programs": 630,
+        "direct_lean_errors": 0,
+        "expected_holes": 564,
+        "prior": null,
+        "source": {
+          "score": 65,
+          "exit": 1,
+          "findings": 1105,
+          "holes": 564,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 64,
+          "exit": 1,
+          "findings": 1233,
+          "holes": 564,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "LaterProof",
+        "sha256": "ad54d32f8287b9feee7e8f37b8c33fbbad4a0bdf82cae03fe8cb6d4630923487",
+        "programs": 630,
+        "direct_lean_errors": 0,
+        "expected_holes": 564,
+        "prior": "Later",
+        "source": {
+          "score": 65,
+          "exit": 0,
+          "findings": 1105,
+          "holes": 564,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 1105
+        },
+        "trusted": {
+          "score": 64,
+          "exit": 0,
+          "findings": 1233,
+          "holes": 564,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 1233
+        }
+      },
+      {
+        "case": "LaterFix",
+        "sha256": "7a1514bdf665d7f3481a40e64a3ff760dd25740b7ea9c5868cad1cdb1edd27fd",
+        "programs": 630,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "LaterProof",
+        "source": {
+          "score": 95,
+          "exit": 0,
+          "findings": 541,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 375,
+          "resolved": 939,
+          "retained": 166
+        },
+        "trusted": {
+          "score": 93,
+          "exit": 0,
+          "findings": 961,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 667,
+          "resolved": 939,
+          "retained": 294
+        }
+      },
+      {
+        "case": "Actions",
+        "sha256": "87936125b7583e942cf2fd5943f19c11db202a907cad1d6d27bf3e13c88fd4c7",
+        "programs": 960,
+        "direct_lean_errors": 0,
+        "expected_holes": 1200,
+        "prior": null,
+        "source": {
+          "score": 67,
+          "exit": 1,
+          "findings": 1708,
+          "holes": 1200,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 67,
+          "exit": 1,
+          "findings": 1732,
+          "holes": 1200,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "ActionsProof",
+        "sha256": "fb092a7224108fa6475f207e5b1d0fd9b8e772b79e37637632623cbd66bb37b6",
+        "programs": 960,
+        "direct_lean_errors": 0,
+        "expected_holes": 1200,
+        "prior": "Actions",
+        "source": {
+          "score": 67,
+          "exit": 0,
+          "findings": 1708,
+          "holes": 1200,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 1708
+        },
+        "trusted": {
+          "score": 67,
+          "exit": 0,
+          "findings": 1732,
+          "holes": 1200,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 1732
+        }
+      },
+      {
+        "case": "ActionsFix",
+        "sha256": "bdbd415f23e83c8b798834d8f4df05085de1896e50035b6ec3016e9d0c955e4c",
+        "programs": 960,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "ActionsProof",
+        "source": {
+          "score": 97,
+          "exit": 0,
+          "findings": 508,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 474,
+          "resolved": 1674,
+          "retained": 34
+        },
+        "trusted": {
+          "score": 95,
+          "exit": 0,
+          "findings": 820,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 786,
+          "resolved": 1698,
+          "retained": 34
+        }
+      }
+    ],
+    "reviews": 18,
+    "reports": 90,
+    "schema_errors": 0
+  },
+  "conventions": {
+    "line_endings": "CRLF",
+    "source_path_empty": true,
+    "corpus": "Run tools.callback_boundaries fallbacks and terms. The three versions for each are both, proof-tactic, repair. All layouts accepted directly by Lean. Input has Windows line endings.",
+    "expected_by_declaration_line_and_column": true,
+    "cases": [
+      {
+        "case": "Falling",
+        "sha256": "ecc1d98af5b8b08f163736c79a0a30818203c8be06a3370281a350eeec750810",
+        "programs": 504,
+        "direct_lean_errors": 0,
+        "expected_holes": 987,
+        "prior": null,
+        "source": {
+          "score": 68,
+          "exit": 1,
+          "findings": 1167,
+          "holes": 987,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 68,
+          "exit": 1,
+          "findings": 1169,
+          "holes": 987,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "FallingProof",
+        "sha256": "c61b9d7d927c04a1890383025aaf58c8d28f6b38010cdc5dcea03210f7d66ea2",
+        "programs": 504,
+        "direct_lean_errors": 0,
+        "expected_holes": 987,
+        "prior": "Falling",
+        "source": {
+          "score": 68,
+          "exit": 0,
+          "findings": 1167,
+          "holes": 987,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 1167
+        },
+        "trusted": {
+          "score": 68,
+          "exit": 0,
+          "findings": 1169,
+          "holes": 987,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 1169
+        }
+      },
+      {
+        "case": "FallingFix",
+        "sha256": "310b6c768838b33770ba96b5115b482363b7dbe7b9c6d7df6c973ddb9e26bacb",
+        "programs": 504,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "FallingProof",
+        "source": {
+          "score": 98,
+          "exit": 0,
+          "findings": 180,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 178,
+          "resolved": 1165,
+          "retained": 2
+        },
+        "trusted": {
+          "score": 96,
+          "exit": 0,
+          "findings": 542,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 540,
+          "resolved": 1167,
+          "retained": 2
+        }
+      },
+      {
+        "case": "Nested",
+        "sha256": "5e126da2bc590a07b518defa589f24ec68a80d622f789d3fc6d4ef75ec39126e",
+        "programs": 128,
+        "direct_lean_errors": 0,
+        "expected_holes": 192,
+        "prior": null,
+        "source": {
+          "score": 68,
+          "exit": 1,
+          "findings": 242,
+          "holes": 192,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 68,
+          "exit": 1,
+          "findings": 242,
+          "holes": 192,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "NestedProof",
+        "sha256": "fc53756b5bab4c104509d570241845eb83edbf5c13d1cd1f52b0c2a50e20f6b0",
+        "programs": 128,
+        "direct_lean_errors": 0,
+        "expected_holes": 192,
+        "prior": "Nested",
+        "source": {
+          "score": 68,
+          "exit": 0,
+          "findings": 242,
+          "holes": 192,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 242
+        },
+        "trusted": {
+          "score": 68,
+          "exit": 0,
+          "findings": 242,
+          "holes": 192,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 242
+        }
+      },
+      {
+        "case": "NestedFix",
+        "sha256": "2bc1aee7dda8ac99ac160bf79b85fd1c803cbaff58ec02fe5cc5a53a8d498812",
+        "programs": 128,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "NestedProof",
+        "source": {
+          "score": 98,
+          "exit": 0,
+          "findings": 50,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 48,
+          "resolved": 240,
+          "retained": 2
+        },
+        "trusted": {
+          "score": 98,
+          "exit": 0,
+          "findings": 50,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 48,
+          "resolved": 240,
+          "retained": 2
+        }
+      }
+    ],
+    "reviews": 12,
+    "reports": 60,
+    "schema_errors": 0
+  },
+  "families": {
+    "line_endings": "CRLF",
+    "source_path_empty": true,
+    "corpus": "Run tools.callback_boundaries families, choices and resumed. The three versions for each are both, proof-tactic, repair. All layouts accepted directly by Lean. Input has Windows line endings.",
+    "expected_by_declaration_line_and_column": true,
+    "cases": [
+      {
+        "case": "Families",
+        "sha256": "796f2a4b969ed9949cb5521fb2262af28698f49df3fb11d24b1fa6e0979790ad",
+        "programs": 1351,
+        "direct_lean_errors": 0,
+        "expected_holes": 450,
+        "prior": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 899,
+          "holes": 450,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 899,
+          "holes": 450,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "FamiliesProof",
+        "sha256": "f644099f95338d9f7e8796d236700e23e32921860d28af3956b8479c436a77b1",
+        "programs": 1351,
+        "direct_lean_errors": 0,
+        "expected_holes": 450,
+        "prior": "Families",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 899,
+          "holes": 450,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 899
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 899,
+          "holes": 450,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 899
+        }
+      },
+      {
+        "case": "FamiliesFix",
+        "sha256": "ac0bb359e988c308dfbc362d02d886ccd6634d7d29a408c5cfbcf56175177813",
+        "programs": 1351,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "FamiliesProof",
+        "source": {
+          "score": 99,
+          "exit": 0,
+          "findings": 449,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 450,
+          "retained": 449
+        },
+        "trusted": {
+          "score": 99,
+          "exit": 0,
+          "findings": 449,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 450,
+          "retained": 449
+        }
+      },
+      {
+        "case": "Choices",
+        "sha256": "54c61fed37b7166c3572e65862c7c90b9aa0950f18ef1209a1e266660ed0ce95",
+        "programs": 126,
+        "direct_lean_errors": 0,
+        "expected_holes": 126,
+        "prior": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 128,
+          "holes": 126,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 128,
+          "holes": 126,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "ChoicesProof",
+        "sha256": "b936c102788912feb662710845f47ae95449b327f0acd71028971160c0235d5b",
+        "programs": 126,
+        "direct_lean_errors": 0,
+        "expected_holes": 126,
+        "prior": "Choices",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 128,
+          "holes": 126,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 128
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 128,
+          "holes": 126,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 128
+        }
+      },
+      {
+        "case": "ChoicesFix",
+        "sha256": "341cb41543b491a152ca0dd932ce1e4ebc8cadc70e1bb656873b644f26566684",
+        "programs": 126,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "ChoicesProof",
+        "source": {
+          "score": 100,
+          "exit": 0,
+          "findings": 2,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 126,
+          "retained": 2
+        },
+        "trusted": {
+          "score": 97,
+          "exit": 0,
+          "findings": 110,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 108,
+          "resolved": 126,
+          "retained": 2
+        }
+      },
+      {
+        "case": "Resumed",
+        "sha256": "103c2e71a00a0042cc6a922cf8ddb1cc43d1e86b1c9a036c9fdc68e39f23085a",
+        "programs": 96,
+        "direct_lean_errors": 0,
+        "expected_holes": 128,
+        "prior": null,
+        "source": {
+          "score": 69,
+          "exit": 1,
+          "findings": 130,
+          "holes": 128,
+          "all_locations_match": true
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 1,
+          "findings": 130,
+          "holes": 128,
+          "all_locations_match": true
+        }
+      },
+      {
+        "case": "ResumedProof",
+        "sha256": "cc790304b495947df6c2fac278712092ebb63abe27ca8a4d04ddd4f93b970bbf",
+        "programs": 96,
+        "direct_lean_errors": 0,
+        "expected_holes": 128,
+        "prior": "Resumed",
+        "source": {
+          "score": 69,
+          "exit": 0,
+          "findings": 130,
+          "holes": 128,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 130
+        },
+        "trusted": {
+          "score": 69,
+          "exit": 0,
+          "findings": 130,
+          "holes": 128,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 0,
+          "retained": 130
+        }
+      },
+      {
+        "case": "ResumedFix",
+        "sha256": "f1fa665d65a8744d5a1db18c7c51262d29e6e1336adc678961b20d30b2a58183",
+        "programs": 96,
+        "direct_lean_errors": 0,
+        "expected_holes": 0,
+        "prior": "ResumedProof",
+        "source": {
+          "score": 100,
+          "exit": 0,
+          "findings": 2,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 128,
+          "retained": 2
+        },
+        "trusted": {
+          "score": 100,
+          "exit": 0,
+          "findings": 2,
+          "holes": 0,
+          "all_locations_match": true,
+          "new": 0,
+          "resolved": 128,
+          "retained": 2
+        }
+      }
+    ],
+    "reviews": 18,
+    "reports": 90,
+    "schema_errors": 0
+  }
+}

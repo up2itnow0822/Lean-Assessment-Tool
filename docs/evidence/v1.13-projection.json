@@ -1,0 +1,4121 @@
+{
+  "version": "1.13.0",
+  "candidate": "bc4e44cce497241b2efbdc535b60fd0ac5a6b88f",
+  "wheel_sha256": "8336c3f161b3a15e3381e66c534211bdf00b88c098f25b48d1f79886d3e95ed4",
+  "lean": "4.38.0-rc2",
+  "scope": "Only new or widened ranges in the official library project. Direct bridge evidence for these unmodified files is compared against the final source scan.",
+  "files": 69,
+  "errors": 0,
+  "unclassified": 2,
+  "changed_or_added_spans": 296,
+  "covered_by_native_term": 290,
+  "covered_by_local_proof_helpers": 2,
+  "overlap_whole_local_proofs": 2,
+  "inspected_if_and_while_proof_binders": 2,
+  "entries": [
+    {
+      "path": "Init/Core.lean",
+      "sha256": "16c504b399c39ba5102a03c94f8c7cf8cb49a52321602a010437bcdd8ffe7a25",
+      "ranges": [
+        {
+          "line": 1127,
+          "column": 21,
+          "stop": [
+            1127,
+            22
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1128,
+          "column": 21,
+          "stop": [
+            1128,
+            22
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1207,
+          "column": 22,
+          "stop": [
+            1207,
+            23
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1208,
+          "column": 23,
+          "stop": [
+            1208,
+            24
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1721,
+          "column": 54,
+          "stop": [
+            1721,
+            60
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1721,
+          "column": 61,
+          "stop": [
+            1721,
+            68
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1724,
+          "column": 63,
+          "stop": [
+            1724,
+            67
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1724,
+          "column": 68,
+          "stop": [
+            1724,
+            73
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Array/Basic.lean",
+      "sha256": "a2ed454d49aff5e5bc1e5553669b8995825f7ff0d11eabe7700a71c9c6942c0b",
+      "ranges": [
+        {
+          "line": 362,
+          "column": 34,
+          "stop": [
+            362,
+            35
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 621,
+          "column": 37,
+          "stop": [
+            621,
+            54
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 622,
+          "column": 16,
+          "stop": [
+            622,
+            31
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 693,
+          "column": 15,
+          "stop": [
+            693,
+            16
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 695,
+          "column": 18,
+          "stop": [
+            695,
+            33
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 753,
+          "column": 16,
+          "stop": [
+            753,
+            35
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 756,
+          "column": 18,
+          "stop": [
+            756,
+            19
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 760,
+          "column": 18,
+          "stop": [
+            760,
+            33
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 835,
+          "column": 19,
+          "stop": [
+            835,
+            23
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 835,
+          "column": 46,
+          "stop": [
+            835,
+            50
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 836,
+          "column": 17,
+          "stop": [
+            836,
+            20
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 985,
+          "column": 14,
+          "stop": [
+            985,
+            15
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 987,
+          "column": 17,
+          "stop": [
+            987,
+            32
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1589,
+          "column": 3,
+          "stop": [
+            1591,
+            74
+          ],
+          "native": false,
+          "overlap": true,
+          "proof_helpers": 1,
+          "covered_by_proof_helpers": true
+        },
+        {
+          "line": 1594,
+          "column": 15,
+          "stop": [
+            1594,
+            26
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Array/BasicAux.lean",
+      "sha256": "cba992da0b3fef6e73d2b67439dd9aa10aaf3854563f2cd3307db3c895f84c31",
+      "ranges": [
+        {
+          "line": 52,
+          "column": 31,
+          "stop": [
+            52,
+            40
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 60,
+          "column": 57,
+          "stop": [
+            60,
+            60
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Array/BinSearch.lean",
+      "sha256": "c9a332cdc8d9c24013c9223d86f00c37a83596fe468e637903c1acba9ca0a10c",
+      "ranges": [
+        {
+          "line": 90,
+          "column": 7,
+          "stop": [
+            90,
+            70
+          ],
+          "native": false,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Array/InsertionSort.lean",
+      "sha256": "e8d675c282533ee50b60873185fecbe7ee5c1d80946b5bda4de0f0ee35140b60",
+      "ranges": [
+        {
+          "line": 30,
+          "column": 33,
+          "stop": [
+            30,
+            34
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 39,
+          "column": 36,
+          "stop": [
+            39,
+            73
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Array/Sort/Basic.lean",
+      "sha256": "963bbe622d3570e69901aaf900d50d8f0a744d4c1635297f9b2ef21624c3c9ea",
+      "ranges": [
+        {
+          "line": 19,
+          "column": 30,
+          "stop": [
+            19,
+            76
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 19,
+          "column": 77,
+          "stop": [
+            19,
+            123
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 30,
+          "column": 27,
+          "stop": [
+            30,
+            69
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 30,
+          "column": 70,
+          "stop": [
+            30,
+            73
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 35,
+          "column": 27,
+          "stop": [
+            35,
+            30
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 35,
+          "column": 31,
+          "stop": [
+            35,
+            73
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/BitVec/Basic.lean",
+      "sha256": "1181b57a62cd6659c0f3548c4b46a1c287ab8b10c0d92cc4b9eab50b13180127",
+      "ranges": [
+        {
+          "line": 478,
+          "column": 23,
+          "stop": [
+            478,
+            48
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 707,
+          "column": 17,
+          "stop": [
+            707,
+            18
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/BitVec/Bitblast.lean",
+      "sha256": "b429692101609389e4c2a8da768ff89fece13a79c0a00bd2ba7b201381b4f76b",
+      "ranges": [
+        {
+          "line": 2492,
+          "column": 40,
+          "stop": [
+            2492,
+            45
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/ByteArray/Basic.lean",
+      "sha256": "7c8048465b3dd312245f03c8b021b7fd57df419fe9a477d7e5dd9ba5820dd139",
+      "ranges": [
+        {
+          "line": 285,
+          "column": 37,
+          "stop": [
+            285,
+            54
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 286,
+          "column": 16,
+          "stop": [
+            286,
+            31
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 337,
+          "column": 15,
+          "stop": [
+            337,
+            16
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 339,
+          "column": 18,
+          "stop": [
+            339,
+            33
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Char/Basic.lean",
+      "sha256": "ddd9a6b96e1d0d4ed101796cf26c2dd17a2c729a54449f4f2e8de86212d44cb9",
+      "ranges": [
+        {
+          "line": 169,
+          "column": 62,
+          "stop": [
+            169,
+            63
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 169,
+          "column": 78,
+          "stop": [
+            169,
+            79
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 192,
+          "column": 11,
+          "stop": [
+            192,
+            13
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 192,
+          "column": 43,
+          "stop": [
+            192,
+            45
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 192,
+          "column": 46,
+          "stop": [
+            192,
+            48
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 193,
+          "column": 66,
+          "stop": [
+            193,
+            68
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 194,
+          "column": 37,
+          "stop": [
+            194,
+            39
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 194,
+          "column": 55,
+          "stop": [
+            194,
+            57
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Fin/Iterate.lean",
+      "sha256": "485d26387d0c8e1e8053db00127c675b529e26491ddaa2ce4134fc98c2dde3e7",
+      "ranges": [
+        {
+          "line": 35,
+          "column": 29,
+          "stop": [
+            35,
+            30
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/FloatArray/Basic.lean",
+      "sha256": "3b2016f681d5471991428c9a4569a63dfdc1a3563eafb8c6025b79e8f1d41ce0",
+      "ranges": [
+        {
+          "line": 154,
+          "column": 37,
+          "stop": [
+            154,
+            54
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 155,
+          "column": 16,
+          "stop": [
+            155,
+            31
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 193,
+          "column": 15,
+          "stop": [
+            193,
+            16
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 195,
+          "column": 18,
+          "stop": [
+            195,
+            33
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Int/Basic.lean",
+      "sha256": "43d803578e86c27a9001cb6bd0ac14628bd1acd2ae169e71ec1ae18795905bfa",
+      "ranges": [
+        {
+          "line": 285,
+          "column": 5,
+          "stop": [
+            287,
+            42
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Iterators/Lemmas/Combinators/Monadic/FilterMap.lean",
+      "sha256": "1e7fda2715de7c449125a7e25eb3f3d33f22234279bf078e176ec9ca55312569",
+      "ranges": [
+        {
+          "line": 270,
+          "column": 15,
+          "stop": [
+            270,
+            18
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/List/Control.lean",
+      "sha256": "ef3d0071842c592f831488f29b771908d11cad0cdfc2dddb83662172fa90e7c2",
+      "ranges": [
+        {
+          "line": 459,
+          "column": 9,
+          "stop": [
+            459,
+            121
+          ],
+          "native": false,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Nat/Big/Basic.lean",
+      "sha256": "ab323b636180796cd2f16fc69327fb0e17691651555b705d6cc688a61a418c87",
+      "ranges": [
+        {
+          "line": 562,
+          "column": 27,
+          "stop": [
+            562,
+            30
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 632,
+          "column": 22,
+          "stop": [
+            632,
+            25
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Nat/Big/Div.lean",
+      "sha256": "5799c2cb2882e0e3c20d8a85441bc8859b0dba5f787d5ee69ad45682214cedeb",
+      "ranges": [
+        {
+          "line": 133,
+          "column": 26,
+          "stop": [
+            133,
+            30
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 136,
+          "column": 20,
+          "stop": [
+            136,
+            24
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 192,
+          "column": 41,
+          "stop": [
+            192,
+            43
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 201,
+          "column": 45,
+          "stop": [
+            201,
+            48
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 201,
+          "column": 88,
+          "stop": [
+            201,
+            91
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Nat/Internal/Linear.lean",
+      "sha256": "381f91180721a90c52197d9aa3e369a88a2001148bd232339417c6204dfe82c8",
+      "ranges": [
+        {
+          "line": 832,
+          "column": 6,
+          "stop": [
+            832,
+            31
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Nat/Power2/Basic.lean",
+      "sha256": "2c7cb1defdc17215f68ef716e9498c276544e1c68b8bad1e51764c8cf1f64ca4",
+      "ranges": [
+        {
+          "line": 34,
+          "column": 8,
+          "stop": [
+            34,
+            19
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 38,
+          "column": 22,
+          "stop": [
+            38,
+            49
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Ord/Basic.lean",
+      "sha256": "8819cd61be42a23550056dff0864b5d37811f1f2f9cbb4e06d543f9ef06925b1",
+      "ranges": [
+        {
+          "line": 105,
+          "column": 14,
+          "stop": [
+            105,
+            17
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Rat/Basic.lean",
+      "sha256": "dd577d326c5e6268e7c95557668eb9643fa58de9a0f8dfe15d6e5660309fe225",
+      "ranges": [
+        {
+          "line": 272,
+          "column": 54,
+          "stop": [
+            272,
+            55
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 272,
+          "column": 76,
+          "stop": [
+            272,
+            77
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 273,
+          "column": 32,
+          "stop": [
+            273,
+            33
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 273,
+          "column": 61,
+          "stop": [
+            273,
+            62
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 308,
+          "column": 54,
+          "stop": [
+            308,
+            55
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 308,
+          "column": 76,
+          "stop": [
+            308,
+            77
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 309,
+          "column": 32,
+          "stop": [
+            309,
+            33
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 309,
+          "column": 61,
+          "stop": [
+            309,
+            62
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/String/Basic.lean",
+      "sha256": "96620e0d0072907a2c63c0b92f726b42b672b8ad9dd66bd275264560762b3a7c",
+      "ranges": [
+        {
+          "line": 75,
+          "column": 12,
+          "stop": [
+            75,
+            21
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 82,
+          "column": 52,
+          "stop": [
+            82,
+            90
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 90,
+          "column": 8,
+          "stop": [
+            90,
+            17
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1541,
+          "column": 31,
+          "stop": [
+            1544,
+            11
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1556,
+          "column": 27,
+          "stop": [
+            1556,
+            37
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/String/Decode.lean",
+      "sha256": "25e4966f008ebe28967d6dcf286e366761415c2a44f024343023f5fd10c133f5",
+      "ranges": [
+        {
+          "line": 619,
+          "column": 61,
+          "stop": [
+            619,
+            64
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 619,
+          "column": 65,
+          "stop": [
+            619,
+            68
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 620,
+          "column": 16,
+          "stop": [
+            620,
+            18
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 622,
+          "column": 100,
+          "stop": [
+            622,
+            103
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 766,
+          "column": 61,
+          "stop": [
+            766,
+            64
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 766,
+          "column": 65,
+          "stop": [
+            766,
+            68
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 766,
+          "column": 69,
+          "stop": [
+            766,
+            72
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 772,
+          "column": 18,
+          "stop": [
+            772,
+            21
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 775,
+          "column": 117,
+          "stop": [
+            775,
+            120
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/String/Pattern/String.lean",
+      "sha256": "abaaca1412f0e9eb8c40610100ab1e3888ec592b7f820897fbe3976b8e3dced8",
+      "ranges": [
+        {
+          "line": 39,
+          "column": 13,
+          "stop": [
+            39,
+            29
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 39,
+          "column": 30,
+          "stop": [
+            39,
+            58
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 39,
+          "column": 59,
+          "stop": [
+            39,
+            80
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 45,
+          "column": 49,
+          "stop": [
+            45,
+            51
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 45,
+          "column": 52,
+          "stop": [
+            45,
+            53
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 46,
+          "column": 9,
+          "stop": [
+            46,
+            58
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 47,
+          "column": 28,
+          "stop": [
+            47,
+            37
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 47,
+          "column": 38,
+          "stop": [
+            47,
+            54
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 47,
+          "column": 55,
+          "stop": [
+            55,
+            19
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 69,
+          "column": 37,
+          "stop": [
+            69,
+            39
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 69,
+          "column": 40,
+          "stop": [
+            69,
+            41
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 69,
+          "column": 59,
+          "stop": [
+            69,
+            69
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 136,
+          "column": 49,
+          "stop": [
+            136,
+            51
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 162,
+          "column": 50,
+          "stop": [
+            162,
+            52
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 179,
+          "column": 70,
+          "stop": [
+            179,
+            72
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Vector/Basic.lean",
+      "sha256": "025f33ebc15e9aac98c50f9fa8a9be607b670249998760da91689d317a6b3054",
+      "ranges": [
+        {
+          "line": 304,
+          "column": 8,
+          "stop": [
+            304,
+            23
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 308,
+          "column": 16,
+          "stop": [
+            308,
+            26
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 316,
+          "column": 8,
+          "stop": [
+            316,
+            23
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 320,
+          "column": 16,
+          "stop": [
+            320,
+            26
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 336,
+          "column": 19,
+          "stop": [
+            336,
+            23
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 336,
+          "column": 47,
+          "stop": [
+            336,
+            51
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 337,
+          "column": 11,
+          "stop": [
+            337,
+            14
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Data/Vector/OfFn.lean",
+      "sha256": "8c9f2371150a06c993f88c16cdf172c9ca76b6ec11e9d07856c06a6bd88624f6",
+      "ranges": [
+        {
+          "line": 80,
+          "column": 8,
+          "stop": [
+            80,
+            18
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 80,
+          "column": 47,
+          "stop": [
+            80,
+            50
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 84,
+          "column": 16,
+          "stop": [
+            84,
+            26
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 84,
+          "column": 51,
+          "stop": [
+            84,
+            64
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Grind/Lemmas.lean",
+      "sha256": "8e0bceeeccd29bf36d5873d7c86616ef31b9f4337e8cafa2d4b9ca6dece365f0",
+      "ranges": [
+        {
+          "line": 18,
+          "column": 15,
+          "stop": [
+            18,
+            25
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Internal/Order/Basic.lean",
+      "sha256": "9532fc2714329a885d4cfbd78cc189c17fe720e1e2356a822594be07542b2e80",
+      "ranges": [
+        {
+          "line": 859,
+          "column": 46,
+          "stop": [
+            859,
+            49
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/NotationExtra.lean",
+      "sha256": "8ccf41f377ba19a244a518de3315b43b3b0922ce8ecef3881be5a4ae43f91c5c",
+      "ranges": [
+        {
+          "line": 37,
+          "column": 14,
+          "stop": [
+            37,
+            35
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 38,
+          "column": 20,
+          "stop": [
+            38,
+            29
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 47,
+          "column": 14,
+          "stop": [
+            47,
+            35
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 48,
+          "column": 21,
+          "stop": [
+            48,
+            30
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Init/Prelude.lean",
+      "sha256": "731ab31ae4148a560d907a81934983c15547455e8afa359a878fc9b87a95d904",
+      "ranges": [
+        {
+          "line": 1044,
+          "column": 16,
+          "stop": [
+            1044,
+            19
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1045,
+          "column": 16,
+          "stop": [
+            1045,
+            19
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1089,
+          "column": 15,
+          "stop": [
+            1089,
+            18
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 2342,
+          "column": 56,
+          "stop": [
+            2342,
+            87
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 2345,
+          "column": 19,
+          "stop": [
+            2345,
+            39
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 2373,
+          "column": 47,
+          "stop": [
+            2373,
+            78
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 2376,
+          "column": 21,
+          "stop": [
+            2376,
+            41
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/Compiler/LCNF/Basic.lean",
+      "sha256": "445785024f87fc9668d1d53d77f6820622bbd241da8c7fd1b9fe94936f4bfe55",
+      "ranges": [
+        {
+          "line": 59,
+          "column": 7,
+          "stop": [
+            59,
+            8
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/Compiler/LCNF/PassManager.lean",
+      "sha256": "4ebd001f4a2e512e2066999357d0c6244b17fe0ea8de269aaf9777f779bdd8ee",
+      "ranges": [
+        {
+          "line": 31,
+          "column": 7,
+          "stop": [
+            31,
+            8
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/ConstTrie.lean",
+      "sha256": "4954c3fda989d9ab793290ff4f9bcc2546e25e634ee3551bf69ab38864e7f932",
+      "ranges": [
+        {
+          "line": 120,
+          "column": 57,
+          "stop": [
+            120,
+            58
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 121,
+          "column": 60,
+          "stop": [
+            121,
+            61
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 442,
+          "column": 13,
+          "stop": [
+            442,
+            78
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 443,
+          "column": 40,
+          "stop": [
+            443,
+            47
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 465,
+          "column": 67,
+          "stop": [
+            465,
+            74
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 477,
+          "column": 20,
+          "stop": [
+            477,
+            27
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/Data/Json/Printer.lean",
+      "sha256": "bbac8684717e5d11b32f2c8128c37a875282f6ef936d7173d7269dbb2b2af2c0",
+      "ranges": [
+        {
+          "line": 73,
+          "column": 61,
+          "stop": [
+            73,
+            63
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/Data/Markdown/InlineSource.lean",
+      "sha256": "96a3a8a3a1ae980d5f1bf114f7fd961393b84d4fec76550e32e6035b11fa44a0",
+      "ranges": [
+        {
+          "line": 66,
+          "column": 23,
+          "stop": [
+            66,
+            38
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 72,
+          "column": 79,
+          "stop": [
+            72,
+            89
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 73,
+          "column": 38,
+          "stop": [
+            73,
+            39
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 141,
+          "column": 76,
+          "stop": [
+            141,
+            79
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/Data/Markdown/Parser/Inline.lean",
+      "sha256": "1bc322b69f843362badbb92818117f8a89dad937eeb1da770e33ee1c36b29d3b",
+      "ranges": [
+        {
+          "line": 544,
+          "column": 58,
+          "stop": [
+            544,
+            73
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 555,
+          "column": 56,
+          "stop": [
+            555,
+            77
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 559,
+          "column": 11,
+          "stop": [
+            559,
+            47
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/Data/PersistentHashMap.lean",
+      "sha256": "25784f749eabe603145c4a548ae7a0bb15019cac3a5db87c1f18d66d4114717c",
+      "ranges": [
+        {
+          "line": 396,
+          "column": 25,
+          "stop": [
+            396,
+            26
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 400,
+          "column": 52,
+          "stop": [
+            400,
+            53
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/Data/RArray.lean",
+      "sha256": "3315bd2160a9151a778f9bb08a1a49545e07715b3c39e57541d7776e87c84bfe",
+      "ranges": [
+        {
+          "line": 25,
+          "column": 10,
+          "stop": [
+            25,
+            11
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 25,
+          "column": 12,
+          "stop": [
+            25,
+            27
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 32,
+          "column": 30,
+          "stop": [
+            32,
+            40
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 32,
+          "column": 41,
+          "stop": [
+            32,
+            51
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 32,
+          "column": 64,
+          "stop": [
+            32,
+            74
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 32,
+          "column": 75,
+          "stop": [
+            32,
+            77
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/DocString/Add.lean",
+      "sha256": "5c311a2e84e8a843b0178cb5211a78cc6882b592ee493cc80472c3942a5007a1",
+      "ranges": [
+        {
+          "line": 164,
+          "column": 43,
+          "stop": [
+            164,
+            55
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/DocString/Parser.lean",
+      "sha256": "ddb242f7172dd973c63a38811aaba64cd06e23098e4cdf89a67d6fff2591fca9",
+      "ranges": [
+        {
+          "line": 565,
+          "column": 20,
+          "stop": [
+            565,
+            21
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 566,
+          "column": 15,
+          "stop": [
+            566,
+            16
+          ],
+          "native": false,
+          "overlap": false,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 568,
+          "column": 12,
+          "stop": [
+            568,
+            13
+          ],
+          "native": false,
+          "overlap": false,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 569,
+          "column": 26,
+          "stop": [
+            569,
+            27
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 569,
+          "column": 47,
+          "stop": [
+            569,
+            48
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 569,
+          "column": 79,
+          "stop": [
+            569,
+            80
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 570,
+          "column": 24,
+          "stop": [
+            570,
+            25
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 570,
+          "column": 56,
+          "stop": [
+            570,
+            57
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 571,
+          "column": 24,
+          "stop": [
+            571,
+            25
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 571,
+          "column": 56,
+          "stop": [
+            571,
+            57
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 572,
+          "column": 24,
+          "stop": [
+            572,
+            25
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 572,
+          "column": 56,
+          "stop": [
+            572,
+            57
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 573,
+          "column": 24,
+          "stop": [
+            573,
+            25
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 573,
+          "column": 56,
+          "stop": [
+            573,
+            57
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 574,
+          "column": 24,
+          "stop": [
+            574,
+            25
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 574,
+          "column": 56,
+          "stop": [
+            574,
+            57
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 2
+    },
+    {
+      "path": "Lean/Elab/Deriving/Meta/Util.lean",
+      "sha256": "2892b20319198ef7a90ec800d65f24cc724aa7c9744f7bd77cbce536fe15b8d4",
+      "ranges": [
+        {
+          "line": 841,
+          "column": 44,
+          "stop": [
+            841,
+            45
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/Elab/Parallel.lean",
+      "sha256": "3420e8f0a844f1678398e58685a179566ff8c84801e246bb96eab6d9637a3382",
+      "ranges": [
+        {
+          "line": 85,
+          "column": 62,
+          "stop": [
+            85,
+            66
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/EnvExtension.lean",
+      "sha256": "16a0a3c92ab5a6f29456fd2008db78aad626b106d705ade216a953de091eeebc",
+      "ranges": [
+        {
+          "line": 100,
+          "column": 15,
+          "stop": [
+            100,
+            17
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 100,
+          "column": 66,
+          "stop": [
+            100,
+            75
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 100,
+          "column": 76,
+          "stop": [
+            100,
+            92
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 102,
+          "column": 31,
+          "stop": [
+            102,
+            41
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 102,
+          "column": 42,
+          "stop": [
+            102,
+            52
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 117,
+          "column": 45,
+          "stop": [
+            117,
+            50
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 117,
+          "column": 62,
+          "stop": [
+            117,
+            63
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 117,
+          "column": 64,
+          "stop": [
+            117,
+            67
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 125,
+          "column": 17,
+          "stop": [
+            125,
+            22
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 125,
+          "column": 34,
+          "stop": [
+            125,
+            44
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 125,
+          "column": 45,
+          "stop": [
+            125,
+            55
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 140,
+          "column": 51,
+          "stop": [
+            140,
+            52
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 140,
+          "column": 53,
+          "stop": [
+            140,
+            56
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 141,
+          "column": 69,
+          "stop": [
+            141,
+            79
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 141,
+          "column": 80,
+          "stop": [
+            141,
+            90
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 161,
+          "column": 15,
+          "stop": [
+            161,
+            17
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 161,
+          "column": 64,
+          "stop": [
+            161,
+            73
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 161,
+          "column": 74,
+          "stop": [
+            161,
+            90
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 163,
+          "column": 29,
+          "stop": [
+            163,
+            39
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 163,
+          "column": 40,
+          "stop": [
+            163,
+            50
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 177,
+          "column": 45,
+          "stop": [
+            177,
+            50
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 177,
+          "column": 62,
+          "stop": [
+            177,
+            63
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 177,
+          "column": 64,
+          "stop": [
+            177,
+            67
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 185,
+          "column": 17,
+          "stop": [
+            185,
+            22
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 185,
+          "column": 34,
+          "stop": [
+            185,
+            44
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 185,
+          "column": 45,
+          "stop": [
+            185,
+            55
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 199,
+          "column": 51,
+          "stop": [
+            199,
+            52
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 199,
+          "column": 53,
+          "stop": [
+            199,
+            56
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 200,
+          "column": 70,
+          "stop": [
+            200,
+            80
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 200,
+          "column": 81,
+          "stop": [
+            200,
+            91
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/Meta/Sym/AbstractS.lean",
+      "sha256": "64af66508f738e2be1e4ac4bc6d7f0443facae05907a08d8e281eef93683d102",
+      "ranges": [
+        {
+          "line": 72,
+          "column": 33,
+          "stop": [
+            72,
+            43
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 75,
+          "column": 26,
+          "stop": [
+            75,
+            36
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 98,
+          "column": 33,
+          "stop": [
+            98,
+            43
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 101,
+          "column": 20,
+          "stop": [
+            101,
+            30
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/Meta/Sym/Arith/Norm.lean",
+      "sha256": "38ff2ae59680120c3c8398cf200b0096ef8efeab2f1ae5955f00e506072c55f6",
+      "ranges": [
+        {
+          "line": 1490,
+          "column": 69,
+          "stop": [
+            1490,
+            71
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1490,
+          "column": 72,
+          "stop": [
+            1490,
+            74
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1499,
+          "column": 79,
+          "stop": [
+            1499,
+            81
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1499,
+          "column": 82,
+          "stop": [
+            1499,
+            84
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1506,
+          "column": 72,
+          "stop": [
+            1506,
+            73
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1506,
+          "column": 74,
+          "stop": [
+            1506,
+            76
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1507,
+          "column": 62,
+          "stop": [
+            1507,
+            63
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 1507,
+          "column": 64,
+          "stop": [
+            1507,
+            66
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/Meta/Sym/InstantiateS.lean",
+      "sha256": "e4888651d76304b3b39583767cf54bedbd6136f3add4587c2c6bb71bffa95c60",
+      "ranges": [
+        {
+          "line": 179,
+          "column": 41,
+          "stop": [
+            179,
+            42
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/Meta/Sym/Simp/App.lean",
+      "sha256": "2e3bf777a04b3e87d4f20b9d46c54e316d517bce75ad2e5e50979fe590205a56",
+      "ranges": [
+        {
+          "line": 310,
+          "column": 18,
+          "stop": [
+            310,
+            28
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 318,
+          "column": 31,
+          "stop": [
+            318,
+            41
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/Meta/Sym/Simp/Have.lean",
+      "sha256": "c1b5b2ddd91a8083206f54ffd25fa59a940bc8cd0e25782197525e1a3d3835d4",
+      "ranges": [
+        {
+          "line": 127,
+          "column": 16,
+          "stop": [
+            127,
+            31
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 132,
+          "column": 56,
+          "stop": [
+            132,
+            66
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Lean/Server/Completion/CompletionUtils.lean",
+      "sha256": "64f0d9cea0b903380d10820650f4c8bcc37a6be16e1c64c20b244af959ebbecb",
+      "ranges": [
+        {
+          "line": 23,
+          "column": 66,
+          "stop": [
+            23,
+            69
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 23,
+          "column": 70,
+          "stop": [
+            23,
+            73
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 39,
+          "column": 74,
+          "stop": [
+            39,
+            76
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 39,
+          "column": 77,
+          "stop": [
+            39,
+            79
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 51,
+          "column": 56,
+          "stop": [
+            51,
+            58
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 51,
+          "column": 59,
+          "stop": [
+            51,
+            61
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 56,
+          "column": 54,
+          "stop": [
+            56,
+            56
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 56,
+          "column": 57,
+          "stop": [
+            56,
+            59
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Data/DHashMap/Internal/AssocList/Basic.lean",
+      "sha256": "532cb244f5bc0a7280b1b14ef58bcf9976b7c5dca093180b8ade237745cf8ba9",
+      "ranges": [
+        {
+          "line": 205,
+          "column": 36,
+          "stop": [
+            205,
+            38
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 220,
+          "column": 39,
+          "stop": [
+            220,
+            41
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Data/DTreeMap/Internal/Cell.lean",
+      "sha256": "f9a2a8e8342b80793464883dd2fa43da7e751a5fb979dfcc3d7900487a50b148",
+      "ranges": [
+        {
+          "line": 132,
+          "column": 38,
+          "stop": [
+            132,
+            41
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Data/DTreeMap/Internal/Model.lean",
+      "sha256": "fab0a69b9ff204006ce559e95a9c1d845520f7b54db59843cd8d92e9e25d1cfa",
+      "ranges": [
+        {
+          "line": 61,
+          "column": 37,
+          "stop": [
+            61,
+            39
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 66,
+          "column": 31,
+          "stop": [
+            66,
+            33
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Http/Data/Headers/Name.lean",
+      "sha256": "450da59852d4c89e9b1d61224d530c29a0886cf58e9348d77d5ad654c7e16990",
+      "ranges": [
+        {
+          "line": 123,
+          "column": 26,
+          "stop": [
+            123,
+            28
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Http/Data/URI/Encoding.lean",
+      "sha256": "8d3cd71c37e09b0ef5ec7aae219d0342b9a49de2c2868e0c005b07bd6d8c2fa9",
+      "ranges": [
+        {
+          "line": 303,
+          "column": 102,
+          "stop": [
+            303,
+            104
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 303,
+          "column": 106,
+          "stop": [
+            303,
+            108
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 303,
+          "column": 110,
+          "stop": [
+            303,
+            112
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 511,
+          "column": 117,
+          "stop": [
+            511,
+            119
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 511,
+          "column": 121,
+          "stop": [
+            511,
+            123
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 511,
+          "column": 125,
+          "stop": [
+            511,
+            127
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Internal/Sat/AIG/Basic.lean",
+      "sha256": "ba11581da1adc4aebe0ae3e72b69c65952f434f61b51623b97dd32e38b62aede",
+      "ranges": [
+        {
+          "line": 330,
+          "column": 57,
+          "stop": [
+            330,
+            63
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 577,
+          "column": 44,
+          "stop": [
+            577,
+            59
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 577,
+          "column": 60,
+          "stop": [
+            577,
+            74
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 587,
+          "column": 44,
+          "stop": [
+            587,
+            54
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 587,
+          "column": 55,
+          "stop": [
+            587,
+            57
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 588,
+          "column": 44,
+          "stop": [
+            588,
+            54
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 588,
+          "column": 55,
+          "stop": [
+            588,
+            57
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Internal/Sat/AIG/CNF.lean",
+      "sha256": "01c21f896a93523a35c316c713052d2ca4b8399217c53256eb6ac857a96a8289",
+      "ranges": [
+        {
+          "line": 301,
+          "column": 41,
+          "stop": [
+            301,
+            51
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 324,
+          "column": 41,
+          "stop": [
+            324,
+            51
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 361,
+          "column": 41,
+          "stop": [
+            361,
+            51
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 405,
+          "column": 41,
+          "stop": [
+            405,
+            51
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 782,
+          "column": 49,
+          "stop": [
+            782,
+            64
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 801,
+          "column": 53,
+          "stop": [
+            801,
+            63
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 802,
+          "column": 55,
+          "stop": [
+            802,
+            65
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 803,
+          "column": 56,
+          "stop": [
+            803,
+            66
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 816,
+          "column": 63,
+          "stop": [
+            816,
+            71
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 819,
+          "column": 52,
+          "stop": [
+            819,
+            62
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 820,
+          "column": 52,
+          "stop": [
+            820,
+            62
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Internal/Sat/AIG/Relabel.lean",
+      "sha256": "48e2a62fd4b5c43e96830a927705c2bbaae256c811769b2be95bf54f9f5a5a23",
+      "ranges": [
+        {
+          "line": 85,
+          "column": 34,
+          "stop": [
+            85,
+            39
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Const.lean",
+      "sha256": "dd79822e4757b44112f8b1d84265259d6e0919eb99e4fe32ad3a914f432f4215",
+      "ranges": [
+        {
+          "line": 29,
+          "column": 39,
+          "stop": [
+            29,
+            49
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 36,
+          "column": 31,
+          "stop": [
+            36,
+            41
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 39,
+          "column": 7,
+          "stop": [
+            39,
+            12
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Operations/Add.lean",
+      "sha256": "cc2e114e3c7ffdc1c3015034b5a300e876b5ee488c9b7efe9938bd8cf36d435e",
+      "ranges": [
+        {
+          "line": 173,
+          "column": 22,
+          "stop": [
+            173,
+            32
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 189,
+          "column": 33,
+          "stop": [
+            189,
+            43
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 192,
+          "column": 13,
+          "stop": [
+            192,
+            18
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Operations/Cpop.lean",
+      "sha256": "85712db6ac1cd8e873301c5bc87bd8d7c0884d3723be25e351975687e6ab34d2",
+      "ranges": [
+        {
+          "line": 90,
+          "column": 19,
+          "stop": [
+            90,
+            24
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 95,
+          "column": 13,
+          "stop": [
+            95,
+            18
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 187,
+          "column": 11,
+          "stop": [
+            187,
+            16
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 251,
+          "column": 13,
+          "stop": [
+            251,
+            18
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Operations/RotateLeft.lean",
+      "sha256": "2bcdff6a3cc6fb9a506ce6725350244715fd64ad2f09bbb8f8aafdde919d7fe8",
+      "ranges": [
+        {
+          "line": 48,
+          "column": 5,
+          "stop": [
+            48,
+            10
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Operations/RotateRight.lean",
+      "sha256": "31093fc902c3b2d32ce8a1c771838ca45db5171f2421348941392d4a5beb6f59",
+      "ranges": [
+        {
+          "line": 48,
+          "column": 5,
+          "stop": [
+            48,
+            10
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Operations/ShiftLeft.lean",
+      "sha256": "acbd37d95926160aa24165de60ebbaa631ce41d076d84d53dcbb4cd812536c04",
+      "ranges": [
+        {
+          "line": 34,
+          "column": 27,
+          "stop": [
+            34,
+            37
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 43,
+          "column": 40,
+          "stop": [
+            43,
+            50
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 46,
+          "column": 40,
+          "stop": [
+            46,
+            50
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 49,
+          "column": 11,
+          "stop": [
+            49,
+            16
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Operations/ShiftRight.lean",
+      "sha256": "140ea54604581d70ff5b1fce7bfb1abef8322eab76ef4cf6bfd71e4a5e443601",
+      "ranges": [
+        {
+          "line": 34,
+          "column": 27,
+          "stop": [
+            34,
+            37
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 42,
+          "column": 40,
+          "stop": [
+            42,
+            50
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 46,
+          "column": 40,
+          "stop": [
+            46,
+            50
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 49,
+          "column": 11,
+          "stop": [
+            49,
+            16
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 109,
+          "column": 5,
+          "stop": [
+            109,
+            10
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Operations/ZeroExtend.lean",
+      "sha256": "273dfe1378ba95f17fac06950f2e8fb8195b6e967bed784a2a8f50d1911ed006",
+      "ranges": [
+        {
+          "line": 31,
+          "column": 33,
+          "stop": [
+            31,
+            43
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 39,
+          "column": 44,
+          "stop": [
+            39,
+            54
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 43,
+          "column": 44,
+          "stop": [
+            43,
+            54
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 46,
+          "column": 13,
+          "stop": [
+            46,
+            18
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Tactic/BVDecide/Bitblast/BVExpr/Circuit/Impl/Var.lean",
+      "sha256": "35efc0de0f289b576c7bb261edaf1892f44b338b8c8602aa719e40ba11afac7a",
+      "ranges": [
+        {
+          "line": 30,
+          "column": 47,
+          "stop": [
+            30,
+            57
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 41,
+          "column": 29,
+          "stop": [
+            41,
+            39
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 44,
+          "column": 11,
+          "stop": [
+            44,
+            16
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Time/Date/ValidDate.lean",
+      "sha256": "913ec364fa38eedef11abc4be242759ae53d855acb1cf3f73986e7c24dcd867a",
+      "ranges": [
+        {
+          "line": 104,
+          "column": 12,
+          "stop": [
+            104,
+            60
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 104,
+          "column": 61,
+          "stop": [
+            104,
+            87
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Time/Duration.lean",
+      "sha256": "43bfdde72ec6c5c14156849be7fbcd62bd55ebcc3fd32c8cb3899b7570fe28ca",
+      "ranges": [
+        {
+          "line": 107,
+          "column": 37,
+          "stop": [
+            107,
+            61
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 107,
+          "column": 62,
+          "stop": [
+            107,
+            99
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 109,
+          "column": 3,
+          "stop": [
+            117,
+            68
+          ],
+          "native": false,
+          "overlap": true,
+          "proof_helpers": 2,
+          "covered_by_proof_helpers": true
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    },
+    {
+      "path": "Std/Time/Internal/Bounded.lean",
+      "sha256": "11cab845b2e435d5da24b2476534c90067ee9592dbcb9590f4332b9378e8ca11",
+      "ranges": [
+        {
+          "line": 116,
+          "column": 26,
+          "stop": [
+            116,
+            36
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 117,
+          "column": 11,
+          "stop": [
+            117,
+            21
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 120,
+          "column": 32,
+          "stop": [
+            120,
+            41
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 125,
+          "column": 21,
+          "stop": [
+            125,
+            22
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        },
+        {
+          "line": 130,
+          "column": 22,
+          "stop": [
+            130,
+            23
+          ],
+          "native": true,
+          "overlap": true,
+          "proof_helpers": 0,
+          "covered_by_proof_helpers": false
+        }
+      ],
+      "errors": 0,
+      "unclassified": 0
+    }
+  ]
+}

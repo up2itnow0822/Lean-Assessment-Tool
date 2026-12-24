@@ -151,6 +151,8 @@ security. Inspect errors and important warnings before comparing scores.
 - [Verification record](docs/verification.md) describes test evidence and scope.
   The [parameter and library checks](docs/verification-parameters.md) cover
   program execution, proof changes and 86,277 selected compiler locations.
+  The [executable check study](docs/verification-assertions.md) compares
+  source, compiler and offline results on program checks and callbacks.
 - [Source review](docs/sources.md) records source provenance and research.
 - [Security policy](SECURITY.md) describes the trust boundaries.
 - [Developer guide](CONTRIBUTING.md) covers verification and the merge gate.

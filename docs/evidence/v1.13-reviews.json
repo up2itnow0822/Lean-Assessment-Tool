@@ -1,0 +1,210 @@
+{
+  "version": "1.13.0",
+  "candidate": "bc4e44cce497241b2efbdc535b60fd0ac5a6b88f",
+  "wheel_sha256": "8336c3f161b3a15e3381e66c534211bdf00b88c098f25b48d1f79886d3e95ed4",
+  "lean": "4.38.0-rc2",
+  "source_archive_sha256": "621a46b40283002494824884ed4bfa54c9ed1637fc7fa9dc7eb43bf464420876",
+  "verified_package_files": 57,
+  "revision": "bc4e44cce497241b2efbdc535b60fd0ac5a6b88f",
+  "privacy": {
+    "source": {
+      "quiet": {
+        "findings": {
+          "COR001": 3
+        },
+        "score": 69,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": null
+      },
+      "explicit": {
+        "findings": {
+          "COR001": 3
+        },
+        "score": 69,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": {
+          "new": 0,
+          "resolved": 0,
+          "retained": 3,
+          "score_delta": 0
+        }
+      },
+      "original": {
+        "findings": {
+          "COR001": 12
+        },
+        "score": 69,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": null
+      },
+      "revised": {
+        "findings": {
+          "COR001": 12
+        },
+        "score": 69,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": {
+          "new": 0,
+          "resolved": 0,
+          "retained": 12,
+          "score_delta": 0
+        }
+      }
+    },
+    "trusted": {
+      "quiet": {
+        "findings": {
+          "COR001": 3
+        },
+        "score": 69,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": null
+      },
+      "explicit": {
+        "findings": {
+          "COR001": 3
+        },
+        "score": 69,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": {
+          "new": 0,
+          "resolved": 0,
+          "retained": 3,
+          "score_delta": 0
+        }
+      },
+      "original": {
+        "findings": {
+          "COR001": 12,
+          "COR011": 1,
+          "COR007": 3
+        },
+        "score": 69,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": null
+      },
+      "revised": {
+        "findings": {
+          "COR001": 12,
+          "COR011": 1,
+          "COR007": 3
+        },
+        "score": 69,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": {
+          "new": 0,
+          "resolved": 0,
+          "retained": 16,
+          "score_delta": 0
+        }
+      }
+    }
+  },
+  "code": {
+    "source": {
+      "expected_and_observed_sites": 147,
+      "branches": {
+        "findings": {
+          "COR001": 14
+        },
+        "score": 69,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": null
+      },
+      "edit": {
+        "findings": {
+          "COR001": 14
+        },
+        "score": 69,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": {
+          "new": 0,
+          "resolved": 0,
+          "retained": 14,
+          "score_delta": 0
+        }
+      },
+      "repair": {
+        "findings": {},
+        "score": 100,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": {
+          "new": 0,
+          "resolved": 14,
+          "retained": 0,
+          "score_delta": 31
+        }
+      },
+      "visible": {
+        "findings": {
+          "COR001": 14
+        },
+        "score": 69,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": null
+      }
+    },
+    "trusted": {
+      "expected_and_observed_sites": 147,
+      "branches": {
+        "findings": {
+          "COR001": 14
+        },
+        "score": 69,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": null
+      },
+      "edit": {
+        "findings": {
+          "COR001": 14
+        },
+        "score": 69,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": {
+          "new": 0,
+          "resolved": 0,
+          "retained": 14,
+          "score_delta": 0
+        }
+      },
+      "repair": {
+        "findings": {
+          "CLR006": 4
+        },
+        "score": 97,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": {
+          "new": 4,
+          "resolved": 14,
+          "retained": 0,
+          "score_delta": 28
+        }
+      },
+      "visible": {
+        "findings": {
+          "COR001": 14,
+          "COR007": 6
+        },
+        "score": 69,
+        "checked_formats": 5,
+        "markers_found": 0,
+        "comparison": null
+      }
+    }
+  }
+}

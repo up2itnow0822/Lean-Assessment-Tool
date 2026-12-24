@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.13
 **Empty review rounds:** 0
 **Next review:** none
@@ -185,14 +185,14 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] [Application checks](docs/evidence/v1.12-application.json) verified seven source and trusted pairs, 70 reports and 104 browser details. [Compiler studies](docs/evidence/v1.12-compiler.json) matched all 86,277 selected library positions, 11,973 imports, 7,077 links and the earlier results on 9,391 individual source files.
 - [x] The [local release audit](docs/evidence/v1.12-release.json) passed 249 automated tests, 37 Chromium journeys, 26 acceptance checks across all 36 requirements and all six preflight checks. Reproduced all five formats on Python 3.11, 3.12 and 3.13, rolled back to v1.11 and upgraded.
 
-### v1.13 — Report executable program checks where Lean found the failure
+### v1.13 — Report executable program checks where Lean found the failure (live: 2026-12-24, local)
 
-- [ ] Compare the installed release with Lean and precomputed answers for 655 executable assertions. The two program regressions must yield exactly 21 errors at the failing checks. Show all 21 as retained on a proof edit and resolved after repair.
-- [ ] Check standalone, adjacent, indented and multiline commands. Keep proof-only errors and consumed diagnostics out of grades. Avoid duplicate errors, attribution to a neighbor, leakage of expression text or changes in program size. Compare with five upstream files.
-- [ ] Make the distinction between recognizing a check in source and reporting compiler errors visible in the CLI, workbench and offline exports. Validate the five formats, saved reports from earlier versions, comparison gates, limits and Unicode locations.
-- [ ] Show where Lean leaves a local recursive helper unresolved in a program check. Verify against direct evaluation, show a repair, keep the notice separate from grades and never attribute it to a proof.
-- [ ] Compare direct calls to typed callbacks with Lean across all 30 arrangements of one to four proof and value parameters. Check proof renames, local statements and tactic alternatives. Keep all holes in program arguments and exclude the proof arguments.
-- [ ] Prove all requirements with independent review, repeatable automated and Anvil acceptance runs, a clean installation, rollback and upgrade.
+- [x] All [655 answers](docs/evidence/v1.13-assertions.json) at `bc4e44c` matched the independent key and Lean. The regression produced exactly 21 new errors, the proof edit retained all 21 and the repair resolved all 21.
+- [x] [Scope checks](docs/evidence/v1.13-scope.json) covered five upstream examples, all 1,881 checks located by the Init parser in 1,696 accepted files and 86,277 declaration positions. Standalone, adjacent and multiline checks retained the intended scope and excluded consumed diagnostics.
+- [x] [Application evidence](docs/evidence/v1.13-application.json) covers 51 bundles, 255 exports, compiler and source results, a Lake project, Unicode positions, offline inspection and saved reports. Checked both sides of the source capacity limits and 121 reported failures among 2,048 trusted assertions.
+- [x] The [recursive helper study](docs/evidence/v1.13-recursion.json) identified the check left unconfirmed by Lean. Direct evaluation returned false. Moving the helper exposed the failure and correcting the expected answer cleared it. The notice itself carried no penalty.
+- [x] The [callback study](docs/evidence/v1.13-callbacks.json) covered all 30 proof and value signatures and 9,017 program locations in the 17 boundary groups. [Separate reviews](docs/evidence/v1.13-reviews.json) confirmed the fixes, including suppressed warnings and proof-only comparisons.
+- [x] [Release audit](docs/evidence/v1.13-release.json) passed 323 automated tests, 42 browser tests, 38 acceptance checks across 40 requirements and six preflight checks. Verified the clean install, five formats on three Python versions, rollback and upgrade.
 
 ## Review log
 
@@ -407,3 +407,9 @@ eleven candidates, the review findings and the regression studies.
   210-function study retained all 553 program locations in both modes.
   Replaying that input against the earlier wheel exposed 294 extra
   proof errors across six of the seven control flows. None remain.
+
+- 2026-12-24 — Installed `bc4e44c` as v1.13 locally. Replayed the
+  [full verification](docs/verification-assertions.md) against the
+  reviewed wheel and recorded the exact compiler, source and browser
+  evidence. Both independent reviewers cleared the revision. Returned
+  to operating with an empty count of zero.
