@@ -11,6 +11,7 @@ from .literals import check_literals
 from .model import Program, Token, Unit, contains, merge_spans
 from .notation import Notation
 from .operations import OPERATIONS, PARTIAL, SYNTAX
+from .scoped import empty_scope
 from .syntax import ACTIONS, FUN_ARROWS, META
 
 MODIFIERS = {
@@ -53,7 +54,11 @@ def _incomplete(out: Emitter, u: Unit) -> None:
         return
     if u.kind in {"def", "abbrev", "instance", "example"} and not u.body:
         out.add("COR005", u.keyword, "No implementation body was found.", u)
-    elif u.tokens[-1].value in FUN_ARROWS or u.tokens[-1].value in {":=", "then", "else", "by"}:
+    elif (
+        u.tokens[-1].value in FUN_ARROWS
+        or u.tokens[-1].value in {":=", "then", "else", "by"}
+        or empty_scope(u.tokens)
+    ):
         out.add("COR005", u.tokens[-1], "An expression is missing after this token.", u)
 
 
@@ -62,7 +67,7 @@ def _occurrence(out: Emitter, u: Unit, t: Token, prev: str, where: str) -> None:
         return
     operation = out.program.operations.get(t.start, "")
     code = SYNTAX.get(t.value) or OPERATIONS.get(operation)
-    if t.value == "!" and prev == "]":
+    if t.index_bang(prev):
         code = "COR003"
     if code is None:
         return
@@ -217,7 +222,7 @@ def _diagnostics(out: Emitter) -> set[int]:
     errors: set[int] = set()
     reported: set[int] = set()
     p = out.program
-    excluded = merge_spans(p.proofs + p.embedded)
+    excluded = merge_spans(p.proofs + p.embedded + p.documents)
     starts = [u.tokens[0].start for u in p.units]
     for msg in p.semantic.messages:
         pos = msg["pos"]

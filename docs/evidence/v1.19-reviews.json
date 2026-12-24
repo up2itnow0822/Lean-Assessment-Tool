@@ -1,0 +1,55 @@
+{
+  "scope": "Separate agent reviews of the pinned Anvil source archives. These verdicts concern the local changes. GitHub review and merge checks are separate.",
+  "attempts": [
+    {
+      "revision": "e0295009afd22ff804c975fb964605933d1f2ef4",
+      "tree": "39ffaae0ade74246063e7e2001ce78be052b79c2",
+      "archive_sha256": "e3a7f13a21db5b2150e23d9678c660bcda3c18e723a80ea4a7ea7fbaf5e250df",
+      "tracked_files": 362,
+      "wheel_sha256": "fcb0b708c3c88b434d73375977daf6053786a995bc602043746b6fd8bfb39d3d",
+      "code_review_sha256": "fe5bcadad7a9b9e205fae650916cffa588709ece44142ab1f1fb788457c5d063",
+      "security_review_sha256": "4d481bd2bc2e1f7d096faccf8cde33fd1a2ef8fcee57b7c36f443cbcfdd9fd3c",
+      "code_review": "changes_requested",
+      "security_review": "pass",
+      "changes_requested": [
+        "Skip anonymous checks and ambiguous shared lines.",
+        "Read names after priority annotations.",
+        "Check that a saved move points to a named program outside recorded proof interiors.",
+        "Separate CLI comparison journeys to restore the file size budget."
+      ],
+      "quality": "warn",
+      "security": "pass"
+    },
+    {
+      "revision": "c50b1f2d0ada2566a63fcb29457af50db63564a4",
+      "tree": "695d2f76b1471c5459b1d8fe13e79d0ecdc642fd",
+      "archive_sha256": "7d4140b4b9b874e858af91ca0563b2bf9d06c44231343061a9383ac3d55a9d14",
+      "tracked_files": 365,
+      "wheel_sha256": "6f5d2e0e473b6e4b9cea50fee621b8a610d472e7ef544fe1783182a61978c2eb",
+      "code_review_sha256": "4d20765daa20aedcaa836b9bb8c66c1d333e4878051f7033a534a1ccbf07fb82",
+      "security_review_sha256": "809b04ffa62ee69ea741b6448ce27243e14e1be2bc80de9b48d7f99441a6a565",
+      "code_review": "changes_requested",
+      "security_review": "changes_requested",
+      "changes_requested": [
+        "Do not attribute the prefix of a shared line to the last declaration.",
+        "Use a common set of eligible declaration kinds in both readers."
+      ],
+      "quality": "pass",
+      "security": "pass"
+    },
+    {
+      "revision": "b8e952b6e69551bf739a65fe2effc51146435c07",
+      "tree": "6511f3127f0e479a42b243d6b4b3f65cd9b3e483",
+      "archive_sha256": "8041044dd19f159453f928adf808d6d36114311bdbc9004644e584a0113f7527",
+      "tracked_files": 365,
+      "wheel_sha256": "f7c06c4a2e5906e5322a9f662f6b25713c31ec44a5d2c989d1f2bef0c5e2a71b",
+      "code_review_sha256": "db62818bb43383a7f03018db3706c4fdfb1f76e5efc9564ee230db8b2ff5e06a",
+      "security_review_sha256": "c5ec0e51f7d90ed359414c864c9452394a00e91f65fbc50a08bc0c5d876a6083",
+      "code_review": "LGTM",
+      "security_review": "pass",
+      "changes_requested": [],
+      "quality": "pass",
+      "security": "pass"
+    }
+  ]
+}

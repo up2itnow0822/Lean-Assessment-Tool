@@ -531,3 +531,44 @@ makes exclusion patterns explicit. Anvil recorded no open feedback.
 only when the remaining evidence is unique on each side. Leave the
 new finding visible to the gate. Include the active policy with the
 score even when the viewer lacks the project. Open v1.19 for both.
+
+## 23 · Documents inside Lean programs · 2026-12-24
+
+**Operating evidence.** In [an earlier Verso program](https://github.com/leanprover/verso/blob/2ff33510b422fd6f471e09c0c8ca76274dfecbd2/Main.lean#L27-L32),
+`main` prints a document. Installed v1.19 reported an incomplete Lean
+declaration at the word `example` in the first sentence. A review
+with `--fail-on error` failed at a score of 69 even though that word is ordinary prose.
+
+We [marked 567 regions](evidence/v1.19-documents.json) in 332 files
+from that snapshot, current Verso and the supplied manual. The labels
+use physical marker lines and stop positions. A raw string, a block
+comment and a fixture that combines multiple editor sessions were set
+aside. The installed release counted 32 declarations inside documents
+and issued 49 findings there. Blanking the document bodies changed 19
+file assessments. Replacing them with code-like text and punctuation
+changed 61. All 123 sections of the supplied manual stayed clear.
+
+The compiler comparison used separate, original examples. We built
+[Verso's actual parser](https://github.com/leanprover/verso/blob/95df61b455b669bba319f2b0600dfbae8c47fe79/src/verso/Verso/Doc/Concrete.lean)
+in a local offline environment. We kept seven rejected drafts separate
+from the positive set. The minimal genre had no handler for a named Lean example,
+and an open comment at a command boundary was rejected. On 18 accepted
+files the compiler warned about exactly the 30 deliberately missing values.
+Both the static and trusted assessments missed four of these and flagged
+five `sorry` tokens in illustrative code. No user feedback was recorded.
+
+**Other tools and research.** [LeanInk](https://github.com/leanprover/LeanInk)
+feeds Alectryon a visualization of Lean code. [Tree-sitter Lean](https://github.com/julian/tree-sitter-lean)
+targets editor tooling. The [reference manual](https://github.com/leanprover/reference-manual)
+intentionally type-checks examples during its own build. Those tasks do
+not settle which functions to include in a review of the surrounding
+program. [Burke's literate programming environment](https://arxiv.org/abs/2608.24644)
+distinguishes prose from executable blocks in its grammar. Its use here
+is a design comparison. The exact delimiters and legal forms come from
+Verso, including its [comment tests](https://github.com/leanprover/verso/blob/95df61b455b669bba319f2b0600dfbae8c47fe79/src/tests/VersoTests/CommentSkipping.lean).
+
+**Decision.** Open v1.20. Recognize the supported document boundaries
+before normal tokenization can interpret prose as a proof, command,
+comment or string. Preserve the program around the document, including
+code on a closing line. Show the document start in scope. Do not load
+the site's dependencies, evaluate its samples or add a document score.

@@ -104,7 +104,7 @@ def _plain_branches(tokens: list[Token], operations: dict[int, str]) -> Iterator
         elif conditions and (
             t.value in _KEEP_TEST
             or operations.get(t.start, "") in OPERATIONS
-            or (t.value == "!" and tokens[i - 1].value == "]")
+            or t.index_bang(tokens[i - 1].value)
         ):
             # A nested action, failure or trace may be observable even if the
             # arms agree. Mark all enclosing tests without rescanning them.
@@ -125,6 +125,10 @@ def _branches(out: Emitter, u: Unit, tokens: list[Token]) -> None:
         if _continues(u, tokens, i + 1) or _continues(u, tokens, i + 3):
             continue
         yes, no = tokens[i + 1], tokens[i + 3]
+        # A quotation can contain a complete document. Its projected
+        # token no longer includes the text that distinguishes the arms.
+        if yes.omits_document or no.omits_document:
+            continue
         # v1.15 anchored these diagnostics at 'then'. Preserve that context
         # for comparisons while directing the editor to the expression start.
         if operations.get(yes.start) == "Bool.true" and operations.get(no.start) == "Bool.false":
@@ -158,6 +162,8 @@ def _bindings(out: Emitter, u: Unit, body: list[Token]) -> None:
 def _duplicates(out: Emitter, u: Unit, bodies: dict[str, Unit]) -> None:
     if len(u.body) < out.policy.duplicate_tokens or u.kind not in {"def", "abbrev"}:
         return
+    if u.has_document:
+        return  # The omitted text could distinguish otherwise identical expressions.
     key = digest([t.value for t in u.body])
     if key in bodies:
         first = bodies[key]

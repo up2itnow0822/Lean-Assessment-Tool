@@ -121,6 +121,16 @@ b812fbdacc61221f732a61f451e5a67a334e271a634272d4fca2f537a2e4f84a  lean-4.38.0-rc
   and [published JSON Schema](https://json.schemastore.org/sarif-2.1.0.json)
   inform the interchange format and the Unicode column choice.
 
+### Program boundaries in Verso
+
+Verso 95df61b4 uses the same Lean toolchain as this project.
+The [command and term grammar](https://github.com/leanprover/verso/blob/95df61b455b669bba319f2b0600dfbae8c47fe79/src/verso/Verso/Doc/Concrete.lean#L285-L359)
+distinguishes named documents from fenced terms. The
+[terminal term](https://github.com/leanprover/verso/blob/95df61b455b669bba319f2b0600dfbae8c47fe79/src/verso/Verso/Doc/Concrete.lean#L437)
+and [terminal command](https://github.com/leanprover/verso/blob/95df61b455b669bba319f2b0600dfbae8c47fe79/src/verso/Verso/Doc/Concrete.lean#L680)
+informed the scanner's end-of-file rule. See [document scope](documents.md)
+for examples and limitations. The source scanner has no Verso dependency.
+
 ## Adjacent tools
 
 | Source | Relevant strength | Product decision |

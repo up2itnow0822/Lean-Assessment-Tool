@@ -10,6 +10,7 @@ from .headers import header_parts
 from .identifiers import canonical, components, declaration_token
 from .lexer import CLOSE, GUARD_DIRECTIVES, OPEN
 from .model import Lexed, Token
+from .scoped import command_scopes, mark_expression_scopes
 
 # The fun parser accepts both spellings. Keep the source token unchanged
 # for excerpts, offsets and comparison fingerprints. Match arms use =>.
@@ -22,12 +23,7 @@ EXISTENTIALS = frozenset({"∃", "exists"})
 QUANTIFIERS = EXISTENTIALS | {"∀", "forall"}
 BINDER_PREFIXES = LOCAL_BINDINGS | LET_VARIANTS | QUANTIFIERS | {"rec", "mut", "fun", "λ"}
 TYPES = {"structure", "class", "inductive", "coinductive"}
-META = {
-    "macro",
-    "macro_rules",
-    "elab",
-    "elab_rules",
-    "syntax",
+META = {"macro", "macro_rules", "elab", "elab_rules", "syntax"} | {
     "notation",
     "infix",
     "infixl",
@@ -196,11 +192,11 @@ def outer_indices(tokens: list[Token], start: int = 0) -> Iterator[int]:
             depth += 1
 
 
-def _prefix(tokens: list[Token], i: int, pairs: dict[int, int]) -> int:
+def _prefix(tokens: list[Token], i: int, pairs: dict[int, int], draft: bool) -> int:
     while i:
         if tokens[i - 1].value in MODIFIERS:
             # A previous value like .local is part of that expression.
-            if i > 1 and tokens[i - 2].value in {".", "`", "|"}:
+            if not draft and i > 1 and tokens[i - 2].value in {".", "`", "|"}:
                 break
             i -= 1
         elif (p := pairs.get(i - 1, 0)) and tokens[p - 1].value == "@":
@@ -213,8 +209,10 @@ def _prefix(tokens: list[Token], i: int, pairs: dict[int, int]) -> int:
 def _alias_allowed(tokens: list[Token], i: int, start: int) -> bool:
     # These extensions are legal identifiers in ordinary Lean. A reference to
     # a function named fact or lemma must not start a new command.
-    if i and tokens[i].value in ORDINARY and tokens[i - 1].value in BINDER_PREFIXES:
-        return False
+    if i and tokens[i].value in ORDINARY:
+        previous = tokens[i - 1]
+        if previous.value in BINDER_PREFIXES or previous.continues_expression:
+            return False
     if tokens[i].value in PROOF_KINDS - {"theorem"}:
         if i + 1 == len(tokens) or tokens[i + 1].kind != "ident":
             return False
@@ -234,11 +232,19 @@ def _after_operand(tokens: list[Token], i: int, start: int, check: Token) -> boo
     # interrupt a check with a word that is also a legal Lean name.
     if tokens[i].value not in PROOF_KINDS or not start:
         return False
+    if tokens[start - 1].value == "in" and command_scopes(tokens, start, -1):
+        return _has_signature(tokens, i)
     if tokens[start].line <= tokens[start - 1].line or tokens[start].column > check.column:
         return False
     if tokens[start - 1].value == "#guard":
         return False
+    return _has_signature(tokens, i)
+
+
+def _has_signature(tokens: list[Token], i: int) -> bool:
     # Bound lookahead through grouped binders, even in unfinished input.
+    if i + 1 >= len(tokens) or tokens[i + 1].kind != "ident":
+        return False
     header = tokens[i + 2 : i + 258]
     for j in outer_indices(header):
         v = header[j].value
@@ -275,6 +281,8 @@ def _command_token(t: Token, help_line: int) -> bool:
     # #help accepts raw keywords, including "def" and "theorem".
     if t.line == help_line and t.kind != "command":
         return False
+    if t.continues_expression or t.kind in {"doc_command", "doc_term"}:
+        return t.kind == "doc_command"
     return t.value in COMMANDS or (t.column == 1 and len(t.value) > 1 and t.value.startswith("#"))
 
 
@@ -284,11 +292,15 @@ def _command_start(
     t = tokens[i]
     # Fixed command keywords survive parser recovery and indented wrappers.
     # Complete quotations have already been reduced to inert tokens.
-    if t.value in CHECKS:
+    if t.value in CHECKS or t.kind == "doc_command":
         return i
-    if stack and (t.column != 1 or t.value not in NAMED or tokens[stack[0]].value == "("):
-        return None
-    start = _prefix(tokens, i, pairs)
+    draft = bool(stack and tokens[stack[0]].kind == "unfinished_genre")
+    start = _prefix(tokens, i, pairs, draft)
+    if stack:
+        if draft:
+            return start if tokens[start].layout_column == 1 and t.value not in ORDINARY else None
+        if t.column != 1 or t.value not in NAMED or tokens[stack[0]].value == "(":
+            return None
     return start if _candidate(tokens, i, start, after_check) else None
 
 
@@ -319,34 +331,24 @@ def _boundaries(tokens: list[Token], guards: dict[int, int]) -> Iterator[tuple[i
                 yield start, i
 
 
-def _wrappers(tokens: list[Token], start: int, previous: int) -> list[int]:
-    # Indented open/set_option also occur inside expressions. A trailing
-    # "in" immediately before a command makes the wrapper unambiguous.
-    indices = []
-    i = start
-    while i > previous + 1 and tokens[i - 1].value == "in":
-        i -= 2
-        while i > previous and tokens[i].value not in COMMANDS:
-            i -= 1
-        if i <= previous or tokens[i].value not in {"open", "set_option"}:
-            break
-        indices.append(i)
-    return indices
+def _wrapped_command(tokens: list[Token], i: int) -> bool:
+    t = tokens[i]
+    if t.value in ORDINARY:
+        return t.value in PROOF_KINDS | {"constant"} and _has_signature(tokens, i)
+    if t.value == "@":
+        return i + 1 < len(tokens) and tokens[i + 1].value == "["
+    return _command_token(t, 0) or t.value in MODIFIERS or t.kind == "command"
 
 
 def _command_ranges(tokens: list[Token], guards: dict[int, int]) -> list[tuple[int, int]]:
+    mark_expression_scopes(tokens, _wrapped_command)
     bounds = []
     previous = -1
     for start, head in _boundaries(tokens, guards):
-        if tokens[head].value in CHECKS:
-            for i in reversed(_wrappers(tokens, start, previous)):
-                bounds.append((i, i))
+        for i in command_scopes(tokens, start, previous):
+            bounds.append((i, i))
         bounds.append((start, head))
         previous = head
-    # Verso treats the remainder as documentation, including inline prose and illustrative code.
-    doc = next((j for j, (_, i) in enumerate(bounds) if tokens[i].value == "#doc"), None)
-    if doc is not None:
-        bounds = bounds[: doc + 1]
     if tokens and (not bounds or bounds[0][0]):
         bounds.insert(0, (0, 0))
     return bounds

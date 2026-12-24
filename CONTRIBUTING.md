@@ -43,7 +43,9 @@ two-module Lake package created by the test.
 After installing a candidate, run `python3 -m tools.acceptance reports`.
 Other journeys include `compare`, `moves`, `graph`, `safety`, `trusted`, `scope`, `arguments`,
 `conditional`, `literals`, `repository`, `layout`, `markup`, `coursework`, `records`,
-`headers` and `decisions`. The header case places a program directly against
+`headers`, `documents` and `decisions`. The document case edits a printed
+example and then repairs a real value. It checks the gate, comparison
+and all five formats. The header case places a program directly against
 a quoted import and checks all five exports in source and trusted modes.
 The layout case checks direct predicate imports, selected files, source
 directory suggestions and agreement across formats. The markup case

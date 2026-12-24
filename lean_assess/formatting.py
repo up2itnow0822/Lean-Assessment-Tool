@@ -5,7 +5,7 @@ from __future__ import annotations
 from bisect import bisect_right
 
 from .evidence import DIRECTION, Emitter
-from .model import Token, Unit, contains, merge_spans
+from .model import DOCUMENT, Token, Unit, contains, merge_spans
 from .syntax import META
 
 
@@ -40,12 +40,14 @@ def check_layout(out: Emitter) -> None:
     for u in out.program.units:
         _operators(out, u)
         owners.update({t.line: u for t in u.tokens})
-    excluded = merge_spans(out.program.proofs + out.program.embedded)
+    excluded = merge_spans(out.program.proofs + out.program.embedded + out.program.documents)
     for line, tokens in out.by_line.items():
         unit = owners[line]
-        raw = src.line(line)
         start = src.starts[line - 1]
         last = tokens[-1]
+        # Spaces right after a document opener already belong to the body.
+        # A same-line paragraph must not change the measured header length.
+        raw = src.text[start : last.end] if last.value == DOCUMENT else src.line(line)
         _tabs(out, unit, tokens)
         for match in DIRECTION.finditer(raw):
             point = start + match.start()

@@ -3,7 +3,7 @@
 
 **Status:** active
 **Phase:** build
-**Current version:** v1.19
+**Current version:** v1.20
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -242,13 +242,22 @@ Verified `74c3453`. See the [notation study](docs/verification-notation.md).
 - [x] Reviewed scope, shared spellings, incomplete expressions, precedence and conservative limits. Inspected all six files that changed among 9,246 individual scans. Matched 86,277 comparable compiler declarations in the combined library review.
 - [x] Verified package contents, Python 3.11–3.13, rollback, upgrade and 550 offline opens of 275 distinct reports. Both reviewers cleared this revision. Passed 459 unit and integration tests, 52 browser tests, all 59 acceptance checks covering 57 requirements and six preflight checks.
 
-### v1.19 — Follow possible moves and explain the active policy
+### v1.19 — Follow possible moves and explain the active policy (live: 2026-12-24, local and GitHub)
 
-- [ ] Locate all 60 independent warning labels. Identify the 13 candidate links in 28 refactors, with no extras in either direction. Check proof edits, split and combined files, ambiguous copies, changed constants, quoted names, scope and ordinary retained findings.
-- [ ] Test real module splits, a trusted compiler pair and older baselines. Preserve finding identity, scoring, states, severity gates, scope counts and SARIF tracking. Use only projected program evidence. Keep hints optional and explicitly tentative.
-- [ ] Make each policy and gate auditable across all five exports. Verify the eight rule settings, file filters, ignored rules, weights, roots and minimums against independent calculations in three real projects.
-- [ ] Exercise the changes in the editor, in standalone HTML, in saved JSON and in print. Check large lists, untrusted text, incorrect references, keyboard and narrow screens. Preserve prior v1 reports and bound memory and work.
-- [ ] Verify the package, upgrades, rollback, acceptance tests, independent reviews and protected GitHub checks. Preserve the proof boundaries and existing assessment results across the source corpus.
+Verified `b8e952b`, merged as `5a50dbe`. See [the refactor study](docs/verification-refactors.md).
+
+- [x] All 60 warning locations and 13 possible links matched in both directions on 28 pairs. Sixteen negative pairs stayed clear.
+- [x] Checked 670 pairs against raw declarations in seven refactors, 4,940 SARIF results and a separate two-module Lake project. Moves remained new and proof edits retained identity.
+- [x] Across three projects all 1,085 score checks matched, including ties, caps and unscored inputs. Checked all five exports and 72 offline policy views.
+- [x] Reopened 379 reports at two widths. Checked all 623 links in the largest list across four views and exercised keyboard focus, editing, print and invalid inputs.
+- [x] Preserved the existing assessment across 9,246 readable inputs. Verified packaging, upgrades, rollback, both independent reviews, 538 automated tests, 62 acceptance checks and both registered GitHub checks.
+
+### v1.20 — Keep Verso documents separate from the surrounding program
+
+- [ ] Keep all 567 labelled document starts visible across 332 files. Compare original, blanked and deliberately difficult bodies. No program, proof, observation or grade may originate in prose.
+- [ ] Check all 30 real unfinished values and 30 checks across 18 new modules accepted by the actual Verso parser. Keep their 18 proofs out of the result. Verify source and trusted Lake reports.
+- [ ] Check quoted markers, invalid headers, mismatched delimiters, boundaries inside terms and executable code after a closing line. Verify saved baselines, exports, scope and keyboard navigation.
+- [ ] Compare the 9,246 readable corpus results with v1.19. Verify the package, rollback, independent reviews and all local and protected GitHub checks.
 
 ## Review log
 
@@ -356,6 +365,10 @@ Verified `74c3453`. See the [notation study](docs/verification-notation.md).
 - 2026-12-24 — [Round 22](docs/reviews.md#22--following-refactors-and-reading-the-policy--2026-12-24)
   found an apparent resolution after a module split and hidden
   policy settings on reports. Opened v1.19 and reset the empty count.
+
+- 2026-12-24 — [Round 23](docs/reviews.md#23--documents-inside-lean-programs--2026-12-24)
+  found prose blocking an error gate and real unfinished values
+  missed after a document. Opened v1.20 with zero empty rounds.
 
 ## Blockers
 
@@ -719,3 +732,21 @@ intermediate candidates, the review findings and the regression studies.
   None of the 13 likely cross-path links were shown. In 48 offline
   views active exclusions and adjusted rule limits were absent.
   Require both improvements and the evidence above for v1.19.
+
+- 2026-12-24 — [The packaging patch](docs/evidence/v1.18.1-release.json)
+  passed locally and on GitHub. [PR #1](https://github.com/up2itnow0822/Lean-Assessment-Tool/pull/1)
+  merged at `a43556f` with all checks green and feedback resolved.
+  [The protected branch build](https://github.com/up2itnow0822/Lean-Assessment-Tool/actions/runs/51648451538)
+  repeated 514 passing tests. GitHub identifies Apache-2.0.
+- 2026-12-24 — Review of v1.19 caught location mistakes around
+  declarations and malformed links in saved reports. Corrected both.
+  [PR #2](https://github.com/up2itnow0822/Lean-Assessment-Tool/pull/2)
+  passed the live merge gate. Verified both parents and the identical
+  tree, installed the tested wheel offline and reproduced the five
+  example exports. Entered operation with no empty reviews.
+
+- 2026-12-24 — On v1.19, a public `main` received a failing 69 for
+  an English sentence. The source and trusted compiler paths both
+  identified 26 of 30 marked program placeholders and five additional
+  ones in sample code. Pinned the Verso grammar and verified 18
+  original examples using the real parser in an offline Lake project.

@@ -35,6 +35,10 @@ from the Lean expressions inside them. For example, `html%{<p>sorry {(sorry : St
 has one unfinished program value. See [what counts](docs/guide.md#what-counts)
 for proof boundaries and limits on custom syntax.
 
+In a [Verso document](docs/documents.md) an example can contain `sorry`.
+Check **Scope** to see where the document starts. The scanner skips the
+example and still checks the Lean code after the closing fence.
+
 ## Start here
 
 Clone the repository and run the bundled example. If you already have the
@@ -187,6 +191,8 @@ security. Inspect errors and important warnings before comparing scores.
   32 local program links and three repairs across browsers and the CLI.
   The [notation study](docs/verification-notation.md) checks 97 course
   markers and tests whether the enclosing type needs a program or a proof.
+  The [refactor study](docs/verification-refactors.md) follows 670 observations
+  across files and checks the effects of grading policies.
 - [Source review](docs/sources.md) records source provenance and research.
 - [Security policy](SECURITY.md) describes the trust boundaries.
 - [Developer guide](CONTRIBUTING.md) covers verification and the merge gate.

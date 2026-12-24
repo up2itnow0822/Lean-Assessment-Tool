@@ -1,5 +1,20 @@
 # Change log
 
+## 1.20.0 — 2026-12-24
+
+- Keep Verso prose and printed code examples out of program assessments.
+  Recognize terminal `#doc` bodies, bounded `#docs` commands and `verso`
+  terms. Show their start lines under **Scope**.
+- Preserve the surrounding Lean expression and resume assessment after
+  the closing delimiter. Check document genres after local bindings.
+  Avoid comparing omitted contents when reporting identical branches,
+  duplicate bodies or possible moves.
+- Keep an `open … in` or `set_option … in` expression with the definition
+  or proof that requires it, even when it starts in the first column.
+  Flag a missing value after the final `in`. Keep indented scopes
+  introducing commands out of the previous declaration's line count.
+  Recheck saved comparisons when these boundaries have changed.
+
 ## 1.19.0 — 2026-12-24
 
 - Compare matching observations on named programs across files. A possible

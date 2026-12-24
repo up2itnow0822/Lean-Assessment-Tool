@@ -1,0 +1,1391 @@
+{
+  "browser": "156.0.8078.79",
+  "cli_runs": 30,
+  "command_log_sha256": "769c20de0f724976b87dd789eba95eba7f304d1f674ce5a95506aff069f11fd7",
+  "date": "2026-12-24",
+  "differences": [],
+  "display_test": "Inspect the summary, scoring dialog and scope, then export the JSON again offline. Check configured patterns verbatim and look for labelled control values in the scoring dialog. Standalone HTML is loaded in memory.",
+  "invalid": [
+    {
+      "case": "LeanSearchClient-different",
+      "exit": 2,
+      "message": "lean-assess: Baseline policy and mode must match this run"
+    },
+    {
+      "case": "import-graph-different",
+      "exit": 2,
+      "message": "lean-assess: Baseline policy and mode must match this run"
+    },
+    {
+      "case": "lean4checker-different",
+      "exit": 2,
+      "message": "lean-assess: Baseline policy and mode must match this run"
+    }
+  ],
+  "manifest_sha256": "49efc5966f50e9f9151da6eaab569b4f441361fa453c5d9fb945170ca7d0aecd",
+  "method": "Pinned Apache-licensed Lean files read as text in source mode. The independent Decimal calculation starts from public finding rows and program counts. It tests the published scoring rules and gate boundaries. It cannot establish the correctness of each finding or eliminate selection bias.",
+  "offline_requests": 0,
+  "offline_views": 72,
+  "page_errors": 0,
+  "printed_policies": 72,
+  "projects": {
+    "LeanSearchClient": {
+      "files": 8,
+      "license": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "lines": 1100,
+      "repo": "leanprover-community/LeanSearchClient",
+      "reviews": {
+        "default": {
+          "dimensions": {
+            "clarity": 85,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 99,
+            "formatting": 91,
+            "security": 94
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 8,
+          "findings": 80,
+          "patterns": [],
+          "score": 95,
+          "sha256": "5fb2dd2eb2157acc77f7b2537e3e41456519a087fef80e8631ac1f490f521238",
+          "suppressed": [],
+          "units": 62
+        },
+        "equal": {
+          "exit": 0,
+          "files": 4,
+          "findings": 84,
+          "gate": {
+            "fail_on": "never",
+            "minimum": 94,
+            "passed": true,
+            "reasons": [],
+            "thresholds": {
+              "clarity": 91,
+              "cohesion": 100,
+              "conciseness": 100,
+              "correctness": 99,
+              "formatting": 80,
+              "security": 94
+            }
+          },
+          "score": 94,
+          "sha256": "30852d1e61879de51ecb84980a66286ddda8d8c046f69a9747df6d69cd3faefa",
+          "units": 60,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 4,
+            "recorded_minimums_seen": 24,
+            "rule_limits_visible": [
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ]
+            ]
+          }
+        },
+        "explicit": {
+          "exit": 0,
+          "files": 8,
+          "findings": 80,
+          "score": 95,
+          "sha256": "5fb2dd2eb2157acc77f7b2537e3e41456519a087fef80e8631ac1f490f521238",
+          "units": 62
+        },
+        "higher": {
+          "exit": 1,
+          "files": 4,
+          "findings": 84,
+          "gate": {
+            "fail_on": "never",
+            "minimum": 94,
+            "passed": false,
+            "reasons": [
+              "formatting is 80, minimum 81"
+            ],
+            "thresholds": {
+              "clarity": 91,
+              "cohesion": 100,
+              "conciseness": 100,
+              "correctness": 99,
+              "formatting": 81,
+              "security": 94
+            }
+          },
+          "score": 94,
+          "sha256": "b90a79f87c5af5065d80e39326396b97b6b05ac075a60b286bbe6bb3e8bcf1e0",
+          "units": 60,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 4,
+            "recorded_minimums_seen": 24,
+            "rule_limits_visible": [
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ]
+            ]
+          },
+          "visible_formats": {
+            "md": {
+              "exclusion": true,
+              "gate": true,
+              "ignored": true,
+              "show_limits": true
+            },
+            "sarif": {
+              "complete_policy": true,
+              "gate": true
+            },
+            "txt": {
+              "exclusion": true,
+              "gate": true,
+              "ignored": true,
+              "show_limits": true
+            }
+          }
+        },
+        "limits": {
+          "dimensions": {
+            "clarity": 78,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 99,
+            "formatting": 80,
+            "security": 94
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 8,
+          "findings": 127,
+          "patterns": [],
+          "score": 93,
+          "sha256": "5b010dd94b97efe8521aea8b7ee5a0153a72b3b45e48d64db506be369b2b9d19",
+          "suppressed": [],
+          "units": 62,
+          "views": {
+            "all_weights": 4,
+            "recorded_minimums_seen": 0,
+            "rule_limits_visible": [
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ]
+            ]
+          }
+        },
+        "same": {
+          "exit": 0,
+          "files": 4,
+          "findings": 84,
+          "gate": {
+            "fail_on": "info",
+            "minimum": 0,
+            "passed": true,
+            "reasons": [],
+            "thresholds": {}
+          },
+          "score": 94,
+          "sha256": "86973bdd0412f598c34680503aa8e3f3238542949d023c6510c8d75ffa0bf6cc",
+          "units": 60
+        },
+        "scope": {
+          "dimensions": {
+            "clarity": 98,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 99,
+            "formatting": 91,
+            "security": 94
+          },
+          "excluded": 4,
+          "exit": 0,
+          "files": 4,
+          "findings": 37,
+          "patterns": [
+            "*Test*"
+          ],
+          "score": 97,
+          "sha256": "b23b5aa3bea20dc9bf89354b8218108845ab296d18dcaf4a3ffc8bf5b15314d5",
+          "suppressed": [
+            "CLR001"
+          ],
+          "units": 60,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 4,
+            "recorded_minimums_seen": 0
+          }
+        },
+        "team": {
+          "dimensions": {
+            "clarity": 91,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 99,
+            "formatting": 80,
+            "security": 94
+          },
+          "excluded": 4,
+          "exit": 0,
+          "files": 4,
+          "findings": 84,
+          "patterns": [
+            "*Test*"
+          ],
+          "score": 94,
+          "sha256": "5c94e3b72569f1213e2e331717599b4479ad3afcead64e8717d2f5c95492aa64",
+          "suppressed": [
+            "CLR001"
+          ],
+          "units": 60,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 4,
+            "recorded_minimums_seen": 0,
+            "rule_limits_visible": [
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ]
+            ]
+          },
+          "visible_formats": {
+            "md": {
+              "exclusion": true,
+              "gate": true,
+              "ignored": true,
+              "show_limits": true
+            },
+            "sarif": {
+              "complete_policy": true,
+              "gate": true
+            },
+            "txt": {
+              "exclusion": true,
+              "gate": true,
+              "ignored": true,
+              "show_limits": true
+            }
+          }
+        },
+        "untouched": {
+          "exit": 0,
+          "files": 8,
+          "findings": 80,
+          "score": 95,
+          "sha256": "5fb2dd2eb2157acc77f7b2537e3e41456519a087fef80e8631ac1f490f521238",
+          "units": 62
+        },
+        "weights": {
+          "dimensions": {
+            "clarity": 85,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 99,
+            "formatting": 91,
+            "security": 94
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 8,
+          "findings": 80,
+          "patterns": [],
+          "score": 93,
+          "sha256": "c7c30c37d318a72bc3ddb561e11f8eb030919ccafe00644c6101c261879b8f16",
+          "suppressed": [],
+          "units": 62,
+          "views": {
+            "all_weights": 4,
+            "recorded_minimums_seen": 0
+          }
+        }
+      },
+      "sha": "a80446b3b976e4057d01185d727bfe095cdd2ee5",
+      "toolchain": "leanprover/lean4:v4.38.0-rc2"
+    },
+    "import-graph": {
+      "files": 117,
+      "license": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "lines": 9690,
+      "repo": "leanprover-community/import-graph",
+      "reviews": {
+        "default": {
+          "dimensions": {
+            "clarity": 94,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 55,
+            "formatting": 99,
+            "security": 95
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 117,
+          "findings": 374,
+          "patterns": [],
+          "score": 69,
+          "sha256": "029fa86b9eee6de579064c2e01b9cfa079d97424f292aa027f49b51b293a9493",
+          "suppressed": [],
+          "units": 669
+        },
+        "equal": {
+          "exit": 0,
+          "files": 62,
+          "findings": 804,
+          "gate": {
+            "fail_on": "never",
+            "minimum": 96,
+            "passed": true,
+            "reasons": [],
+            "thresholds": {
+              "clarity": 93,
+              "cohesion": 99,
+              "conciseness": 100,
+              "correctness": 95,
+              "formatting": 79,
+              "security": 99
+            }
+          },
+          "score": 96,
+          "sha256": "603b8d6bead7b5949d3771d403e2b06d57770e71a4a1220c8ac690c27c1d22dd",
+          "units": 553,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 4,
+            "recorded_minimums_seen": 24,
+            "rule_limits_visible": [
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ]
+            ]
+          }
+        },
+        "explicit": {
+          "exit": 0,
+          "files": 117,
+          "findings": 374,
+          "score": 69,
+          "sha256": "029fa86b9eee6de579064c2e01b9cfa079d97424f292aa027f49b51b293a9493",
+          "units": 669
+        },
+        "higher": {
+          "exit": 1,
+          "files": 62,
+          "findings": 804,
+          "gate": {
+            "fail_on": "never",
+            "minimum": 96,
+            "passed": false,
+            "reasons": [
+              "formatting is 79, minimum 80"
+            ],
+            "thresholds": {
+              "clarity": 93,
+              "cohesion": 99,
+              "conciseness": 100,
+              "correctness": 95,
+              "formatting": 80,
+              "security": 99
+            }
+          },
+          "score": 96,
+          "sha256": "468fdcaa4430c989c779c86e97e4ca8849ce02b944639a634b838cce4210ecc0",
+          "units": 553,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 4,
+            "recorded_minimums_seen": 24,
+            "rule_limits_visible": [
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ]
+            ]
+          },
+          "visible_formats": {
+            "md": {
+              "exclusion": true,
+              "gate": true,
+              "ignored": true,
+              "show_limits": true
+            },
+            "sarif": {
+              "complete_policy": true,
+              "gate": true
+            },
+            "txt": {
+              "exclusion": true,
+              "gate": true,
+              "ignored": true,
+              "show_limits": true
+            }
+          }
+        },
+        "limits": {
+          "dimensions": {
+            "clarity": 89,
+            "cohesion": 99,
+            "conciseness": 100,
+            "correctness": 55,
+            "formatting": 80,
+            "security": 95
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 117,
+          "findings": 1091,
+          "patterns": [],
+          "score": 69,
+          "sha256": "c48cb73fcd4378c6dd4f5ebdceab44596ec17c03e69663a9d9e77efe2aa45c85",
+          "suppressed": [],
+          "units": 669,
+          "views": {
+            "all_weights": 4,
+            "recorded_minimums_seen": 0,
+            "rule_limits_visible": [
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ]
+            ]
+          }
+        },
+        "same": {
+          "exit": 0,
+          "files": 62,
+          "findings": 804,
+          "gate": {
+            "fail_on": "info",
+            "minimum": 0,
+            "passed": true,
+            "reasons": [],
+            "thresholds": {}
+          },
+          "score": 96,
+          "sha256": "4fc6ec880330907fa953ee872a7e79fb7c933cfabd3c4887784c48bc2953ff54",
+          "units": 553
+        },
+        "scope": {
+          "dimensions": {
+            "clarity": 98,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 95,
+            "formatting": 99,
+            "security": 99
+          },
+          "excluded": 55,
+          "exit": 0,
+          "files": 62,
+          "findings": 163,
+          "patterns": [
+            "*Test*"
+          ],
+          "score": 98,
+          "sha256": "3117fe0d00f46a763658244cef19808d6fedcee05f295781ec0783974eed7423",
+          "suppressed": [
+            "CLR001"
+          ],
+          "units": 553,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 4,
+            "recorded_minimums_seen": 0
+          }
+        },
+        "team": {
+          "dimensions": {
+            "clarity": 93,
+            "cohesion": 99,
+            "conciseness": 100,
+            "correctness": 95,
+            "formatting": 79,
+            "security": 99
+          },
+          "excluded": 55,
+          "exit": 0,
+          "files": 62,
+          "findings": 804,
+          "patterns": [
+            "*Test*"
+          ],
+          "score": 96,
+          "sha256": "67d6577f42f9303d8c38242480909919bb9106e2576e9f8c4ad97a1dd44e4d86",
+          "suppressed": [
+            "CLR001"
+          ],
+          "units": 553,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 4,
+            "recorded_minimums_seen": 0,
+            "rule_limits_visible": [
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ]
+            ]
+          },
+          "visible_formats": {
+            "md": {
+              "exclusion": true,
+              "gate": true,
+              "ignored": true,
+              "show_limits": true
+            },
+            "sarif": {
+              "complete_policy": true,
+              "gate": true
+            },
+            "txt": {
+              "exclusion": true,
+              "gate": true,
+              "ignored": true,
+              "show_limits": true
+            }
+          }
+        },
+        "untouched": {
+          "exit": 0,
+          "files": 117,
+          "findings": 374,
+          "score": 69,
+          "sha256": "029fa86b9eee6de579064c2e01b9cfa079d97424f292aa027f49b51b293a9493",
+          "units": 669
+        },
+        "weights": {
+          "dimensions": {
+            "clarity": 94,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 55,
+            "formatting": 99,
+            "security": 95
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 117,
+          "findings": 374,
+          "patterns": [],
+          "score": 69,
+          "sha256": "5ed29c570e5303a244829f61b9a0b536130c1d5e76f0fefa7210ae54bc018009",
+          "suppressed": [],
+          "units": 669,
+          "views": {
+            "all_weights": 4,
+            "recorded_minimums_seen": 0
+          }
+        }
+      },
+      "sha": "f056aa77bfb9d33973444dc50bde42e58afbdc39",
+      "toolchain": "leanprover/lean4:v4.38.0-rc2"
+    },
+    "lean4checker": {
+      "files": 16,
+      "license": "8dada3edaf50dbc082c9a125058f25def75e625a",
+      "lines": 738,
+      "repo": "leanprover/lean4checker",
+      "reviews": {
+        "default": {
+          "dimensions": {
+            "clarity": 88,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 86,
+            "formatting": 99,
+            "security": 88
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 16,
+          "findings": 34,
+          "patterns": [],
+          "score": 91,
+          "sha256": "ae0a61ee23b4ff8364f99bc4a4caa8572869b073d6c155088f37f0c5d3ebd570",
+          "suppressed": [],
+          "units": 35
+        },
+        "equal": {
+          "exit": 0,
+          "files": 4,
+          "findings": 32,
+          "gate": {
+            "fail_on": "never",
+            "minimum": 90,
+            "passed": true,
+            "reasons": [],
+            "thresholds": {
+              "clarity": 92,
+              "cohesion": 100,
+              "conciseness": 100,
+              "correctness": 78,
+              "formatting": 83,
+              "security": 91
+            }
+          },
+          "score": 90,
+          "sha256": "55b0635a1a80b548ca03f5ad88d43e25dee70e2fc17c585bfdf0b6301bc9928a",
+          "units": 19,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 4,
+            "recorded_minimums_seen": 24,
+            "rule_limits_visible": [
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ]
+            ]
+          }
+        },
+        "explicit": {
+          "exit": 0,
+          "files": 16,
+          "findings": 34,
+          "score": 91,
+          "sha256": "ae0a61ee23b4ff8364f99bc4a4caa8572869b073d6c155088f37f0c5d3ebd570",
+          "units": 35
+        },
+        "higher": {
+          "exit": 1,
+          "files": 4,
+          "findings": 32,
+          "gate": {
+            "fail_on": "never",
+            "minimum": 90,
+            "passed": false,
+            "reasons": [
+              "correctness is 78, minimum 79"
+            ],
+            "thresholds": {
+              "clarity": 92,
+              "cohesion": 100,
+              "conciseness": 100,
+              "correctness": 79,
+              "formatting": 83,
+              "security": 91
+            }
+          },
+          "score": 90,
+          "sha256": "6e5f787007d184dbfa9c82844e275c3df96310e7a675069e286a0d5e9ac4c990",
+          "units": 19,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 4,
+            "recorded_minimums_seen": 24,
+            "rule_limits_visible": [
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ]
+            ]
+          },
+          "visible_formats": {
+            "md": {
+              "exclusion": true,
+              "gate": true,
+              "ignored": true,
+              "show_limits": true
+            },
+            "sarif": {
+              "complete_policy": true,
+              "gate": true
+            },
+            "txt": {
+              "exclusion": true,
+              "gate": true,
+              "ignored": true,
+              "show_limits": true
+            }
+          }
+        },
+        "limits": {
+          "dimensions": {
+            "clarity": 85,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 86,
+            "formatting": 81,
+            "security": 88
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 16,
+          "findings": 69,
+          "patterns": [],
+          "score": 89,
+          "sha256": "b27f1889f8eec99c0478c740e7769ddd959585abda9d7c771448dc2fd4f85459",
+          "suppressed": [],
+          "units": 35,
+          "views": {
+            "all_weights": 4,
+            "recorded_minimums_seen": 0,
+            "rule_limits_visible": [
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ]
+            ]
+          }
+        },
+        "same": {
+          "exit": 0,
+          "files": 4,
+          "findings": 32,
+          "gate": {
+            "fail_on": "info",
+            "minimum": 0,
+            "passed": true,
+            "reasons": [],
+            "thresholds": {}
+          },
+          "score": 90,
+          "sha256": "cd5113465470e15796576374984eded4ce44e0fb68b79beff40741edb8500e69",
+          "units": 19
+        },
+        "scope": {
+          "dimensions": {
+            "clarity": 93,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 78,
+            "formatting": 99,
+            "security": 91
+          },
+          "excluded": 12,
+          "exit": 0,
+          "files": 4,
+          "findings": 16,
+          "patterns": [
+            "*Test*"
+          ],
+          "score": 90,
+          "sha256": "709cc75123aef06c781fdbc5934f6bb86fb469220a8ed5b6cdcb1de17a7f371b",
+          "suppressed": [
+            "CLR001"
+          ],
+          "units": 19,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 4,
+            "recorded_minimums_seen": 0
+          }
+        },
+        "team": {
+          "dimensions": {
+            "clarity": 92,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 78,
+            "formatting": 83,
+            "security": 91
+          },
+          "excluded": 12,
+          "exit": 0,
+          "files": 4,
+          "findings": 32,
+          "patterns": [
+            "*Test*"
+          ],
+          "score": 90,
+          "sha256": "8d60b469c5c9753ace11df6c688deeb9ad81a06f59e2f1b609692e0e3c9fe78d",
+          "suppressed": [
+            "CLR001"
+          ],
+          "units": 19,
+          "views": {
+            "all_weights": 4,
+            "ignored_rules_visible": 4,
+            "patterns_visible": 4,
+            "recorded_minimums_seen": 0,
+            "rule_limits_visible": [
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ],
+              [
+                "cohesion_minimum",
+                "decisions",
+                "declaration_lines",
+                "dependencies",
+                "duplicate_tokens",
+                "line_length",
+                "parameters",
+                "public_limit"
+              ]
+            ]
+          },
+          "visible_formats": {
+            "md": {
+              "exclusion": true,
+              "gate": true,
+              "ignored": true,
+              "show_limits": true
+            },
+            "sarif": {
+              "complete_policy": true,
+              "gate": true
+            },
+            "txt": {
+              "exclusion": true,
+              "gate": true,
+              "ignored": true,
+              "show_limits": true
+            }
+          }
+        },
+        "untouched": {
+          "exit": 0,
+          "files": 16,
+          "findings": 34,
+          "score": 91,
+          "sha256": "ae0a61ee23b4ff8364f99bc4a4caa8572869b073d6c155088f37f0c5d3ebd570",
+          "units": 35
+        },
+        "weights": {
+          "dimensions": {
+            "clarity": 88,
+            "cohesion": 100,
+            "conciseness": 100,
+            "correctness": 86,
+            "formatting": 99,
+            "security": 88
+          },
+          "excluded": 0,
+          "exit": 0,
+          "files": 16,
+          "findings": 34,
+          "patterns": [],
+          "score": 89,
+          "sha256": "c46784d9ee6f67e77683c4a04712c9b28a7606692c32b32edbcea4d1f955fe86",
+          "suppressed": [],
+          "units": 35,
+          "views": {
+            "all_weights": 4,
+            "recorded_minimums_seen": 0
+          }
+        }
+      },
+      "sha": "91a7f0e8e9dffe927089f5a6edcfeeb8a0e07709",
+      "toolchain": "leanprover/lean4:v4.29.0-rc8"
+    }
+  },
+  "render_log_sha256": "e851ecfb329817bd1c27b8d943483b56cf8538e21d0b6df52ecd68185013fc21",
+  "report_files": 150,
+  "revision": "b8e952b6e69551bf739a65fe2effc51146435c07",
+  "rubrics": {
+    "default": {},
+    "explicit": {
+      "cohesion_minimum": 8,
+      "decisions": 12,
+      "declaration_lines": 50,
+      "dependencies": 10,
+      "duplicate_tokens": 14,
+      "exclude": [],
+      "ignore": [],
+      "line_length": 100,
+      "parameters": 6,
+      "public_limit": 40,
+      "weights": {
+        "clarity": 16,
+        "cohesion": 12,
+        "conciseness": 12,
+        "correctness": 30,
+        "formatting": 10,
+        "security": 20
+      }
+    },
+    "limits": {
+      "cohesion_minimum": 5,
+      "decisions": 5,
+      "declaration_lines": 21,
+      "dependencies": 4,
+      "duplicate_tokens": 9,
+      "line_length": 72,
+      "parameters": 4,
+      "public_limit": 12
+    },
+    "scope": {
+      "exclude": [
+        "*Test*"
+      ],
+      "ignore": [
+        "CLR001"
+      ]
+    },
+    "team": {
+      "cohesion_minimum": 5,
+      "decisions": 5,
+      "declaration_lines": 21,
+      "dependencies": 4,
+      "duplicate_tokens": 9,
+      "exclude": [
+        "*Test*"
+      ],
+      "ignore": [
+        "CLR001"
+      ],
+      "line_length": 72,
+      "parameters": 4,
+      "public_limit": 12,
+      "weights": {
+        "clarity": 61,
+        "formatting": 3,
+        "security": 93
+      }
+    },
+    "weights": {
+      "weights": {
+        "clarity": 61,
+        "formatting": 3,
+        "security": 93
+      }
+    }
+  },
+  "totals": {
+    "calculations": 1085,
+    "error_cap": 10,
+    "ties": 41,
+    "unscored": 275
+  },
+  "version": "1.19.0",
+  "wheel_sha256": "f7c06c4a2e5906e5322a9f662f6b25713c31ec44a5d2c989d1f2bef0c5e2a71b"
+}

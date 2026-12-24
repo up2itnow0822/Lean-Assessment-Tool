@@ -259,13 +259,18 @@ def _cycle_names(texts: dict[str, str], catalog: Catalog, group: set[str]) -> No
         catalog.publish(path, names, group)
 
 
-def _visible_errors(
-    program: Program, lexed: Lexed, documentation: list[Span]
-) -> list[tuple[int, str]]:
-    if not lexed.errors:
-        return []
-    ignored = merge_spans(program.proofs + program.embedded + documentation)
-    return [(i, m) for i, m in lexed.errors if not contains(ignored, i)]
+def _scope(program: Program, lexed: Lexed) -> None:
+    if not lexed.errors and not lexed.documents:
+        return
+    excluded = merge_spans(program.proofs + program.embedded)
+    if lexed.documents:
+        program.documents = lexed.documents
+        # A document term in a theorem or quoted syntax adds no program scope.
+        program.unknown.extend(
+            t.line for t in lexed.tokens if t.kind == "doc_term" and not contains(excluded, t.start)
+        )
+        program.unknown.sort()
+    program.errors = [(i, m) for i, m in lexed.errors if not contains(excluded, i)]
 
 
 def project(
@@ -278,7 +283,6 @@ def project(
     lexed = lex(source, program.semantic.guards)
     scope, props = Scope(), props or PropNames()
     literals = LiteralScope()
-    documentation = []
     for cmd in commands(lexed, program.semantic.guards):
         scope.update(cmd)
         props.update(cmd, scope)
@@ -290,10 +294,9 @@ def project(
             literals.directive(cmd, scope)
         elif cmd.kind == "import":
             _imports(cmd, program, props)
-        elif cmd.kind == "#doc":
+        elif cmd.kind in {"#doc", "#docs"} or (
+            cmd.kind not in COMMANDS and not cmd.kind.startswith("#")
+        ):
             program.unknown.append(cmd.keyword.line)
-            documentation.append((cmd.keyword.start, len(source.text)))
-        elif cmd.kind not in COMMANDS and not cmd.kind.startswith("#"):
-            program.unknown.append(cmd.keyword.line)
-    program.errors = _visible_errors(program, lexed, documentation)
+    _scope(program, lexed)
     return program

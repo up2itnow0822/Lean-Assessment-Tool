@@ -121,7 +121,7 @@ class Emitter:
 
     def _linkable(self, unit: Unit, code: str, line: int, offset: int) -> bool:
         # Assertions, anonymous instances and examples have no declaration name.
-        if unit.name_token is None:
+        if unit.name_token is None or unit.has_document:
             return False
         # Lean can locate a missing expression in whitespace after the declaration.
         # Keep the diagnostic, but a link needs a point inside its recorded lines.
