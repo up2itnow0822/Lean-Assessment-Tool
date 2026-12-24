@@ -100,11 +100,15 @@ def check_cohesion(out: Emitter, rows: list[dict]) -> dict:
     named = [u for u in out.program.units if not u.name.startswith("<")]
     lookup: dict[str, str | None] = {}
     for unit in named:
-        # Repeated or equivalently quoted names can identify distinct rows.
-        # Block the lookup in this namespace instead of falling through
-        # to an unrelated declaration in an enclosing namespace.
+        # Reports store references by spelling. An exact duplicate still
+        # has one spelling for the viewer to show as a disabled entry.
+        # Multiple equivalent spellings have no unique label. Block lookup
+        # here without falling through to an enclosing namespace.
         key = canonical(unit.name)
-        lookup[key] = None if key in lookup else unit.name
+        if key not in lookup:
+            lookup[key] = unit.name
+        elif lookup[key] != unit.name:
+            lookup[key] = None
     graph: Graph = {u.name: set() for u in named}
     links = 0
     for unit, row in zip(out.program.units, rows, strict=True):

@@ -28,9 +28,11 @@ It does not count runtime paths or predict test coverage.
   focus to the selected row. Changing the selection directly begins a new trail.
 
 Following a link scopes the list to that file and clears filters that might
-hide the target. If a referenced name has multiple declarations, the report
-keeps its spelling without assigning the use to one of them. Search that
-name and inspect the source. A source assessment uses name and scope
+hide the target. If several declarations use exactly the same spelling,
+**Uses** shows the spelling and a warning without choosing a destination.
+If equivalent spellings compete, such as `tune` and `«tune»`, a new assessment
+omits the ambiguous name. Earlier reports can retain it with a warning.
+Search for the name and inspect the source. A source assessment uses name and scope
 heuristics. Compiler classification improves some boundaries. Neither
 mode provides a whole-project call graph.
 
