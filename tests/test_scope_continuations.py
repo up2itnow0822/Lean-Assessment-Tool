@@ -179,3 +179,45 @@ class ScopeContinuations(unittest.TestCase):
         self.assertEqual(r["summary"]["units"], 2)
         self.assertEqual(r["files"][0]["proof_ranges"], [[3, 5]])
         self.assertFalse(gate(r, fail_on="error")["passed"])
+
+    def test_operand_aliases_anywhere_inside_a_value(self):
+        cases = (
+            ("Nat", "if {} then 3 else 0"),
+            ("Nat", "if\n{} then 3 else 0"),
+            ("Nat", "match {} with | true => 3 | _ => 0"),
+            ("Nat", "match\n{} with | true => 3 | _ => 0"),
+            ("Option Bool", "do\n  return {}"),
+            ("Bool", "\n  have k := true\n  {} && k"),
+            ("Bool", "\n  let k := true\n  {} && k"),
+            ("Option Bool", "do\n  pure ()\n  {} |> some"),
+            ("Bool", "!( !({}) )"),
+        )
+        for typ, body in cases:
+            for scope in WRAPS:
+                for name in ("constant", "prelude", "register_option"):
+                    with self.subTest(body=body, scope=scope, name=name):
+                        start = f"def {name} : Bool := true\ndef mark : {typ} := "
+                        use = body.format(scope + " " + name)
+                        r = report(start + use)
+                        self.assertTrue(gate(r, fail_on="error")["passed"])
+                        self.assertEqual(r["summary"]["units"], 2)
+                        self.assertFalse(r["files"][0]["unknown_commands"])
+                        self.assertEqual(
+                            r["files"][0]["declarations"][-1]["end_line"], 2 + use.count("\n")
+                        )
+
+    def test_explicit_wrapped_commands_following_a_value(self):
+        for indent in ("", "  "):
+            for wrap in WRAPS:
+                with self.subTest(indent=indent, wrap=wrap):
+                    cmd = indent + wrap.replace("\n", "\n" + indent)
+                    code = "namespace Main\ndef read : Nat := 1\n"
+                    code += cmd + "\n" + indent + "lemma first : True := by sorry\n"
+                    code += cmd + "\n" + indent + "def remain : Nat := sorry\nend Main"
+                    r = report(code)
+                    self.assertEqual(r["summary"]["proofs_excluded"], 1)
+                    self.assertEqual(r["summary"]["units"], 2)
+                    self.assertEqual(
+                        [f["declaration"] for f in r["findings"] if f["rule"] == "COR001"],
+                        ["Main.remain"],
+                    )
