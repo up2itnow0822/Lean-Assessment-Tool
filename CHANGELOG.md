@@ -6,6 +6,10 @@
   Filter by visibility, trace direct local references in either direction
   and return to the same link. Open a declaration in a live working copy.
   Saved JSON and standalone reports remain read-only.
+- Distinguish local binders, method calls, name literals and checked names.
+  In trusted mode, match Lean's same-file constants to surviving program
+  tokens. Keep explicitly shown evidence and local proof edits out of the
+  advice, including whitespace checks. Keep executable `show` terms.
 - Page through large scopes, missing files and added files. Jump
   directly to a result page by number. Print the current selection.
 - Flag an inverted Boolean condition (`CON007`) or a repeated simple

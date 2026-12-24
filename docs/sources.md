@@ -173,3 +173,33 @@ studies evaluated this instrument or validated its weights.
   tracked the rankings. A missing docstring or a large parameter list
   is a reason to inspect the code. The clarity score cannot measure
   what a particular Lean programmer understands.
+
+## Editor reference data
+
+The [reference comparison](../tools/reference_study.py) uses the matching
+Lean release's existing editor indexes. See
+[the version 6 Ilean record](https://github.com/leanprover/lean4/blob/f0762daa887268d43a6198ba4c4eed7f8e3ad59b/src/Lean/Server/References.lean#L205-L219)
+and [the JSON encoding](https://github.com/leanprover/lean4/blob/f0762daa887268d43a6198ba4c4eed7f8e3ad59b/src/Lean/Data/Lsp/Internal.lean#L272-L299).
+To reproduce the comparison from the project checkout, use an unpacked
+Linux distribution and the corresponding Lean source checkout.
+
+```sh
+python3 -m tools.reference_study --toolchain /path/to/lean-4.38.0-rc2-linux --source /path/to/lean4/src
+```
+
+The check reads the indexes and byte-matches the sources without compiling
+them. It compares distinct directed pairs within one file. The sender must
+be a `def`, `abbrev` or `opaque`. Both endpoints must have a unique program
+row and a matching definition position in the index. An indexed use must
+also have the correct enclosing declaration, occur inside its lines and
+avoid recorded embedded proof spans. Editor columns count UTF-16 code units.
+The comparison converts them to one-based Unicode scalar positions first.
+
+`matched / indexed` measures how much of this reference set appears in
+the report. `matched / reported` measures how often an eligible reported
+pair appears in this index. Neither ratio establishes the correctness of
+an individual link. Generated helpers and missing parent names can prevent
+an editor match. Inferred receivers and notation can hide a source use.
+The study assigns paths deterministically by the first six hexadecimal
+digits of SHA-256. A remainder of zero modulo five selects the validation
+group. The remaining files supply examples for diagnosis.

@@ -34,6 +34,41 @@ name and inspect the source. A source assessment uses name and scope
 heuristics. Compiler classification improves some boundaries. Neither
 mode provides a whole-project call graph.
 
+### Check why a name appears
+
+Try these declarations together.
+
+```lean
+structure Frame where
+  pixels : Nat
+
+def Frame.add (f : Frame) (n : Nat) : Frame := ⟨f.pixels + n⟩
+def add : Nat := 11
+def advance (v : Frame) : Frame := v.add 2
+def shadow (add : Nat) : Nat := add + 1
+```
+
+Select `advance`. Its signature names `Frame` and its body uses `Frame.add`.
+Select the unrelated `add`. Neither the method call nor the parameter of
+`shadow` refers to it. Changing proof steps alone should leave these links
+unchanged.
+
+Source review checks local binders, named arguments and explicit receiver
+types. It follows simple method chains and direct typed alternatives. A
+double backtick asks Lean to resolve a name. A single backtick can create
+a name literal without referring to an existing definition. Where several
+different spellings identify the same declaration name, the viewer avoids
+choosing one on the basis of its order in the file.
+
+The [explicit trusted CLI mode](guide.md) can add or correct targets from
+Lean's elaboration data. The report keeps references only at program
+positions. **Compiler classified** concerns the declaration. Individual
+links may still come from source analysis. Inference, macros, generated
+helpers, aliases and calls through values can leave gaps in either mode.
+Use a caller's source to check a link before acting on it. Rebuild both
+sides of a comparison with the same version and mode, since the number
+of links and connected groups can change cohesion findings.
+
 ### Check coverage before comparing
 
 **Files** includes a short summary of the first 100 declarations per file.
