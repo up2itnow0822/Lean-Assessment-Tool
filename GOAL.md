@@ -470,3 +470,8 @@ intermediate candidates, the review findings and the regression studies.
   of 100. Lean now reports inferred default roles even for stored tactics.
   The combined library check kept every prior region and found nine new
   ones. Five earlier regions now also cover their surrounding parentheses.
+- 2026-12-24 — Reused the declaration binder parser for anonymous
+  instances in default values. Kept local argument classification
+  inside stored tactics even when Lean knows the type of the parameter.
+  Added proof-edit comparisons for both cases and controls that retain
+  missing keys and nested callback data.

@@ -116,3 +116,54 @@ class DeferredDefaults(unittest.TestCase):
         self.assertEqual(report["summary"]["checks"], 2)
         self.assertEqual(report["summary"]["uncertain_regions"], 0)
         self.assertEqual(errors(report), [(1, 21), (3, 25)])
+
+
+INSTANCE = """/-- Compute a value from the given evidence. -/
+def sample (p : Prop) [Decidable p] (evidence : p) (f : p → Nat)
+    (n : Nat := f evidence) : Nat := n
+"""
+STOCK = """import Std.Data.HashMap.Lemmas
+/-- A stocked item. -/
+def stock : Std.HashMap Nat Nat := (∅ : Std.HashMap Nat Nat).insert 3 7
+theorem available : 3 ∈ stock := by simp [stock]
+/-- Read stock when no count is supplied. -/
+def first (n : Nat := by exact Std.HashMap.get stock 3 available) : Nat := n
+/-- Use the default at a call site. -/
+def selected : Nat := first
+"""
+
+MIXED = """import Std.Data.HashMap.Basic
+def stock : Std.HashMap Nat Nat := ∅
+def read (n : Nat := by exact stock.get % ?p) := n
+def read2 (n : Nat := by exact Std.HashMap.get stock % ?p) := n
+def fromProof (p : Prop) [Decidable p] (f : p → Nat) (n : Nat := f ?p) := n
+def named (p : Prop) [inst : Decidable p] (f : p → Nat) (n : Nat := f ?p) := n
+def implied {p} [Decidable p] (f : p → Nat) (n : Nat := f ?p) := n
+def earlier (p : Prop) [Decidable p] (h : p := ?p) (f : p → Nat) := f h
+def nested (m : Std.HashMap Nat Nat) (f : Nat → True → Nat) (v := f (m.get % ?p) ?p) := v
+def nested2 (m : Std.HashMap Nat Nat) (f : Nat → True → Nat) (v := m.get (f % ?p) ?p) := v
+"""
+
+
+class StoredArguments(unittest.TestCase):
+    def check(self, read):
+        assert_inputs(self, read, MIXED, 4, 10)
+        for program, fragment, altered in [
+            (INSTANCE, "f evidence", "f sorry"),
+            (STOCK, "3 available", "3 sorry"),
+        ]:
+            before = read(program)
+            after = read(program.replace(fragment, altered), before)
+            self.assertEqual(errors(before), [])
+            self.assertEqual(errors(after), [])
+            self.assertEqual(before["score"]["overall"], 100)
+            self.assertEqual(before["score"], after["score"])
+            self.assertEqual(after["comparison"]["new"], 0)
+            self.assertTrue(gate(after, fail_on="error")["passed"])
+
+    def test_without_compiler(self):
+        self.check(source)
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_from_lean(self):
+        self.check(evaluate)

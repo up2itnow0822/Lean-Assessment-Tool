@@ -57,7 +57,7 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
 * A default value can depend on earlier parameters. For example, in
   `(n : Nat := stock.get key h)`, the scanner uses the type already
   given for `stock`. If it is a recognized hash map, assessment includes
-  the key and excludes the membership proof. In contrast,
+  the key and excludes the membership proof. Reading
   `(n : Nat := xs.head!)` with `xs : List Nat` warrants a review of the
   empty-list case. You can still pass an explicit value for `n`.
   A later parameter with the same name cannot change an earlier default.
@@ -67,7 +67,11 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   leaves the tactic out of scoring. Trusted review can use the compiler's
   inferred parameter type. For example, `Nat.succ n` can constrain
   `n` to be data even when its type is omitted. Add a type annotation to
-  make that distinction available to offline readers.
+  make that distinction available to offline readers. If the default
+  is stored as syntax, the scanner still uses visible function signatures
+  to separate the arguments inside it. For example, in
+  `by exact stock.get 3 h`, it checks the number and excludes `h`.
+  Lean may supply evidence for the stored value at the calling expression.
 * `@` exposes inputs that Lean normally infers. Parentheses matter.
   In `(@choose Nat) x h`, `@` applies to the inner call. The scanner
   accounts for supported section variables, including changes scoped

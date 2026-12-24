@@ -14,7 +14,7 @@ from .domain_names import default_values
 from .free_names import Captures
 from .lexer import CLOSE, OPEN
 from .local_scopes import LocalScopes
-from .model import Program, Span, Token, contains, merge_spans
+from .model import Program, Semantic, Span, Token, contains, merge_spans
 from .names import Exports, Record
 from .prop_types import (
     PropNames,
@@ -98,8 +98,13 @@ class Nested:
     data: set[int] = field(default_factory=set)
     parameters_start: int = 0
     inherited: dict[str, Signature] | None = None
+    deferred: bool = False
 
     def __post_init__(self):
+        # autoParam stores tactic syntax until a call supplies the goal.
+        # Only the parameter role is known at the declaration. Use local
+        # argument analysis for the syntax inside the stored default.
+        self.semantic = Semantic() if self.deferred else self.program.semantic
         self.pairs = matching_pairs(self.tokens)
         self.expression_scopes: dict[int, PropNames] = {}
         self.open_labels: set[int] = set()
@@ -108,7 +113,7 @@ class Nested:
         self.permutations: list[list[tuple[int, int]]] = []
         self.recursive: set[int] = set()
         self.captured: set[str] = set()
-        self.native = _within(self.program.semantic.terms, self.tokens)
+        self.native = _within(self.semantic.terms, self.tokens)
         self.spans.extend(self.native)
 
     def scope_at(self, index: int) -> PropNames:
@@ -128,7 +133,7 @@ class Nested:
         ):
             scope.extend(earlier)
             self.default_ends[first] = end
-            native = self.program.semantic.proof_defaults.get(binder)
+            native = self.semantic.proof_defaults.get(binder)
             if native or (native is None and typ and self.props.proposition(typ, scope.local)):
                 self.hide(first, end)
                 continue
@@ -148,6 +153,7 @@ class Nested:
                 self.props,
                 scope.local,
                 inherited=scope.callbacks,
+                deferred=self.tokens[first].value == "by",
             )
             self.spans.extend(sub.regions(typ, Record()))
 
@@ -189,7 +195,7 @@ class Nested:
         if (
             assign is None
             or assign + 1 >= len(tokens)
-            or tokens[assign + 1].start in self.program.semantic.data_tactics
+            or tokens[assign + 1].start in self.semantic.data_tactics
         ):
             return i + 1
         if self._binding_is_proof(i, assign):
@@ -259,7 +265,7 @@ class Nested:
         if j is None:
             return
         self.data.add(i + 1 + j)
-        if self.program.semantic.version:
+        if self.semantic.version:
             return
         start = next((k + 1 for k in outer_indices(head[:j]) if head[k].value == ":"), 0)
         if self.scope_at(i).proposition(head[start:j], self.binders):
@@ -329,16 +335,16 @@ class Nested:
         if t.value == "suffices":
             self._suffices(i)
         elif t.value == "by" and i != self.body and i not in self.data:
-            if t.start in self.program.semantic.data_tactics or contains(self.native, t.start):
+            if t.start in self.semantic.data_tactics or contains(self.native, t.start):
                 return i + 1
-            if not self.program.semantic.version and self._ascribed_value(i):
+            if not self.semantic.version and self._ascribed_value(i):
                 return i + 1
             self.program.uncertain += 1
             return _end(self.tokens, i)
         return i + 1
 
     def _callbacks(self, bindings: RecursiveGroups) -> None:
-        semantic = self.program.semantic
+        semantic = self.semantic
         if not semantic.version:
             Callbacks(self, bindings).project(self.inherited)
             return
@@ -397,14 +403,14 @@ class Nested:
         tail = codomain(typ)
         if "×" in tail or tail[:1] == ["Prod"]:
             self._pair()
-        bindings = RecursiveGroups(self, self.program.semantic)
+        bindings = RecursiveGroups(self, self.semantic)
         self.recursive = bindings.project()
-        delayed = not self.program.semantic.version and any(
+        delayed = not self.semantic.version and any(
             t.value in {"finally", "refine", "refine'"} for t in self.tokens
         )
         # Native ranges already include elaborated argument positions, even when
         # implicit parameters are supplied explicitly or reordered by name.
-        if not self.program.semantic.version:
+        if not self.semantic.version:
             lambda_value(self, self.body, bool(tail and tail[0] in DATA))
             for i, t in enumerate(self.tokens):
                 if t.kind == "html_splice":

@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from typing import Protocol
 
-from .domain_names import default_names, mentioned
+from .domain_names import default_names, mentioned, parameter_group
 from .identifiers import canonical, parent_name
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters, Variable
@@ -38,19 +38,6 @@ class ParameterScope(Protocol):
 Group = tuple[list[tuple[str, list[Token]]], bool]
 
 
-def _group(tokens: list[Token]) -> list[tuple[str, list[Token]]]:
-    fields = list(typed_binders(tokens))
-    if fields:
-        return fields
-    if len(tokens) > 4 and tokens[1].kind == "ident" and tokens[2].value == ":=":
-        return [(tokens[1].value, [])]
-    if tokens[0].value == "[":
-        return [("_", tokens[1:-1])]
-    if all(t.kind == "ident" for t in tokens[1:-1]):
-        return [(t.value, []) for t in tokens[1:-1]]
-    return []
-
-
 def _groups(head: list[Token]) -> Iterator[Group]:
     pairs = matching_pairs(head)
     # Universe parameters such as f.{u,v} are not term arguments.
@@ -60,7 +47,7 @@ def _groups(head: list[Token]) -> Iterator[Group]:
         word = head[i].value
         if i in pairs and word in {"(", "{", "⦃", "["}:
             end = pairs[i] + 1
-            yield _group(head[i:end]), word != "("
+            yield parameter_group(head[i:end]), word != "("
             i = end
         elif head[i].kind == "ident":
             yield [(word, [])], False

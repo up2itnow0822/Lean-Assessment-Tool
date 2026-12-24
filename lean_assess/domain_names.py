@@ -160,6 +160,20 @@ def mentioned(t: list[Token]) -> set[str]:
     return {name for _, name in _references(t)}
 
 
+def parameter_group(tokens: list[Token]) -> list[tuple[str, list[Token]]]:
+    """Read one binder group, retaining the domain of an unnamed instance."""
+    fields = list(typed_binders(tokens))
+    if fields:
+        return fields
+    if len(tokens) > 4 and tokens[1].kind == "ident" and tokens[2].value == ":=":
+        return [(tokens[1].value, [])]
+    if tokens[0].value == "[":
+        return [("_", tokens[1:-1])]
+    if all(t.kind == "ident" for t in tokens[1:-1]):
+        return [(t.value, []) for t in tokens[1:-1]]
+    return []
+
+
 class Earlier(NamedTuple):
     names: list[str]
     typ: list[Token]
@@ -174,9 +188,9 @@ class DefaultValue(NamedTuple):
 
 
 def _domain(head: list[Token], i: int, stop: int) -> Earlier:
-    names = [canonical(head[k].value) for k in _names(head, i + 1, stop)]
-    typ = next((t for _, t in typed_binders(head[i : stop + 1])), [])
-    return Earlier(names, typ)
+    fields = parameter_group(head[i : stop + 1])
+    names = [canonical(name) for name, _ in fields if name != "_"]
+    return Earlier(names, fields[0][1] if fields else [])
 
 
 def _default(group: list[Token], start: int, earlier: list[Earlier]) -> DefaultValue | None:
