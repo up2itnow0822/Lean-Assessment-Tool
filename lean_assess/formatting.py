@@ -34,7 +34,58 @@ def _tabs(out: Emitter, unit: Unit, tokens: list[Token]) -> None:
         previous = t.end
 
 
+def _ordinary(unit: Unit) -> bool:
+    return (
+        unit.kind in {"def", "abbrev"}
+        and unit.name_token is not None
+        and unit.tokens[0].column == 1
+        and not unit.has_document
+    )
+
+
+def _indent(out: Emitter, unit: Unit) -> None:
+    i = unit.body_index
+    if not 0 < i < len(unit.tokens) or unit.excluded:
+        return
+    assign, first = unit.tokens[i - 1 : i + 1]
+    if (
+        assign.value != ":="
+        or assign.line != unit.keyword.line
+        or unit.tokens[0].line != unit.keyword.line
+        or first.line != assign.line + 1
+        or first.column < 9
+    ):
+        return
+    src = out.program.source
+    if src.at(unit.tokens[-1].end - 1)[0] != first.line:
+        return
+    if src.text[src.starts[first.line - 1] : first.start] == " " * (first.column - 1):
+        out.add("FMT006", first, f"The body starts after {first.column - 1} spaces.", unit)
+
+
+def _definition_layout(out: Emitter) -> None:
+    prev: Unit | None = None
+    src = out.program.source
+    for unit in out.program.units:
+        if not _ordinary(unit):
+            prev = None
+            continue
+        _indent(out, unit)
+        if prev is not None:
+            start, end = prev.tokens[-1].end, unit.tokens[0].start
+            # Count only actual whitespace. A projected proof, #guard or
+            # intervening explanation is never a blank line.
+            gap = src.text[start:end]
+            blanks = gap.count("\n") - 1
+            if blanks >= 4 and gap.isspace():
+                out.add(
+                    "FMT007", unit.keyword, f"{blanks} blank lines before this definition.", unit
+                )
+        prev = unit
+
+
 def check_layout(out: Emitter) -> None:
+    _definition_layout(out)
     src = out.program.source
     owners = {}
     for u in out.program.units:

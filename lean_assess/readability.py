@@ -72,25 +72,28 @@ def _atomic(t: Token) -> bool:
     return t.kind in {"ident", "number", "literal"} and t.value not in _UNFINISHED
 
 
-def _simple_results(tokens: list[Token], start: int, then: int) -> bool:
-    """Exclude branch binders, incomplete terms and longer expressions."""
+def _result_width(tokens: list[Token], start: int, then: int) -> int:
+    """Find complete single-token or binary arms. Skip dependent and pattern tests."""
     if then <= start + 1 or then + 3 >= len(tokens):
-        return False
+        return 0
     if tokens[start + 1].value == "let" or tokens[start + 2].value == ":":
-        return False
-    if tokens[then + 2].value != "else":
-        return False
-    if then + 4 == len(tokens):
-        return True
-    after = tokens[then + 4].value
-    # In a do statement the semicolon can continue the else arm. The
-    # initializer of a let instead ends at the following semicolon.
-    if after == ";":
-        return start > 0 and tokens[start - 1].value == ":="
-    return after in _ARM_END
+        return 0
+    width = 1 if tokens[then + 2].value == "else" else 3
+    end = then + 2 * width + 2
+    if end > len(tokens) or tokens[then + width + 1].value != "else":
+        return 0
+    if end == len(tokens) or tokens[end].value in _ARM_END:
+        return width
+    # A semicolon can continue an else arm inside do. In an initializer
+    # it instead ends the term introduced by :=.
+    if tokens[end].value == ";" and start > 0 and tokens[start - 1].value == ":=":
+        return width
+    return 0
 
 
-def _plain_branches(tokens: list[Token], operations: dict[int, str]) -> Iterator[tuple[Token, int]]:
+def _plain_branches(
+    tokens: list[Token], operations: dict[int, str]
+) -> Iterator[tuple[Token, int, int]]:
     """Pair each then with its own if or bif, including a conditional inside the test."""
     conditions: list[int] = []
     keep = -1
@@ -99,8 +102,8 @@ def _plain_branches(tokens: list[Token], operations: dict[int, str]) -> Iterator
             conditions.append(i)
         elif t.value == "then" and conditions:
             start = conditions.pop()
-            if start > keep and _simple_results(tokens, start, i):
-                yield tokens[start], i
+            if start > keep and (width := _result_width(tokens, start, i)):
+                yield tokens[start], i, width
         elif conditions and (
             t.value in _KEEP_TEST
             or operations.get(t.start, "") in OPERATIONS
@@ -119,25 +122,57 @@ def _continues(u: Unit, tokens: list[Token], index: int) -> bool:
     return index + 1 == len(tokens) or u.excluded[pos][0] < tokens[index + 1].start
 
 
+def _calculation(tokens: list[Token], i: int) -> bool:
+    first, second = tokens[i + 1 : i + 4], tokens[i + 5 : i + 8]
+    if first[1].value not in {"+", "-", "*", "/", "%", "^"}:
+        return False
+    if any(t.kind not in {"ident", "number"} or not _atomic(t) for t in first[::2]):
+        return False
+    if any(a.kind != b.kind or a.value != b.value for a, b in zip(first, second, strict=True)):
+        return False
+    for left, op, right in (first, second):
+        # Whitespace before a tight minus can change subtraction into
+        # application of a function to a negative argument.
+        if op.value == "-" and left.end < op.start and op.end == right.start:
+            return False
+        if left.line != right.line or left.omits_document or right.omits_document:
+            return False
+    return True
+
+
+def _single(yes: Token, no: Token, operations: dict[int, str]) -> tuple[str, str] | None:
+    # A quotation can contain a complete document whose text was projected out.
+    if yes.omits_document or no.omits_document:
+        return None
+    pair = operations.get(yes.start), operations.get(no.start)
+    if pair == ("Bool.true", "Bool.false"):
+        return "CON001", "The two results are true and false."
+    if pair == ("Bool.false", "Bool.true"):
+        return "CON007", "The two results are false and true."
+    if yes.value == no.value and _atomic(yes):
+        return "CON005", "Both arms return the same atomic expression."
+    return None
+
+
 def _branches(out: Emitter, u: Unit, tokens: list[Token]) -> None:
     operations = out.program.operations
-    for start, i in _plain_branches(tokens, operations):
+    for start, i, width in _plain_branches(tokens, operations):
+        if width == 3:
+            # Any hidden argument may distinguish otherwise identical expressions.
+            if not _calculation(tokens, i) or any(
+                _continues(u, tokens, k) for k in range(i, i + 8)
+            ):
+                continue
+            out.add("CON008", start, "Both branches repeat the same calculation.", u)
+            continue
         if _continues(u, tokens, i + 1) or _continues(u, tokens, i + 3):
             continue
-        yes, no = tokens[i + 1], tokens[i + 3]
-        # A quotation can contain a complete document. Its projected
-        # token no longer includes the text that distinguishes the arms.
-        if yes.omits_document or no.omits_document:
-            continue
-        # v1.15 anchored these diagnostics at 'then'. Preserve that context
-        # for comparisons while directing the editor to the expression start.
-        if operations.get(yes.start) == "Bool.true" and operations.get(no.start) == "Bool.false":
-            code, message = "CON001", "The two results are true and false."
-        elif yes.value == no.value and _atomic(yes):
-            code, message = "CON005", "Both arms return the same atomic expression."
-        else:
-            continue
-        out.add(code, start, message, u, anchor=context(u, tokens[i].start))
+        single = _single(tokens[i + 1], tokens[i + 3], operations)
+        if single:
+            # v1.15 anchored these diagnostics at 'then'. Preserve that context
+            # for comparisons while directing the editor to the expression start.
+            code, message = single
+            out.add(code, start, message, u, anchor=context(u, tokens[i].start))
 
 
 def _intervening_terms(body: list[Token]) -> bool:

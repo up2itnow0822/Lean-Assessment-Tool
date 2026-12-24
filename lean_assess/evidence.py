@@ -128,6 +128,9 @@ class Emitter:
         source = self.program.source
         if line > source.at(unit.tokens[-1].end - 1)[0]:
             return False
+        if code == "FMT007":
+            # The surrounding gap belongs to the file, not to the moved declaration.
+            return False
         if code == "SEC006":
             # A direction control in a comment or another unit is not part of this digest.
             i = bisect_right(unit.tokens, offset, key=lambda t: t.start)

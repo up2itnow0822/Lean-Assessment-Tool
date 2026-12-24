@@ -145,6 +145,22 @@ The complete body applies Lean’s identity function to one identifier, number o
 
 Return the argument directly unless id guides type inference or documents a deliberate conversion.
 
+### CON007 · Inverted Boolean branch
+
+Info · medium confidence
+
+The branches of an ordinary conditional return the Boolean constructors false and true, in that order.
+
+Negate the test. For a Boolean b, try !b. For a decidable proposition p, try !(decide p). Check both outcomes and preserve any effects.
+
+### CON008 · Repeated branch calculation
+
+Info · medium confidence
+
+An ordinary conditional repeats the same simple arithmetic operation and operands in both arms.
+
+Check for a missing case first. If the calculation really is shared and the test is safe to omit, return it once. Check both outcomes in Lean.
+
 ## Formatting
 
 ### FMT001 · Trailing whitespace
@@ -186,6 +202,22 @@ Info · high confidence
 A comma or semicolon is immediately followed by a nonclosing token.
 
 Insert one space after this comma or semicolon when another term follows.
+
+### FMT006 · Deeply indented result
+
+Info · medium confidence
+
+A single-line def or abbrev body starts at least eight spaces in on the line after an unindented declaration header.
+
+Align the result with nearby declarations. Lean's standard library uses two spaces for a body. Check that the change preserves the parse.
+
+### FMT007 · Long gap between definitions
+
+Info · medium confidence
+
+At least four blank lines separate adjacent unindented def or abbrev declarations, with no intervening comment or command.
+
+Use a shorter gap if these definitions belong together. If they begin distinct sections, consider explaining the new section in a comment.
 
 ## Security
 
