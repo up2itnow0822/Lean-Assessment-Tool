@@ -265,3 +265,57 @@ example (ticks : Nat) : Nat × Nat := by
                 r = report(example + after)
                 self.assertEqual(r["files"][0]["declarations"][0]["end_line"], 4)
                 self.assertTrue(gate(r, fail_on="error")["passed"])
+
+    def test_return_without_an_argument_before_command_scopes(self):
+        before = "def done : Option Unit := do\n  return\n"
+        for wrapper in WRAPS:
+            for after in ("def later : Nat := succ 1\n#guard later == 2", "#guard done == some ()"):
+                with self.subTest(wrapper=wrapper, after=after):
+                    r = report(before + wrapper + "\n" + after)
+                    self.assertEqual(r["files"][0]["declarations"][0]["end_line"], 2)
+                    self.assertEqual(r["summary"]["checks"], 1)
+                    self.assertTrue(gate(r, fail_on="error")["passed"])
+
+    def test_ordinary_multiplication_with_a_tactic_name(self):
+        for wrap in WRAPS:
+            for sep in ("", " ", "\n  "):
+                with self.subTest(scope=wrap, sep=sep):
+                    start = "def result (solve_by_elim : Nat) : Nat := solve_by_elim"
+                    t = start + sep + "*\n" + wrap + "\nsorry"
+                    r = report(t)
+                    self.assertEqual(
+                        [i["line"] for i in r["findings"] if i["rule"] == "COR001"],
+                        [t.count("\n") + 1],
+                    )
+                    self.assertFalse(gate(r, fail_on="error")["passed"])
+
+    def test_command_aliases_and_ordinary_alias_uses(self):
+        for scope in WRAPS:
+            for word in ("lemma", "fact", "corollary", "proposition"):
+                with self.subTest(scope=scope, word=word):
+                    start = f"def seats : Nat := 2 {scope}\n"
+                    claim = f"{word} enough : True := "
+                    after = "\n#guard seats == 2"
+                    r = report(start + claim + "sorry" + after)
+                    clean = report(start + claim + "trivial" + after)
+                    self.assertEqual(r, clean)
+                    self.assertEqual(r["summary"]["proofs_excluded"], 1)
+                    self.assertEqual(r["files"][0]["declarations"][0]["end_line"], 1)
+                    self.assertNotIn("enough", str(r["findings"]))
+                    call = f"def seats ({word} : Nat → Nat → Nat) (n : Nat) := {scope}\n"
+                    program = report(call + word + " n (sorry : Nat)")
+                    self.assertEqual(program["summary"]["proofs_excluded"], 0)
+                    self.assertFalse(gate(program, fail_on="error")["passed"])
+
+    def test_a_scope_in_an_operand_or_exact_tactic_stays_in_the_value(self):
+        head = "def constant : Bool := false\n"
+        for e in ("!\n", "by\n  exact\n    ", "by\n  exact !\n    "):
+            for scope in WRAPS:
+                with self.subTest(prefix=e, scope=scope):
+                    code = head + "def answer : Bool := " + e + scope + " constant"
+                    r = report(code)
+                    self.assertEqual(r["summary"]["units"], 2)
+                    self.assertEqual(
+                        r["files"][0]["declarations"][-1]["end_line"], code.count("\n") + 1
+                    )
+                    self.assertTrue(gate(r, fail_on="error")["passed"])
