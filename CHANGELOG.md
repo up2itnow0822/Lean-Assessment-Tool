@@ -15,6 +15,9 @@
   from a tactic with the same spelling. Keep a written local predicate
   and its proof arguments separate from executable type families. Show
   a warning when duplicate definitions leave no unique destination.
+  Read the result of a typed branch, match, helper or lambda even when
+  the type has quantified binders. Keep method links and Boolean advice
+  stable when a local proof precedes a result.
 - Page through large scopes, missing files and added files. Jump
   directly to a result page by number. Print the current selection.
 - Flag an inverted Boolean condition (`CON007`) or a repeated simple

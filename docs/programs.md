@@ -55,6 +55,11 @@ Select the unrelated `add`. Neither the method call nor the parameter of
 `shadow` refers to it. Changing proof steps alone should leave these links
 unchanged.
 
+For example, a branch `| some f => f.add 2` can also start with a local
+proof such as `have _ok : True := by trivial` on its own line. The reader
+skips the proof when finding the first program term. It keeps the written
+types of program parameters and structure fields available for review.
+
 Source review checks local binders, named arguments and explicit receiver
 types. It follows simple method chains, typed alternatives and short groups
 of positional arguments. For example, if `start : Counter` and

@@ -835,3 +835,18 @@ intermediate candidates, the review findings and the regression studies.
   The 21 additional occurrences all had multiple destinations with the
   exact same spelling. The viewer keeps the warning and disables the link.
   Recheck the full packaged build and resubmit for both independent reviews.
+
+- 2026-12-24 — The fourth archive restored the duplicate warning, earlier
+  proof boundaries and all 87 methods and uses in the additional example.
+  Its complete source comparison confirmed that only five duplicate-name
+  reports changed. Both reviews found further issues with typed proofs,
+  local families, braced tactics and references across branches. Kept
+  this revision out of the merge.
+- 2026-12-24 — For the next candidate, the source reader and Lean agree on
+  140 local applications across two layouts and 260 typed values. The
+  latter include 130 proofs and 170 missing values in 130 programs.
+  Replayed all seven code examples and 16 separate alias controls. Changes
+  to an excluded proof now preserve all 17 method links in the paired
+  branch examples and all five Boolean findings in the paired return
+  examples. One shared list of program positions supplies the result
+  and its direct branches. Revalidate the packaged revision.
