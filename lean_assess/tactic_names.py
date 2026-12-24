@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from .model import Token
+from collections.abc import Iterator
+
+from .model import CLOSE, Token
 
 INTRODUCTIONS = {"intro", "rintro", "rename_i", "next"}
 GOAL_CASES = {"case", "case'", "next"}
@@ -23,6 +25,35 @@ def _goal_header(tokens: list[Token], start: int) -> bool:
     return False
 
 
+def _enclosing(tokens: list[Token], i: int) -> Iterator[int]:
+    """Walk backwards over a short prefix, skipping completed argument groups."""
+    pending: list[str] = []
+    for j in range(i - 1, max(-1, i - 97), -1):
+        word = tokens[j].value
+        if word in CLOSE:
+            pending.append(CLOSE[word])
+        elif not pending:
+            yield j
+        elif word == pending[-1]:
+            pending.pop()
+
+
+def _in_tactics(tokens: list[Token], i: int) -> bool:
+    # A new line to the left of the first tactic leaves that block. Continue
+    # outwards: a completed local proof can itself be inside a tactic.
+    column = tokens[i].column
+    for j in _enclosing(tokens, i):
+        word = tokens[j].value
+        first = tokens[j + 1]
+        if word in {"by", "finally", "decreasing_by", "do", "<;>", "·"} and (
+            first.line == tokens[i].line or first.column <= column
+        ):
+            return word != "do"
+        if tokens[j].line < first.line:
+            column = min(column, first.column)
+    return False
+
+
 def tactic_head(tokens: list[Token], i: int) -> bool:
     """Only an actual tactic can introduce local binders and goal labels."""
     if i <= 0 or tokens[i].value not in TACTIC_NAMES:
@@ -36,9 +67,4 @@ def tactic_head(tokens: list[Token], i: int) -> bool:
         return True
     if previous.line == tokens[i].line and previous.value not in {";", "|", "{", "=>"}:
         return False
-    for j in range(i - 1, max(-1, i - 97), -1):
-        if tokens[j].value in {"by", "finally", "decreasing_by", "<;>", "·"}:
-            return True
-        if tokens[j].value == "do":
-            break
-    return False
+    return _in_tactics(tokens, i)

@@ -2,6 +2,7 @@
 
 import shutil
 import unittest
+from itertools import product
 
 from lean_assess.engine import assess
 
@@ -26,6 +27,10 @@ def asTerm : Nat := by exact next floorRate
 def scopedIntro : Nat → Nat := by
   intro floorRate
   exact next floorRate
+def scopedAgain : Nat → Nat := by
+  have _ok : True := by trivial
+  intro floorRate
+  exact next floorRate
 def branches (b : Bool) : Nat := by
   cases b
   next => exact 4
@@ -48,6 +53,7 @@ def namedCase (b : Bool) : Nat := by
 #guard renamed == 15
 #guard asTerm == 10
 #guard scopedIntro 2 == 3
+#guard scopedAgain 2 == 3
 #guard branches false == 4
 #guard casesOf false == 10
 #guard namedCase false == 14
@@ -162,6 +168,26 @@ def indirect (x : Meter) :=
 """
 
 
+TACTIC_CALLS = ("intro", "rintro", "rename_i", "obtain", "rcases", "«intro»")
+
+
+def rates(proof: str, separator="\n  ") -> str:
+    lines = ["/-- Minimum charge. -/", "def floorRate : Nat := 9"]
+    for i, word in enumerate(TACTIC_CALLS[:-1], 1):
+        lines.extend(["/-- Add a surcharge. -/", f"def {word} (x : Nat) := x + {i}"])
+    for i, word in enumerate(TACTIC_CALLS, 1):
+        lines.extend(
+            [
+                "/-- Apply the surcharge. -/",
+                f"def net{i} : Nat :=",
+                f"  have _ok : True := {proof}{separator}{word} floorRate",
+            ]
+        )
+    for i, amount in enumerate([10, 11, 12, 13, 14, 10], 1):
+        lines.append(f"#guard net{i} == {amount}")
+    return "\n".join(lines) + "\n"
+
+
 class DirectedLinks(unittest.TestCase):
     def check(self, result, expected):
         self.assertEqual([f["message"] for f in result["findings"] if f["severity"] == "error"], [])
@@ -184,11 +210,40 @@ class DirectedLinks(unittest.TestCase):
                 "renamed": "floorRate rename_i",
                 "asTerm": "floorRate next",
                 "scopedIntro": "next",
+                "scopedAgain": "next",
                 "branches": "",
                 "casesOf": "floorRate next",
                 "namedCase": "case floorRate",
             },
         )
+
+    def charges(self, reader):
+        expected = {
+            f"net{i}": f"floorRate {name.strip('«»')}" for i, name in enumerate(TACTIC_CALLS, 1)
+        }
+        variants = (
+            rates("True.intro"),
+            rates("by trivial"),
+            rates("by\n    trivial"),
+            rates("\n    by trivial"),
+            rates("(by trivial : True)", "; "),
+        )
+        for i, text in enumerate(variants):
+            with self.subTest(layout=i):
+                report = reader(text)
+                self.check(report, expected)
+                table = report["files"][0]
+                self.assertEqual(table["cohesion"]["links"], 12)
+                self.assertEqual(table["cohesion"]["groups"], 1)
+                self.assertEqual(table["score"]["dimensions"]["cohesion"], 100)
+                self.assertNotIn("COH002", {d["rule"] for d in report["findings"]})
+
+    def test_local_proofs_cannot_change_calls(self):
+        self.charges(lambda text: assess({"Billing.lean": text}))
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_local_proofs_compiler(self):
+        self.charges(evaluate)
 
     def values(self, reader):
         self.check(
@@ -217,15 +272,15 @@ class DirectedLinks(unittest.TestCase):
         prefix = VALUES.split("def start :", 1)[0]
         for other in ("start", "«start»"):
             definitions = ["def start : Counter := ⟨1⟩", f"def {other} : Clock := ⟨2⟩"]
-            for order in (definitions, definitions[::-1]):
-                for body in ("start.read", "(start).read", "let x := start; x.read"):
-                    text = prefix + "\n".join([*order, f"def useBoth := {body}", ""])
-                    with self.subTest(order=order, body=body):
-                        result = assess({"Timing.lean": text})
-                        self.assertIn("COR008", {d["rule"] for d in result["findings"]})
-                        refs = result["files"][0]["declarations"][-1]["references"]
-                        self.assertTrue({"Counter.read", "Clock.read"}.isdisjoint(refs))
-                        self.assertEqual(refs, ["start"] if other == "start" else [])
+            bodies = ("start.read", "(start).read", "let x := start; x.read")
+            for order, body in product((definitions, definitions[::-1]), bodies):
+                text = prefix + "\n".join([*order, f"def useBoth := {body}", ""])
+                with self.subTest(order=order, body=body):
+                    result = assess({"Timing.lean": text})
+                    self.assertIn("COR008", {d["rule"] for d in result["findings"]})
+                    refs = result["files"][0]["declarations"][-1]["references"]
+                    self.assertTrue({"Counter.read", "Clock.read"}.isdisjoint(refs))
+                    self.assertEqual(refs, ["start"] if other == "start" else [])
 
     def flows(self, reader):
         self.check(

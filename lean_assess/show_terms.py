@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import Protocol
 
 from .model import CLOSE, Token
 from .names import Exports
@@ -10,8 +10,12 @@ from .prop_types import PROOF_VALUES, PropNames
 from .records import Projection
 from .type_terms import matching_pairs, ungroup
 
-if TYPE_CHECKING:
-    from .local_types import LocalTypes
+
+class TermContext(Protocol):
+    """Resolve a written domain using only the locals in scope at that term."""
+
+    def context(self, domain: list[Token]) -> Exports: ...
+    def role(self, i: int, domain: list[Token]) -> bool | None: ...
 
 
 def _separator(tokens: list[Token], start: int, pairs: dict[int, int]) -> int | None:
@@ -104,7 +108,7 @@ def shown_domain(terms: list[Token]) -> list[Token]:
 
 
 def shown_proof(
-    rhs: list[Token], scope: PropNames, binders: Exports, types: LocalTypes | None = None
+    rhs: list[Token], scope: PropNames, binders: Exports, types: TermContext | None = None
 ) -> bool:
     """Only treat a whole initializer as evidence when its entire result is shown."""
     if types is None and rhs and rhs[0].value == "(" and _ascribed_proof(rhs, scope, binders):
@@ -115,7 +119,7 @@ def shown_proof(
     return bool(domain) and scope.proposition(domain, types.context(domain) if types else binders)
 
 
-def _ascribed_results(n: Projection, types: LocalTypes, native: bool) -> None:
+def _ascribed_results(n: Projection, types: TermContext, native: bool) -> None:
     for left, end in n.pairs.items():
         if left < n.body or n.tokens[left].value != "(":
             continue
@@ -127,7 +131,7 @@ def _ascribed_results(n: Projection, types: LocalTypes, native: bool) -> None:
                 n.hide(left, end + 1)
 
 
-def explicit_results(n: Projection, types: LocalTypes, native: bool) -> None:
+def explicit_results(n: Projection, types: TermContext, native: bool) -> None:
     """Mark data tactics and proof operands while preserving adjacent program terms."""
     _ascribed_results(n, types, native)
     t = n.tokens
