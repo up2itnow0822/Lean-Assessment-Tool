@@ -8,12 +8,12 @@ from typing import NamedTuple
 from .identifiers import canonical, first_component
 from .lexer import CLOSE
 from .model import Token
-from .syntax import LOCAL_BINDINGS, signature_tokens
+from .syntax import FUN_ARROWS, LOCAL_BINDINGS, signature_tokens
 from .type_terms import ARROWS, group_indices, let_parts, matching_pairs, typed_binders
 
 QUANTIFIED = {"∀", "forall", "∃", "Σ", "Σ'"}
 DEPENDENT = ARROWS | {"×", "×'"}
-SEPARATORS = set(CLOSE) | {":=", ";", "=>", "←", "<-"}
+SEPARATORS = set(CLOSE) | FUN_ARROWS | {":=", ";", "←", "<-"}
 LIMIT = 192
 
 
@@ -68,11 +68,13 @@ def _ranges(
             break
 
 
-def _separator(t: list[Token], pairs: dict[int, int], start: int, delim: str) -> int | None:
+def _separator(
+    t: list[Token], pairs: dict[int, int], start: int, delimiters: frozenset[str]
+) -> int | None:
     end = min(len(t), start + LIMIT)
     i = start
     while i < end:
-        if t[i].value == delim:
+        if t[i].value in delimiters:
             return i
         if t[i].value in SEPARATORS:
             break
@@ -84,7 +86,7 @@ def _quantified(t: list[Token], pairs: dict[int, int], i: int) -> Iterator[tuple
     first = i + 1
     if first < len(t) and t[first].value == "!":
         first += 1
-    delim = "=>" if t[i].value in {"fun", "λ"} else ","
+    delim = FUN_ARROWS if t[i].value in {"fun", "λ"} else frozenset({","})
     end = _separator(t, pairs, first, delim)
     if end is not None:
         for k, visible in _ranges(t, pairs, first, end):

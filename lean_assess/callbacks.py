@@ -12,7 +12,7 @@ from .names import Declaration, Exports, Parameter
 from .parameters import domains
 from .prop_types import PropNames
 from .statements import statements
-from .syntax import LOCAL_BINDINGS, outer_indices
+from .syntax import FUN_ARROWS, LOCAL_BINDINGS, lambda_arrow, outer_indices
 from .type_terms import ARROWS, matching_pairs, typed_binders
 
 
@@ -131,8 +131,8 @@ class Callbacks(DirectCalls):
 
     def _lambda(self, start: int) -> None:
         head = self.t[start + 1 : start + 97]
-        j = next((k for k in outer_indices(head) if head[k].value in {"=>", "|", ";"}), None)
-        if j is None or head[j].value != "=>":
+        j = lambda_arrow(head)
+        if j is None:
             return
         arrow = start + j + 1
         signatures = self._signatures(head[:j], start, bare=True)
@@ -196,7 +196,7 @@ class Callbacks(DirectCalls):
         head = self.t[name : name + 96]
         for j in outer_indices(head):
             word = head[j].value
-            if word in LOCAL_BINDINGS or word in {";", "=>", "where"}:
+            if word in LOCAL_BINDINGS or word in FUN_ARROWS or word in {";", "where"}:
                 break
             if word in ASSIGNMENTS or word == "|":
                 return name + j

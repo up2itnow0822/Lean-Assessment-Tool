@@ -7,11 +7,12 @@ from dataclasses import dataclass, field
 
 from .records import Projection
 from .recursive_layout import Body, Scope
-from .syntax import BINDER_PREFIXES, LOCAL_BINDINGS, outer_indices
+from .syntax import BINDER_PREFIXES, FUN_ARROWS, LOCAL_BINDINGS, outer_indices
 
 ASSIGNMENTS = {":=", "←", "<-"}
 INTRODUCTIONS = {"intro", "rintro", "rename_i", "next"}
 LOCAL_NAMES = LOCAL_BINDINGS | {"obtain"}
+BINDING_END = FUN_ARROWS | {":=", ";", "return", "exact", "in", "←", "<-"}
 BINDERS = BINDER_PREFIXES | INTRODUCTIONS | {"|", "for", "obtain", "case", "case'"}
 
 
@@ -87,7 +88,7 @@ class LocalScopes:
                 continue
             if v == "with":
                 return self._rcases(first, j)
-            if v in {":=", "=>", ";", "return", "exact", "in", "←", "<-"}:
+            if v in BINDING_END:
                 break
             if v in BINDERS:
                 if v in {"mut", "rec"} and self._word(j - 1) == "let":
@@ -101,7 +102,15 @@ class LocalScopes:
             word = self._word(j)
             if word == "rcases":
                 return j
-            if word in {"match", "match?", "cases", "induction", "with", "=>", ";", ":="}:
+            if word in FUN_ARROWS or word in {
+                "match",
+                "match?",
+                "cases",
+                "induction",
+                "with",
+                ";",
+                ":=",
+            }:
                 return None
         return None
 
@@ -116,7 +125,11 @@ class LocalScopes:
             return True
         if previous in {":=", "←", "(", "return", "exact", "from"}:
             return False
-        return self.t[start].line > self.t[start - 1].line or previous in {"then", "else", "=>"}
+        return (
+            self.t[start].line > self.t[start - 1].line
+            or previous in FUN_ARROWS
+            or previous in {"then", "else"}
+        )
 
     def _after_initializer(self, binder: int, i: int, end: int) -> int:
         if binder in self.initializers:
@@ -130,7 +143,7 @@ class LocalScopes:
                     self.initializers[binder] = stop
                     return stop
                 break
-            if v in {"|", ";", "=>"}:
+            if v in FUN_ARROWS or v in {"|", ";"}:
                 break
         return i
 

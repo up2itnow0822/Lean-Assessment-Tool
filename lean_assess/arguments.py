@@ -14,10 +14,10 @@ from .model import Token
 from .names import Parameter, Shape
 from .records import Projection, entries
 from .resolution import DATA
-from .syntax import outer_indices
+from .syntax import FUN_ARROWS, lambda_arrow, outer_indices
 from .type_terms import ARROWS, codomain, matching_pairs, result_forms, typed_binders, ungroup
 
-BRANCH = {"=>", "then", "else", "exact", "refine", "refine'", "return"}
+BRANCH = FUN_ARROWS | {"then", "else", "exact", "refine", "refine'", "return"}
 
 
 def _ungroup(t: list[Token], i: int) -> int:
@@ -51,8 +51,8 @@ def lambda_value(n: Projection, first: int, data_result: bool) -> None:
     if first >= len(t) or t[first].value not in {"fun", "λ"}:
         return
     head = t[first + 1 : first + 97]
-    arrow = next((j for j in outer_indices(head) if head[j].value in {"=>", "|", ";"}), None)
-    if arrow is None or head[arrow].value != "=>":
+    arrow = lambda_arrow(head)
+    if arrow is None:
         return
     i = _ungroup(t, first + arrow + 2)
     if i == len(t) or t[i].value != "by":

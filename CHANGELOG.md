@@ -1,5 +1,18 @@
 # Change log
 
+## 1.16.0 — 2026-12-24
+
+- Review [branch simplifications](docs/branches.md) at the opening
+  `if`, including inside nested conditions. Changing this location
+  alone retains the earlier finding in baseline comparisons.
+- The scanner checks the identity of `id`, `true` and `false` and
+  skips conditional rewrites with visible actions and dependencies.
+  Explicitly qualified names are recognized.
+- Both `↦` and `=>` introduce ordinary function bodies. This can
+  correct which callback inputs are excluded and which program holes
+  are scored. Refresh a baseline on the same code for comparisons
+  involving these changes.
+
 ## 1.15.0 — 2026-12-24
 
 - The source scanner follows recorded `Std` imports, including narrower

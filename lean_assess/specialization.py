@@ -9,7 +9,7 @@ from itertools import chain
 from .identifiers import canonical
 from .model import Token
 from .names import Arity, Declaration, TypeParameter
-from .syntax import LOCAL_BINDINGS
+from .syntax import FUN_ARROWS, LOCAL_BINDINGS
 from .type_terms import (
     ARROWS,
     arrow_domains,
@@ -102,7 +102,7 @@ def lambda_parts(rhs: list[Token]) -> tuple[list[Token], list[Token]] | None:
     if len(term) < 4 or term[0].value not in {"fun", "λ"} or term[1].value == "|":
         return None
     for pos in group_indices(term, matching_pairs(term), 1, len(term) - 1):
-        if term[pos].value == "=>":
+        if term[pos].value in FUN_ARROWS:
             return term[1:pos], term[pos + 1 :]
     return None
 

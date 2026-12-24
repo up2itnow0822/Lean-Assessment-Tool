@@ -154,6 +154,8 @@ security. Inspect errors and important warnings before comparing scores.
 
 - [Assessment guide](docs/guide.md) explains usage, settings, scoring and limits.
 - [Rule reference](docs/rules.md) gives the evidence and repair for each rule.
+  See [reviewing a simplification](docs/branches.md) for examples where
+  removing an identical branch can change observable behavior.
 - [Verification record](docs/verification.md) describes test evidence and scope.
   The [parameter and library checks](docs/verification-parameters.md) cover
   program execution, proof changes and 86,277 selected compiler locations.

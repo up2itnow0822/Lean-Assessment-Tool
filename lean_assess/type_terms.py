@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from .identifiers import canonical
 from .lexer import CLOSE, OPEN
 from .model import Token
-from .syntax import LOCAL_BINDINGS, signature_tokens
+from .syntax import FUN_ARROWS, LOCAL_BINDINGS, signature_tokens
 
 ARROWS = {"→", "->"}
 LOW_PRECEDENCE = LOCAL_BINDINGS | {"fun", "λ", "if", "match", "Σ", "Σ'"}
@@ -303,7 +303,7 @@ def applied_lambda(tokens: list[Token]) -> Binding | None:
     """An immediately applied, single-parameter lambda binds the argument like a let."""
     if len(tokens) < 7 or tokens[1].value not in {"fun", "λ"}:
         return None
-    if tokens[2].kind != "ident" or tokens[3].value != "=>":
+    if tokens[2].kind != "ident" or tokens[3].value not in FUN_ARROWS:
         return None
     pairs = matching_pairs(tokens)
     end = pairs.get(0, len(tokens))

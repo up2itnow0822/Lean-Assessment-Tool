@@ -11,7 +11,7 @@ from .literals import check_literals
 from .model import Program, Token, Unit, contains, merge_spans
 from .notation import Notation
 from .operations import OPERATIONS, PARTIAL, SYNTAX
-from .syntax import ACTIONS, META
+from .syntax import ACTIONS, FUN_ARROWS, META
 
 MODIFIERS = {
     "partial": "COR004",
@@ -53,7 +53,7 @@ def _incomplete(out: Emitter, u: Unit) -> None:
         return
     if u.kind in {"def", "abbrev", "instance", "example"} and not u.body:
         out.add("COR005", u.keyword, "No implementation body was found.", u)
-    elif u.tokens[-1].value in {":=", "=>", "then", "else", "by"}:
+    elif u.tokens[-1].value in FUN_ARROWS or u.tokens[-1].value in {":=", "then", "else", "by"}:
         out.add("COR005", u.tokens[-1], "An expression is missing after this token.", u)
 
 

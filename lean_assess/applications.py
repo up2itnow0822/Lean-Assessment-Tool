@@ -10,10 +10,12 @@ from .model import Span
 from .names import Parameters
 from .records import Projection
 from .recursive_layout import Scope
+from .syntax import FUN_ARROWS
 
 # A name passed to a function is not an application head. In "map f xs",
 # for example, xs belongs to map even if the parameter f expects a proof.
-HEAD = {"(", "⟨", "[", ",", ";", ":=", "=>", "return", "exact", "then", "else", "<|", "←"}
+HEAD = {"(", "⟨", "[", ",", ";", ":=", "return", "exact", "then", "else", "<|", "←"}
+HEAD |= FUN_ARROWS
 HEAD |= {"+", "-", "*", "/", "%", "++", "==", "!=", "&&", "||", ">", "<", "≥", "≤"}
 HEAD |= {"|||", "&&&", "^^^", "<<<", ">>>", "^"}
 HEAD |= {"if", "bif", "unless", "match", "match?", "from", "while", "in", "do", "refine"}
@@ -59,9 +61,8 @@ class Signature:
     proves: bool = False
 
 
-BOUNDARY = {
+BOUNDARY = FUN_ARROWS | {
     ":=",
-    "=>",
     "←",
     "<-",
     "<|",

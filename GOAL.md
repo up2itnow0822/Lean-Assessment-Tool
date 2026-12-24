@@ -517,3 +517,10 @@ intermediate candidates, the review findings and the regression studies.
   inside a callback on line 18 with `↦` and the missing data on
   line 14 with `=>`. Trusted Lean identified line 14 with either
   spelling. Added this case to the same release.
+- 2026-12-24 — Recognized both lambda arrows while preserving the
+  original text. The paired tests and 43 related cases passed.
+  The development comparison restored the CSLib result and added
+  one nested conditional in Lean's compiler. Inspected the five
+  added proof ranges. Both spellings gave equal summaries and
+  scores across 477 lambdas in 145 files. Two long-line highlights
+  remained at the configured column 101 in both spellings.

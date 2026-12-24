@@ -19,7 +19,7 @@ from .parameters import declared_inputs, parameters, register_variables
 from .resolution import DATA, Resolution
 from .section_vars import SectionSlots
 from .specialization import arity, declared_result, lambda_parts, specialized, type_argument
-from .syntax import LOCAL_BINDINGS, VALUES, Command, Scope, outer_indices
+from .syntax import FUN_ARROWS, LOCAL_BINDINGS, VALUES, Command, Scope, outer_indices
 from .type_terms import (
     applied_lambda,
     codomain,
@@ -356,7 +356,7 @@ class PropNames(Resolution):
         if tail[0] in LOCAL_BINDINGS:
             return self._local(section, binders, depth)
         relations = RELATIONS.intersection(tail)
-        if "=>" not in tail:
+        if FUN_ARROWS.isdisjoint(tail):
             relations.update({"==", "!=", "&&", "||"}.intersection(tail))
         decision = self.notation.classify(section, tail, relations)
         if decision is not None:
@@ -409,7 +409,7 @@ class PropNames(Resolution):
         for i in outer_indices(arg):
             if arg[i].value == ":":
                 return is_predicate_type(arg[i + 1 :])
-            if arg[i].value == "=>" and arg[0].value in {"fun", "λ"}:
+            if arg[i].value in FUN_ARROWS and arg[0].value in {"fun", "λ"}:
                 return self.proposition(arg[i + 1 :], binders, depth + 1)
         return self.proposition(arg, binders, depth + 1)
 

@@ -15,7 +15,7 @@ from .prop_types import proof_value
 from .records import Projection
 from .recursive_layout import Scope
 from .resolution import DATA
-from .syntax import outer_indices
+from .syntax import FUN_ARROWS, outer_indices
 from .type_terms import codomain
 
 
@@ -35,7 +35,7 @@ def _header(tokens: list[Token], first: int) -> tuple[int, int] | None:
     colon = None
     for j in outer_indices(head):
         v = head[j].value
-        if v in {";", "let", "have", "=>"}:
+        if v in FUN_ARROWS or v in {";", "let", "have"}:
             return None
         if v == ":" and colon is None:
             colon = first + j + 1

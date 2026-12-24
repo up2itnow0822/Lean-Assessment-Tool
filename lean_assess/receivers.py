@@ -9,7 +9,7 @@ from .lexer import CLOSE
 from .local_scopes import LocalScopes
 from .model import Token
 from .names import Declaration
-from .syntax import outer_indices
+from .syntax import FUN_ARROWS, outer_indices
 from .type_terms import ARROWS, arrow_domains
 
 
@@ -22,7 +22,7 @@ class Receivers(LocalScopes):
         show = self._word(a) == "show"
         for k in outer_indices(section):
             word = section[k].value
-            if word in {"=>", ":=", ";", "let", "have", "fun", "λ", "by"}:
+            if word in FUN_ARROWS or word in {":=", ";", "let", "have", "fun", "λ", "by"}:
                 break
             if word != ("from" if show else ":"):
                 continue
@@ -59,7 +59,8 @@ class Receivers(LocalScopes):
         first = j + 1
         j = first
         while j < len(self.t) and j - first <= 96:
-            if self._word(j) in CLOSE or self._word(j) in {":=", "=>", "←", "<-", "|", ";"}:
+            word = self._word(j)
+            if word in CLOSE or word in FUN_ARROWS or word in {":=", "←", "<-", "|", ";"}:
                 return self.t[first:j]
             j = self.n.pairs.get(j, j) + 1
         return []

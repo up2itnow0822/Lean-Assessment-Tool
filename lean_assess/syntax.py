@@ -11,6 +11,9 @@ from .identifiers import canonical, components
 from .lexer import CLOSE, GUARD_DIRECTIVES, OPEN
 from .model import Lexed, Token
 
+# The fun parser accepts both spellings. Keep the source token unchanged
+# for excerpts, offsets and comparison fingerprints. Match arms use =>.
+FUN_ARROWS = frozenset({"=>", "↦"})
 PROOF_KINDS = {"theorem", "lemma", "corollary", "proposition", "fact"}
 VALUES = {"def", "abbrev", "opaque", "instance", "example", "axiom", "constant"}
 LOCAL_BINDINGS = {"let", "have", "letI", "haveI"}
@@ -192,6 +195,16 @@ def outer_indices(tokens: list[Token], start: int = 0) -> Iterator[int]:
             depth += 1
 
 
+def lambda_arrow(head: list[Token]) -> int | None:
+    """Look through typed binders, stopping before equations and later terms."""
+    for i in outer_indices(head):
+        if head[i].value in FUN_ARROWS:
+            return i
+        if head[i].value in {"|", ";"}:
+            break
+    return None
+
+
 def _prefix(tokens: list[Token], i: int, pairs: dict[int, int]) -> int:
     while i:
         if tokens[i - 1].value in MODIFIERS:
@@ -214,7 +227,7 @@ def _alias_allowed(tokens: list[Token], i: int, start: int) -> bool:
     if tokens[i].value in PROOF_KINDS - {"theorem"}:
         if i + 1 == len(tokens) or tokens[i + 1].kind != "ident":
             return False
-        if start and tokens[start - 1].value in NAMED | {":=", "=>", "(", "exact"}:
+        if start and tokens[start - 1].value in NAMED | FUN_ARROWS | {":=", "(", "exact"}:
             return False
         if i + 2 >= len(tokens) or tokens[i + 2].value not in {"(", "{", "⦃", "[", ":", ":=", "."}:
             return False
