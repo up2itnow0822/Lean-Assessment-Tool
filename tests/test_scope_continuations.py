@@ -165,6 +165,7 @@ class ScopeContinuations(unittest.TestCase):
             for start in ("verso (.", "verso (.none", 'verso (.none) "Trip', 'verso r##"Trip'):
                 for after in (
                     "@[inline] def late : Nat := sorry",
+                    "/-- Trips. -/ def late : Nat := sorry",
                     "example : Nat := sorry",
                     "#eval (sorry : Nat)",
                 ):

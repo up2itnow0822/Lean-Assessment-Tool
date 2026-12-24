@@ -73,10 +73,10 @@ of the file, so use a bounded form to put Lean code after a document.
 
 While you type, an unfinished genre or a missing closing quote can
 otherwise swallow the next declaration. If the scanner reaches the end
-without finding the end of a title string and sees a later declaration
-or `#guard` in the first column, it tries again from the following line.
-It can make this recovery once per file. A closed multiline string takes
-priority. After a syntax error, confirm the reported ranges before
+without finding the end of a title string, it resumes scanning on the
+next line. It can make this recovery once per file. Inside an unclosed
+group around a document, start the next declaration or its attributes
+in the first column. A closed multiline string takes priority. After a syntax error, confirm the reported ranges before
 relying on the score.
 
 Only use [trusted compiler review](guide.md) for a project you would

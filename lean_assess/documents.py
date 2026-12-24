@@ -28,21 +28,19 @@ _SPACE = re.compile(r"[ \n]+")
 _FENCE = re.compile(r":{3,11}(?!:)")
 
 
-_RESTART = re.compile(
-    r"^(?:(?:public|private|protected|noncomputable|unsafe|partial|meta) +)*"
-    r"(?:def|abbrev|theorem|opaque|structure|class|instance|inductive|#guard)\b",
-    re.MULTILINE,
-)
-
-
 def mark_unfinished_genres(tokens: list[Token], unclosed: list[int]) -> None:
-    """A draft genre can lack even a title or a partial delimiter.
+    """Recover only inside groups that were never closed.
 
-    Look only at parentheses that are still unpaired at EOF. A balanced
-    call to an ordinary function named verso keeps its full operand.
+    A draft document can be nested in a larger expression. Mark the
+    enclosing unpaired groups as well as a genre's own parenthesis.
+    Balanced ordinary calls to a function named verso remain untouched.
     """
+    if not unclosed:
+        return
+    markers = {"verso", "#doc", "#docs"}
+    last = next((j for j in reversed(range(len(tokens))) if tokens[j].value in markers), -1)
     for i in unclosed:
-        if i and tokens[i].value == "(" and tokens[i - 1].value in {"verso", "#doc", "#docs"}:
+        if i <= last or (i and tokens[i].value == "(" and tokens[i - 1].value in markers):
             tokens[i] = replace(tokens[i], kind="unfinished_genre")
 
 
@@ -161,19 +159,18 @@ class Documents:
         self.recovered_title = False
 
     def title_end(self, tokens: list[Token], start: int) -> int:
-        """Recover one unfinished title when a subsequent declaration is visible.
+        """Let the command parser handle the next line of an unfinished title.
 
-        Called only after a full string scan found no closing delimiter.
-        Valid multiline titles and ordinary strings have priority. One
-        restart bounds the cost of rescanning an unfinished raw string.
+        Only called after a full string scan found no closing delimiter.
+        A single restart bounds rescanning even for nested raw titles.
         """
         if (
             not self.recovered_title
             and _title_position(tokens)
-            and _RESTART.search(self.text, start)
+            and (end := self.text.find("\n", start)) >= 0
         ):
             self.recovered_title = True
-            return self.text.index("\n", start)
+            return end
         return len(self.text)
 
     @cached_property

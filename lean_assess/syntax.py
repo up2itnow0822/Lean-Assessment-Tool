@@ -208,8 +208,10 @@ def _prefix(tokens: list[Token], i: int, pairs: dict[int, int], draft: bool) -> 
 def _alias_allowed(tokens: list[Token], i: int, start: int) -> bool:
     # These extensions are legal identifiers in ordinary Lean. A reference to
     # a function named fact or lemma must not start a new command.
-    if i and tokens[i].value in ORDINARY and tokens[i - 1].value in BINDER_PREFIXES:
-        return False
+    if i and tokens[i].value in ORDINARY:
+        previous = tokens[i - 1]
+        if previous.value in BINDER_PREFIXES or previous.continues_expression:
+            return False
     if tokens[i].value in PROOF_KINDS - {"theorem"}:
         if i + 1 == len(tokens) or tokens[i + 1].kind != "ident":
             return False
@@ -286,10 +288,10 @@ def _command_start(
     draft = bool(stack and tokens[stack[0]].kind == "unfinished_genre")
     start = _prefix(tokens, i, pairs, draft)
     if stack:
-        if (tokens[start] if draft else t).column != 1 or t.value not in NAMED:
+        if draft:
+            return start if tokens[start].layout_column == 1 and t.value not in ORDINARY else None
+        if t.column != 1 or t.value not in NAMED or tokens[stack[0]].value == "(":
             return None
-        if tokens[stack[0]].value == "(":
-            return start if draft and t.value not in ORDINARY else None
     return start if _candidate(tokens, i, start, after_check) else None
 
 

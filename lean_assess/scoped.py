@@ -44,6 +44,7 @@ def mark_expression_scopes(tokens: list[Token]) -> None:
             # A layout decision must not change the lexical token kind.
             # Move comparisons use that kind in previous release reports.
             tokens[i] = replace(token, continues_expression=True)
+            tokens[end] = replace(tokens[end], continues_expression=True)
             next_scope = end + 1
 
 
