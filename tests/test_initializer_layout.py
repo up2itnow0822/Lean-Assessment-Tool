@@ -77,3 +77,136 @@ class InitializerLayout(unittest.TestCase):
         for sep in ("\n  ", "; "):
             with self.subTest(sep=sep):
                 self.compare(evaluate, sep)
+
+
+RETURNED = (
+    "show {domain} from have size := sorry; size",
+    "show {domain} from (have size := sorry; size)",
+    "(show {domain} from (have size := sorry; size))",
+    "show {domain} from ((have size := sorry; size))",
+    "show {domain} from (have size : {domain} := sorry; size)",
+    "(have size := sorry; size : {domain})",
+    "show {domain} from (have size := sorry; (size))",
+)
+
+
+def returned_values():
+    lines = []
+    target = []
+    for i, form in enumerate(RETURNED):
+        for j, sep in enumerate(("; ", "\n  ")):
+            for domain in ("Nat", "True"):
+                title = f"load{domain}{i}_{j}"
+                value = form.format(domain=domain)
+                lines.append(f"def {title} : Nat :=")
+                if domain == "Nat":
+                    line = f"  let amount := {value}{sep}amount"
+                    target.append((len(lines) + 1, line.index("sorry") + 1, "COR001"))
+                else:
+                    line = f"  let _h := {value}{sep}4\n#guard {title} == 4"
+                lines.extend(line.splitlines())
+    return "\n".join(lines) + "\n", target
+
+
+class ReturnedValues(unittest.TestCase):
+    def compare(self, reader):
+        self.verify(reader, returned_values)
+        self.verify(reader, in_context)
+
+    def verify(self, reader, build_case):
+        text, target = build_case()
+        report = reader(text)
+        self.assertFalse(report["summary"].get("unconfirmed_checks"))
+        actual = [
+            (f["line"], f["column"], f["rule"])
+            for f in report["findings"]
+            if f["severity"] == "error"
+        ]
+        self.assertEqual(actual, target)
+        self.assertEqual(report["summary"]["uncertain_regions"], 0)
+
+    def test_positions(self):
+        self.compare(lambda text: assess({"Charges.lean": text}))
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_trusted(self):
+        self.compare(evaluate)
+
+
+CONTEXTS = (
+    "if b then VALUE else 0",
+    "if b then 0 else VALUE",
+    "match b with | true => VALUE | false => 0",
+    "match b with | true => 0 | false => VALUE",
+    "let n := VALUE; n",
+    "let n := VALUE\n  n",
+    "if b then\n    VALUE\n  else 0",
+    "let n :=\n    VALUE\n  n",
+)
+BODIES = (
+    ("show Nat from (have size := sorry; size)", True),
+    ("show Nat from have size := sorry; size", True),
+    ("show Nat from (have _ok : True := sorry; 4)", False),
+    ("show Nat from (have size := 4; size)", False),
+)
+
+
+def in_context():
+    text = []
+    target = []
+    for i, branch in enumerate(CONTEXTS):
+        for j, (expr, data) in enumerate(BODIES):
+            for k, value in enumerate([expr, f"({expr})"]):
+                name = f"case{i}_{j}_{k}"
+                text.append(f"def {name} (b : Bool) : Nat :=")
+                for line in ("  " + branch.replace("VALUE", value)).splitlines():
+                    text.append(line)
+                    if data and "sorry" in line:
+                        target.append((len(text), line.index("sorry") + 1, "COR001"))
+                if not data:
+                    text.append(f"#guard {name} true == {0 if i in (1, 3) else 4}")
+    return "\n".join(text) + "\n", target
+
+
+WITNESSES = (
+    "show True from have size := sorry; size",
+    "show True from have size : True := sorry; size",
+    "show True from (have size := sorry; size)",
+    "show ∀ n : Nat, n = n from have size := sorry; size",
+    "show ∀ n : Nat, n = n from sorry",
+    "show ∃ n : Nat, n = 1 from sorry",
+    "show True from let size := sorry; size",
+    "show True from if b then sorry else sorry",
+    "show True from match b, b with | true, _ => sorry | _, _ => sorry",
+)
+
+
+class ProofContinuations(unittest.TestCase):
+    def compare(self, reader):
+        lines = ["def size : Nat := 8"]
+        expected = {"size": []}
+        for i, proof in enumerate(WITNESSES):
+            for j, sep in enumerate(("; ", "\n  ")):
+                for k, term in enumerate(("3", "size")):
+                    name = f"read{i}_{j}_{k}"
+                    lines.extend(
+                        [
+                            f"def {name} (b : Bool) : Nat :=",
+                            f"  let _h := {proof}{sep}{term}",
+                            f"#guard {name} false == {8 if k else 3}",
+                        ]
+                    )
+                    expected[name] = ["size"] if k else []
+        report = reader("\n".join(lines) + "\n")
+        self.assertFalse(report["summary"].get("unconfirmed_checks"))
+        self.assertFalse(report["summary"]["uncertain_regions"])
+        self.assertFalse([f["line"] for f in report["findings"] if f["severity"] == "error"])
+        units = report["files"][0]["declarations"]
+        self.assertEqual({r["name"]: r["references"] for r in units}, expected)
+
+    def test_source(self):
+        self.compare(lambda text: assess({"Lengths.lean": text}))
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_compiler(self):
+        self.compare(evaluate)

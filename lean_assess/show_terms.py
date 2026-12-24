@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections.abc import Iterator
 from typing import Protocol
 
@@ -9,6 +10,7 @@ from .model import CLOSE, Token
 from .names import Exports
 from .prop_types import PROOF_VALUES, PropNames
 from .records import Projection
+from .recursive_layout import Scope
 from .syntax import BINDER_PREFIXES, FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS
 from .type_terms import group_span, matching_pairs, returned_binding, ungroup
 
@@ -202,6 +204,33 @@ def _ascribed_results(n: Projection, types: TermContext, native: bool) -> set[in
     return returned
 
 
+def _shown_end(n: Projection, show: int, first: int) -> int:
+    """Stop before an enclosing continuation, branch, or tuple element."""
+    tokens = n.tokens
+    if show and tokens[show - 1].value == "(" and show - 1 in n.pairs:
+        return n.pairs[show - 1]
+    if first >= len(tokens):
+        return len(tokens)
+    start = bisect_left(tokens, tokens[show].line, hi=show, key=lambda t: t.line)
+    scope = Scope(min(tokens[start].column + 1, tokens[first].column))
+    i = first
+    while i < len(tokens) and i - first <= 512:
+        if scope.ended(tokens[i], tokens[i - 1].value):
+            break
+        i = n.pairs.get(i, i) + 1
+    return i
+
+
+def shown_initializer_end(n: Projection, show: int) -> int | None:
+    """The result can follow a quantified domain and include nested lets."""
+    separator = _separator(n.tokens, show, n.pairs)
+    if separator is None:
+        return None
+    first = separator + int(n.tokens[separator].value == "from")
+    end = _shown_end(n, show, first)
+    return end if first < end and end - first <= 512 else None
+
+
 def explicit_results(n: Projection, types: TermContext, native: bool) -> set[int]:
     """Mark data tactics and proof operands while preserving adjacent program terms."""
     returned = _ascribed_results(n, types, native)
@@ -215,7 +244,7 @@ def explicit_results(n: Projection, types: TermContext, native: bool) -> set[int
         role = types.role(i, t[i + 1 : separator])
         first = separator + int(t[separator].value == "from")
         if role is False:
-            _data_term(n, first, n.pairs.get(i - 1, len(t)), returned)
+            _data_term(n, first, _shown_end(n, i, first), returned)
         elif role and not native and i and t[i - 1].value == "(":
             close = n.pairs.get(i - 1)
             if close is not None and _standalone(t, n.pairs, first, close):
