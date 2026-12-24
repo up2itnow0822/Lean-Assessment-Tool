@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator
 
 from .identifiers import canonical
 from .lexer import CLOSE, OPEN
@@ -197,6 +197,18 @@ def result_forms(
     yield section, tail
 
 
+def known_result(tokens: list[Token], types: Collection[str]) -> bool:
+    """Require every branch to return a known type. A direct local alias
+    has the same result as its initializer.
+    """
+    for section, result in result_forms(tokens):
+        if value := returned_binding(section):
+            result = codomain(value)
+        if not result or result[0] not in types:
+            return False
+    return True
+
+
 def proposition_sort(words: list[str]) -> bool:
     """Sort 0 and Prop are the same sort. Sort 1 is Type."""
     return words in (["Prop"], ["Sort", "0"]) or words[:2] == ["Prop", "extends"]
@@ -306,6 +318,20 @@ def let_parts(tokens: list[Token]) -> Binding | None:
         tokens[assign + 1 : end],
         tokens[nxt:],
     )
+
+
+def returned_binding(tokens: list[Token]) -> list[Token]:
+    """Return the initializer of `let x := val; x` or `have x := val; x`."""
+    if not tokens or tokens[0].value not in LOCAL_BINDINGS:
+        return []
+    parts = let_parts(tokens)
+    if not parts:
+        return []
+    name, params, _, value, result = parts
+    result = ungroup(result)
+    if not name or params or len(result) != 1 or canonical(result[0].value) != name:
+        return []
+    return value
 
 
 def hoare_triple(tokens: list[Token]) -> bool:

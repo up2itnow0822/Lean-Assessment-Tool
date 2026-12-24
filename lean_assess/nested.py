@@ -211,7 +211,7 @@ class Nested:
             return proof_value(term) or shown_proof(
                 term, self.scope_at(i), self.binders, self.local_types
             )
-        if not uncertain_hypothesis(self.tokens[i].value, rhs):
+        if not uncertain_hypothesis(self.tokens[i].value, rhs) or self.local_types.returned_data(i):
             return False
         self.program.uncertain += 1
         return True

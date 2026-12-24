@@ -144,3 +144,73 @@ class CompoundAscriptions(unittest.TestCase):
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_data_compiler(self):
         self.check_programs(evaluate)
+
+
+PROOF_TERMS = (
+    "(match b, c with | true, true => allowed rate | _, _ => sorry : True)",
+    "(match x : b, y : c with | true, true => sorry | _, _ => allowed rate : True)",
+    "(show True from match b, c with | true, true => allowed rate | _, _ => sorry)",
+    "(show True by exact match b, c with | true, true => sorry | _, _ => allowed rate)",
+    "(show let P := True; P from sorry)",
+    "(sorry : if b then True else False)",
+    "(by exact sorry : if _h : b = true then True else False)",
+    "(if h : b then sorry else sorry : if c then True else False)",
+    "(id sorry : match b, c with | true, true => True | _, _ => False)",
+    "(have z := sorry; z : ∀ n : Nat, if b then n = n else True)",
+)
+VALUE_TERMS = (
+    "(match b, c with | true, true => rate | _, _ => sorry : Nat)",
+    "(match x : b, y : c with | true, true => sorry | _, _ => rate : Nat)",
+    "(show Nat from match b, c with | true, true => rate | _, _ => sorry)",
+    "(show Nat by exact match b, c with | true, true => sorry | _, _ => rate)",
+    "(show let T := Nat; T from sorry)",
+    "(have z := sorry; z : if b then Nat else Unit)",
+    "(by exact sorry : if _h : b = true then Nat else Fin 3)",
+    "(if h : b then sorry else sorry : if c then Bool else String)",
+    "(have z := sorry; z : match b, c with | true, true => Nat | _, _ => Unit)",
+    "(have z := sorry; z : let T := Nat; T)",
+    "(show Nat from match b, c with | true, true => rate | _, _ => 0, (sorry : Nat))",
+    "(if h : b then rate else 0, if _h : c then sorry else 0)",
+)
+
+
+def choices():
+    lines = [PREFIX.rstrip()]
+    links = {"rate": []}
+    for i, value in enumerate((*PROOF_TERMS, *VALUE_TERMS)):
+        title = f"trial{i}"
+        lines.extend([f"def {title} (b c : Bool) : Nat :=", f"  let _v := {value}", "  1"])
+        if i < len(PROOF_TERMS):
+            lines.extend([f"#guard {title} true true == 1", f"#guard {title} false false == 1"])
+        links[title] = ["rate"] if "rate" in value and i >= len(PROOF_TERMS) else []
+    return "\n".join(lines) + "\n", links
+
+
+class BranchTypes(unittest.TestCase):
+    def compare(self, reader):
+        text, links = choices()
+        report = reader(text)
+        self.assertFalse(report["summary"].get("unconfirmed_checks"))
+        self.assertFalse(report["summary"]["uncertain_regions"])
+        actual = [
+            (f["line"], f["column"], f["rule"])
+            for f in report["findings"]
+            if f["severity"] == "error"
+        ]
+        target = [
+            (i, k + 1, "COR001")
+            for i, row in enumerate(text.splitlines(), 1)
+            if row.removeprefix("  let _v := ") in VALUE_TERMS
+            for k in range(len(row))
+            if row.startswith("sorry", k)
+        ]
+        self.assertEqual(actual, target)
+        units = report["files"][0]["declarations"]
+        self.assertEqual({r["name"]: r["references"] for r in units}, links)
+
+    def test_source(self):
+        self.compare(lambda text: assess({"Choices.lean": text}))
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_trusted(self):
+        self.compare(evaluate)

@@ -21,6 +21,7 @@ from .type_terms import (
     group_indices,
     hoare_triple,
     is_predicate_type,
+    known_result,
     let_parts,
     matching_pairs,
     projection_name,
@@ -29,6 +30,7 @@ from .type_terms import (
     ungroup,
 )
 
+DATA_TYPES = DATA.union(SCALAR_TYPES)
 PROOF_VALUES = {"rfl", "trivial", "True.intro", "Eq.refl", "And.intro", "Or.inl", "Or.inr"}
 
 
@@ -142,8 +144,7 @@ class PropNames(Resolution):
         """True for evidence, False for known data, None for an unresolved type."""
         if self.proposition(domain, local):
             return True
-        result = codomain(scalar_types(domain, self._scope_active))
-        return False if result and (result[0] in DATA or result[0] in SCALAR_TYPES) else None
+        return False if known_result(scalar_types(domain, self._scope_active), DATA_TYPES) else None
 
     def _function_binders(self, head: list[Token], outer: Exports | None = None) -> Exports:
         """A bare binder in a lambda or inferred definition also shadows outer names."""

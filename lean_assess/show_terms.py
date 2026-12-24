@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Protocol
 
 from .model import CLOSE, Token
 from .names import Exports
 from .prop_types import PROOF_VALUES, PropNames
 from .records import Projection
-from .syntax import QUANTIFIERS
+from .syntax import BINDER_PREFIXES, FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS
 from .type_terms import matching_pairs, ungroup
 
 
@@ -19,16 +20,47 @@ class TermContext(Protocol):
     def role(self, i: int, domain: list[Token]) -> bool | None: ...
 
 
+_PATTERN = {"match", "match?", "match_expr", "|"}
+_HEADER = BINDER_PREFIXES | _PATTERN | {"if", "bif", "unless", "suffices", "obtain"}
+_BODY = FUN_ARROWS | {";", ":=", "←", "<-", "then", "else", "with", "from"}
+
+
+def _separators(tokens: list[Token], pairs: dict[int, int], first: int, end: int) -> Iterator[int]:
+    """Yield outer separators only. Each binder owns its colon, and a
+    pattern or discriminant list owns commas up to its body.
+    """
+    header = ""
+    i = first
+    while i < end:
+        word = tokens[i].value
+        if word in _HEADER:
+            header = word
+        elif word in _BODY:
+            header = ""
+        elif word == ",":
+            if header in QUANTIFIERS:
+                header = ""
+            elif header not in _PATTERN:
+                yield i
+        elif word in {"▸", "|>"} or (word == ":" and not header):
+            yield i
+        i = pairs.get(i, i) + 1
+
+
 def _separator(tokens: list[Token], start: int, pairs: dict[int, int]) -> int | None:
     """Lean accepts a show term followed by either fromTerm or byTactic."""
-    i = start + 1
+    i, pending = start + 1, 0
     # Bound lookahead and skip balanced groups. An unfinished show must
     # never pick up a delimiter in the next argument or an outer expression.
     while i + 1 < len(tokens) and i - start <= 512:
         word = tokens[i].value
         if word in {"from", "by"}:
             return i if i > start + 1 else None
-        if word in CLOSE or word in {"show", ";", ":="}:
+        if word in LOCAL_BINDINGS:
+            pending += 1
+        elif word == ";" and pending:
+            pending -= 1
+        elif word in CLOSE or word == "show" or (not pending and word in {";", ":="}):
             return None
         i = pairs.get(i, i) + 1
     return None
@@ -36,12 +68,9 @@ def _separator(tokens: list[Token], start: int, pairs: dict[int, int]) -> int | 
 
 def _standalone(tokens: list[Token], pairs: dict[int, int], first: int, end: int) -> bool:
     """The rest of a tuple or an outer computation need not be a proof."""
-    i = first
-    while i < end:
-        if tokens[i].value in {",", "|>", "▸"}:
-            return False
-        i = pairs.get(i, i) + 1
-    return first < end
+    return first < end and all(
+        tokens[i].value == ":" for i in _separators(tokens, pairs, first, end)
+    )
 
 
 def _binder(tokens: list[Token], left: int, split: int, end: int) -> bool:
@@ -87,39 +116,18 @@ def _binder(tokens: list[Token], left: int, split: int, end: int) -> bool:
     return False
 
 
-def _after_binders(tokens: list[Token], pairs: dict[int, int], i: int, end: int) -> int:
-    """Skip the domain colon and comma of one quantified type."""
-    i += 1
-    while i < end:
-        if tokens[i].value == ",":
-            return i + 1
-        if tokens[i].value in {";", ":=", "=>", "↦", "←", "|"}:
-            break
-        i = pairs.get(i, i) + 1
-    return end + 1
-
-
 def _result_colon(tokens: list[Token], pairs: dict[int, int], left: int, end: int) -> int | None:
-    """Locate the outer colon that survives all branch and binding separators."""
-    split = None
-    i = left + 1
-    while i < end:
-        word = tokens[i].value
-        if split is not None and word in QUANTIFIERS:
-            i = _after_binders(tokens, pairs, i, end)
-            continue
-        if word == ":":
-            if split is not None or i == left + 1:
-                return None
-            split = i
-        elif word in {",", "▸"}:
+    """Skip binder colons, including named tests and match discriminants.
+
+    Once the value ends, all remaining branches and binders belong to the
+    type. In particular, a second `if h : ...` cannot cancel that split.
+    """
+    for i in _separators(tokens, pairs, left + 1, end):
+        if tokens[i].value == ",":
             return None
-        elif word in {";", ":=", "=>", "↦", "←", "<-", "|", "then", "else", "with"}:
-            # A preceding colon belongs to the condition, binder or local
-            # declaration. A trailing colon can still ascribe the whole term.
-            split = None
-        i = pairs.get(i, i) + 1
-    return split if i == end else None
+        if tokens[i].value == ":":
+            return i if i > left + 1 else None
+    return None
 
 
 def _ascription(tokens: list[Token], pairs: dict[int, int], left: int, end: int) -> list[Token]:
