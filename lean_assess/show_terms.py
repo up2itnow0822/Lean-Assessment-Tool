@@ -35,6 +35,15 @@ def _standalone(tokens: list[Token], pairs: dict[int, int], first: int, end: int
     return first < end
 
 
+def _binder(tokens: list[Token], left: int, split: int) -> bool:
+    # Plain names may instead introduce (x y : P). Compound expressions,
+    # tactics and holes cannot be a list of binder names.
+    first = tokens[left + 1].value
+    return first not in PROOF_VALUES | {"by", "sorry", "admit"} and all(
+        t.kind == "ident" for t in tokens[left + 1 : split]
+    )
+
+
 def _ascription(tokens: list[Token], pairs: dict[int, int], left: int, end: int) -> list[Token]:
     """Recognize a complete (term : type), without treating a binder as an operand."""
     if not 4 <= end - left <= 512:
@@ -56,12 +65,7 @@ def _ascription(tokens: list[Token], pairs: dict[int, int], left: int, end: int)
         i = pairs.get(i, i) + 1
     if split is None:
         return []
-    # Plain names may instead introduce (x y : P). Compound expressions,
-    # tactics and holes cannot be a list of binder names.
-    first = tokens[left + 1].value
-    if first not in PROOF_VALUES | {"by", "sorry", "admit"} and all(
-        t.kind == "ident" for t in tokens[left + 1 : split]
-    ):
+    if _binder(tokens, left, split):
         return []
     return tokens[split + 1 : end]
 

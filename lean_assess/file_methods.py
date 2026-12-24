@@ -203,8 +203,8 @@ class MethodLinks(Receivers):
             else:
                 self._target(i, owner, path[len(key) + 1 :])
 
-    def record(self, names: dict[int, str], local: set[int], typ: list[Token]) -> None:
-        """Keep the method as a target even when its receiver is a local variable."""
+    def _receivers(self, names: dict[int, str], local: set[int]) -> dict[int, str]:
+        """Collect scoped uses and attach results whose file-level owner is explicit."""
         uses = {
             i: names[i]
             for i in local
@@ -223,6 +223,11 @@ class MethodLinks(Receivers):
                 self._target(i, receiver, name)
             else:
                 uses[i] = name
+        return uses
+
+    def record(self, names: dict[int, str], local: set[int], typ: list[Token]) -> None:
+        """Keep the method as a target even when its receiver is a local variable."""
+        uses = self._receivers(names, local)
         self._leading(names, typ)
         if uses:
             self._resolve(uses, typ)

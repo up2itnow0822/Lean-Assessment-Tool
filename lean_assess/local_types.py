@@ -15,8 +15,7 @@ from .type_terms import ungroup
 class LocalTypes(Captures):
     """Look up written types and short type aliases without elaborating user code."""
 
-    @cached_property
-    def _uses(self) -> dict[int, int]:
+    def _starts(self) -> dict[int, list[tuple[str, int, int]]]:
         # Visit binders backwards so adjacent declarations can share their
         # enclosing boundary. Resolve names forwards, after the initializer.
         starts: dict[int, list[tuple[str, int, int]]] = {}
@@ -30,6 +29,11 @@ class LocalTypes(Captures):
                 first, end = limits
                 starts.setdefault(max(first, i + 1), []).append((name, end, i))
             needed.add(first_component(name))
+        return starts
+
+    @cached_property
+    def _uses(self) -> dict[int, int]:
+        starts = self._starts()
         if not starts:
             return {}
         active: dict[str, list[tuple[int, int]]] = {}

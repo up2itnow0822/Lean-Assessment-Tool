@@ -56,6 +56,20 @@ def _checked_names(
             program.targets[n.tokens[i].start] = (candidates[i],)
 
 
+def _signature(n: Projection, program: Program, spans: list[Span]) -> None:
+    if n.binders:
+        signature = {
+            i: canonical(t.value)
+            for i, t in enumerate(n.tokens[: n.body])
+            if t.kind == "ident"
+            and "." in t.value
+            and first_component(canonical(t.value)) in n.binders
+            and not contains(spans, t.start)
+        }
+        if signature:
+            MethodLinks(n, program).signature(signature)
+
+
 def source_links(
     n: Projection, bindings: RecursiveGroups, program: Program, spans: list[Span], typ: list[Token]
 ) -> None:
@@ -68,17 +82,7 @@ def source_links(
         and t.value not in KEYWORDS
         and not contains(spans, t.start)
     }
-    if n.binders:
-        signature = {
-            i: canonical(t.value)
-            for i, t in enumerate(n.tokens[: n.body])
-            if t.kind == "ident"
-            and "." in t.value
-            and first_component(canonical(t.value)) in n.binders
-            and not contains(spans, t.start)
-        }
-        if signature:
-            MethodLinks(n, program).signature(signature)
+    _signature(n, program, spans)
     if not candidates:
         return
     local = _local_positions(n, bindings, candidates, program)
