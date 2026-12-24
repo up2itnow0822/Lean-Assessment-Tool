@@ -14,6 +14,35 @@ from tools.installed_cli import expect, run
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def workshop(wd: Path) -> None:
+    root = ROOT / "docs" / "workshop"
+    expect(run(wd, "--version").startswith("Lean Assessment Tool "), "Unexpected executable")
+    source = ["--format", "json"]
+    draft = str(root / "draft")
+    reviewed = str(root / "reviewed")
+    run(wd, draft, "--bundle", "original")
+    original = wd / "original"
+    report = json.loads((original / "report.json").read_bytes())
+    expect(report["score"]["overall"] == 93 and report["mode"] == "source", "Wrong source score")
+    expect(report["summary"]["findings"] == 13 and report["summary"]["checks"] == 8, "Draft drift")
+    before = json.loads(run(wd, draft, "--config", str(root / "spacing.toml"), *source))
+    rules = {f["rule"] for f in report["findings"]}
+    remaining = {f["rule"] for f in before["findings"]}
+    expect({"CON007", "CON008"} <= remaining, "Missing simplifications")
+    expect(rules - remaining == {"FMT006", "FMT007"}, "Unexpected policy impact")
+    after = json.loads(run(wd, reviewed, "--baseline", "original/report.json", *source))
+    expect(after["comparison"]["resolved"] == 13 and not after["findings"], "Wrong comparison")
+    checks = ["--trusted-lean", "--fail-on", "error", *source]
+    failed = json.loads(run(wd, draft, *checks, expected=1))
+    errors = [f["line"] for f in failed["findings"] if f["rule"] == "COR011"]
+    expect(errors == [37, 38, 39, 42, 43], "Duration or privacy evidence lost")
+    passed = json.loads(run(wd, reviewed, *checks))
+    expect(passed["summary"]["checks"] == 11 and passed["gate"]["passed"], "Review failed")
+    expect(not passed["summary"].get("unconfirmed_checks"), "Incomplete check evidence")
+    expect(not passed["findings"] and passed["summary"]["proofs_excluded"] == 1, "Scope drift")
+    print("Six dimensions, two preferences, five failed requirements and eleven reviewed checks")
+
+
 def documents(wd: Path) -> None:
     args = ["-", "--fail-on", "error"]
     run(wd, *args, "--bundle", "first", stdin=PAGE, expected=1)
@@ -375,6 +404,7 @@ def visit : Nat := 7"""
 
 
 JOURNEYS = {
+    "workshop": workshop,
     "documents": documents,
     "moves": moves,
     "headers": headers,

@@ -43,7 +43,10 @@ two-module Lake package created by the test.
 After installing a candidate, run `python3 -m tools.acceptance reports`.
 Other journeys include `compare`, `moves`, `graph`, `safety`, `trusted`, `scope`, `arguments`,
 `conditional`, `literals`, `repository`, `layout`, `markup`, `coursework`, `records`,
-`headers`, `documents` and `decisions`. The document case edits a printed
+`headers`, `documents`, `decisions` and `workshop`. The workshop reproduces
+the telescope review with the installed CLI. Run `python3 -m unittest -v
+tools.browser_programs` for keyboard, path coverage, in-file navigation
+and an end-to-end repair. The document case edits a printed
 example and then repairs a real value. It checks the gate, comparison
 and all five formats. The header case places a program directly against
 a quoted import and checks all five exports in source and trusted modes.

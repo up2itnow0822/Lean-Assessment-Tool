@@ -780,3 +780,11 @@ intermediate candidates, the review findings and the regression studies.
   Checked 2,254 pure comparisons in the branch controls and 216 in
   the layout study with Lean. Compare like-for-like exclusions, locations
   and policy gates in the installed upgrade.
+
+- 2026-12-24 — The development viewer visited 36,433 program rows
+  across 3,090 pages in all 100 large v1.20 reports. Compared 19,423
+  direct references each way, then re-exported the original JSON bytes.
+  The telescope workshop produced 13 source observations, including all
+  six dimensions. Lean caught five failed checks at the expected lines.
+  Next verify the packaged version independently, including earlier
+  reports, the access checks and both layout preferences.
