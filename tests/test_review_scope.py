@@ -7,6 +7,33 @@ from lean_assess.engine import assess
 
 from .test_assertions import evaluate
 
+INDENTS = """/-- Add two amounts. -/
+def wide (n : Nat) : Nat :=
+        n + (have _h : True := trivial; n + 1)
+
+/-- Add one amount. -/
+def second (p : Bool) (n : Nat) : Nat :=
+        if p then have _h : True := trivial; n else n + 1
+
+#guard wide 4 == 9
+#guard second true 5 == 5
+#guard second false 5 == 6
+"""
+
+GAPS = """/-- Keep a value after witnessing it. -/
+def keep (n : Nat) (_h : True := trivial) : Nat := n
+
+/-- Keep the first value. -/
+def first : Nat := keep 1 trivial
+
+
+
+
+def second : Nat := 2
+#guard first == 1
+#guard second == 2
+"""
+
 TIMERS = """/-- Choose a delay. -/
 def delay (p : Bool) (n : Nat) : Nat :=
   if p then
@@ -229,6 +256,26 @@ class ReviewScopes(unittest.TestCase):
         self.assertEqual(a["findings"], b["findings"])
         self.assertEqual(a["summary"], b["summary"])
 
+    def spacing(self, read):
+        for source, proof, code, count in (
+            (GAPS, " 1 trivial", "FMT007", 1),
+            (INDENTS, "have _h : True := trivial; ", "FMT006", 2),
+        ):
+            repaired = source.replace(proof, " 1" if code == "FMT007" else "")
+            reference = self.check(read, repaired)
+            self.assertEqual(sum(f["rule"] == code for f in reference["findings"]), count)
+            variants = [source, source.replace(":= trivial;", ":= (by\n          trivial);")]
+            for text in set(variants):
+                annotated = self.check(read, text)
+                self.assertEqual(annotated["score"], reference["score"])
+                self.assertEqual(
+                    [(f["rule"], f["fingerprint"]) for f in annotated["findings"]],
+                    [(f["rule"], f["fingerprint"]) for f in reference["findings"]],
+                )
+
+    def test_unchanged_layout_around_internal_proofs(self):
+        self.spacing(scan)
+
     def timers(self, read):
         plain = TIMERS.replace("    have _h : True := trivial\n", "")
         reference = self.check(read, plain)
@@ -291,6 +338,13 @@ class ReviewScopes(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_trusted_evidence(self):
-        for check in (self.layout, self.proofs, self.patterns, self.names, self.timers):
+        for check in (
+            self.layout,
+            self.proofs,
+            self.patterns,
+            self.names,
+            self.timers,
+            self.spacing,
+        ):
             with self.subTest(check=check.__name__):
                 check(evaluate)

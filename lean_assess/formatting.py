@@ -45,7 +45,7 @@ def _ordinary(unit: Unit) -> bool:
 
 def _indent(out: Emitter, unit: Unit) -> None:
     i = unit.body_index
-    if not 0 < i < len(unit.tokens) or unit.excluded:
+    if not 0 < i < len(unit.tokens):
         return
     assign, first = unit.tokens[i - 1 : i + 1]
     if (
@@ -57,7 +57,12 @@ def _indent(out: Emitter, unit: Unit) -> None:
     ):
         return
     src = out.program.source
-    if src.at(unit.tokens[-1].end - 1)[0] != first.line:
+    # A proof inside a term can span lines without adding program lines.
+    end = unit.tokens[-1].end - 1
+    erased = sum(
+        src.at(b)[0] - src.at(a)[0] for a, b in unit.excluded if first.start < a and b <= end
+    )
+    if src.at(end)[0] - erased != first.line:
         return
     if src.text[src.starts[first.line - 1] : first.start] == " " * (first.column - 1):
         out.add("FMT006", first, f"The body starts after {first.column - 1} spaces.", unit)
@@ -73,6 +78,9 @@ def _definition_layout(out: Emitter) -> None:
         _indent(out, unit)
         if prev is not None:
             start, end = prev.tokens[-1].end, unit.tokens[0].start
+            if prev.excluded:
+                # A final explicit proof argument belongs to the preceding call.
+                start = max(start, prev.excluded[-1][1])
             # Count only actual whitespace. A projected proof, #guard or
             # intervening explanation is never a blank line.
             gap = src.text[start:end]

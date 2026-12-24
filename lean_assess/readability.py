@@ -11,7 +11,8 @@ from .identifiers import canonical
 from .lexer import CLOSE
 from .model import Token, Unit
 from .operations import OPERATIONS, SYNTAX
-from .syntax import META, TYPES, outer_indices
+from .recursive_layout import term_break
+from .syntax import LOCAL_BINDINGS, META, TYPES, outer_indices
 
 
 def decisions(u: Unit) -> int:
@@ -65,7 +66,17 @@ def _limits(out: Emitter, u: Unit, branches: int, args: int) -> None:
 
 _ARM_END = CLOSE.keys() | {",", "|", "then", "else"}
 _UNFINISHED = SYNTAX.keys() | {"_"}
-_KEEP_TEST = _UNFINISHED | {"←", "<-", "do"}
+# A visible assertion, trace or monadic action can matter even with equal results.
+_KEEP_TEST = _UNFINISHED | {
+    "←",
+    "<-",
+    "do",
+    "assert!",
+    "debug_assert!",
+    "dbg_trace_if_shared",
+    "dbgTraceVal",
+    "_root_.dbgTraceVal",
+}
 
 
 def _atomic(t: Token) -> bool:
@@ -75,8 +86,19 @@ def _atomic(t: Token) -> bool:
 def _arm_end(tokens: list[Token], start: int, end: int) -> bool:
     if end == len(tokens) or tokens[end].value in _ARM_END:
         return True
-    # A semicolon can continue an effectful branch. Accept a let value only.
-    return tokens[end].value == ";" and start > 0 and tokens[start - 1].value == ":="
+    if not start or tokens[start - 1].value != ":=":
+        return False
+    if tokens[end].value == ";":
+        return True
+    if tokens[end].line == tokens[end - 1].line or not term_break(tokens, end):
+        return False
+    # Lean's layout separator has the same role as a semicolon here.
+    for t in reversed(tokens[max(0, start - 97) : start - 1]):
+        if t.value in LOCAL_BINDINGS:
+            return tokens[end].column <= min(t.column, tokens[start].column)
+        if t.value in {":=", ";", "←", "<-", "=>"}:
+            break
+    return False
 
 
 def _result_width(tokens: list[Token], start: int, then: int) -> int:
@@ -159,9 +181,10 @@ def _branches(out: Emitter, u: Unit, tokens: list[Token]) -> None:
     operations = out.program.operations
     for start, i, width in _plain_branches(tokens, operations):
         if width == 3:
-            # Any hidden argument may distinguish otherwise identical expressions.
+            # Check for proof arguments after operands. Proof bindings
+            # immediately following then or else cannot apply an operand.
             if not _calculation(tokens, i) or any(
-                _continues(u, tokens, k) for k in range(i, i + 8)
+                _continues(u, tokens, i + offset) for offset in (1, 3, 5, 7)
             ):
                 continue
             out.add("CON008", start, "Both branches repeat the same calculation.", u)
