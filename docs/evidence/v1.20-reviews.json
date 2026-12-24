@@ -1,0 +1,175 @@
+{
+  "scope": "Separate agent reviews of the pinned Anvil source archives. These verdicts concern the local changes. GitHub review and merge checks are separate.",
+  "attempts": [
+    {
+      "revision": "70663d66f9d209439413eb5a69d215f2b5f64442",
+      "tree": "e215e04f7170193f1d77d0516a7ff491a0d99b7d",
+      "archive_sha256": "2ff996f019ad14ce50ea62ec7c84d39028b42da512b23bfddda43c09bd738614",
+      "tracked_files": 380,
+      "wheel_sha256": "fbba4a6b2f76b2188b7c803271fee3f33c1d08d30031363f55102022a538d5f4",
+      "code_review_sha256": "80bcd02b1bca6a3df92d4d0e2a4ba6bc33b37a3bcc79be0a6c55514c1f1fc1f0",
+      "security_review_sha256": "9379e7d839e25cf24002bdc5726026c8a06f03de911e1d5f2a051e8090aebad4",
+      "code_review": "CHANGES_REQUESTED",
+      "security_review": "changes_requested",
+      "changes_requested": [
+        "Preserve program scope around code blocks that start in lists, block quotes and on opening lines.",
+        "Keep local open and set_option wrappers with their terminal document expressions.",
+        "Retain later program declarations after a malformed genre, including after a theorem.",
+        "Carry omitted document evidence through syntax quotations. Exclude ambiguous moves and duplicate suggestions.",
+        "Ignore whitespace inside an excluded document when checking the program line."
+      ],
+      "quality": "pass",
+      "security": "pass"
+    },
+    {
+      "revision": "cfd0778bc4282eb36d47ea2472ba98e472614bc8",
+      "tree": "51f9e15b8027b758d09c42be77b4b0ae72f5951e",
+      "archive_sha256": "2abc0233018c54957c9e96689e6c37e0ee206ec0012f835c09c5b26c72a375b7",
+      "tracked_files": 380,
+      "wheel_sha256": "d58d7d73645f77ad2544cf2efadad2770e49a7034397dcb8b68e096fbfd07074",
+      "code_review_sha256": "40923e11e7d4d1928dbe83c1eddfa2cfc1fd7e598e63473fb04854ba8e9de606",
+      "security_review_sha256": "922d5c385c4e235d32f9c7b691751ba0e27517ddaca523d82b012b2ee8f6f8c0",
+      "code_review": "CHANGES_REQUESTED",
+      "security_review": "pass",
+      "changes_requested": [
+        "Keep balanced parentheses in ordinary calls to a function named verso, including inside a proof.",
+        "Preserve local scope in fenced terms, named commands and ordinary expressions. Check layouts beginning in column one."
+      ],
+      "quality": "pass",
+      "security": "pass"
+    },
+    {
+      "revision": "32305132b8d573de7977a8b82e1f3bf176256f51",
+      "tree": "431f93f663e2b8e9d37fd65c29aecf34bbbdf6af",
+      "archive_sha256": "283d304f267d8b203fef9e680b2e32a5987a9fc5b7a8b1bbae1d129693e77ea3",
+      "tracked_files": 381,
+      "wheel_sha256": "b5c9776abd0fa89d504dbe6082a43f057439ffbbd4887cf000e2920e9448e616",
+      "code_review_sha256": "2c126888244977a255e9e666e09942aa1e7114682eab23e1f0d4c137268a085a",
+      "security_review_sha256": "f55c829d9261a8bd9cc34d6fa76b0032359770bb913b7f2f49f232956afefa97",
+      "code_review": "CHANGES_REQUESTED",
+      "security_review": "changes_requested",
+      "changes_requested": [
+        "Report missing values after a scoped open or set_option, including nested and arithmetic operands.",
+        "Recover when an incomplete title, missing title or partial colon fence occurs inside a theorem."
+      ],
+      "quality": "pass",
+      "security": "pass"
+    },
+    {
+      "revision": "ce82a96f1819f248f7451ad1d8360862f494e5eb",
+      "tree": "0335a7cc70d35364e749c6c92cbf13a7f4761c1e",
+      "archive_sha256": "089c9f9ca71fcbacb24650bf0e0b9946b242850fa751353c1a6508e5dd2264c9",
+      "tracked_files": 382,
+      "wheel_sha256": "6cde35416b79adcd2ba01bc2a66cc7b2392dce3c9530bf6b15e5ae8a78869763",
+      "code_review_sha256": "4674510606dfb378b51345919300aa434eda425fa7bf4114695801eadb1a20bd",
+      "security_review_sha256": "2f3640133ad15525db384649c4a533bde13a7904b7c0df022e2edabe339d92f1",
+      "code_review": "CHANGES_REQUESTED",
+      "security_review": "changes_requested",
+      "changes_requested": [
+        "Keep ordinary identifiers after an expression scope with their program or proof.",
+        "Retain prefixed declarations and examples after an unfinished document title.",
+        "Recognize unfinished genres nested inside ordinary calls."
+      ],
+      "quality": "pass",
+      "security": "pass"
+    },
+    {
+      "revision": "b0327d4d05d1291f47a3471c14ac2d9902464b69",
+      "tree": "842400e9a0ecaf785e16df5a12a8eaf35417e4b1",
+      "archive_sha256": "3b7133dac4bc0f18f392a6cc6d0a4cb9daf344ce5d8a877ec01b1ea5ca57363a",
+      "tracked_files": 382,
+      "wheel_sha256": "ab52ab8a40723fba5658acaeb42215cc19f2ac4fec85377dc1173f269a1ac3cd",
+      "code_review_sha256": "150724bea6661ccb41acc9c2eb6d9e0a6bc80ce5466059c127b17ca3d68e27f7",
+      "security_review_sha256": "d635315524e3034461d4f1cc8b2a0c3fe089c30c69419ea15eb20917c0cfaff8",
+      "code_review": "CHANGES_REQUESTED",
+      "security_review": "pass",
+      "changes_requested": [
+        "Recognize ordinary names following a local expression scope in conditions, return statements and nested bindings."
+      ],
+      "quality": "pass",
+      "security": "pass"
+    },
+    {
+      "revision": "b399c8f4252d0fec86791a7b03b495bdfe2fc367",
+      "tree": "4347c746d656f28dd219d5fdf849f7f55b9f456c",
+      "archive_sha256": "ec8736bac9e937867a23416c459c2d61c3353b345394bb1658249b75f84d5776",
+      "tracked_files": 382,
+      "wheel_sha256": "e3d86a89ea128813489e2c259ceac0213483a460c4681c2c0d294bae288cebac",
+      "code_review_sha256": "1678a7dfd00d328a8e090cddce4e0dd4fc3d0181ab6735efaaf388c8be75588c",
+      "security_review_sha256": "5408041ee441e53f7f24d9b90f4727b770bbab14b23879b890c52b202400600f",
+      "code_review": "CHANGES_REQUESTED",
+      "security_review": "changes_requested",
+      "changes_requested": [
+        "Distinguish a same-line wrapper governing an explicit lemma from a call to an ordinary local function.",
+        "Leave an optional return at the end of its function when the following scope introduces a command.",
+        "Recognize multiplication on program parameters named solve_by_elim, with and without a space."
+      ],
+      "quality": "pass",
+      "security": "pass"
+    },
+    {
+      "revision": "83d8f8858ee07186797828b343dafdd1bb5ad2c9",
+      "tree": "b66093d3598f4b66607c51cac4297d5c8797765e",
+      "archive_sha256": "4ae14b2dc8d1becb14ed90e9c7a31be54a41974f80a6ff76fc9049a01d437a39",
+      "tracked_files": 382,
+      "wheel_sha256": "97e94e9a5f8c4aacf072ad93db631cd5b11ce47196affbd4772dc2b498d0226a",
+      "code_review_sha256": "8d95f05d48e8113e0fac1131c26a3078382bc46a4a655aba8d47c6ed1063e22d",
+      "security_review_sha256": "fabd711b329e9283ff6aa87b94f1f9543733e8f74b636000992d5c3224ceb9d6",
+      "code_review": "CHANGES_REQUESTED",
+      "security_review": "pass",
+      "changes_requested": [
+        "Keep postfix list and array indexing separate from negation and following command scopes.",
+        "Honor complete tactic blocks with local bindings before a separate scope.",
+        "Protect scoped calls to ordinary types named lemma from being classified as proof aliases."
+      ],
+      "quality": "pass",
+      "security": "pass"
+    },
+    {
+      "revision": "6940b7e81f0976d955d1f72a3fefe81f172e8a1b",
+      "tree": "29a68d1c49979906ce3609b0b8435d028752c43d",
+      "archive_sha256": "065f1e7d0efa60594904948c06aeb275232e536453a3b5ade6e62d222e445cb6",
+      "tracked_files": 382,
+      "wheel_sha256": "ea68fd58dbf8f8cad4fb70559759f528672940ca79dedf5ad756df814bf8e96f",
+      "code_review_sha256": "c4319d02b1c0bb1b5644837d77719b865e4e0f7192e5693976e1009e66fb9746",
+      "security_review_sha256": "bf0ae8c002400513b9e1bcaf431a8e0714d2518012ee95ffc05c49a2073da339",
+      "code_review": "LGTM",
+      "security_review": "pass",
+      "changes_requested": [],
+      "quality": "pass",
+      "security": "pass"
+    },
+    {
+      "revision": "a6611811fe9029bb5f27dfa513f16f905f9b7cb3",
+      "tree": "6a7dcdc5608b13d33b2e03be8a00571a5aaaeeb8",
+      "archive_sha256": "f1826c81c5a30530fafb9d46b7ce530381aaa997856531615c97370134580f1b",
+      "tracked_files": 383,
+      "wheel_sha256": "d582e3a3d40c44db3b95aaf75fb6061591c6f5e784912807de82da6d0f858e07",
+      "code_review_sha256": "b5ae581f704e57534b44969101812e1c8b525b52ca9d358d9dfd39b78e93a96c",
+      "security_review_sha256": "b909d9e583ed1d655c3ceb6db2d2397298e0fa45081e27c36563d77b2ec13d31",
+      "code_review": "CHANGES_REQUESTED",
+      "security_review": "changes_requested",
+      "changes_requested": [
+        "Keep binding results after postfix operators, bare return and multiline initializers.",
+        "Separate real document commands from deeper results, including nested local scopes.",
+        "Recognize actions inside do and by and operators that continue on the next line."
+      ],
+      "quality": "pass",
+      "security": "pass"
+    },
+    {
+      "revision": "723d7a8e381690247d0b10b8cc8516d94886c998",
+      "tree": "48c8040a2e0a9c129232aacc57eacb97a124159e",
+      "archive_sha256": "48b58779e6bab787d635dc964b1862bd3c01447cd0701b62a23ee806fd3d25a8",
+      "tracked_files": 384,
+      "wheel_sha256": "6c91661c65e2a391435e89488bfe6174dee8257bd4b1a1aaff3e7c33a03b8517",
+      "code_review_sha256": "7720f23951c7c71f7cd15119bca024196d23b357311b1a748491763b99c4cda8",
+      "security_review_sha256": "af6b46093107327d1348380bb2b2411bc29fa0753e4b8b8cb945fcb29b488cd1",
+      "code_review": "LGTM",
+      "security_review": "pass",
+      "changes_requested": [],
+      "quality": "pass",
+      "security": "pass"
+    }
+  ]
+}

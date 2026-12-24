@@ -1,0 +1,126 @@
+{
+  "revision": "723d7a8e381690247d0b10b8cc8516d94886c998",
+  "wheel": "6c91661c65e2a391435e89488bfe6174dee8257bd4b1a1aaff3e7c33a03b8517",
+  "historical_and_current": {
+    "widths": [
+      320,
+      1366
+    ],
+    "distinct": 455,
+    "opens": 910,
+    "versions": {
+      "1.0.0": 1,
+      "1.1.0": 1,
+      "1.2.0": 1,
+      "1.3.0": 1,
+      "1.4.0": 1,
+      "1.5.0": 1,
+      "1.6.0": 1,
+      "1.7.0": 1,
+      "1.8.0": 1,
+      "1.9.0": 1,
+      "1.10.0": 1,
+      "1.11.0": 1,
+      "1.12.0": 1,
+      "1.13.0": 1,
+      "1.14.0": 1,
+      "1.15.0": 30,
+      "1.16.0": 89,
+      "1.17.0": 19,
+      "1.18.0": 122,
+      "1.18.1": 52,
+      "1.19.0": 62,
+      "1.20.0": 66
+    },
+    "bytes_per_width": 134253591,
+    "maximum_bytes": 46867975,
+    "failed_gates_per_width": 160,
+    "trusted_per_width": 136,
+    "unscored_per_width": 2,
+    "log_sha256": "27e9154c34f7c64b111d44a3a2036cbf1f845f913995eee74f3ee72701528d7f",
+    "offline_requests": 0,
+    "page_errors": 0,
+    "criteria": "Reopen each unique report offline. Compare all six scores, overall score and gate, including absent scores. Verify read-only controls, no horizontal overflow and a byte-exact JSON export."
+  },
+  "exercise": {
+    "version": "1.20.0",
+    "guide_sha256": "adf983522d5a80090f2c344e412b95946b822be7be18261d821b27e20b501105",
+    "repair_sha256": "5021595adc3671fd17e188cc7c73108bba136b6bcf20f2e4ff54870c45bf3969",
+    "views": [
+      {
+        "width": 1366,
+        "files": {
+          "draft": {
+            "score": 69,
+            "findings": 2,
+            "sha256": "3fc5893562608175619cb9d442ac0e530b24a3b91213f24bc64c28535e66487a",
+            "html": "c09647ac6b626cfb880407438315422412329a7f92cd116b6ed6806e1d72847a",
+            "working_copy": "adf983522d5a80090f2c344e412b95946b822be7be18261d821b27e20b501105"
+          },
+          "working": {
+            "score": 99,
+            "findings": 1,
+            "sha256": "552954f8c88d42cbfdd45a6a0f3a5c767eff61b433a9345d87ff10f59334d747",
+            "html": "d862d4410fb55e0c1313b23380fd9eb77754cb0b9f0cea7090c25cfc938f1830",
+            "working_copy": "5021595adc3671fd17e188cc7c73108bba136b6bcf20f2e4ff54870c45bf3969"
+          },
+          "proof": {
+            "score": 99,
+            "findings": 1,
+            "sha256": "45d9b07622afb6255ff9fa7dd990471c1aea3ee4864ac3f3b1ae3a875993b2c4",
+            "html": "98cee745e64f131a9bdf051aacc4a3bf9ca8a4dc2d16be20476bf5e9172ad148",
+            "working_copy": "f913880ad0c6898faffd44d9865d5e9d2f6c1cc16e189317eb930546804321d3"
+          },
+          "prose": {
+            "score": 99,
+            "findings": 1,
+            "sha256": "45d9b07622afb6255ff9fa7dd990471c1aea3ee4864ac3f3b1ae3a875993b2c4",
+            "html": "98cee745e64f131a9bdf051aacc4a3bf9ca8a4dc2d16be20476bf5e9172ad148",
+            "working_copy": "57a4c6c6c08a24fddde091fe6c8f8ecaca289747d74dad968876e448bf4f730e"
+          }
+        },
+        "requests_offline": 0,
+        "page_errors": 0,
+        "loopback_assessments": 4
+      },
+      {
+        "width": 320,
+        "files": {
+          "draft": {
+            "score": 69,
+            "findings": 2,
+            "sha256": "3fc5893562608175619cb9d442ac0e530b24a3b91213f24bc64c28535e66487a",
+            "html": "c09647ac6b626cfb880407438315422412329a7f92cd116b6ed6806e1d72847a",
+            "working_copy": "adf983522d5a80090f2c344e412b95946b822be7be18261d821b27e20b501105"
+          },
+          "working": {
+            "score": 99,
+            "findings": 1,
+            "sha256": "552954f8c88d42cbfdd45a6a0f3a5c767eff61b433a9345d87ff10f59334d747",
+            "html": "d862d4410fb55e0c1313b23380fd9eb77754cb0b9f0cea7090c25cfc938f1830",
+            "working_copy": "5021595adc3671fd17e188cc7c73108bba136b6bcf20f2e4ff54870c45bf3969"
+          },
+          "proof": {
+            "score": 99,
+            "findings": 1,
+            "sha256": "45d9b07622afb6255ff9fa7dd990471c1aea3ee4864ac3f3b1ae3a875993b2c4",
+            "html": "98cee745e64f131a9bdf051aacc4a3bf9ca8a4dc2d16be20476bf5e9172ad148",
+            "working_copy": "f913880ad0c6898faffd44d9865d5e9d2f6c1cc16e189317eb930546804321d3"
+          },
+          "prose": {
+            "score": 99,
+            "findings": 1,
+            "sha256": "45d9b07622afb6255ff9fa7dd990471c1aea3ee4864ac3f3b1ae3a875993b2c4",
+            "html": "98cee745e64f131a9bdf051aacc4a3bf9ca8a4dc2d16be20476bf5e9172ad148",
+            "working_copy": "57a4c6c6c08a24fddde091fe6c8f8ecaca289747d74dad968876e448bf4f730e"
+          }
+        },
+        "requests_offline": 0,
+        "page_errors": 0,
+        "loopback_assessments": 4
+      }
+    ],
+    "view_log_sha256": "e8fda11354a9b9e08c81dbbd8d1504b7b9488ef49a694c688ea523e12db6b075",
+    "method": "Use Enter to import the guide example in Chromium. Jump from COR001 to line 18 and replace only the selected sorry with 5. Then revise the proof and the document body separately. Compare each response and JSON export with the CLI, including all scores and comparison results. Download the exact working copy, inspect scope and exercise JSON and standalone HTML offline. Check any exception, remote request or horizontal overflow."
+  }
+}

@@ -1,0 +1,206 @@
+{
+  "assessed": "723d7a8e381690247d0b10b8cc8516d94886c998",
+  "method": "Original modules and independently collected Lean + Verso results. Match every marked unfinished value by file, line and column in both assessments, including malformed inputs. Require zero additional error findings for the compiler-accepted subset. On rejected inputs two intentional false guards must produce COR011 only with trusted Lake. Counts per mode. Walks is the same set used for the 18-module document test.",
+  "other_checks": {
+    "boundaries": {
+      "Markers": {
+        "files": 22,
+        "report_sha256": "e228485bb4ffe9bfabbf5d2a2294f335b51692456c4b2153d06dd0449f624a3a"
+      },
+      "Walks": {
+        "files": 18,
+        "report_sha256": "9b629fde3519b799cd604ed283cbfd857714ec7be0feb09da04e9561f9b58c04"
+      },
+      "controls": {
+        "files": 23,
+        "report_sha256": "ff8e5e7ef5050047ec79059de299cfd1550806e7b1cc6304108f574b57a55104"
+      }
+    },
+    "cut_sha256": "bcf75d430ef40e3a5090932a492d4940faacc30406c03530d1f5e97cda030891",
+    "draft_sha256": "7d2d6535b2ddc04ef17fea9917f3275686926187076b2756933fa004cf129560",
+    "drafts": 1950,
+    "header_truncations": 151
+  },
+  "totals": {
+    "accepted": 115,
+    "accepted_holes": 97,
+    "checks": 106,
+    "files": 132,
+    "matched_holes": 118,
+    "proofs": 59,
+    "rejected": 17
+  },
+  "trials": [
+    {
+      "accepted": 18,
+      "files": 18,
+      "labels_sha256": "7ad8a1aa5fcd7b0f2d0d9c5b63c84d2785172d20f560c288dd243de28979f44f",
+      "modes": {
+        "lake": {
+          "accepted_holes": 30,
+          "accepted_other_errors": 0,
+          "checks": 30,
+          "flagged_guards": [],
+          "matched_holes": 30,
+          "proofs": 18,
+          "rejected_other_errors": {},
+          "sha256": "c1560ef2b79d31425690dd3c52e1eca999783966f327357d6453ad1b360117e8"
+        },
+        "source": {
+          "accepted_holes": 30,
+          "accepted_other_errors": 0,
+          "checks": 30,
+          "flagged_guards": [],
+          "matched_holes": 30,
+          "proofs": 18,
+          "rejected_other_errors": {},
+          "sha256": "2bd7dae886be4d4b661bcebe7d6b7a01354e6e014877f62dc5ecb968bba61457"
+        }
+      },
+      "native_log_sha256": "cb55a84d862e809c17372771e392754eae6bc1f439a0e280024682eaec597319",
+      "rejected": 0,
+      "suite": "Walks"
+    },
+    {
+      "accepted": 23,
+      "files": 33,
+      "labels_sha256": "d0e7d44807b038f09d79b0e6253489594d8ff11a57b3346f29c124e70879d6bb",
+      "modes": {
+        "lake": {
+          "accepted_holes": 45,
+          "accepted_other_errors": 0,
+          "checks": 64,
+          "flagged_guards": [
+            [
+              "BrokenGuard.lean",
+              11
+            ],
+            [
+              "NamedSame.lean",
+              14
+            ]
+          ],
+          "matched_holes": 64,
+          "proofs": 34,
+          "rejected_other_errors": {
+            "COR005": 2,
+            "COR006": 16,
+            "COR011": 2
+          },
+          "sha256": "15ffb9fa4b6828a13a5d9274a2efc7850a342c97cf87bdeacf88681643b1fe78"
+        },
+        "source": {
+          "accepted_holes": 45,
+          "accepted_other_errors": 0,
+          "checks": 64,
+          "flagged_guards": [],
+          "matched_holes": 64,
+          "proofs": 34,
+          "rejected_other_errors": {
+            "COR005": 2
+          },
+          "sha256": "7194aa8ab47536ea7a286825a0f5270979c6e05610850032691cf3aa4ad80df8"
+        }
+      },
+      "native_log_sha256": "f40d2819b27702705a37b5ab3c5d1a5198011bf853b91777f5be24e393b019f6",
+      "rejected": 10,
+      "suite": "Edge"
+    },
+    {
+      "accepted": 33,
+      "files": 39,
+      "labels_sha256": "cc367f2fdca9b4023f66b96eb16eb16c4b43bcb0b0cc160f353e40470895fad3",
+      "modes": {
+        "lake": {
+          "accepted_holes": 15,
+          "accepted_other_errors": 0,
+          "checks": 12,
+          "flagged_guards": [],
+          "matched_holes": 16,
+          "proofs": 3,
+          "rejected_other_errors": {
+            "COR006": 6
+          },
+          "sha256": "1222dd67d83d432b6cc02e6ab8b55b47e8705b9772defa28370fd0cc4d87a98b"
+        },
+        "source": {
+          "accepted_holes": 15,
+          "accepted_other_errors": 0,
+          "checks": 12,
+          "flagged_guards": [],
+          "matched_holes": 16,
+          "proofs": 3,
+          "rejected_other_errors": {},
+          "sha256": "a0f370f6691eb9df02c0699f4390f9753947bb432c39ef161566465279056baf"
+        }
+      },
+      "native_log_sha256": "f2f1521731d7d924e77abd858f6b19dce833ffc918f8faa8eb50700c3a761c86",
+      "rejected": 6,
+      "suite": "Riders"
+    },
+    {
+      "accepted": 7,
+      "files": 7,
+      "labels_sha256": "3623aaf92d1c16bbed05134f7bf81b704abf18ef2b24808e1406676916db785c",
+      "modes": {
+        "lake": {
+          "accepted_holes": 7,
+          "accepted_other_errors": 0,
+          "checks": 0,
+          "flagged_guards": [],
+          "matched_holes": 7,
+          "proofs": 0,
+          "rejected_other_errors": {},
+          "sha256": "0bb9a4267fbd6b09964b65e62c2c00fa7e9ef9ffcc14a9a189e7d2903f2ef882"
+        },
+        "source": {
+          "accepted_holes": 7,
+          "accepted_other_errors": 0,
+          "checks": 0,
+          "flagged_guards": [],
+          "matched_holes": 7,
+          "proofs": 0,
+          "rejected_other_errors": {},
+          "sha256": "589d2a8eaf17fb42042e162f7495eeb67ef5df95a12977de6fa43ac8b21296a7"
+        }
+      },
+      "native_log_sha256": "1a23b0060baba28acffc1b8942b16b3b2b4844da595b0eb105485b62b77ca34d",
+      "rejected": 0,
+      "suite": "Aligned"
+    },
+    {
+      "accepted": 34,
+      "files": 35,
+      "labels_sha256": "785707f6b0c9b870e340747c718d827c7d15de60ec4ce3f220eaf286f936af85",
+      "modes": {
+        "lake": {
+          "accepted_holes": 0,
+          "accepted_other_errors": 0,
+          "checks": 0,
+          "flagged_guards": [],
+          "matched_holes": 1,
+          "proofs": 4,
+          "rejected_other_errors": {
+            "COR006": 2
+          },
+          "sha256": "5da9712edda55d9b2727e3b387f862a615742e9a083178e422b7819c4d9ef99d"
+        },
+        "source": {
+          "accepted_holes": 0,
+          "accepted_other_errors": 0,
+          "checks": 0,
+          "flagged_guards": [],
+          "matched_holes": 1,
+          "proofs": 4,
+          "rejected_other_errors": {},
+          "sha256": "ec69dd2dbd1e8ad50eb5c5d9e4c51b08ecec6bfb22693af98b2e1abdd89de6a5"
+        }
+      },
+      "native_log_sha256": "0193d5dc06f85c0f3c2a2c530a1767123aa29252406655b2a531f03ce2d9e365",
+      "rejected": 1,
+      "suite": "Boxes"
+    }
+  ],
+  "version": "1.20.0",
+  "wheel": "6c91661c65e2a391435e89488bfe6174dee8257bd4b1a1aaff3e7c33a03b8517"
+}

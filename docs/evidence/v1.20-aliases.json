@@ -1,0 +1,395 @@
+{
+  "revision": "723d7a8e381690247d0b10b8cc8516d94886c998",
+  "wheel_sha256": "6c91661c65e2a391435e89488bfe6174dee8257bd4b1a1aaff3e7c33a03b8517",
+  "method": "Local original programs. Test conditionals, match, nested bindings, optional returns and ordinary names through three different local scopes. Compare each control in the installed source and trusted Lean modes, at the same relative path for proof-only edits. Three marked program holes must fail the gate in each mode. No third-party Lean loaded for these examples.",
+  "matrix": {
+    "sha256": "fb8a00d10460e80aa1341c9fcffb6e40f3386cb4d0dc932e63c38e0b5fe105a5",
+    "cases": 180,
+    "positions": 20,
+    "names": 3,
+    "scopes": 3
+  },
+  "inputs": {
+    "Aliases": "fb8a00d10460e80aa1341c9fcffb6e40f3386cb4d0dc932e63c38e0b5fe105a5",
+    "Decl": "cbecc9958dee5f5387a750382d2d1398029503e08556e5519e283ea58d3701de",
+    "Functions": "f3a9211140ec9cff42f66748471a25e7b931f0b93e9e94f331f144add01ba261",
+    "Line": "95ead14e1c27ff234807a29980f823d8a5aea7fd35a3e0cf16ea440c4f1f8742",
+    "Tactics": "eacbc8d7a632f4206ec64aeffa7579e079d89ca1b3886f7e0e2a9628c8348308",
+    "CheckCommand": "41777c249cc0a983da80d35e558ec4f828a3c2efbe97507b0ddadea008315c20",
+    "Product": "a17e97d900473582486053daf99f3d564ab4e78f9281fe5bc52b36f7bcced8c8",
+    "ReturnCommand": "3749f0aff59c2bd4a99d6e133514b2420a8e2ef5172b7ce5aad2f71db2ef8b3b",
+    "Unary": "92933d3f6f733660ca2a25469f854bdc521e9af9484b2bb6e6d8c8fdb65e8e3d",
+    "TacticOperand": "33e75981f2b65f5ee094180696d3e8cd590777dffe1a27222465448651f4015d",
+    "DirectClean": "4edec386e76ea1616e2b9796ccaaecff236a75e54e246a9421462b97ae1ce0f3",
+    "DirectProof": "10ab9bb297e09e83ebbbd85747e92db8089a7db520a03a447dd838f5c7f1d529",
+    "LocalProof": "d4e13c7a7f559289c6becdb8dba3f690b4ce68d4c7cbcf031bdc4188997546ea",
+    "LocalProofSplit": "4555b7a9f748a6718ee673ab0efa483166a87f7511f3918dd30b6897cfa1f26d",
+    "ReturnCheck": "9d20bad66d9fecb7b533d7e10670482ad0cec9558e8a72f8a5552a29fc2fbd09",
+    "ReturnOperand": "8e937e91b6a3c9240294b5d2dd350eca00084a5cdd314d137f4f351c8a7d70aa",
+    "StarAdjacent": "206919401db37411f1d35216894e283ef67ca15a52fbc6b3de13c3d995b1160c",
+    "ArrayIndex": "3be6c79b62f886e83ca3cb08b83cd7721312178d8178d95db4b90fe0b67b33e0",
+    "PostfixIndex": "35428ebf8aa49dc001da7b841c7f951779ead06f41fda8cbc066b7e3fb7786c1",
+    "Negative": "108d0eafecdb84d976f69be8bc369fe9d243b10566668240d3ed45725d515a3a",
+    "AliasGuard": "faa851e729e4b33934cf176abe7a42ece1efaaf0c8f7a194f6db5bcb34ef8d32",
+    "TacticWithProof": "1593132b99c3d0eecd11915175cbec3d1f52577977d3dd2c1fa8365379e1ed05",
+    "TacticWithValue": "c53a381fbaae89787fff29e06074edadd3e96459338ddbc8470503a4d00a4d58",
+    "TypeAlias": "5a12b4c8e38b8c7e2cc6a78845269a8788d668178e2bacb2e7e86cba02983673",
+    "TypeCallMissing": "75c61013cc9e88ba8351e0f3630a0aedaa950cb55b03426541f4488f75ee2d03"
+  },
+  "reports": {
+    "source": {
+      "Aliases": {
+        "report_sha256": "e4f67be77c4993bf51243e24ab98bad501cad3a01c5accd9e32210a64dcfd57a",
+        "units": 360,
+        "assertions": 180,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "Decl": {
+        "report_sha256": "69d204573307f077e25d3b9f84663447580b0374e53f4fffbf5ebfbcbf47fce1",
+        "units": 3,
+        "assertions": 2,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "Functions": {
+        "report_sha256": "eb903d444612f1c3470e3b87426d23a4b547600b622981cc4eddf528eec16d76",
+        "units": 6,
+        "assertions": 3,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "Line": {
+        "report_sha256": "2f51f5619967e2157a7850833ad0061905ea907621ba8a69f5da638ca4dfcdfd",
+        "units": 6,
+        "assertions": 3,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "Tactics": {
+        "report_sha256": "1415cc09d97886b4cc499c1a44cf96dbe4147465a60fa776cc356889f6889eee",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "CheckCommand": {
+        "report_sha256": "074b15f625c28915db49037a0a5a90fe37a4020204b550d1a979cc09be22a677",
+        "units": 2,
+        "assertions": 2,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "Product": {
+        "report_sha256": "30542c642b2d88521e106a489b47d69b755f6e93a84bd549e155fc56fccdb498",
+        "units": 1,
+        "assertions": 0,
+        "proofs_excluded": 0,
+        "marked_program_holes": 1
+      },
+      "ReturnCommand": {
+        "report_sha256": "f81c85145ad5ae98ea3fe54dfd56d6378aa4e2552c4a37b56229577fd932645b",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "Unary": {
+        "report_sha256": "f7dfc923df8e203cddb8c7993b84d7c21be88e01b5e3939705410819168c1a39",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "TacticOperand": {
+        "report_sha256": "f48d46059d8def68a96b481f08f8375c2c26beee97f4e3b686ecffaba55147a7",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "DirectClean": {
+        "report_sha256": "ca87d528c6ea99ef5daf072b988bf2c489cc69e3ff2351bbbe53e1929f6f583a",
+        "units": 3,
+        "assertions": 1,
+        "proofs_excluded": 1,
+        "marked_program_holes": 0
+      },
+      "DirectProof": {
+        "report_sha256": "ca87d528c6ea99ef5daf072b988bf2c489cc69e3ff2351bbbe53e1929f6f583a",
+        "units": 3,
+        "assertions": 1,
+        "proofs_excluded": 1,
+        "marked_program_holes": 0
+      },
+      "LocalProof": {
+        "report_sha256": "ca87d528c6ea99ef5daf072b988bf2c489cc69e3ff2351bbbe53e1929f6f583a",
+        "units": 3,
+        "assertions": 1,
+        "proofs_excluded": 1,
+        "marked_program_holes": 0
+      },
+      "LocalProofSplit": {
+        "report_sha256": "c140dccf9fc7282af944d29623ca7ad7293d86a5a0a6852db13c300a8d205cfa",
+        "units": 3,
+        "assertions": 1,
+        "proofs_excluded": 1,
+        "marked_program_holes": 0
+      },
+      "ReturnCheck": {
+        "report_sha256": "71503c1e52a6089b3b12296ae0efdffa0fd944fef284dfb760e64d4c7787b9f8",
+        "units": 1,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "ReturnOperand": {
+        "report_sha256": "f52845ff2b2cbb9a1a7aae993fe117a080fba11e91a1b8afa40d48821786654b",
+        "units": 1,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "StarAdjacent": {
+        "report_sha256": "30542c642b2d88521e106a489b47d69b755f6e93a84bd549e155fc56fccdb498",
+        "units": 1,
+        "assertions": 0,
+        "proofs_excluded": 0,
+        "marked_program_holes": 1
+      },
+      "ArrayIndex": {
+        "report_sha256": "6bb5fe5c53023acb6e4c03d2a5eca6d64210517730d4493274ab4477ee94312f",
+        "units": 1,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "PostfixIndex": {
+        "report_sha256": "5b6fadc4dd2094143690861886510ec3ff4cade6ac62ca54a3739412088607ca",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "Negative": {
+        "report_sha256": "e91257ed399b6eaf9b20fc08cbb0e0b343f31e3879517d74a082c451efaa00de",
+        "units": 1,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "AliasGuard": {
+        "report_sha256": "901ffa32e71b8be5ad7fddf5fa4a61a953d15a69db5804813ffcb391b8badbb3",
+        "units": 3,
+        "assertions": 2,
+        "proofs_excluded": 1,
+        "marked_program_holes": 0
+      },
+      "TacticWithProof": {
+        "report_sha256": "c3f048f9c65ee2d6da35214af331ae755a5a63b89217e95985df45e486105d72",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "TacticWithValue": {
+        "report_sha256": "c3f048f9c65ee2d6da35214af331ae755a5a63b89217e95985df45e486105d72",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "TypeAlias": {
+        "report_sha256": "b51d1137b8616e0e3910b60abf1f814d158abe26879e6fa4c6e0cfdd89cdae0a",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "TypeCallMissing": {
+        "report_sha256": "e6c69a77ddaf709a27a52f5169643f5e646b7794e34199cd2d95ce0bb0a88f09",
+        "units": 2,
+        "assertions": 0,
+        "proofs_excluded": 0,
+        "marked_program_holes": 1
+      }
+    },
+    "trusted": {
+      "Aliases": {
+        "report_sha256": "42ccbf0ee66c898138406abecf08bcfb51758b20df925d2764cb908e029178ba",
+        "units": 360,
+        "assertions": 180,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "Decl": {
+        "report_sha256": "59c207a9dd8b973675c1365965385aa513f1475d9c5be285b8337d604376a604",
+        "units": 3,
+        "assertions": 2,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "Functions": {
+        "report_sha256": "759ccee8ca8c964141af35f1cbd130642ab38af2f52fd85bf36e65e207499854",
+        "units": 6,
+        "assertions": 3,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "Line": {
+        "report_sha256": "3ab220b59c3fe818a21f32bdc6b2b46da671f6640c61b1a9bfbe01e527c44a73",
+        "units": 6,
+        "assertions": 3,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "Tactics": {
+        "report_sha256": "541529e1589676a7a0d44658a49910f1f96ee386802bcaafd1ab2d49d86e6ead",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "CheckCommand": {
+        "report_sha256": "51974a8a239dd8978485176fc443f44fd9eea1b68c644be42c9a32e13deef67f",
+        "units": 2,
+        "assertions": 2,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "Product": {
+        "report_sha256": "083a8a99b185baa0a00dba4084f5eb471dea5fa371c9fd99e29a81f73cc4f5c1",
+        "units": 1,
+        "assertions": 0,
+        "proofs_excluded": 0,
+        "marked_program_holes": 1
+      },
+      "ReturnCommand": {
+        "report_sha256": "41b4008a3c6876fcc8381b605a67e68ae29b74e2c606710db756051c23754026",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "Unary": {
+        "report_sha256": "1c38661e915e30a8483579cfc7ecfafbb39b6267d55fc2640e9f3f12e18e3ba7",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "TacticOperand": {
+        "report_sha256": "427f58d904476f45564e21a397f2037f2b69b51a892242fdd1e8ea9b4371381e",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "DirectClean": {
+        "report_sha256": "242240c8c3be4c2d5d0753b6bca97c3427323b56c594bcba1972bc192ec56097",
+        "units": 3,
+        "assertions": 1,
+        "proofs_excluded": 1,
+        "marked_program_holes": 0
+      },
+      "DirectProof": {
+        "report_sha256": "242240c8c3be4c2d5d0753b6bca97c3427323b56c594bcba1972bc192ec56097",
+        "units": 3,
+        "assertions": 1,
+        "proofs_excluded": 1,
+        "marked_program_holes": 0
+      },
+      "LocalProof": {
+        "report_sha256": "242240c8c3be4c2d5d0753b6bca97c3427323b56c594bcba1972bc192ec56097",
+        "units": 3,
+        "assertions": 1,
+        "proofs_excluded": 1,
+        "marked_program_holes": 0
+      },
+      "LocalProofSplit": {
+        "report_sha256": "8b1ec9db91fa06f63bba7c85a4c4beec435fe403b6ad61e075bbb1ea9ad78edc",
+        "units": 3,
+        "assertions": 1,
+        "proofs_excluded": 1,
+        "marked_program_holes": 0
+      },
+      "ReturnCheck": {
+        "report_sha256": "1276d4ea128184d3af16b811c995ec6ecf1d266f6c0c600c4e0c9e17368a4aec",
+        "units": 1,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "ReturnOperand": {
+        "report_sha256": "b11b2dc78e168492d302e59e777c456e462d7dcb734abb8d0b7f4b9fcc1524cf",
+        "units": 1,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "StarAdjacent": {
+        "report_sha256": "083a8a99b185baa0a00dba4084f5eb471dea5fa371c9fd99e29a81f73cc4f5c1",
+        "units": 1,
+        "assertions": 0,
+        "proofs_excluded": 0,
+        "marked_program_holes": 1
+      },
+      "ArrayIndex": {
+        "report_sha256": "0baea209631570f40b1e7a05858369ff564ede24873aa2413a383ec1f7c24b2b",
+        "units": 1,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "PostfixIndex": {
+        "report_sha256": "21a6e948e4febabe9ed2725519927eb68fa2c1100a31110ef7daf36b38e810b9",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "Negative": {
+        "report_sha256": "1694274161902a2d8e6ea12e100e65a4da6de52a72627283584ea0582a8f43cf",
+        "units": 1,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "AliasGuard": {
+        "report_sha256": "db13a1b8dfa3c692d5beb11a1818d8f44ad4535ae238def0c2c7445d000b3667",
+        "units": 3,
+        "assertions": 2,
+        "proofs_excluded": 1,
+        "marked_program_holes": 0
+      },
+      "TacticWithProof": {
+        "report_sha256": "f8df6526561d3a9f7385933083c15ba81ba9712aa5688171440c8a1f7ac2b8f8",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "TacticWithValue": {
+        "report_sha256": "f8df6526561d3a9f7385933083c15ba81ba9712aa5688171440c8a1f7ac2b8f8",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "TypeAlias": {
+        "report_sha256": "34e320af63367fb2c7cb763a5fd2f1d981444cfecd6617e56fe8996aacd0049a",
+        "units": 2,
+        "assertions": 1,
+        "proofs_excluded": 0,
+        "marked_program_holes": 0
+      },
+      "TypeCallMissing": {
+        "report_sha256": "b937d62ee1704824a58ebae7a8229c59beac8771096f8860ba75e0ba105f3b97",
+        "units": 2,
+        "assertions": 0,
+        "proofs_excluded": 0,
+        "marked_program_holes": 1
+      }
+    }
+  }
+}

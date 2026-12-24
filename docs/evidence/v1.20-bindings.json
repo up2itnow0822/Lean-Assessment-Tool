@@ -1,0 +1,184 @@
+{
+  "initial_github_head": {
+    "accepted": 35,
+    "files": 38,
+    "labels_sha256": "702f899bda363ad2ddb81ead0e7827381e0e1c46a3abbf4b946cda6493271a32",
+    "modes": {
+      "lake": {
+        "accepted_expected_holes": 20,
+        "expected_branch_suggestions": 1,
+        "expected_holes": 23,
+        "extra_branch_suggestions": 3,
+        "extra_holes": 0,
+        "matched_branch_suggestions": 1,
+        "matched_holes": 3,
+        "missed_holes": 20,
+        "other_errors_accepted": 0,
+        "proofs": 2,
+        "rejected_other_errors": {
+          "COR006": 4
+        },
+        "report_sha256": "1d8fbc9cb3a2771db30e185470df320e0d044054da0a3b0a2a5b5e7224257e88"
+      },
+      "source": {
+        "accepted_expected_holes": 20,
+        "expected_branch_suggestions": 1,
+        "expected_holes": 23,
+        "extra_branch_suggestions": 3,
+        "extra_holes": 0,
+        "matched_branch_suggestions": 1,
+        "matched_holes": 3,
+        "missed_holes": 20,
+        "other_errors_accepted": 0,
+        "proofs": 2,
+        "rejected_other_errors": {},
+        "report_sha256": "c8ac0a7f0429eba100da9fc32c4bf07190bdd840297130404f55b0b388cdc39e"
+      }
+    },
+    "oracle_sha256": "5653620db4c4de581826b62cd1dc51f0c93b9dd2578d3ee49f0d5c5ba2e2a5c0",
+    "rejected": 3,
+    "revision": "6940b7e81f0976d955d1f72a3fefe81f172e8a1b",
+    "suite": "Junctions",
+    "wheel": "ea68fd58dbf8f8cad4fb70559759f528672940ca79dedf5ad756df814bf8e96f"
+  },
+  "method": "Independent source and Lake assessment of labelled Verso programs. Count exact positions, same-branch suggestions and proof exclusions per mode. Include the original review cases and the accepted alternatives. Require no extra errors in files the native compiler accepts.",
+  "results": [
+    {
+      "accepted": 35,
+      "files": 38,
+      "labels_sha256": "702f899bda363ad2ddb81ead0e7827381e0e1c46a3abbf4b946cda6493271a32",
+      "modes": {
+        "lake": {
+          "accepted_expected_holes": 20,
+          "expected_branch_suggestions": 1,
+          "expected_holes": 23,
+          "extra_branch_suggestions": 0,
+          "extra_holes": 0,
+          "matched_branch_suggestions": 1,
+          "matched_holes": 23,
+          "missed_holes": 0,
+          "other_errors_accepted": 0,
+          "proofs": 2,
+          "rejected_other_errors": {
+            "COR006": 4
+          },
+          "report_sha256": "f8619dac08d417b5b3d14223c9e036f538bfcb3b9ea11ca6697c0e7e98eea914"
+        },
+        "source": {
+          "accepted_expected_holes": 20,
+          "expected_branch_suggestions": 1,
+          "expected_holes": 23,
+          "extra_branch_suggestions": 0,
+          "extra_holes": 0,
+          "matched_branch_suggestions": 1,
+          "matched_holes": 23,
+          "missed_holes": 0,
+          "other_errors_accepted": 0,
+          "proofs": 2,
+          "rejected_other_errors": {},
+          "report_sha256": "3549566b7e9ac15084b37e44593614d862f84894987f504f3b7b69c1f9d88924"
+        }
+      },
+      "oracle_sha256": "5653620db4c4de581826b62cd1dc51f0c93b9dd2578d3ee49f0d5c5ba2e2a5c0",
+      "rejected": 3,
+      "revision": "723d7a8e381690247d0b10b8cc8516d94886c998",
+      "suite": "Junctions",
+      "wheel": "6c91661c65e2a391435e89488bfe6174dee8257bd4b1a1aaff3e7c33a03b8517"
+    },
+    {
+      "accepted": 39,
+      "files": 40,
+      "labels_sha256": "fae0e192dbcf998b910ea8ba2ce841f76609a1db8180f16d8ed79383a4fd7051",
+      "modes": {
+        "lake": {
+          "accepted_expected_holes": 31,
+          "expected_branch_suggestions": 0,
+          "expected_holes": 32,
+          "extra_branch_suggestions": 0,
+          "extra_holes": 0,
+          "matched_branch_suggestions": 0,
+          "matched_holes": 32,
+          "missed_holes": 0,
+          "other_errors_accepted": 0,
+          "proofs": 1,
+          "rejected_other_errors": {
+            "COR006": 1
+          },
+          "report_sha256": "6a3d644e003e414b9405b4fcfd096f630757b16d84aee3bb7bf245c7ff3ed7b8"
+        },
+        "source": {
+          "accepted_expected_holes": 31,
+          "expected_branch_suggestions": 0,
+          "expected_holes": 32,
+          "extra_branch_suggestions": 0,
+          "extra_holes": 0,
+          "matched_branch_suggestions": 0,
+          "matched_holes": 32,
+          "missed_holes": 0,
+          "other_errors_accepted": 0,
+          "proofs": 1,
+          "rejected_other_errors": {},
+          "report_sha256": "a846073c33a812d101b2c5ff69af64099ca4bd07901b41e04e94bd4f49db9b13"
+        }
+      },
+      "oracle_sha256": "9085e54f747d3d020cd5cb6b526748accda3f565a1c3a74b9af899d66bdce804",
+      "rejected": 1,
+      "revision": "723d7a8e381690247d0b10b8cc8516d94886c998",
+      "suite": "Platforms",
+      "wheel": "6c91661c65e2a391435e89488bfe6174dee8257bd4b1a1aaff3e7c33a03b8517"
+    },
+    {
+      "accepted": 28,
+      "files": 28,
+      "labels_sha256": "ad8bf62644013bec0374b0fa55f7aac3d6d53dfb8a73a6c9a0debff334d1cc2e",
+      "modes": {
+        "lake": {
+          "accepted_expected_holes": 20,
+          "expected_branch_suggestions": 0,
+          "expected_holes": 20,
+          "extra_branch_suggestions": 0,
+          "extra_holes": 0,
+          "matched_branch_suggestions": 0,
+          "matched_holes": 20,
+          "missed_holes": 0,
+          "other_errors_accepted": 0,
+          "proofs": 0,
+          "rejected_other_errors": {},
+          "report_sha256": "8563ba74e08d3b752487ea8ccf5cfa64379a9af9d89ed012aef97122d79430f1"
+        },
+        "source": {
+          "accepted_expected_holes": 20,
+          "expected_branch_suggestions": 0,
+          "expected_holes": 20,
+          "extra_branch_suggestions": 0,
+          "extra_holes": 0,
+          "matched_branch_suggestions": 0,
+          "matched_holes": 20,
+          "missed_holes": 0,
+          "other_errors_accepted": 0,
+          "proofs": 0,
+          "rejected_other_errors": {},
+          "report_sha256": "059a51af45b2ed554bac4154dc9cddd61b77d455f616b1f23433d7746c7ebcb2"
+        }
+      },
+      "oracle_sha256": "8a651f473c1dc71a5b8862fbb833da1283a5f60b1949d96bc7df02c05bd79a7d",
+      "rejected": 0,
+      "revision": "723d7a8e381690247d0b10b8cc8516d94886c998",
+      "suite": "Crossings",
+      "wheel": "6c91661c65e2a391435e89488bfe6174dee8257bd4b1a1aaff3e7c33a03b8517"
+    }
+  ],
+  "totals": {
+    "accepted": 102,
+    "accepted_expected_holes": 71,
+    "extra_branch_suggestions": 0,
+    "extra_holes": 0,
+    "files": 106,
+    "matched_branch_suggestions": 1,
+    "matched_holes": 75,
+    "missed_holes": 0,
+    "other_errors_accepted": 0,
+    "proofs": 3,
+    "rejected": 4
+  }
+}

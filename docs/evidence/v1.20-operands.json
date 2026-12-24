@@ -1,0 +1,106 @@
+{
+  "assessed": "723d7a8e381690247d0b10b8cc8516d94886c998",
+  "labels": "de6165502a64d0538997628c1c13c4331ee30b72090f085a2deb36c4564385b3",
+  "method": "Original pure programs. A marked right operand after a scoped prefix in column one, a complete repair, and an excluded theorem carrying the same expression. Match declaration warnings and hole coordinates before testing the gate.",
+  "modes": {
+    "Program": {
+      "compiler": {
+        "correctness": {
+          "COR001": 92
+        },
+        "digest": "4e11bbf8e1d6a36ee26861d305ab97759b40cbf8b320abdad53b89c858e8fb78",
+        "errors": 92,
+        "passed": false,
+        "proofs": 0,
+        "units": 92
+      },
+      "declaration_warnings": 92,
+      "input": "10b30cc1f1c8fe76a870ef788373469c97bcd2a1e9ae289965bf188cafb2d1b0",
+      "lean": "b6aa9c3c04b346cfd81c87c69333df82f65c3e80ef8a012470b88afb11da386e",
+      "source": {
+        "correctness": {
+          "COR001": 92
+        },
+        "digest": "5afd469b5c6149dbcee04c8cb078edd6c21491f9a598f9279fe50a9cc5e801f3",
+        "errors": 92,
+        "passed": false,
+        "proofs": 0,
+        "units": 92
+      }
+    },
+    "Proof": {
+      "compiler": {
+        "correctness": {},
+        "digest": "40507eceaee9739fecf7e556f40750e3a420ce0fe936f41425522932587ee9cc",
+        "errors": 0,
+        "passed": true,
+        "proofs": 92,
+        "units": 0
+      },
+      "declaration_warnings": 92,
+      "input": "c1d33f4fd29608b2aae17e0f090ded9a7abbb99f9ceb2df7cb392caf86b57e23",
+      "lean": "9f3c4a79af8b7ef541faa5e0edef57402a8f9910ca332ca0bb090fb48113eec4",
+      "source": {
+        "correctness": {},
+        "digest": "18e0f4d13cebbfaa30e5fffb2766515d9818113c830a9d72c65c83ab9616cf6a",
+        "errors": 0,
+        "passed": true,
+        "proofs": 92,
+        "units": 0
+      }
+    },
+    "Repair": {
+      "compiler": {
+        "correctness": {},
+        "digest": "ff1f0c73b263b94f481169510ad43a3232b2c310268b9037d6f5a402adcf67d8",
+        "errors": 0,
+        "passed": true,
+        "proofs": 0,
+        "units": 92
+      },
+      "declaration_warnings": 0,
+      "input": "3ef3f6f2c27e265753a75c00e4a86832866b7cb8d473699e765cb124071861fb",
+      "lean": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "correctness": {},
+        "digest": "9e078a38d7d140812020f8b9d96f7fa2d989bcc9283c054e3560d5bc5d59e012",
+        "errors": 0,
+        "passed": true,
+        "proofs": 0,
+        "units": 92
+      }
+    }
+  },
+  "ops": [
+    "!=",
+    "%",
+    "&&",
+    "&&&",
+    "*",
+    "+",
+    "++",
+    "-",
+    "/",
+    "::",
+    "<",
+    "<<<",
+    "==",
+    ">",
+    ">=",
+    ">>>",
+    "^",
+    "^^^",
+    "||",
+    "|||",
+    "∧",
+    "∨",
+    "≤"
+  ],
+  "wheel": "6c91661c65e2a391435e89488bfe6174dee8257bd4b1a1aaff3e7c33a03b8517",
+  "wrappers": [
+    "open Nat in",
+    "open Nat in\nopen Int in",
+    "open Nat in\nset_option pp.all true in",
+    "set_option pp.all true in"
+  ]
+}

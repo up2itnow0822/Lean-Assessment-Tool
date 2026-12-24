@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.20
 **Empty review rounds:** 0
 **Next review:** none
@@ -750,3 +750,13 @@ intermediate candidates, the review findings and the regression studies.
   identified 26 of 30 marked program placeholders and five additional
   ones in sample code. Pinned the Verso grammar and verified 18
   original examples using the real parser in an offline Lake project.
+
+- 2026-12-24 — Installed v1.20.0 from [PR #3](https://github.com/up2itnow0822/Lean-Assessment-Tool/pull/3)
+  after both checks passed and all comments were resolved. The
+  [reviewed build](https://github.com/up2itnow0822/Lean-Assessment-Tool/actions/runs/51666902041)
+  and [local release](docs/evidence/v1.20-release.json) passed 606 tests.
+  Verified the protected tree, all five example exports, 193 program
+  locations in 238 files and 910 saved report views. A separate
+  [repeat build](https://github.com/up2itnow0822/Lean-Assessment-Tool/actions/runs/51670931989)
+  on the merge commit is running. Keep the release checklist open
+  until this last verification finishes.

@@ -1,0 +1,226 @@
+{
+  "archives": [
+    {
+      "archive": "reference-manual-release-2025-03-28",
+      "baseline_log": "50367a9b3801b23dfb3a33490f94bb7818ca7d22b36ce081d1c5dbd92eaf90f3",
+      "changes": [],
+      "invalid": [],
+      "log": "50367a9b3801b23dfb3a33490f94bb7818ca7d22b36ce081d1c5dbd92eaf90f3",
+      "rule_counts": {
+        "CLR001": 437,
+        "CLR002": 24,
+        "CLR003": 23,
+        "CLR004": 16,
+        "CLR005": 3,
+        "COH002": 4,
+        "COH003": 2,
+        "COH004": 1,
+        "COR002": 1,
+        "COR003": 9,
+        "COR004": 35,
+        "FMT003": 347,
+        "FMT004": 26,
+        "FMT005": 19,
+        "SEC004": 8,
+        "SEC005": 44
+      },
+      "same_sources": true,
+      "skipped_links": [],
+      "summary": {
+        "embedded_excluded": 5,
+        "files": 158,
+        "findings": 999,
+        "program_lines": 6021,
+        "proofs_excluded": 1,
+        "scored_files": 37,
+        "uncertain_regions": 0,
+        "units": 602,
+        "unknown_commands": 123
+      }
+    },
+    {
+      "archive": "cslib-4.38.0-rc2",
+      "baseline_log": "60e0e937de764c07e7a3d991fb90d5bf14ee21a1ecfb93f5a38bc3762c44ae0b",
+      "changes": [],
+      "invalid": [],
+      "log": "60e0e937de764c07e7a3d991fb90d5bf14ee21a1ecfb93f5a38bc3762c44ae0b",
+      "rule_counts": {
+        "CLR001": 69,
+        "CLR002": 196,
+        "CLR003": 7,
+        "CLR005": 5,
+        "CLR007": 1,
+        "COH002": 23,
+        "COH004": 1,
+        "CON001": 2,
+        "CON003": 1,
+        "COR003": 5,
+        "FMT004": 8,
+        "FMT005": 125,
+        "SEC005": 5
+      },
+      "same_sources": true,
+      "skipped_links": [],
+      "summary": {
+        "checks": 8,
+        "embedded_excluded": 333,
+        "files": 401,
+        "findings": 448,
+        "program_lines": 7487,
+        "proofs_excluded": 4654,
+        "scored_files": 337,
+        "uncertain_regions": 245,
+        "units": 2378,
+        "unknown_commands": 0
+      }
+    },
+    {
+      "archive": "lean4-4.38.0-rc2",
+      "baseline_log": "428a01c8939f1cf820a9876db9472a0c6446241df8fabe6fc3a9568d5c7e3037",
+      "changes": [
+        "src/Lean/Server/FileWorker.lean",
+        "tests/elab/partial_fixpoint_aeneas2.lean"
+      ],
+      "invalid": [
+        "tests/elab_fail/1690.lean",
+        "tests/elab_fail/1707.lean",
+        "tests/elab_fail/301.lean"
+      ],
+      "log": "2d3033486ee527f9a756f0752808976a94d9fca4a4694beef7a5727e08b85d14",
+      "rule_counts": {
+        "CLR001": 52661,
+        "CLR002": 4280,
+        "CLR003": 1158,
+        "CLR004": 534,
+        "CLR005": 326,
+        "CLR007": 95,
+        "COH002": 573,
+        "COH003": 162,
+        "COH004": 226,
+        "CON001": 6,
+        "CON002": 15,
+        "CON003": 219,
+        "CON004": 5,
+        "CON005": 5,
+        "CON006": 3,
+        "COR001": 681,
+        "COR002": 988,
+        "COR003": 3091,
+        "COR004": 2180,
+        "COR005": 43,
+        "COR008": 80,
+        "COR009": 21518,
+        "COR010": 2,
+        "FMT001": 9,
+        "FMT003": 10302,
+        "FMT004": 1868,
+        "FMT005": 854,
+        "SEC001": 486,
+        "SEC002": 114,
+        "SEC003": 1559,
+        "SEC004": 154,
+        "SEC005": 8201,
+        "SEC007": 60,
+        "SEC008": 7
+      },
+      "same_sources": true,
+      "skipped_links": [
+        "tests/compile_bench/rbmap_checkpoint2.lean",
+        "tests/elab_bench/big_omega_MT.lean",
+        "tests/elab_bench/iterators.lean"
+      ],
+      "summary": {
+        "checks": 1660,
+        "embedded_excluded": 6667,
+        "files": 8687,
+        "findings": 112465,
+        "program_lines": 420691,
+        "proofs_excluded": 94980,
+        "scored_files": 6737,
+        "uncertain_regions": 1436,
+        "units": 98849,
+        "unknown_commands": 82
+      }
+    }
+  ],
+  "baseline": "b8e952b6e69551bf739a65fe2effc51146435c07",
+  "baseline_wheel": "f7c06c4a2e5906e5322a9f662f6b25713c31ec44a5d2c989d1f2bef0c5e2a71b",
+  "checked": 9246,
+  "controls": "One file per source-only assessment on both installations. Omit the release version in canonical hashes. Compare the complete reports on the two marked files, permitting only the indicated ranges, counts and identity fields. All scores, gate results, proof counts and finding locations, messages and advice must match.",
+  "identical_excluding_version": 9244,
+  "inspected_changes": {
+    "src/Lean/Server/FileWorker.lean": {
+      "after": "be9498ec72b1ae39552253268d6fb515e1483538a4542c69cdc0dae86b6b019d",
+      "before": "9aaadd12b483a3444415b846c060c41c975dbe69e8042c8737b72c1eb7525ebe",
+      "findings": 78,
+      "known_identity_changes": [
+        [
+          726,
+          "CLR001",
+          "move_key"
+        ],
+        [
+          726,
+          "FMT003",
+          "move_key"
+        ],
+        [
+          740,
+          "FMT003",
+          "move_key"
+        ]
+      ],
+      "reviewed_lines": [
+        {
+          "corrected_last": 211,
+          "old_last": 213,
+          "scope": "open Language in",
+          "start": 208
+        },
+        {
+          "corrected_last": 749,
+          "old_last": 751,
+          "scope": "open Widget RequestM Language in",
+          "start": 726
+        }
+      ],
+      "score": 95,
+      "source_sha256": "dba3aa2e41ee98b61b1644bd93e0aafabc814f7ba17694659568028a56958ba0"
+    },
+    "tests/elab/partial_fixpoint_aeneas2.lean": {
+      "after": "5cc612b6c496b9c32c2b2993a8d46224aa72b4d09c85fd57b34815a666246032",
+      "before": "2a288a870db74ca378e8c3a0e21e88419f60630176ac6cf9c491d503fffd2305",
+      "findings": 189,
+      "known_identity_changes": [
+        [
+          56,
+          "FMT003",
+          "fingerprint"
+        ],
+        [
+          58,
+          "FMT003",
+          "fingerprint"
+        ]
+      ],
+      "reviewed_lines": [
+        {
+          "corrected_last": 56,
+          "old_last": 57,
+          "scope": "set_option backward.inferInstanceAs.wrap.reuseSubInstances false in",
+          "start": 56
+        }
+      ],
+      "score": 69,
+      "source_sha256": "22621e46a732291306a30d29fb7446d63de336828a4c5bff18c95f8bcc8b77b2"
+    }
+  },
+  "keys": 102739,
+  "keys_files": 5727,
+  "prefixes": 8572,
+  "revision": "723d7a8e381690247d0b10b8cc8516d94886c998",
+  "unchanged_finding_locations": 9246,
+  "unchanged_scores": 9246,
+  "version": "1.20.0",
+  "wheel": "6c91661c65e2a391435e89488bfe6174dee8257bd4b1a1aaff3e7c33a03b8517"
+}
