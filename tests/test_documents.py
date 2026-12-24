@@ -152,6 +152,38 @@ class DocumentTests(unittest.TestCase):
         self.assertEqual([i["line"] for i in r["findings"] if i["rule"] == "COR001"], [1, 4])
         self.assertNotIn("PRIVATE_BODY_MESSAGE", json.dumps(r))
 
+    def test_scoped_terms_inside_values_and_proofs(self):
+        term = '#doc (.none) "Guide" =>\nA note.\n'
+        for context in ("open Nat in", "set_option pp.all true in", "open Nat in open Int in"):
+            for ws in (" ", "\n", "\n  "):
+                with self.subTest(prefix=context, whitespace=ws):
+                    wrap = context + ws
+                    code = "def page : VersoDoc .none :=" + ws + wrap
+                    r = review(code + term)
+                    self.assertEqual(r["summary"]["units"], 1)
+                    self.assertEqual(r["files"][0]["unknown_commands"], [1 + code.count("\n")])
+                    self.assertFalse(any("move_key" in i for i in r["findings"]))
+                    self.assertEqual(
+                        holes(review(code + term.replace(".none", "show Genre from sorry"))),
+                        ["page"],
+                    )
+                    proof = "theorem test : True := (fun (_ : VersoDoc .none) => trivial) <| "
+                    self.assertFalse(review(proof + wrap + term)["files"][0]["unknown_commands"])
+            # A wrapper around a top-level command must not attach it to the previous value.
+            r = review("def keep := 1\n  " + context + "\n  " + term)
+            self.assertEqual(r["files"][0]["declarations"][0]["end_line"], 1)
+            self.assertEqual(r["files"][0]["unknown_commands"], [3])
+
+    def test_incomplete_header_never_extends_the_previous_proof(self):
+        for genre in ("([.none)", "({.none)", "(.none])", "(⟨.none)", "(show Genre from)"):
+            with self.subTest(genre=genre):
+                code = f'#doc {genre} "Title" =>\n'
+                self.assertEqual(holes(review(code + AFTER)), ["later"])
+        proof = 'theorem ok : True := by\n  let page := verso (.none "T"\n  :::\n  Text.\n  :::\n  trivial'
+        r = review(proof + AFTER)
+        self.assertEqual(holes(r), ["later"])
+        self.assertEqual(r["summary"]["checks"], 1)
+
     def test_two_bounded_terms_in_one_definition(self):
         src = 'def guides := (\n  verso (.none) "Red"\n  :::\n  A paragraph.\n  :::,\n'
         src += '  verso (.none) "Blue"\n  ::::\n  This is an example.\n  ::::)' + AFTER
@@ -188,6 +220,58 @@ class DocumentTests(unittest.TestCase):
                     self.assertEqual(r["summary"]["units"], 2)
                     self.assertEqual(holes(r), ["later"])
                     self.assertTrue(all(x["rule"] != "COR005" for x in r["findings"]))
+
+    def test_list_and_quote_prefixes_can_open_a_code_block(self):
+        # A closing backtick fence aligns with the opener, past the list marker.
+        for prefix in ("- ", "*  ", "+ ", "1. ", "10) ", "> ", ">", "> - ", "  4. > "):
+            with self.subTest(prefix=prefix):
+                pad = " " * len(prefix)
+                code = 'def guide := verso (.none) "Guide"\n:::\n'
+                block = [prefix + "```", pad + ":::", pad + "def printed := sorry", pad + "```"]
+                r = review(code + "\n".join(block) + "\n:::" + AFTER)
+                self.assertEqual(r["summary"]["units"], 2)
+                self.assertEqual(holes(r), ["later"])
+                self.assertEqual(r["summary"]["checks"], 1)
+
+    def test_document_opener_whitespace_is_part_of_the_body(self):
+        for intro, close in (
+            ('#doc (.none) "Title" =>', ""),
+            ('verso (.none) "Title"\n:::', "\n:::"),
+        ):
+            with self.subTest(intro=intro):
+
+                def page(padding):
+                    header = "/-- Note. -/\ndef note : VersoDoc .none := " + intro
+                    text = header + padding + "\nA message." + close
+                    return assess({"Page.lean": text}, Policy(line_length=28))
+
+                base = page("")
+                self.assertIn("FMT003", [i["rule"] for i in base["findings"]])
+                for padding in ("   ", "\t ", "  \u202e"):
+                    self.assertEqual(base, page(padding))
+        src = 'def pair := (verso (.none) "Title"\n:::\nNote\n:::, 5)   '
+        self.assertIn("FMT001", [i["rule"] for i in review(src)["findings"]])
+
+    def test_quotation_keeps_the_document_omission(self):
+        card = (
+            "def stationCard : Lean.MacroM Lean.Syntax := do\n"
+            '  let page ← `(term| verso (.none) "Service"\n'
+            ":::\nSouthbound.\n:::)\n"
+            "  let data := page.raw\n  let result := data\n  pure result\n"
+        )
+        other = card.replace("South", "North")
+        pair = review(card + other.replace("stationCard", "routeCard"))
+        self.assertNotIn("CON003", [i["rule"] for i in pair["findings"]])
+        self.assertFalse(pair["files"][0]["unknown_commands"])
+        before = assess({"South.lean": card})
+        after = assess({"North.lean": other}, baseline=before)
+        self.assertTrue(after["findings"])
+        self.assertFalse(any("move_key" in i for i in after["findings"]))
+        self.assertFalse(after["comparison"].get("possible_moves"))
+        ordinary = card.replace(
+            'verso (.none) "Service"\n:::\nSouthbound.\n:::', '"verso:document"'
+        )
+        self.assertTrue(any("move_key" in i for i in review(ordinary)["findings"]))
 
     def test_named_document_closes_before_parsing_blocks(self):
         # A #docs command searches the raw delimiter, even inside an
