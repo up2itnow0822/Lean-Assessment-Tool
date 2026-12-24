@@ -47,6 +47,12 @@ cannot enable compilation, retrieve source, change local configuration or
 supply schemas. The displayed results are unauthenticated. For a release
 decision, repeat the assessment against the intended revision. Keep the
 original JSON private, including any data outside the visible selection.
+The optional move key is a deterministic digest of projected program
+tokens, including literals, and observation metadata. It enables tentative
+cross-file matches. Like other stable identifiers it can reveal repetition
+or let a recipient confirm a guess about a small program. It provides no
+confidentiality or authentication. Treat reports, project paths and active
+policy filters as sensitive. Source excerpts still mask literal values.
 See [file limits](docs/saved-reports.md#file-requirements).
 
 ## Reporting

@@ -9,6 +9,7 @@ from bisect import bisect_left
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
+from .identifiers import canonical
 from .lexer import BOOL_LITERALS
 from .model import Program, Token, Unit
 from .policy import Policy
@@ -54,12 +55,24 @@ def context(unit: Unit | None, point: int) -> str:
     return visible(" ".join("…" if t.kind == "literal" else t.value for t in nearby)[:180])
 
 
+def _program_digest(unit: Unit) -> str:
+    """Use the entire projected declaration. A changed literal must break a match."""
+    name = canonical(unit.name)
+    parts = [(t.kind, t.value) for t in unit.tokens]
+    slot = bisect_left(unit.tokens, unit.keyword.start, key=lambda t: t.start) + 1
+    if slot < len(parts) and parts[slot][0] == "ident":
+        # Qualifying the declaration instead of using a namespace is immaterial.
+        parts[slot] = ("ident", name)
+    return digest(["projected-declaration-v1", name, unit.kind, unit.public, parts])
+
+
 @dataclass
 class Emitter:
     program: Program
     policy: Policy
     findings: list[dict] = field(default_factory=list)
     counts: Counter = field(default_factory=Counter)
+    program_keys: dict[int, str] = field(default_factory=dict)
     by_line: dict[int, list[Token]] = field(default_factory=lambda: defaultdict(list))
     snippets: dict[int, str] = field(default_factory=dict)
     incomplete: set[int] = field(default_factory=set)
@@ -105,7 +118,26 @@ class Emitter:
             "excerpt": "#guard …" if code == "COR011" else self.snippets[line],
         }
         fingerprint = digest([key, self.counts[key]])
-        self.findings.append(observation(code, place, detail, fingerprint, compiler=compiler))
+        finding = observation(code, place, detail, fingerprint, compiler=compiler)
+        if unit and not unit.name.startswith("<"):
+            finding["move_key"] = self._move_key(unit, offset, finding)
+        self.findings.append(finding)
+
+    def _move_key(self, unit: Unit, offset: int, finding: dict) -> str:
+        start = unit.keyword.start
+        if start not in self.program_keys:
+            self.program_keys[start] = _program_digest(unit)
+        # A repeated rule can affect different expressions in the same declaration.
+        slot = bisect_left(unit.tokens, offset, key=lambda t: t.start)
+        return digest(
+            [
+                self.program_keys[start],
+                slot,
+                finding["rule"],
+                finding["evidence"],
+                finding["message"],
+            ]
+        )
 
 
 def observation(

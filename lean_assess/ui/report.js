@@ -194,10 +194,45 @@ function checkComparison({ comparison: c, score }, states, paths, identities) {
   matching(!states.observed && c.retained === states.retained && c.new === states.new);
   const previous = checkScope(c, paths);
   checkResolved(c, previous, identities);
+  if (c.possible_moves) checkMoves(c, identities);
   if (c.score_delta !== null) {
     const prior = score.overall - c.score_delta;
     matching(score.overall !== null && prior >= 0 && prior <= 100);
   }
+}
+
+function uniqueDestinations(identities) {
+  const unique = new Map();
+  for (const row of identities.values()) {
+    if (!row.move_key || row.state !== "new") continue;
+    unique.set(row.move_key, unique.has(row.move_key) ? null : row.fingerprint);
+  }
+  return unique;
+}
+
+function checkMoves(c, identities) {
+  const resolved = new Map((c.resolved_findings || []).map((d) => [d.fingerprint, d]));
+  const missing = new Set(c.missing_files);
+  const oldIds = new Set(c.resolved_fingerprints);
+  const earlier = new Set();
+  const unique = uniqueDestinations(identities);
+  let outside = 0;
+  for (const { previous: old, current } of c.possible_moves) {
+    const found = identities.get(current);
+    matching(found && found.rule === old.rule && found.path !== old.path);
+    matching(unique.get(old.move_key) === current);
+    unique.delete(old.move_key);
+    matching(!earlier.has(old.fingerprint) && !identities.has(old.fingerprint));
+    earlier.add(old.fingerprint);
+    const was = resolved.get(old.fingerprint);
+    if (was) {
+      matching(was.path === old.path && was.line === old.line && was.rule === old.rule);
+    } else {
+      matching(!oldIds.has(old.fingerprint) && missing.has(old.path));
+      outside++;
+    }
+  }
+  matching(outside <= (c.out_of_scope || 0));
 }
 
 function checkScope(c, paths) {
@@ -236,13 +271,13 @@ function checkAssertions(f, observations, mode) {
 }
 
 function checkFindings(report, files) {
-  const identities = new Set();
+  const identities = new Map();
   const states = { new: 0, retained: 0, observed: 0 };
   for (const d of report.findings) {
     const group = files.get(d.path);
     matching(group && !identities.has(d.fingerprint) && d.column < d.end_column);
     matching(d.evidence !== "compiler" || report.mode === "trusted");
-    identities.add(d.fingerprint);
+    identities.set(d.fingerprint, d);
     states[d.state]++;
     group.push(d);
   }

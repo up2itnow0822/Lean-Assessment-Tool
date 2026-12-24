@@ -123,14 +123,14 @@ function roundingNote(report) {
   return "Round deductions and the weighted mean to the nearest integer. Exact halves round to the even number, so a deduction of 0.5 rounds to 0 and 1.5 rounds to 2.";
 }
 
-function scoring() {
+function scoring(inspect = false) {
   const r = state.report;
   const box = dialog("How scoring works");
   const text = el("div", "prose");
   const cost = boot.costs;
   const conf = boot.confidence;
-  const limits = Object.entries(r.gate.thresholds).map(([dim, value]) => `${cap(dim)} ${value}`);
-  if (r.gate.minimum) limits.unshift(`Overall ${r.gate.minimum}`);
+  const [severity, minimums] = view.policy.gateDetails(r);
+  const policy = view.policy.activePolicy(r.policy);
   if (state.saved) {
     text.append(
       el(
@@ -149,14 +149,9 @@ function scoring() {
     ),
     scoringGrid(r),
     el("h3", "", "Review gate"),
-    el(
-      "p",
-      "",
-      r.gate.fail_on === "never"
-        ? "No severity threshold."
-        : `Fail on ${r.comparison ? "new " : ""}findings at ${r.gate.fail_on} severity or higher.`,
-    ),
-    el("p", "", limits.length ? `Minimum scores · ${limits.join(" · ")}` : "No minimum scores."),
+    el("p", "", severity),
+    el("p", "", minimums),
+    policy,
     el("h3", "", "What changes the score"),
     el(
       "p",
@@ -195,6 +190,11 @@ function scoring() {
     ),
   );
   box.append(text);
+  if (inspect === true) {
+    policy.tabIndex = -1;
+    policy.focus();
+    policy.scrollIntoView({ block: "start" });
+  }
 }
 
 function metric(k, n) {
@@ -217,10 +217,12 @@ function overview() {
     s = r.summary,
     n = r.score.overall;
   const trusted = r.mode === "trusted";
+  state.origins = new Map((r.comparison?.possible_moves || []).map((m) => [m.current, m.previous]));
   fileHeading(r, s, trusted);
   drawScore(r, n);
   boundary(r, s, trusted);
   messages(r, s);
+  view.policy.printPolicy(r);
 }
 
 function fileHeading(r, s, trusted) {
@@ -321,7 +323,7 @@ function messages(r, s) {
     notices.append(note);
   }
   if (c) notices.append(view.changeSummary(c, !r.gate.passed));
-  if (r.policy.ignore.length) notices.append(el("p", "", `Ignored rules · ${r.policy.ignore.join(", ")}`));
+  view.policy.policyNotice(r.policy, notices);
   if (hasModuleNotes(r)) {
     const note = el("p", "", "Check module paths before relying on the import graph and proof exclusions. ");
     note.append(button("Review paths", reviewModulePaths, "link"));

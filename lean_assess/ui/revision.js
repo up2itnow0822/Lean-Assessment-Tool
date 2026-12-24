@@ -2,13 +2,21 @@
 function previousReview(report) {
   const observations = Object.create(null);
   for (const f of report.files) observations[f.path] = [];
-  for (const d of report.findings) observations[d.path].push([d.fingerprint, d.rule, d.line]);
+  for (const d of report.findings) {
+    const row = [d.fingerprint, d.rule, d.line];
+    if (report.files.length > 1 && d.move_key) row.push(d.move_key);
+    observations[d.path].push(row);
+  }
   return { overall: report.score.overall, observations };
+}
+
+function scopeChanged(c) {
+  return Boolean(c.missing_files?.length || c.added_files?.length);
 }
 
 function changeDetail(c) {
   const box = dialog("Assessment changes");
-  const changed = c.missing_files?.length || c.added_files?.length;
+  const changed = scopeChanged(c);
   box.append(
     el(
       "p",
@@ -18,6 +26,7 @@ function changeDetail(c) {
         : "Resolved findings were present in the previous assessment and no longer appear on the same files. Locations refer to the earlier code.",
     ),
   );
+  if (c.possible_moves?.length) showMoves(c, box);
   for (const [key, text] of [
     ["missing_files", "Missing files"],
     ["added_files", "Added files"],
@@ -28,6 +37,43 @@ function changeDetail(c) {
     if (c[key].length > 50) box.append(el("p", "hint", "Showing the first 50. Full list in JSON."));
   }
   if (c.resolved_findings?.length) showResolved(c, box);
+}
+
+function showMoves(c, box) {
+  const moves = c.possible_moves;
+  const entries = new Map(state.report.findings.map((d, index) => [d.fingerprint, index]));
+  const missing = new Set(c.missing_files);
+  const list = el("section", "moves");
+  list.append(
+    el("h3", "", count(moves.length, "possible move")),
+    el(
+      "p",
+      "desc",
+      "The program tokens and warning match across paths. This may be a copy. The current finding still counts as new.",
+    ),
+  );
+  const more = button("Show more possible moves", append, "link");
+  let offset = 0;
+  function append() {
+    for (const { previous, current } of moves.slice(offset, offset + 25)) {
+      const index = entries.get(current);
+      const d = state.report.findings[index];
+      const prior = missing.has(previous.path) ? "file out of scope" : "resolved at this path";
+      const item = el("div", "resolved");
+      item.append(
+        el("strong", "", `${d.rule} · ${d.title}`),
+        el("p", "hint mono", `From ${previous.path}:${previous.line} (${prior})`),
+        el("p", "mono", `To ${d.path}:${d.line}:${d.column}`),
+        button("Open current finding", () => view.goToFinding(index), "link"),
+      );
+      list.append(item);
+    }
+    offset += 25;
+    if (offset < moves.length) list.append(more);
+    else more.remove();
+  }
+  append();
+  box.append(list);
 }
 
 function showResolved(c, box) {
@@ -59,16 +105,21 @@ function changeLabel(delta, changed) {
   return `Score ${delta > 0 ? "+" : ""}${delta}`;
 }
 
+function changeCounts(c, changed) {
+  let counts = `${c.new} new · ${c.retained} retained · ${c.resolved} resolved`;
+  if (changed && c.out_of_scope !== undefined) counts += ` · ${c.out_of_scope} out of scope`;
+  if (c.possible_moves?.length) counts += ` · ${count(c.possible_moves.length, "possible move")}`;
+  return counts;
+}
+
 function changeSummary(c, failed) {
   const row = el("div", "changes");
-  const changed = c.missing_files?.length || c.added_files?.length;
+  const changed = scopeChanged(c);
   const delta = changeLabel(c.score_delta, changed);
   row.classList.toggle("caution", Boolean(failed || changed || c.new || c.score_delta < 0));
   const label = el("strong", "", delta);
   label.prepend(icon("compare"));
-  let counts = `${c.new} new · ${c.retained} retained · ${c.resolved} resolved`;
-  if (changed && c.out_of_scope !== undefined) counts += ` · ${c.out_of_scope} out of scope`;
-  row.append(label, el("span", "", counts));
+  row.append(label, el("span", "", changeCounts(c, changed)));
   if (changed || c.resolved_findings?.length) {
     const action = button("Review changes", () => changeDetail(c), "link");
     action.append(icon("arrow"));

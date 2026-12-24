@@ -188,6 +188,34 @@ class FolderReviews(BrowserSession):
         self.assertEqual(self.review()["files"][0]["path"], "Input.lean")
         self.assertNotIn("project", self.sent[-1])
 
+    def test_move_between_open_files(self):
+        original = {"A.lean": "def fee : Nat := sorry", "B.lean": "def tax : Nat := 1"}
+        self.select(self.project("Input", original))
+        field = self.p.get_by_label("Lean source")
+        expect(field).to_have_value(original["A.lean"])
+        first = self.review()
+        self.press("Edit at line 1")
+        field.fill("-- moved")
+        self.p.get_by_label("Source file").select_option("B.lean")
+        code = original["B.lean"] + "\n" + original["A.lean"]
+        field.fill(code)
+        second = self.review("Compare revision")
+        expected = assess({"A.lean": "-- moved", "B.lean": code}, baseline=first)
+        self.assertEqual(second, expected)
+        expect(self.p.locator("#detail")).to_contain_text("A.lean:1")
+        self.press("Review changes")
+        self.p.locator(".moves button").first.press("Enter")
+        self.press("Edit at line 2")
+        expect(field).to_have_value(code)
+        self.assertEqual(
+            field.evaluate("t=>t.value.slice(t.selectionStart,t.selectionEnd)"), "sorry"
+        )
+        self.p.keyboard.insert_text("42")
+        final = self.review("Compare revision")
+        self.assertNotIn("possible_moves", final["comparison"])
+        self.assertEqual(final["comparison"]["resolved"], 1)
+        self.assertEqual(final["score"]["severity"]["error"], 0)
+
     def test_empty_file_bom_and_line_endings(self):
         data = {
             "Empty.lean": "",

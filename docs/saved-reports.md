@@ -53,8 +53,14 @@ The viewer never runs the compiler. It checks report structure, counts,
 declaration ranges, references, cycles, score arithmetic and gate consistency.
 It cannot authenticate a result, examine the original programs or verify
 that the saved findings are genuine.
-The rulebook describes the installed version. Older exports may omit
-resolved locations and module directory hints.
+The rulebook describes the installed version. **Scoring** uses the recorded
+policy. The printed summary includes the policy and gate, including file
+patterns that may disclose internal names. Long filter lists can be abbreviated.
+Use the JSON for exact values. Older exports may omit resolved locations,
+module directory hints and [possible moves](guide.md#possible-moves).
+Each possible move links to the current finding. The viewer checks both
+locations against the available records. It cannot establish program
+identity or retrieve a missing baseline file.
 
 An overall 100 can accompany a failed gate when penalties round down.
 A comparison can pass a severity gate while retaining an older error.

@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 from . import __version__
 from .evidence import visible
+from .policy import BOUNDS
 from .rules import CATALOG, DIMENSIONS
 
 NAME = "Lean Code Assesser"
@@ -43,7 +44,20 @@ def _changes(c: dict) -> list[str]:
         text += f" Score change {c['score_delta']:+d}."
     if c.get("missing_files") or c.get("added_files"):
         text += f" Scope changed. {c['out_of_scope']} out of scope. Score change unavailable."
+    if moves := c.get("possible_moves"):
+        text += f" {_count(len(moves), 'possible move')}. These findings still count as new."
     return [text]
+
+
+def _move_locations(r: dict) -> dict[str, str]:
+    c = r["comparison"] or {}
+    missing = set(c.get("missing_files", ()))
+    hints = {}
+    for item in c.get("possible_moves", ()):
+        old = item["previous"]
+        scope = "file outside scope" if old["path"] in missing else "resolved at earlier path"
+        hints[item["current"]] = f"Possible move from {old['path']}:{old['line']} ({scope})."
+    return hints
 
 
 def _scope_paths(c: dict | None) -> list[str]:
@@ -108,6 +122,33 @@ def _scope_notes(r: dict) -> list[str]:
     return notes
 
 
+def _settings(r: dict) -> list[str]:
+    policy, gate = r["policy"], r["gate"]
+    outcome = "passed" if gate["passed"] else "failed"
+    fail_on = gate["fail_on"]
+    trigger = "no severity threshold"
+    if fail_on != "never":
+        target = "new findings" if r["comparison"] else "findings"
+        trigger = f"fail on {target} at {fail_on} or higher"
+    limits = [f"{k} {v}" for k, v in gate["thresholds"].items()]
+    if gate["minimum"]:
+        limits.insert(0, f"overall {gate['minimum']}")
+    floors = ", ".join(limits) or "none"
+    values = [f"{key}={policy[key]}" for key in BOUNDS]
+    return [
+        f"Gate {outcome} · {trigger} · Minimum scores · {floors}",
+        "Rule settings · " + " ".join(values[:4]),
+        "                " + " ".join(values[4:]),
+    ]
+
+
+def _context(r: dict) -> list[str]:
+    labels = _unconfirmed_paths(r) + _directory_labels(r) + _scope_paths(r["comparison"])
+    if exclude := r["policy"]["exclude"]:
+        labels.append("Exclusion patterns · " + json.dumps(exclude, ensure_ascii=False))
+    return labels
+
+
 def _notes(r: dict) -> list[str]:
     notes = _scope_notes(r)
     s = r["summary"]
@@ -142,13 +183,13 @@ def _text(r: dict) -> str:
         [
             "",
             *_notes(r),
-            *_unconfirmed_paths(r),
-            *_directory_labels(r),
-            *_scope_paths(r["comparison"]),
+            *_settings(r),
+            *_context(r),
             "",
             _count(len(r["findings"]), "finding"),
         ]
     )
+    moves = _move_locations(r)
     for d in r["findings"]:
         pos = f"{d['path']}:{d['line']}:{d['column']}"
         state = "" if d["state"] == "observed" else f" ({d['state']})"
@@ -156,6 +197,7 @@ def _text(r: dict) -> str:
             [
                 f"{pos}  {d['severity']} {d['rule']}{state}  {d['title']}  [{d['dimension']}]",
                 f"  {d['declaration']} · {d['message']}",
+                *([f"  {moves[d['fingerprint']]}"] if d["fingerprint"] in moves else []),
                 f"  {d['advice']}",
             ]
         )
@@ -182,9 +224,12 @@ def _markdown(r: dict) -> str:
         )
     lines.extend(["", *(_safe(n) for n in _notes(r)), ""])
     # A file label can itself contain Markdown or an autolink. Keep it literal.
-    for note in _unconfirmed_paths(r) + _directory_labels(r) + _scope_paths(r["comparison"]):
+    lines.extend("    " + visible(setting) for setting in _settings(r))
+    lines.append("")
+    for note in _context(r):
         lines.extend(["    " + visible(note), ""])
     lines.extend([f"## Findings ({len(r['findings'])})", ""])
+    moves = _move_locations(r)
     for d in r["findings"]:
         where = visible(f"{d['path']}:{d['line']}:{d['column']}")
         lines.extend(
@@ -194,6 +239,7 @@ def _markdown(r: dict) -> str:
                 f"{d['severity']} · {d['dimension']} · {d['state']}",
                 "",
                 "    " + where,
+                *(["    " + visible(moves[d["fingerprint"]])] if d["fingerprint"] in moves else []),
                 "    " + visible(d["message"]),
                 "",
                 _safe(d["advice"]),
@@ -241,7 +287,7 @@ def sarif(r: dict) -> dict:
         "results": [_sarif_result(d) for d in r["findings"]],
         "properties": {"assessmentMode": r["mode"], "scores": r["score"], "scope": r["summary"]},
     }
-    run["properties"]["modules"] = r["modules"]
+    run["properties"].update(modules=r["modules"], policy=r["policy"], gate=r["gate"])
     if n := r["summary"].get("unconfirmed_checks"):
         run["properties"]["unconfirmedChecks"] = {
             "message": _unconfirmed(n),

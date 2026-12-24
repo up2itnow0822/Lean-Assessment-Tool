@@ -1,6 +1,6 @@
 {
   "schema": "source-move-review-v1",
-  "scope": "Human labels for tentative cross-file hints from two complete source snapshots. No inferred Git history, severity, scoring or final repair status.",
+  "scope": "Independently authored synthetic labels for tentative cross-file hints from two complete source snapshots. No inferred Git history, severity, scoring or final repair status.",
   "coordinates": "One-based Unicode scalar lines and columns. Paths are relative to cases/<id>/<side>/. Each side numbers its issues independently from 1.",
   "conditions": {
     "trailing spaces": "First of two trailing spaces on a program line.",

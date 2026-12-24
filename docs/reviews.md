@@ -504,6 +504,9 @@ splits. They cannot estimate prevalence or establish Git history.
 In 28 [independently labelled examples](../tests/fixtures/moves.json)
 all 60 warning positions and three same-path continuations agreed.
 The 13 plausible links across files needed manual reconstruction.
+A separate agent wrote these synthetic programs and labels before
+running the assessor. Only the introductory description of the
+labels has been clarified since the study.
 
 **Scoring.** In the [policy study](evidence/v1.18-policies.json), 30
 assessments of three Lean projects agreed with all 1,085 independent

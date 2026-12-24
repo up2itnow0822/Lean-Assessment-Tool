@@ -407,7 +407,38 @@ def visit : Nat := 7"""
         print(name, "reported the adjacent data hole and excluded the proof in all five reports")
 
 
+def moves(wd: Path) -> None:
+    old = wd / "Old.lean"
+    new = wd / "New.lean"
+    config = wd / "policy.toml"
+    config.write_text('ignore=["CLR001"]\nexclude=["*Test*"]\nline_length=90\n', encoding="utf-8")
+    old.write_text("def seats : Nat := sorry\n", encoding="utf-8")
+    new.write_text(
+        "theorem privateMark : True := sorry\ndef seats : Nat := sorry\n", encoding="utf-8"
+    )
+    base = ["--project-root", ".", "--config", config.name]
+    run(wd, old.name, *base, "-f", "json", "-o", "before.json")
+    flags = [*base, "--baseline", "before.json", "--fail-on", "error", "--min-score", "65"]
+    run(wd, new.name, *flags, "--bundle", "review", expected=1)
+    folder = wd / "review"
+    report = json.loads((folder / "report.json").read_bytes())
+    comparison = report["comparison"]
+    expect(comparison["new"] == comparison["out_of_scope"] == 1, "Expected two distinct paths")
+    (move,) = comparison["possible_moves"]
+    expect(move["previous"]["path"] == old.name and move["previous"]["line"] == 1, "Wrong origin")
+    (item,) = report["findings"]
+    expect(item["line"] == 2 and move["current"] == item["fingerprint"], "Wrong destination")
+    for path in folder.iterdir():
+        text = path.read_text(encoding="utf-8")
+        expect("privateMark" not in text and "*Test*" in text, "Check projection and policy")
+    properties = json.loads((folder / "report.sarif").read_bytes())["runs"][0]["properties"]
+    for k in ("policy", "gate", "comparison"):
+        expect(properties[k] == report[k], f"Inconsistent {k}")
+    print("Old.lean:1 to New.lean:2. The new error still fails. All five exports show the filter.")
+
+
 JOURNEYS = {
+    "moves": moves,
     "headers": headers,
     "records": records,
     "coursework": coursework,

@@ -14,6 +14,14 @@ function showFinding(d) {
     el("span", "label", "Location"),
     el("code", "path", `${d.path}:${d.line}:${d.column}`),
   );
+  const old = state.origins?.get(d.fingerprint);
+  if (old) {
+    side.append(
+      el("span", "label", "Possible move from"),
+      el("code", "path", `${old.path}:${old.line}`),
+      el("p", "hint", "Same program tokens and warning. This still counts as a new finding."),
+    );
+  }
   if (d.excerpt) {
     const sample = el("pre");
     sample.append(el("span", "", d.line), document.createTextNode(d.excerpt));
@@ -404,4 +412,15 @@ function selectDimension(k) {
   refresh();
 }
 
-view.selectDimension = selectDimension;
+function goToFinding(index) {
+  $("modal").close();
+  switchTo("findings");
+  state.page = Math.floor(index / pageSize);
+  drawList();
+  const rowIndex = index % pageSize;
+  selectRow(rowIndex, $("items").children[rowIndex], state.report.findings[index]);
+  $("detail").focus({ preventScroll: true });
+  $("detail").scrollIntoView({ block: "nearest" });
+}
+
+Object.assign(view, { selectDimension, goToFinding });

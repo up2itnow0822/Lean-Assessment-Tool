@@ -1,0 +1,894 @@
+{
+  "version": "1.18.1",
+  "head": "44705c41061fc6b96ade4c720d8ed0f6345d8fd5",
+  "wheel_sha256": "4d2f2b6b3129da06b52c347f7c2acaf614e3b9c10152c5d435ab256e77a4c0a3",
+  "source_check": "8252887a5f90c410aaf9879a83cf21f477b02f5f2bb6937e0d69e43755736e2f",
+  "pins": {
+    "args": {
+      "repository": "leanprover/lean4-cli",
+      "commit": "9899dba4ebd84594effc21ac3492eec3f9fb7964",
+      "parent": "cacb481a1eaa4d7d4530a27b606c60923da21caf",
+      "subject": "fix: varargs (#52)",
+      "source_record": "3fd88cc80c588d8d7f01af3d85eaee05b5e0ccc3a633d4b993a0f7e2906c88a8",
+      "lines": {
+        "base": 1784,
+        "head": 1789
+      },
+      "paths": {
+        "base": [
+          "Cli/Basic.lean",
+          "Cli/Example.lean"
+        ],
+        "head": [
+          "Cli/Basic.lean",
+          "Cli/Example.lean"
+        ]
+      },
+      "assessments": {
+        "base": {
+          "files": 2,
+          "score": 96,
+          "findings": 106,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {},
+          "json_sha256": "484548a2bc574e19ab7557b402dbf2c8cbc1e8f7b3e889c7c7f961c1a3f11899",
+          "gate_reasons": [],
+          "grades": {
+            "correctness": 91,
+            "conciseness": 100,
+            "formatting": 96,
+            "security": 99,
+            "clarity": 98,
+            "cohesion": 100
+          },
+          "summary": {
+            "files": 2,
+            "scored_files": 2,
+            "findings": 106,
+            "unknown_commands": 0,
+            "units": 224,
+            "program_lines": 1004,
+            "proofs_excluded": 0,
+            "embedded_excluded": 0,
+            "uncertain_regions": 0
+          }
+        },
+        "head": {
+          "files": 2,
+          "score": 96,
+          "findings": 104,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {},
+          "json_sha256": "b98889d94a1e93850cd23e779668dc043cf96a982784f1b88dec4235c942d970",
+          "gate_reasons": [],
+          "grades": {
+            "correctness": 91,
+            "conciseness": 100,
+            "formatting": 97,
+            "security": 99,
+            "clarity": 98,
+            "cohesion": 100
+          },
+          "summary": {
+            "files": 2,
+            "scored_files": 2,
+            "findings": 104,
+            "unknown_commands": 0,
+            "units": 226,
+            "program_lines": 999,
+            "proofs_excluded": 0,
+            "embedded_excluded": 0,
+            "uncertain_regions": 0
+          }
+        },
+        "forward": {
+          "files": 2,
+          "score": 96,
+          "findings": 104,
+          "new_by_severity": {
+            "info": 5
+          },
+          "exit": 0,
+          "passed": true,
+          "changes": {
+            "new": 5,
+            "retained": 99,
+            "resolved": 7,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [],
+            "score_delta": 0
+          },
+          "json_sha256": "2e240681616a80cd86efbd0fdbd2188cdcef6822fa7bd3a70f3cb7342763dec1",
+          "gate_reasons": []
+        },
+        "back": {
+          "files": 2,
+          "score": 96,
+          "findings": 106,
+          "new_by_severity": {
+            "info": 7
+          },
+          "exit": 0,
+          "passed": true,
+          "changes": {
+            "new": 7,
+            "retained": 99,
+            "resolved": 5,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [],
+            "score_delta": 0
+          },
+          "json_sha256": "9cb2b3822ad1d8bcc646a482dd8df57de0febb46c6a8abbf566826a36ab1338a",
+          "gate_reasons": []
+        },
+        "repeat": {
+          "files": 2,
+          "score": 96,
+          "findings": 104,
+          "new_by_severity": {
+            "info": 5
+          },
+          "exit": 0,
+          "passed": true,
+          "changes": {
+            "new": 5,
+            "retained": 99,
+            "resolved": 7,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [],
+            "score_delta": 0
+          },
+          "json_sha256": "2e240681616a80cd86efbd0fdbd2188cdcef6822fa7bd3a70f3cb7342763dec1",
+          "gate_reasons": []
+        },
+        "floor": {
+          "files": 2,
+          "score": 96,
+          "findings": 104,
+          "new_by_severity": {},
+          "exit": 1,
+          "passed": false,
+          "changes": {
+            "new": 0,
+            "retained": 104,
+            "resolved": 0,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [],
+            "score_delta": 0
+          },
+          "json_sha256": "6e40e9ddcb938332c6cc99f2ff1c8e4656948328fc4f7f1158a6ab07a28982c8",
+          "gate_reasons": [
+            "overall is 96, minimum 99",
+            "security is 99, minimum 100"
+          ]
+        }
+      }
+    },
+    "array": {
+      "repository": "leanprover-community/batteries",
+      "commit": "673146e76a6f3a169512321a4a0e2dca578b7616",
+      "parent": "f16773a8d49afd7aea479d3cfa96e9d97b6632aa",
+      "subject": "Proof of correctness for Array.equalSet (#1985)",
+      "source_record": "0352c6f6a293c5256006c67385327152dfb5c4dc498697d060c17aaba428d6d3",
+      "lines": {
+        "base": 495,
+        "head": 503
+      },
+      "paths": {
+        "base": [
+          "Batteries/Data/Array/Basic.lean",
+          "Batteries/Data/Array/Lemmas.lean"
+        ],
+        "head": [
+          "Batteries/Data/Array/Basic.lean",
+          "Batteries/Data/Array/Lemmas.lean"
+        ]
+      },
+      "assessments": {
+        "base": {
+          "files": 2,
+          "score": 98,
+          "findings": 14,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {},
+          "json_sha256": "9d57eebc6ee704f9ee7f4155ce28457fd838627a0398afa1904c7895d1577909",
+          "gate_reasons": [],
+          "grades": {
+            "correctness": 100,
+            "conciseness": 100,
+            "formatting": 97,
+            "security": 94,
+            "clarity": 96,
+            "cohesion": 100
+          },
+          "summary": {
+            "files": 2,
+            "scored_files": 1,
+            "findings": 14,
+            "unknown_commands": 0,
+            "units": 30,
+            "program_lines": 173,
+            "proofs_excluded": 12,
+            "embedded_excluded": 21,
+            "uncertain_regions": 0
+          }
+        },
+        "head": {
+          "files": 2,
+          "score": 98,
+          "findings": 14,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {},
+          "json_sha256": "f1989637b738cfa49257c3dd8070e695ab14800f3dc5db74857a3db77d0437b9",
+          "gate_reasons": [],
+          "grades": {
+            "correctness": 100,
+            "conciseness": 100,
+            "formatting": 97,
+            "security": 94,
+            "clarity": 96,
+            "cohesion": 100
+          },
+          "summary": {
+            "files": 2,
+            "scored_files": 1,
+            "findings": 14,
+            "unknown_commands": 0,
+            "units": 30,
+            "program_lines": 173,
+            "proofs_excluded": 13,
+            "embedded_excluded": 21,
+            "uncertain_regions": 0
+          }
+        },
+        "forward": {
+          "files": 2,
+          "score": 98,
+          "findings": 14,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {
+            "new": 0,
+            "retained": 14,
+            "resolved": 0,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [],
+            "score_delta": 0
+          },
+          "json_sha256": "ec6f5880863da88f9b7fbd8c10329a9b8b52f7113cbbc7045860f19027230a2f",
+          "gate_reasons": []
+        },
+        "back": {
+          "files": 2,
+          "score": 98,
+          "findings": 14,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {
+            "new": 0,
+            "retained": 14,
+            "resolved": 0,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [],
+            "score_delta": 0
+          },
+          "json_sha256": "c9844b2c383a380ef33037a5a0580e1ddd4db3e68c402dbed35731ab77983cfc",
+          "gate_reasons": []
+        },
+        "repeat": {
+          "files": 2,
+          "score": 98,
+          "findings": 14,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {
+            "new": 0,
+            "retained": 14,
+            "resolved": 0,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [],
+            "score_delta": 0
+          },
+          "json_sha256": "ec6f5880863da88f9b7fbd8c10329a9b8b52f7113cbbc7045860f19027230a2f",
+          "gate_reasons": []
+        },
+        "floor": {
+          "files": 2,
+          "score": 98,
+          "findings": 14,
+          "new_by_severity": {},
+          "exit": 1,
+          "passed": false,
+          "changes": {
+            "new": 0,
+            "retained": 14,
+            "resolved": 0,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [],
+            "score_delta": 0
+          },
+          "json_sha256": "2964cc53280801cf12b52c70a360c401528a60c998aadaea1443e1015c171cab",
+          "gate_reasons": [
+            "overall is 98, minimum 99",
+            "security is 94, minimum 100"
+          ]
+        }
+      }
+    },
+    "bal": {
+      "repository": "leanprover-community/batteries",
+      "commit": "dd3edb3aa6b4de87f96f2c3998881ef95ba24ed7",
+      "parent": "4f1632ef39c006eee1e4686dce8739d9f2fb3063",
+      "subject": "chore: more robust proof of reverse_balLeft (#1492)",
+      "source_record": "25a0585fb71f6ac17b6ce4d2829c5dd54174bda529413fd6b27b726bb6f066cc",
+      "lines": {
+        "base": 596,
+        "head": 596
+      },
+      "paths": {
+        "base": [
+          "Batteries/Data/RBMap/WF.lean"
+        ],
+        "head": [
+          "Batteries/Data/RBMap/WF.lean"
+        ]
+      },
+      "assessments": {
+        "base": {
+          "files": 1,
+          "score": 99,
+          "findings": 1,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {},
+          "json_sha256": "e5e17483a1210992cfb1b7892a899ddbf0f9f632272233a662ff5a02d75150a9",
+          "gate_reasons": [],
+          "grades": {
+            "correctness": 100,
+            "conciseness": 100,
+            "formatting": 100,
+            "security": 100,
+            "clarity": 96,
+            "cohesion": 100
+          },
+          "summary": {
+            "files": 1,
+            "scored_files": 1,
+            "findings": 1,
+            "unknown_commands": 0,
+            "units": 4,
+            "program_lines": 8,
+            "proofs_excluded": 69,
+            "embedded_excluded": 0,
+            "uncertain_regions": 0
+          }
+        },
+        "head": {
+          "files": 1,
+          "score": 99,
+          "findings": 1,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {},
+          "json_sha256": "e5e17483a1210992cfb1b7892a899ddbf0f9f632272233a662ff5a02d75150a9",
+          "gate_reasons": [],
+          "grades": {
+            "correctness": 100,
+            "conciseness": 100,
+            "formatting": 100,
+            "security": 100,
+            "clarity": 96,
+            "cohesion": 100
+          },
+          "summary": {
+            "files": 1,
+            "scored_files": 1,
+            "findings": 1,
+            "unknown_commands": 0,
+            "units": 4,
+            "program_lines": 8,
+            "proofs_excluded": 69,
+            "embedded_excluded": 0,
+            "uncertain_regions": 0
+          }
+        },
+        "forward": {
+          "files": 1,
+          "score": 99,
+          "findings": 1,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {
+            "new": 0,
+            "retained": 1,
+            "resolved": 0,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [],
+            "score_delta": 0
+          },
+          "json_sha256": "3135377a370919b7eafcc2373e877b002d55c0a9c4326d9cae295ae939b3f282",
+          "gate_reasons": []
+        },
+        "back": {
+          "files": 1,
+          "score": 99,
+          "findings": 1,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {
+            "new": 0,
+            "retained": 1,
+            "resolved": 0,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [],
+            "score_delta": 0
+          },
+          "json_sha256": "3135377a370919b7eafcc2373e877b002d55c0a9c4326d9cae295ae939b3f282",
+          "gate_reasons": []
+        },
+        "repeat": {
+          "files": 1,
+          "score": 99,
+          "findings": 1,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {
+            "new": 0,
+            "retained": 1,
+            "resolved": 0,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [],
+            "score_delta": 0
+          },
+          "json_sha256": "3135377a370919b7eafcc2373e877b002d55c0a9c4326d9cae295ae939b3f282",
+          "gate_reasons": []
+        },
+        "floor": {
+          "files": 1,
+          "score": 99,
+          "findings": 1,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {
+            "new": 0,
+            "retained": 1,
+            "resolved": 0,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [],
+            "score_delta": 0
+          },
+          "json_sha256": "6b93dc1aadd521dbb34a7921152296ce511b2e99644bde60e7c519dcd6cdba1c",
+          "gate_reasons": []
+        }
+      }
+    },
+    "output": {
+      "repository": "leanprover/verso",
+      "commit": "6cf0abc3dffb4d06c41a421e642802fc53cf3bb3",
+      "parent": "91d8028e9a30aa5f3251bf3aba1203498b4e772b",
+      "subject": "fix: report clashing output files instead of overwriting them  (#1217)",
+      "source_record": "1b231b5373113ed65af11bdee74e3b1188c5b69e3791d7a5931639a8799ac7dc",
+      "lines": {
+        "base": 3339,
+        "head": 3861
+      },
+      "paths": {
+        "base": [
+          "doc/UsersGuide/Releases/Entries.lean",
+          "src/tests/VersoTests/VersoArticle.lean",
+          "src/tests/VersoTests/VersoManual.lean",
+          "src/verso-article/VersoArticle/Templates/Html.lean",
+          "src/verso-literate-code/VersoLiterateCode.lean",
+          "src/verso-manual/VersoManual/Compat.lean",
+          "src/verso-manual/VersoManual/Emit.lean",
+          "src/verso-stem/VersoStem/Html/Features.lean",
+          "src/verso-stem/VersoStem/Image.lean",
+          "src/verso-stem/VersoStem/Search.lean",
+          "src/verso/Verso.lean",
+          "src/verso/Verso/DataDir.lean",
+          "src/verso/Verso/FS.lean"
+        ],
+        "head": [
+          "doc/UsersGuide/Releases/Entries.lean",
+          "doc/UsersGuide/Releases/Entries/OutputClashes.lean",
+          "src/tests/VersoTests/VersoArticle.lean",
+          "src/tests/VersoTests/VersoArticle/AssetConflicts.lean",
+          "src/tests/VersoTests/VersoManual.lean",
+          "src/tests/VersoTests/VersoManual/FileClashes.lean",
+          "src/verso-article/VersoArticle/Templates/Html.lean",
+          "src/verso-literate-code/VersoLiterateCode.lean",
+          "src/verso-manual/VersoManual/Compat.lean",
+          "src/verso-manual/VersoManual/Emit.lean",
+          "src/verso-stem/VersoStem/Html/Features.lean",
+          "src/verso-stem/VersoStem/Image.lean",
+          "src/verso-stem/VersoStem/Search.lean",
+          "src/verso/Verso.lean",
+          "src/verso/Verso/DataDir.lean",
+          "src/verso/Verso/FS.lean",
+          "src/verso/Verso/FilePlan.lean"
+        ]
+      },
+      "assessments": {
+        "base": {
+          "files": 13,
+          "score": 95,
+          "findings": 190,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {},
+          "json_sha256": "0940d9daba8ca74cd7c80290d6629e5945c4e6b8ae11e66fa61d94e647976157",
+          "gate_reasons": [],
+          "grades": {
+            "correctness": 93,
+            "conciseness": 100,
+            "formatting": 88,
+            "security": 100,
+            "clarity": 91,
+            "cohesion": 100
+          },
+          "summary": {
+            "files": 13,
+            "scored_files": 8,
+            "findings": 190,
+            "unknown_commands": 0,
+            "units": 174,
+            "program_lines": 1823,
+            "proofs_excluded": 21,
+            "embedded_excluded": 9,
+            "uncertain_regions": 3
+          }
+        },
+        "head": {
+          "files": 17,
+          "score": 96,
+          "findings": 183,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {},
+          "json_sha256": "d1918b62346eb3dbb349a6a23950f122c1fd4bf75b805e0a13a1de66b53ee9ef",
+          "gate_reasons": [],
+          "grades": {
+            "correctness": 94,
+            "conciseness": 100,
+            "formatting": 92,
+            "security": 100,
+            "clarity": 92,
+            "cohesion": 100
+          },
+          "summary": {
+            "files": 17,
+            "scored_files": 11,
+            "findings": 183,
+            "unknown_commands": 1,
+            "units": 206,
+            "program_lines": 2067,
+            "proofs_excluded": 21,
+            "embedded_excluded": 11,
+            "uncertain_regions": 3
+          }
+        },
+        "forward": {
+          "files": 17,
+          "score": 96,
+          "findings": 183,
+          "new_by_severity": {
+            "warning": 3,
+            "info": 11
+          },
+          "exit": 1,
+          "passed": false,
+          "changes": {
+            "new": 14,
+            "retained": 169,
+            "resolved": 21,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [
+              "doc/UsersGuide/Releases/Entries/OutputClashes.lean",
+              "src/tests/VersoTests/VersoArticle/AssetConflicts.lean",
+              "src/tests/VersoTests/VersoManual/FileClashes.lean",
+              "src/verso/Verso/FilePlan.lean"
+            ],
+            "score_delta": null
+          },
+          "json_sha256": "bf05b912ece9ef9faa4d60fb678be501cd65e61a86b19b5e5ebda4187d08e998",
+          "gate_reasons": [
+            "3 new findings at warning or higher"
+          ]
+        },
+        "back": {
+          "files": 13,
+          "score": 95,
+          "findings": 190,
+          "new_by_severity": {
+            "info": 21
+          },
+          "exit": 0,
+          "passed": true,
+          "changes": {
+            "new": 21,
+            "retained": 169,
+            "resolved": 8,
+            "out_of_scope": 6,
+            "missing_files": [
+              "doc/UsersGuide/Releases/Entries/OutputClashes.lean",
+              "src/tests/VersoTests/VersoArticle/AssetConflicts.lean",
+              "src/tests/VersoTests/VersoManual/FileClashes.lean",
+              "src/verso/Verso/FilePlan.lean"
+            ],
+            "added_files": [],
+            "score_delta": null
+          },
+          "json_sha256": "5a634a40d513a66ec500418ef4aaea66a2e5db39352e7dc3edf08367f9f7c858",
+          "gate_reasons": []
+        },
+        "repeat": {
+          "files": 17,
+          "score": 96,
+          "findings": 183,
+          "new_by_severity": {
+            "warning": 3,
+            "info": 11
+          },
+          "exit": 1,
+          "passed": false,
+          "changes": {
+            "new": 14,
+            "retained": 169,
+            "resolved": 21,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [
+              "doc/UsersGuide/Releases/Entries/OutputClashes.lean",
+              "src/tests/VersoTests/VersoArticle/AssetConflicts.lean",
+              "src/tests/VersoTests/VersoManual/FileClashes.lean",
+              "src/verso/Verso/FilePlan.lean"
+            ],
+            "score_delta": null
+          },
+          "json_sha256": "bf05b912ece9ef9faa4d60fb678be501cd65e61a86b19b5e5ebda4187d08e998",
+          "gate_reasons": [
+            "3 new findings at warning or higher"
+          ]
+        },
+        "floor": {
+          "files": 17,
+          "score": 96,
+          "findings": 183,
+          "new_by_severity": {},
+          "exit": 1,
+          "passed": false,
+          "changes": {
+            "new": 0,
+            "retained": 183,
+            "resolved": 0,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [],
+            "score_delta": 0
+          },
+          "json_sha256": "c02b40672039cb95db687d936c78f195f0968e2ecab220f4ebbd419bf8192833",
+          "gate_reasons": [
+            "overall is 96, minimum 99"
+          ]
+        }
+      }
+    },
+    "split": {
+      "repository": "leanprover-community/batteries",
+      "commit": "7ba4661f277cdc045ea79657531f4ad15bfce3da",
+      "parent": "4cac2177c37f5530c4da76aa8e4307f3fc9e4dcb",
+      "subject": "refactor: split AssocList into Basic and Lemmas (#1953)",
+      "source_record": "6003dfa33dad911f5ccdc5cb765267de1b5fe7ffa91c316e9761143ca6a74256",
+      "lines": {
+        "base": 313,
+        "head": 346
+      },
+      "paths": {
+        "base": [
+          "Batteries/Data/AssocList.lean"
+        ],
+        "head": [
+          "Batteries/Data/AssocList.lean",
+          "Batteries/Data/AssocList/Basic.lean",
+          "Batteries/Data/AssocList/Lemmas.lean"
+        ]
+      },
+      "assessments": {
+        "base": {
+          "files": 1,
+          "score": 100,
+          "findings": 1,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {},
+          "json_sha256": "33149f67c362a0e6e07720255632d1a8dd0078b00e298b42594892a8067d61c1",
+          "gate_reasons": [],
+          "grades": {
+            "correctness": 100,
+            "conciseness": 100,
+            "formatting": 99,
+            "security": 100,
+            "clarity": 100,
+            "cohesion": 100
+          },
+          "summary": {
+            "files": 1,
+            "scored_files": 1,
+            "findings": 1,
+            "unknown_commands": 0,
+            "units": 30,
+            "program_lines": 87,
+            "proofs_excluded": 36,
+            "embedded_excluded": 0,
+            "uncertain_regions": 0
+          }
+        },
+        "head": {
+          "files": 3,
+          "score": 100,
+          "findings": 1,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {},
+          "json_sha256": "37a562673d5ced411b11ff7a211266ec0f79f33f1a5e1716c5d56921e95a579b",
+          "gate_reasons": [],
+          "grades": {
+            "correctness": 100,
+            "conciseness": 100,
+            "formatting": 99,
+            "security": 100,
+            "clarity": 100,
+            "cohesion": 100
+          },
+          "summary": {
+            "files": 3,
+            "scored_files": 1,
+            "findings": 1,
+            "unknown_commands": 0,
+            "units": 30,
+            "program_lines": 87,
+            "proofs_excluded": 36,
+            "embedded_excluded": 0,
+            "uncertain_regions": 0
+          }
+        },
+        "forward": {
+          "files": 3,
+          "score": 100,
+          "findings": 1,
+          "new_by_severity": {
+            "info": 1
+          },
+          "exit": 0,
+          "passed": true,
+          "changes": {
+            "new": 1,
+            "retained": 0,
+            "resolved": 1,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [
+              "Batteries/Data/AssocList/Basic.lean",
+              "Batteries/Data/AssocList/Lemmas.lean"
+            ],
+            "score_delta": null
+          },
+          "json_sha256": "c1c62002b743e76da511657b9c3fd929dcbdfda380aac06ea4d38c83f70d7a97",
+          "gate_reasons": []
+        },
+        "back": {
+          "files": 1,
+          "score": 100,
+          "findings": 1,
+          "new_by_severity": {
+            "info": 1
+          },
+          "exit": 0,
+          "passed": true,
+          "changes": {
+            "new": 1,
+            "retained": 0,
+            "resolved": 0,
+            "out_of_scope": 1,
+            "missing_files": [
+              "Batteries/Data/AssocList/Basic.lean",
+              "Batteries/Data/AssocList/Lemmas.lean"
+            ],
+            "added_files": [],
+            "score_delta": null
+          },
+          "json_sha256": "f23b4c7452c8b42decbd83569fd7ed1cef99b9e62c8c6a9ee15413d4e838a9a7",
+          "gate_reasons": []
+        },
+        "repeat": {
+          "files": 3,
+          "score": 100,
+          "findings": 1,
+          "new_by_severity": {
+            "info": 1
+          },
+          "exit": 0,
+          "passed": true,
+          "changes": {
+            "new": 1,
+            "retained": 0,
+            "resolved": 1,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [
+              "Batteries/Data/AssocList/Basic.lean",
+              "Batteries/Data/AssocList/Lemmas.lean"
+            ],
+            "score_delta": null
+          },
+          "json_sha256": "c1c62002b743e76da511657b9c3fd929dcbdfda380aac06ea4d38c83f70d7a97",
+          "gate_reasons": []
+        },
+        "floor": {
+          "files": 3,
+          "score": 100,
+          "findings": 1,
+          "new_by_severity": {},
+          "exit": 0,
+          "passed": true,
+          "changes": {
+            "new": 0,
+            "retained": 1,
+            "resolved": 0,
+            "out_of_scope": 0,
+            "missing_files": [],
+            "added_files": [],
+            "score_delta": 0
+          },
+          "json_sha256": "2917b3c705997e50c92d90c1733d086ae2bc1576285d3d0bd278eff1a03d75f0",
+          "gate_reasons": []
+        }
+      }
+    }
+  },
+  "differences": [],
+  "date": "2026-12-24",
+  "scope": "Only the changed Lean files at each commit and its first parent. No project code executed. The check covers comparison accounting and exports, without judging whether an upstream bug was fixed.",
+  "cli_runs": 30,
+  "exports": 150,
+  "cli_log_sha256": "94148a7c98ce4c01914013c9e0a459e7acc21edb5cc550ffd6f97be7b8bb21b7",
+  "offline_log_sha256": "7f2e55aa6238aa9230a6a090947bb783de9187df52d9cddf7354b8c5fcd3cafb",
+  "offline_round_trips": 60,
+  "verified_scope_rows": 36,
+  "offline_requests": 0,
+  "page_errors": 0
+}
