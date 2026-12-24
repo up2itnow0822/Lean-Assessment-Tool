@@ -13,7 +13,7 @@ from .model import Token
 from .names import Arity, Declaration, Exports, Parameter, Parameters, Record, Variable
 from .section_vars import SectionSlots
 from .specialization import arity
-from .syntax import TYPES, VALUES, Command, signature_tokens
+from .syntax import QUANTIFIERS, TYPES, VALUES, Command, signature_tokens
 from .type_terms import ARROWS, arrow_domains, matching_pairs, typed_binders, ungroup
 
 
@@ -320,7 +320,7 @@ def type_section(
 
 def _quantified(typ: list[Token]) -> tuple[set[str], list[Token]]:
     """In ∀ y : Nat, x < y + bound, the variable y is already bound."""
-    if not typ or typ[0].value not in {"∀", "forall", "∃"}:
+    if not typ or typ[0].value not in QUANTIFIERS:
         return set(), typ
     end = next((i for i, t in enumerate(typ) if t.value in {":", ","}), 0)
     if end <= 1 or any(t.kind != "ident" for t in typ[1:end]):
@@ -350,7 +350,7 @@ def _applied(typ: list[Token], i: int) -> bool:
 def _letters(typ: list[Token]) -> Iterator[str]:
     """Find possible free names in a type, including Fin n and x < n."""
     bound, typ = _quantified(typ)
-    if any(t.value in {"∀", "forall", "∃", "fun", "λ", "let", "by", "{"} for t in typ):
+    if any(t.value in QUANTIFIERS or t.value in {"fun", "λ", "let", "by", "{"} for t in typ):
         return
     # Universe expressions in Type (max u v) do not add term arguments.
     pairs = matching_pairs(typ)

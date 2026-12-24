@@ -18,7 +18,9 @@ PROOF_KINDS = {"theorem", "lemma", "corollary", "proposition", "fact"}
 VALUES = {"def", "abbrev", "opaque", "instance", "example", "axiom", "constant"}
 LOCAL_BINDINGS = {"let", "have", "letI", "haveI"}
 LET_VARIANTS = {"let_fun", "let_λ", "let_delayed", "let_tmp"}
-BINDER_PREFIXES = LOCAL_BINDINGS | LET_VARIANTS | {"rec", "mut", "fun", "λ", "∀", "∃"}
+EXISTENTIALS = frozenset({"∃", "exists"})
+QUANTIFIERS = EXISTENTIALS | {"∀", "forall"}
+BINDER_PREFIXES = LOCAL_BINDINGS | LET_VARIANTS | QUANTIFIERS | {"rec", "mut", "fun", "λ"}
 TYPES = {"structure", "class", "inductive", "coinductive"}
 META = {
     "macro",

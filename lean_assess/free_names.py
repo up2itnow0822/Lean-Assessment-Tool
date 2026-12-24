@@ -9,6 +9,7 @@ from .identifiers import canonical, first_component
 from .local_scopes import LocalScopes, Shadows
 from .recursion import RecursiveGroups
 from .recursive_layout import Scope
+from .syntax import QUANTIFIERS
 
 
 class Captures(LocalScopes):
@@ -29,7 +30,7 @@ class Captures(LocalScopes):
         # reference. A local function can also have typed parameters.
         j = start + 1
         while j < i:
-            if self._word(j) == ":" or (self._word(j) == "," and self._word(start) in {"∀", "∃"}):
+            if self._word(j) == ":" or (self._word(j) == "," and self._word(start) in QUANTIFIERS):
                 return False
             close = self.n.pairs.get(j, j)
             j = (close if close < i else j) + 1
@@ -72,7 +73,7 @@ class Captures(LocalScopes):
             return None
         if self._word(start) == "|" and not self._pattern(i):
             return None
-        if self._word(start) in {"∀", "∃"}:
+        if self._word(start) in QUANTIFIERS:
             return self._quantified(start, i)
         return self.shadow(start, i, len(self.t))
 

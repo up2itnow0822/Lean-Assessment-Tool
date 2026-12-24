@@ -39,7 +39,6 @@ PROPS = STANDARD | {
     "Bool.not",
     "Option.isSome",
     "Option.isNone",
-    "∃",
     "¬",
     "Fact",
     "Function.Injective",

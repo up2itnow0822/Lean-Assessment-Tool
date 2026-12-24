@@ -54,12 +54,18 @@ example, `∃ p : Nat × Nat, p.1 = p.2` asks for evidence.
 scanner also counts explicit section parameters that a predicate
 acquires from the types of its fields or constructors.
 
+Both `exists` and `∃` introduce local binders. A visible notation such
+as `∃ₜ Nat, Bool` can instead name a data type. The scanner checks the
+declared form first. A bare typed binder like `p : Nat × Nat` cannot
+fill a simple term slot before the comma.
+
 The scanner limits a search to eight candidate forms and a chain to 64
 operators. Recursive type recognition stops past depth 16. For example,
 a more deeply nested product of propositions can remain in review.
-It retains a possible program for review on conflicting
-recognized interpretations. Imported notation, custom precedence
-expressions, complex macros and type-directed overload resolution can
+The scanner keeps ambiguous terms in review. It checks at most 256
+field or constructor labels when inferring section inputs. Imported
+notation, custom precedence expressions, complex macros and
+type-directed overload resolution can
 still produce a wrong classification. Check **Scope**. For code and
 dependencies you trust, compare the result with `--trusted-lean` or
 `--trusted-lake`. These modes can execute project code.

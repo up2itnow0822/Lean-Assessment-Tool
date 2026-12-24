@@ -291,3 +291,110 @@ local notation:45 x:46 " echoes " y:46 " atMost " z:46 => Echo x y z
 example : 5 echoes (3 : Fin 5) atMost 2 := §
 end
 """
+
+NOTATION = """def ExactFit (used limit : Nat) := ∃ extra, used + extra = limit
+section
+local infix:50 " | " => ExactFit
+def Together (x y cap : Nat) := cap | x + y
+notation a " ≋ " b " (cap " n ")" => Together a b n
+inductive Labelled : Nat → Nat → Prop where
+  | assign (n : Nat) : Labelled n n
+notation:40 "⊢ " n " : " m => Labelled n m
+example : 2 | 6 := §
+example (n : Nat) : 4 | n → 2 | n := §
+example : 3 ≋ 4 (cap 7) := §
+example : ⊢ (Nat.succ 0) : 1 := §
+example : Decidable (2 | 3) := sorry
+end
+def previous : Nat → Nat
+  | 0 => sorry
+  | n + 1 => n
+def constant : Nat → Nat := fun | _ => sorry
+"""
+
+BINDING_FORMS = """section
+variable (n : Nat)
+inductive Good (x : Nat) : Prop where
+  | ok (cert : exists n : Nat, n = x)
+local prefix:45 "good " => Good
+example : good 2 := §
+structure Strong (x : Nat) : Prop where
+  cert : exists n : Nat, n = x
+local prefix:45 "strong " => Strong
+example : strong 2 := §
+inductive Stronger (x : Nat) : Prop where
+  | ok (cert : exists t : Nat, t = x + n)
+local infix:45 " strongAt " => Stronger
+example : 3 strongAt 2 := §
+inductive Every (x : Nat) : Prop where
+  | ok (cert : forall n : Nat, n = x)
+local prefix:45 "everyValid " => Every
+example : everyValid 2 := §
+def Capacity (x : Nat) : Prop := exists n : Nat, n = x
+local prefix:45 "capacity " => Capacity
+example : capacity 2 := §
+def Limit (x : Nat) : Prop := exists t : Nat, t = x + n
+local infix:45 " canReach " => Limit
+example : 3 canReach 2 := §
+example : Decidable (capacity 3) := sorry
+end
+"""
+
+QUANTIFIER_FORMS = """def Ticket (α β : Type) : Type := α × β
+def Accepts (n : Nat) (p : Nat → Prop) : Prop := p n
+section
+local notation "∃ₜ " a ", " b => Ticket a b
+local notation "∃ᵣ " x " satisfies " p => Accepts x p
+example : ∃ₜ Nat, Bool := sorry
+example : (∃ₜ Nat, Bool) ×' True := sorry
+example : ∃ᵣ 3 satisfies (fun n => n = 3) := §
+example : ∃ pair : Nat × Bool, pair.1 = 0 := §
+example : ∃ x, x = 1 := §
+example : ∃x, x = 1 := §
+end
+section
+local notation "∃' " a ", " b => Ticket a b
+example : ∃' Nat, Bool := sorry
+example : ∃ n : Nat, n = 2 := §
+end
+section
+local notation "∃! " a ", " b => Ticket a b
+example : ∃! Nat, Bool := sorry
+example : ∃ n : Nat, n = 2 := §
+end
+section
+local notation "exists! " a ", " b => Ticket a b
+example : exists! Nat, Bool := sorry
+example : exists n : Nat, n = 2 := §
+end
+section
+local notation (priority := high) "∃ " a ", " b => Ticket a b
+example : ∃ Nat, Bool := sorry
+example : ∃ p : Nat × Nat, p.1 = p.2 := §
+end
+example : ∃ p : Nat × Nat, p.1 = p.2 := §
+"""
+
+EMBEDDED_NOTATION = """def Enough (m n : Nat) : Prop := m ≤ n
+def Check (m : Nat) : Prop := m ≤ 5
+def Batch (m : Nat) : Type := Fin (m+1)
+section
+local infix:45 " ∃ₚ " => Enough
+example : 2 ∃ₚ 4 := §
+example : (2 ∃ₚ 4) ×' True := §
+example : Decidable (2 ∃ₚ 4) := sorry
+end
+section
+local prefix:max "∃ₚ " => Check
+example : ∃ₚ 4 := §
+example : Decidable ∃ₚ 4 := sorry
+example : Decidable ∃ₚ 4 = Decidable ∃ₚ 4 := §
+example : And ∃ₚ 4 ∃ₚ 2 := §
+end
+section
+local prefix:max "∃ₜ " => Batch
+example : ∃ₜ 4 := sorry
+example : ∃ₜ 4 = ∃ₜ 4 := §
+example : ∃ₜ 4 ×' True := sorry
+end
+"""

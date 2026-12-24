@@ -23,10 +23,8 @@ from .section_vars import SectionSlots
 from .specialization import arity, declared_result, lambda_parts, specialized, type_argument
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, TYPES, VALUES, Command, Scope, outer_indices
 from .type_terms import (
-    EXISTENTIALS,
     applied_lambda,
     codomain,
-    existential,
     group_indices,
     hoare_triple,
     is_predicate_type,
@@ -352,8 +350,6 @@ class PropNames(Resolution):
             return False
         if hoare_triple(section):
             return True
-        if tail[0] in EXISTENTIALS:
-            return existential(section)
         if tail[0] in LOCAL_BINDINGS:
             return self._local(section, binders, depth)
         relations = relations_in(tail)

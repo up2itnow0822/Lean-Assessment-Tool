@@ -8,10 +8,10 @@ from typing import NamedTuple
 from .identifiers import canonical, first_component
 from .lexer import CLOSE
 from .model import Token
-from .syntax import FUN_ARROWS, LOCAL_BINDINGS, signature_tokens
+from .syntax import FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS, signature_tokens
 from .type_terms import ARROWS, group_indices, let_parts, matching_pairs, typed_binders
 
-QUANTIFIED = {"∀", "forall", "∃", "Σ", "Σ'"}
+QUANTIFIED = QUANTIFIERS | {"Σ", "Σ'"}
 DEPENDENT = ARROWS | {"×", "×'"}
 SEPARATORS = set(CLOSE) | FUN_ARROWS | {":=", ";", "←", "<-"}
 LIMIT = 192

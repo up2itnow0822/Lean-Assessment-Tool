@@ -11,6 +11,7 @@ from .identifiers import canonical
 from .model import Span, Token, contains
 from .records import Projection
 from .recursive_layout import Scope
+from .syntax import QUANTIFIERS
 
 REFINES = {"refine", "refine'"}
 FOCUS = {"case", "case'", "·", "next"}
@@ -85,7 +86,7 @@ class Boundary:
 
     def ends(self, token: Token, previous: str) -> bool:
         word = token.value
-        if word in {"∀", "∃", "forall", "exists"}:
+        if word in QUANTIFIERS:
             self.quantified = True
         elif word == "," and self.quantified:
             self.quantified = False

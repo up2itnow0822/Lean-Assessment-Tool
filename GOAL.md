@@ -647,3 +647,11 @@ intermediate candidates, the review findings and the regression studies.
   62 focused tests and all 1,412 compiler-labelled expressions.
   Both CLI modes agreed on the 24 independent labels and on the
   tutorial repair from 69 to 100. The proof edit stayed at 100.
+- 2026-12-24 — The third independent review found that a custom
+  existential symbol could hide a value and an ASCII binder could
+  introduce a false section parameter. Applied the same binding rules
+  to both spellings. Checked visible notation, typed binders, infix
+  and prefix operators, scope exit and nested applications. Replayed
+  all 43 reviewed programs in source mode and compared three new
+  groups directly with Lean. Retained all seven data holes from the
+  first two groups and four in the additional operator cases.

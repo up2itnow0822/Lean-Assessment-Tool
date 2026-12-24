@@ -7,11 +7,10 @@ from collections.abc import Iterator
 from .identifiers import canonical
 from .lexer import CLOSE, OPEN
 from .model import Token
-from .syntax import FUN_ARROWS, LOCAL_BINDINGS, outer_indices, signature_tokens
+from .syntax import EXISTENTIALS, FUN_ARROWS, LOCAL_BINDINGS, outer_indices, signature_tokens
 
 ARROWS = {"→", "->"}
-EXISTENTIALS = {"∃", "exists"}
-LOW_PRECEDENCE = LOCAL_BINDINGS | EXISTENTIALS | {"fun", "λ", "if", "match", "Σ", "Σ'"}
+LOW_PRECEDENCE = LOCAL_BINDINGS | {"fun", "λ", "if", "match", "Σ", "Σ'"}
 
 
 def matching_pairs(tokens: list[Token]) -> dict[int, int]:
@@ -89,12 +88,19 @@ def arrow_domains(typ: list[Token]) -> list[list[Token]]:
     return fields
 
 
+def _last_comma(tokens: list[Token], indices: list[int]) -> int:
+    """Only an outer comma can separate a binder from its body."""
+    return next((i for i in reversed(indices) if tokens[i].value == ","), -1)
+
+
 def _result_step(tokens: list[Token], indices: list[int], start: int) -> tuple[list[int], int]:
     cut = start
     binder = False
+    comma = _last_comma(tokens, indices)
     for j, i in enumerate(indices):
         value = tokens[i].value
-        if value in LOW_PRECEDENCE and not binder:
+        quantifier = value in EXISTENTIALS and i < comma
+        if (value in LOW_PRECEDENCE or quantifier) and not binder:
             # The rest belongs to a low-precedence term. A bounds test in a
             # GetElem argument, for example, does not classify the instance.
             indices = indices[: j + 1]

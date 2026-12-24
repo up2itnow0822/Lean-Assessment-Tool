@@ -10,12 +10,16 @@ from lean_assess.engine import assess
 from .notation_cases import (
     ALIASES,
     APPLICATION,
+    BINDING_FORMS,
     CHAINS,
     CONTEXT,
+    EMBEDDED_NOTATION,
     JUDGMENTS,
+    NOTATION,
     PARAMETERIZED,
     PRODUCTS,
     QUANTIFIED,
+    QUANTIFIER_FORMS,
     WRAPPERS,
 )
 from .test_cli import cli
@@ -59,26 +63,6 @@ def next : permit := §
 def dependentPair : Σ' m : Nat, m = 1 := sorry
 example : letI := (inferInstance : Inhabited Nat); default (α := Nat) = 0 := §
 example : letI := (inferInstance : Inhabited Nat); Nat := sorry
-"""
-
-NOTATION = """def ExactFit (used limit : Nat) := ∃ extra, used + extra = limit
-section
-local infix:50 " | " => ExactFit
-def Together (x y cap : Nat) := cap | x + y
-notation a " ≋ " b " (cap " n ")" => Together a b n
-inductive Labelled : Nat → Nat → Prop where
-  | assign (n : Nat) : Labelled n n
-notation:40 "⊢ " n " : " m => Labelled n m
-example : 2 | 6 := §
-example (n : Nat) : 4 | n → 2 | n := §
-example : 3 ≋ 4 (cap 7) := §
-example : ⊢ (Nat.succ 0) : 1 := §
-example : Decidable (2 | 3) := sorry
-end
-def previous : Nat → Nat
-  | 0 => sorry
-  | n + 1 => n
-def constant : Nat → Nat := fun | _ => sorry
 """
 
 LOCAL = """def Checked (x y n : Nat) : Prop := x + y = n
@@ -326,6 +310,15 @@ class Coursework(unittest.TestCase):
     def test_section_inputs_in_constructor_and_field_types(self):
         self.verify_pair(PARAMETERIZED)
 
+    def test_ascii_and_unicode_binders_shadow_section_inputs(self):
+        self.verify_pair(BINDING_FORMS)
+
+    def test_notation_sharing_a_quantifier_does_not_swallow_a_binder(self):
+        self.verify_pair(QUANTIFIER_FORMS)
+
+    def test_an_operator_without_a_binder_comma_keeps_its_precedence(self):
+        self.verify_pair(EMBEDDED_NOTATION)
+
     def test_custom_equality_produces_data(self):
         self.verify_pair(PRIORITY)
 
@@ -420,6 +413,9 @@ example : inBounds 0 := §
                 QUANTIFIED,
                 APPLICATION,
                 PARAMETERIZED,
+                EMBEDDED_NOTATION,
+                BINDING_FORMS,
+                QUANTIFIER_FORMS,
                 WRAPPERS,
             )
         ):

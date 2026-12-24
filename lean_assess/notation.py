@@ -11,8 +11,8 @@ from .lexer import CLOSE, OPEN, lex
 from .model import Source, Token, Unit
 from .names import Declaration, OpenNames
 from .precedence import LEVELS, Binding, Covered, Operator, Product, binding, classify_chain, level
-from .syntax import Command, Scope
-from .type_terms import group_indices, matching_pairs
+from .syntax import EXISTENTIALS, Command, Scope
+from .type_terms import existential, group_indices, matching_pairs
 
 PUNCTUATION = set(OPEN) | set(CLOSE) | {",", ";"}
 ATOMS = {"num", "ident", "str", "char"}
@@ -249,6 +249,14 @@ def _match(form: Form, tokens: list[Token], pairs: dict[int, int]) -> Covered | 
     return Covered(fixed[0].start, fixed[-1].end, op)
 
 
+def _binder_syntax(tokens: list[Token]) -> bool:
+    """A bare typed binder cannot fill the term slot in a comma notation."""
+    i = 1
+    while i < len(tokens) and tokens[i].kind == "ident" and tokens[i].value not in {"fun", "let"}:
+        i += 1
+    return 1 < i < len(tokens) and tokens[i].value == ":"
+
+
 class Judgments:
     """File-local notation whose declared expansion is a direct application."""
 
@@ -304,6 +312,26 @@ class Judgments:
                 for namespace in self.active:
                     yield from names.get(namespace, ())
 
+    def _existential(self, tokens: list[Token]) -> bool | Product:
+        """A local operator may share the first token of a standard binder."""
+        first = tokens[0].value
+        visible = list(islice(self._visible([first]), 9))
+        if len(visible) > 8:
+            return False
+        if visible:
+            pairs = matching_pairs(tokens)
+            typed = _binder_syntax(tokens)
+            matches = [
+                match.operator.predicate
+                for form in visible
+                if form.pattern[0] == first
+                and not (typed and form.pattern[1:3] == (None, ","))
+                and (match := _match(form, tokens, pairs))
+            ]
+            if matches:
+                return matches[0] if len(matches) == 1 else False
+        return existential(tokens)
+
     def _tight_prefix(self, word: str) -> bool:
         forms = list(islice(self._visible([word]), 2))
         if len(forms) != 1:
@@ -326,6 +354,8 @@ class Judgments:
     def classify(
         self, tokens: list[Token], tail: list[str], relations: set[str]
     ) -> bool | Product | None:
+        if len(tail) == 1 and tail[0] in EXISTENTIALS:
+            return self._existential(tokens)
         compound = "×" in tail or "⊕" in tail
         if not self.forms and not self.scoped and not compound:
             return None
