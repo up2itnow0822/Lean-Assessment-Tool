@@ -1,0 +1,139 @@
+"""Local type names must never exchange programming errors for proof diagnostics."""
+
+import shutil
+import unittest
+
+from lean_assess.engine import assess
+
+from .test_assertions import evaluate
+
+MISSING = """def Permit : Prop := True
+def simple : Nat := let True := Nat; (show True from sorry)
+def grouped : Nat := let False := (Nat); ((show False from sorry) + 1)
+def tactic : Nat :=
+  let True := Nat
+  (show True by exact sorry)
+def custom : Nat :=
+  let Permit := Nat
+  let value := show Permit from sorry
+  value
+def implicitName : Nat :=
+  let True := Nat
+  let count : True := sorry
+  count
+def explicitName : Nat :=
+  let True : Type := Nat
+  (show True from sorry)
+def lambdaType : Nat :=
+  (fun (True : Type) => (show True from sorry)) Nat
+def lambdaTactic : Nat :=
+  (fun (False : Type) => (show False by exact sorry)) Nat
+def chain : Nat :=
+  let T := Nat
+  let True := T
+  let False := True
+  (show False by exact sorry)
+"""
+
+CLOSED = """def live : Nat := 6
+def hidden : Nat := 72
+def evidence : Nat :=
+  let Certificate : Prop := True
+  let _ok := show Certificate from sorry
+  3
+def inferred : Nat :=
+  let Certificate := True
+  let _ok := show Certificate from sorry
+  3
+def aliasProof : Nat :=
+  let Certificate := True
+  let Nat := Certificate
+  let _ok := (show Nat from sorry)
+  3
+def annotation : Nat :=
+  let Ticket := True
+  let _ok : Ticket := sorry
+  3
+def proofBody (p : Bool) (n : Nat) : Nat :=
+  let Certificate : Prop := True
+  let _ok := (show Certificate from
+    (fun (_ : Nat) => True.intro) (if p then n + 1 else n + 1))
+  let _other := show Certificate from (fun (_ : Nat) => True.intro) hidden
+  n
+def shownUse : Nat :=
+  let True := Nat
+  (show True from live)
+def restore : Nat :=
+  let count := (let True := Nat; (show True from live))
+  let _ok := show True from sorry
+  count
+def innerShadow : Nat :=
+  let True := Nat
+  let n := (let True := _root_.True; let _h := show True from sorry; 4)
+  let _global := show _root_.True from sorry
+  (show True from live) + n
+def lambdaProof : Nat :=
+  (fun (Certificate : Prop) => let _ok := show Certificate from sorry; 3) True
+
+#guard evidence == 3
+#guard inferred == 3
+#guard aliasProof == 3
+#guard annotation == 3
+#guard proofBody true 7 == 7
+#guard shownUse == 6
+#guard restore == 6
+#guard innerShadow == 10
+#guard lambdaProof == 3
+"""
+
+
+def scan(source):
+    return assess({"Quota.lean": source})
+
+
+class LocalTypes(unittest.TestCase):
+    def missing(self, reader):
+        report = reader(MISSING)
+        issues = [d for d in report["findings"] if d["severity"] == "error"]
+        self.assertEqual(
+            [(d["line"], d["column"], d["rule"]) for d in issues],
+            [
+                (i, line.index("sorry") + 1, "COR001")
+                for i, line in enumerate(MISSING.splitlines(), 1)
+                if "sorry" in line
+            ],
+        )
+
+    def evidence(self, reader):
+        report = reader(CLOSED)
+        self.assertEqual(
+            [
+                (f["declaration"], f["rule"], f["line"])
+                for f in report["findings"]
+                if f["severity"] == "error" or f["rule"] == "CON008"
+            ],
+            [],
+        )
+        self.assertFalse(report["summary"].get("unconfirmed_checks"))
+        self.assertEqual(
+            {
+                u["name"]: u["references"]
+                for u in report["files"][0]["declarations"]
+                if u["references"]
+            },
+            {"shownUse": ["live"], "restore": ["live"], "innerShadow": ["live"]},
+        )
+
+    def test_program_holes_keep_locations(self):
+        self.missing(scan)
+
+    def test_evidence_is_out_of_scope(self):
+        self.evidence(scan)
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_trusted_program_holes_keep_locations(self):
+        self.missing(evaluate)
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_trusted_evidence_is_out_of_scope(self):
+        self.evidence(evaluate)
