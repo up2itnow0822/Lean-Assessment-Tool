@@ -118,3 +118,37 @@ class DocumentResults(unittest.TestCase):
                         src = f"def size : Nat := {statement}{sep}{scope}\nsorry"
                         self.assertEqual(faults(report(src)), [("COR001", "size")])
                         self.assertEqual(faults(report(src.replace("sorry", "n"))), [])
+
+    def test_finished_suffixes_do_not_consume_the_result(self):
+        for binding in (
+            "let n := [9][0]!",
+            "have n := #[9][0]!",
+            "let n := decl_name%",
+            "let n : Nat := by\n    solve_by_elim*",
+            "let n : Option Unit := do return",
+            "let n : Option Unit := do\n    return",
+        ):
+            for sep in ("\n", "\n  ", ";\n"):
+                with self.subTest(binding=binding, sep=sep):
+                    start = f"def page (count : Nat) :=\n  {binding}{sep}"
+                    for expr in (TERM, "open Nat in\nsorry", "set_option pp.all true in\n" + TERM):
+                        r = report(start + expr)
+                        self.assertEqual(faults(r), [("COR001", "page")])
+                        self.assertFalse(gate(r, fail_on="error")["passed"])
+
+    def test_deeper_scoped_bindings(self):
+        for binding in ("let n := 1", "have n := 1", "let n := 1\n    let m := n"):
+            for scope in ("open Nat in", "set_option pp.all true in"):
+                with self.subTest(binding=binding, scope=scope):
+                    prefix = "def page :=\n  " + binding + "\n    " + scope
+                    self.assertEqual(faults(report(prefix + "\n    sorry")), [("COR001", "page")])
+                    self.assertEqual(faults(report(prefix + "\n    " + TERM)), [("COR001", "page")])
+                    # The scoped name is the result. The final page is a new command.
+                    self.assertEqual(faults(report(prefix + " n\n" + TERM)), [])
+
+    def test_required_prefixes_and_complete_results_remain_distinct(self):
+        for binding in ("let n := !\n    false", "let n := 8 %\n    3", "let n := 1 *\n    2"):
+            with self.subTest(binding=binding):
+                src = "def page :=\n  " + binding + "\n  "
+                self.assertEqual(faults(report(src + TERM)), [("COR001", "page")])
+                self.assertEqual(faults(report(src + "n\n" + TERM)), [])
