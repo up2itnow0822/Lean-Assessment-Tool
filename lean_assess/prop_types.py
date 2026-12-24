@@ -10,11 +10,13 @@ from .names import (
     Arity,
     Declaration,
     Exports,
+    Parameters,
     Record,
     Shape,
 )
 from .notation import Judgments
-from .resolution import Resolution
+from .parameters import implicit_variables, parameters
+from .resolution import DATA, Resolution, Variable
 from .specialization import arity, declared_result, lambda_parts, specialized, type_argument
 from .syntax import LOCAL_BINDINGS, TYPES, VALUES, Command, Scope, outer_indices
 from .type_terms import (
@@ -31,7 +33,26 @@ from .type_terms import (
     ungroup,
 )
 
-RELATIONS = {"<=", ">=", "=", "≠", "≤", "≥", "<", ">", "∈", "∉", "⊆", "∧", "∨", "↔", "∣", "∼", "≃ₚ"}
+RELATIONS = {
+    "<=",
+    ">=",
+    "=",
+    "≠",
+    "≤",
+    "≥",
+    "<",
+    ">",
+    "∈",
+    "∉",
+    "⊆",
+    "∧",
+    "∨",
+    "↔",
+    "∣",
+    "∼",
+    "≃ₚ",
+    "≍",
+}
 PROOF_VALUES = {"rfl", "trivial", "True.intro", "Eq.refl", "And.intro", "Or.inl", "Or.inr"}
 
 
@@ -124,6 +145,13 @@ class PropNames(Resolution):
     def shape(self, name: str) -> Shape | None:
         return self._resolve(canonical(name)).shape
 
+    def role(self, domain: list[Token], local: Exports) -> bool | None:
+        """True for evidence, False for known data, None for an unresolved type."""
+        if self.proposition(domain, local):
+            return True
+        result = codomain(domain)
+        return False if result and result[0] in DATA else None
+
     def _function_binders(self, head: list[Token], outer: Exports | None = None) -> Exports:
         """A bare binder in a lambda or inferred definition also shadows outer names."""
         local = self.binders(head, outer)
@@ -149,13 +177,21 @@ class PropNames(Resolution):
         if cmd.kind == "export":
             self.export(cmd)
         if cmd.kind == "variable":
+            implicit = implicit_variables(cmd.rest)
             for name, predicate in self.binders(cmd.rest).items():
-                self.variables.setdefault(name, []).append((depth, predicate))
+                item = Variable(depth, predicate, name in implicit)
+                self.variables.setdefault(name, []).append(item)
         if cmd.kind == "end":
             for bindings in self.variables.values():
-                while bindings and bindings[-1][0] > depth:
+                while bindings and bindings[-1].depth > depth:
                     bindings.pop()
             self.variables = {k: v for k, v in self.variables.items() if v}
+
+    def inputs(self, cmd: Command, scope: Scope, typ: list[Token], body: int) -> Parameters:
+        if cmd.kind not in {"def", "abbrev", "opaque", "axiom", "constant"}:
+            return ()
+        header = cmd.header(typ, body)
+        return parameters(self, canonical(scope.name(cmd)), header[cmd.head + 2 :], typ)
 
     def register(
         self,
@@ -165,6 +201,7 @@ class PropNames(Resolution):
         body: int,
         record: Record,
         witness: bool,
+        inputs: Parameters,
     ) -> None:
         protected = "protected" in cmd.modifiers
         header = cmd.header(typ, body)
@@ -175,9 +212,14 @@ class PropNames(Resolution):
         )
         if cmd.kind in VALUES and not typ and body < len(cmd.tokens):
             local = self._function_binders(header[cmd.head + 2 :])
-            decl = self._inferred(cmd.tokens[body:], local, protected)
+            rhs = cmd.tokens[body:]
+            decl = self._inferred(rhs, local, protected)
+            if len(header) == cmd.head + 3 and header[-1].value == ":=":
+                decl = self._alias_signature(rhs, decl)
         decl = _inputs(decl, cmd, header, typ)
         name = canonical(scope.name(cmd))
+        if inputs:
+            decl = replace(decl, inputs=inputs)
         if cmd.kind in VALUES and "." in name:
             decl = _receiver(decl, typ)
         if _standard_bool(cmd, name, body):
@@ -187,6 +229,19 @@ class PropNames(Resolution):
         if witness:
             decl = replace(decl, witness=True)
         self.names.register(name, decl, record.projections, scope.exposed(cmd))
+
+    def _alias_signature(self, rhs: list[Token], decl: Declaration) -> Declaration:
+        """An unchanged function alias accepts the original direct inputs."""
+        term = ungroup(rhs)
+        if len(term) == 2 and term[0].value == "@":
+            term = term[1:]
+        if (
+            len(term) == 1
+            and term[0].kind == "ident"
+            and (args := self.call(canonical(term[0].value), {}))
+        ):
+            return replace(decl, inputs=tuple(replace(p, receiver=False) for p in args))
+        return decl
 
     def _unapplied(self, tokens: list[Token], local: Exports | None) -> Arity | None:
         """Aliases and relation arguments may pass the predicate function itself."""
@@ -314,17 +369,6 @@ class PropNames(Resolution):
         field = projection_name(section[end + 2 :])
         return self._project(receiver, field).predicate
 
-    def _project(self, receiver: Declaration, path: str) -> Declaration:
-        for _ in range(12):
-            if not receiver.receiver_type:
-                break
-            part = first_component(path)
-            receiver = self._resolve(receiver.receiver_type + "." + part)
-            if part == path:
-                return receiver
-            path = path[len(part) + 1 :]
-        return Declaration(False)
-
     def _head(self, name: str, binders: Exports | None, supplied: int | None = None) -> Declaration:
         if binders and name in binders:
             return binders[name]
@@ -332,7 +376,7 @@ class PropNames(Resolution):
         if first != name:
             source = binders.get(first) if binders else None
             if not source and first in self.variables:
-                source = self.variables[first][-1][1]
+                source = self.variables[first][-1].declaration
             if source and source.receiver_type:
                 return self._project(source, name[len(first) + 1 :])
         return self._resolve(name, supplied)

@@ -1,0 +1,919 @@
+Acc.ndrec' open dddDdP α r C m a n
+Acc.ndrecC open dddDdP α r C m a n
+Acc.ndrecOn' open ddddPD α r C a n m
+Acc.ndrecOnC open ddddPD α r C a n m
+Acc.rec' open dddDdP α r motive intro a t
+Acc.recC open dddDdP α r motive intro a t
+Acc.recOn' open ddddPD α r motive a t intro
+Acc.recOnC open ddddPD α r motive a t intro
+And.elim open dddDP a b α f h
+Array.anyM.loop open dddDDDPD α m _ p as stop h j
+Array.attach open -> Array
+Array.attachWith open dRDP α xs P H
+Array.back open dRP α xs h
+Array.back? open -> Option
+Array.binSearchAux open ddDDRDDDP α β lt found as k lo hi _
+Array.eraseIdx open dRDP α xs i h
+Array.eraseReps open -> Array
+Array.flatten open -> Array
+Array.foldlM.loop open ddddDDDPDDD α β m _ f as stop h i j b
+Array.foldrM.fold open ddddDDDDPD α β m _ f as stop i h b
+Array.forIn'.loop open ddddDDDPD α β m _ as f i h b
+Array.getEvenElems open -> Array
+Array.getInternal open dRDP α a i h
+Array.getLit open ddRDPP α n xs i h₁ h₂
+Array.getSepElems open -> Array
+Array.insertIdx open dRDDP α as i a _
+Array.isEqvAux open dRDPDDP α xs ys hsz p i _
+Array.isPrefixOfAux open ddRDPD α _ as bs hle i
+Array.mapFinIdxM.map open ddddDDDDPD α β m _ as f i j inv bs
+Array.markLinear open -> Array
+Array.max protected ddRP α _ arr h
+Array.max? protected -> Option
+Array.min protected ddRP α _ arr h
+Array.min? protected -> Option
+Array.ofFn.go open ddDDDP α n f acc i _
+Array.pmap open dddDRP α β P f xs H
+Array.pmapImpl open dddDRP α β P f xs H
+Array.pop open -> Array
+Array.qpartition open ddDDDDPPP α n as lt lo hi w hlo hhi
+Array.qsortOrd open -> Array
+Array.reduceOption open -> Array
+Array.reverse open -> Array
+Array.set open dRDDP α xs i v h
+Array.size open -> Nat
+Array.swap open dRDDPP α xs i j hi hj
+Array.swapAt open dRDDP α xs i v hi
+Array.toArrayLit open dRDP α xs n hsz
+Array.toList open -> List
+Array.toListImpl open -> List
+Array.toListLitAux open dRDPDPD α xs n hsz i _ _
+Array.toListRev open -> List
+Array.toVector open -> Vector
+Array.uget open dRDP α xs i h
+Array.unattach open -> Array
+Array.uset open dRDDP α xs i v h
+Array.usize open -> USize
+BitVec.Bitblast.DivModArgs.d open -> BitVec
+BitVec.Bitblast.DivModArgs.n open -> BitVec
+BitVec.Bitblast.DivModState.q open -> BitVec
+BitVec.Bitblast.DivModState.r open -> BitVec
+BitVec.Bitblast.DivModState.wn open -> Nat
+BitVec.Bitblast.DivModState.wr open -> Nat
+BitVec.Bitblast.aandRec open dDDDP w x y s hs
+BitVec.Bitblast.cpopLayer open dddDDP len w iterNum oldLayer newLayer hold
+BitVec.Bitblast.extractAndExtendAux open dDDDDP w k len x acc hle
+BitVec.Bitblast.resRec open dDDDPP w x y s hs hslt
+BitVec.Bitblast.uppcRec open dDDP w x s hs
+BitVec.aandRec open dRDDP w x y s hs
+BitVec.abs protected -> BitVec
+BitVec.cast protected ddPR n m eq x
+BitVec.clz open -> BitVec
+BitVec.clzFast open -> BitVec
+BitVec.cpop open -> BitVec
+BitVec.cpopLayer open dddRDP len w iterNum oldLayer newLayer hold
+BitVec.cpopRec open -> BitVec
+BitVec.cpopTree open -> BitVec
+BitVec.ctz open -> BitVec
+BitVec.extractAndExtendAux open dDDRDP w k len x acc hle
+BitVec.neg protected -> BitVec
+BitVec.not protected -> BitVec
+BitVec.ofNatLT protected dDP w i p
+BitVec.resRec open dRDDPP w x y s hs hslt
+BitVec.reverse open -> BitVec
+BitVec.setWidth' open ddPR n w le x
+BitVec.toFin open -> Fin
+BitVec.toHex protected -> String
+BitVec.toInt protected -> Int
+BitVec.toNat protected -> Nat
+BitVec.uppcRec open dRDP w x s hs
+Bool.toISize open -> ISize
+Bool.toInt open -> Int
+Bool.toNat open -> Nat
+Bool.toUInt8 open -> UInt8
+Bool.toUSize open -> USize
+ByteArray.Internal.assemble₁ open DP w h
+ByteArray.Internal.verify₁ open dDP w _ _
+ByteArray.Iterator.array open -> ByteArray
+ByteArray.Iterator.curr open -> UInt8
+ByteArray.Iterator.curr' open RP it h
+ByteArray.Iterator.idx open -> Nat
+ByteArray.Iterator.next open -> ByteArray.Iterator
+ByteArray.Iterator.next' open RP it _
+ByteArray.Iterator.pos open -> Nat
+ByteArray.Iterator.prev open -> ByteArray.Iterator
+ByteArray.Iterator.remainingBytes open -> Nat
+ByteArray.Iterator.toEnd open -> ByteArray.Iterator
+ByteArray.data open -> Array
+ByteArray.foldlM.loop open dddDDDPDDD β m _ f as stop h i j b
+ByteArray.forIn.loop open dddDDDPD β m _ as f i h b
+ByteArray.get open RDP a i h
+ByteArray.iter open -> ByteArray.Iterator
+ByteArray.markLinear open -> ByteArray
+ByteArray.mkIterator open -> ByteArray.Iterator
+ByteArray.quote open -> String
+ByteArray.set open RDDP a i _ h
+ByteArray.size open -> Nat
+ByteArray.toList open -> List
+ByteArray.uget open RDP a i h
+ByteArray.ugetUInt16LE open RDP a i h
+ByteArray.ugetUInt32LE open RDP a i h
+ByteArray.ugetUInt64LE open RDP a i h
+ByteArray.uset open RDDP a i _ h
+ByteArray.usetUInt16LE open RDDP a i v _
+ByteArray.usetUInt32LE open RDDP a i v _
+ByteArray.usetUInt64LE open RDDP a i v _
+ByteArray.usize open -> USize
+ByteArray.utf8Decode? open -> Option
+ByteArray.utf8Decode?.go open DDDP b i acc hi
+ByteArray.utf8DecodeChar open RDP bytes i h
+ByteArray.validateUTF8.go open DDP b i hi
+Char.ofNatAux open DP n h
+Char.ordinal open -> Fin
+Char.quote open -> String
+Char.repr protected -> String
+Char.succ? open -> Option
+Char.toNat open -> Nat
+Char.toString protected -> String
+Char.toUInt8 open -> UInt8
+Char.utf8Size open -> Nat
+Classical.choose open ddP α p h
+Classical.indefiniteDescription open dDP α p h
+Classical.inhabited_of_exists open ddP α p h
+Classical.inhabited_of_nonempty open dP α h
+Classical.strongIndefiniteDescription open dDP α p h
+Decidable.isFalse open dP p h
+Decidable.isTrue open dP p h
+Dyadic.precision open -> Option
+Eq.mp open ddPD α β h a
+Eq.mpr open ddPD α β h b
+Except.toOption protected -> Option
+Exists.choose open ddP α p P
+False.elim open dP C h
+Fin.Internal.ofNat protected DPD n hn a
+Fin.cast protected ddPR n m eq i
+Fin.castLE open ddPR n m h i
+Fin.castLT open ddRP n m i h
+Fin.castSucc open -> Fin
+Fin.foldr.loop open dDDDPD α n f i _ _
+Fin.hIterateFrom open DdDDPD P n f i ubnd a
+Fin.induction.go open ddDDDP n motive zero succ i hi
+Fin.log2 open -> Fin
+Fin.pred open dRP n i h
+Fin.rev open -> Fin
+Fin.reverseInduction.go open ddDDDPPD n motive cast i j h h2 x
+Fin.subNat open dDRP n m i h
+Fin.succ open -> Fin
+Fin.toNat protected -> Nat
+Fin.val open -> Nat
+Float.Model.Format.exponentBias open -> Nat
+Float.Model.Format.exponentBits open -> Nat
+Float.Model.Format.mantissaBits open -> Nat
+Float.Model.Format.mantissaBitsWithoutImplicit open -> Nat
+Float.Model.Format.minExponent open -> Int
+Float.Model.Format.numBits open -> Nat
+Float.Model.UnpackedFloat.ExtendedMantissa.mantissa open -> Nat
+Float.Model.UnpackedFloat.ExtendedMantissa.roundedMantissa open -> Nat
+Float.Model.UnpackedFloat.Sign.toBitVec open -> BitVec
+Float.Model.UnpackedFloat.toISize open -> ISize
+Float.Model.UnpackedFloat.toUInt8 open -> UInt8
+Float.Model.UnpackedFloat.toUSize open -> USize
+Float.Model.toISize open -> ISize
+Float.Model.toUInt8 open -> UInt8
+Float.Model.toUSize open -> USize
+Float.toISize open -> ISize
+Float.toUInt8 open -> UInt8
+Float.toUSize open -> USize
+Float32.Model.toISize open -> ISize
+Float32.Model.toUInt8 open -> UInt8
+Float32.Model.toUSize open -> USize
+Float32.toISize open -> ISize
+Float32.toUInt8 open -> UInt8
+Float32.toUSize open -> USize
+FloatArray.data open -> Array
+FloatArray.get open RDP ds i h
+FloatArray.markLinear open -> FloatArray
+FloatArray.set open RDDP ds i _ h
+FloatArray.size open -> Nat
+FloatArray.toList open -> List
+FloatArray.uget open RDP a i _
+FloatArray.uset open RDDP a i _ h
+FloatArray.usize open -> USize
+GetElem.getElem open dddddDDP coll idx elem valid self xs i h
+HEq.elim open ddddPD α a p b h₁ h₂
+HEq.homo_ndrec open dddDdP α a motive m b h
+HEq.homo_ndrec_symm open dddDdP α a motive m b h
+HEq.ndrec open dddDddP α a motive m β b h
+HEq.ndrecOn open dddddPD α a motive β b h m
+IO.Error.toString open -> String
+IO.FS.DirEntry.fileName open -> String
+IO.FS.Stream.Buffer.data open -> ByteArray
+IO.FS.Stream.Buffer.pos open -> Nat
+IO.FS.SystemTime.sec open -> Int
+IO.Process.BinOutput.stderr open -> ByteArray
+IO.Process.BinOutput.stdout open -> ByteArray
+IO.Process.Output.stderr open -> String
+IO.Process.Output.stdout open -> String
+IO.Process.SpawnArgs.args open -> Array
+IO.Process.SpawnArgs.cmd open -> String
+IO.Process.SpawnArgs.cwd open -> Option
+IO.Process.SpawnArgs.env open -> Array
+IO.TaskState.toString protected -> String
+IO.waitAny' open dDP α tasks h
+ISize.abs protected -> ISize
+ISize.complement protected -> ISize
+ISize.neg protected -> ISize
+ISize.ofIntLE open DPP i _ _
+ISize.toBitVec open -> BitVec
+ISize.toBitVec32 open RP a h
+ISize.toBitVec64 open RP a h
+ISize.toInt open -> Int
+ISize.toNatClampNeg open -> Nat
+ISize.toUSize open -> USize
+Iff.elim open dddDP a b α f h
+Int.Cooper.resolve_left' open DDDDDP a c d p x h₁
+Int.Internal.Linear.Poly.getConst open -> Int
+Int.Internal.Linear.Poly.getConst_k open -> Int
+Int.Internal.Linear.Poly.leadCoeff open -> Int
+Int.Internal.Linear.Poly.leadCoeff_k open -> Int
+Int.add_of_le open ddP a b h
+Int.divExact protected RDP x y h
+Int.dvdProdDvdOfDvdProd open dddP k m n h
+Int.natAbs open -> Nat
+Int.natAbs_k protected -> Nat
+Int.neg protected -> Int
+Int.neg_k protected -> Int
+Int.not protected -> Int
+Int.repr protected -> String
+Int.sign open -> Int
+Int.toISize open -> ISize
+Int.toNat open -> Nat
+Int.toNat? open -> Option
+Int.toNat_k protected -> Nat
+Int.trailingZeros open -> Nat
+Int16.ofIntLE open DPP i _ _
+Int16.toBitVec open -> BitVec
+Int16.toISize open -> ISize
+Int16.toInt open -> Int
+Int16.toNatClampNeg open -> Nat
+Int32.ofIntLE open DPP i _ _
+Int32.toBitVec open -> BitVec
+Int32.toISize open -> ISize
+Int32.toInt open -> Int
+Int32.toNatClampNeg open -> Nat
+Int64.ofIntLE open DPP i _ _
+Int64.toBitVec open -> BitVec
+Int64.toISize open -> ISize
+Int64.toInt open -> Int
+Int64.toNatClampNeg open -> Nat
+Int8.ofIntLE open DPP i _ _
+Int8.toBitVec open -> BitVec
+Int8.toISize open -> ISize
+Int8.toInt open -> Int
+Int8.toNatClampNeg open -> Nat
+Int8.toUInt8 open -> UInt8
+Lean.Data.AC.Context.comm open -> Option
+Lean.Data.AC.Context.idem open -> Option
+Lean.Data.AC.Context.vars open -> List
+Lean.Data.AC.Expr.toList open -> List
+Lean.Data.AC.Variable.neutral open -> Option
+Lean.Grind.CommRing.Expr.degB_k open -> Nat
+Lean.Grind.CommRing.Expr.evalConst open -> Int
+Lean.Grind.CommRing.Expr.linS_k open -> Nat
+Lean.Grind.CommRing.Expr.lin_k open -> Nat
+Lean.Grind.CommRing.Expr.majorant_k open -> Nat
+Lean.Grind.CommRing.InvVars.denoteInvs open -> List
+Lean.Grind.CommRing.KList.norm_k open -> Nat
+Lean.Grind.CommRing.MList.norm_k open -> Nat
+Lean.Grind.CommRing.Mon.degree open -> Nat
+Lean.Grind.CommRing.Mon.degree_k open -> Nat
+Lean.Grind.CommRing.Mon.length open -> Nat
+Lean.Grind.CommRing.PPoly.norm1 open -> Nat
+Lean.Grind.CommRing.PPoly.norm1_k open -> Nat
+Lean.Grind.CommRing.PPoly.size open -> Nat
+Lean.Grind.CommRing.Poly.gcdCoeffs open -> Nat
+Lean.Grind.CommRing.Poly.gcdCoeffs_k open -> Nat
+Lean.Grind.CommRing.Poly.length open -> Nat
+Lean.Grind.CommRing.Poly.maxDeg_k open -> Nat
+Lean.Grind.CommRing.Poly.norm1_k open -> Nat
+Lean.Grind.CommRing.PolyQ.den open -> Nat
+Lean.Grind.CommRing.Power.k open -> Nat
+Lean.Grind.Config.acSteps open -> Nat
+Lean.Grind.Config.branches open -> Nat
+Lean.Grind.Config.canonHeartbeats open -> Nat
+Lean.Grind.Config.detailed open -> Nat
+Lean.Grind.Config.ematch open -> Nat
+Lean.Grind.Config.exp open -> Nat
+Lean.Grind.Config.gen open -> Nat
+Lean.Grind.Config.genLocal open -> Nat
+Lean.Grind.Config.instances open -> Nat
+Lean.Grind.Config.liaReorderCases open -> Nat
+Lean.Grind.Config.liaReorders open -> Nat
+Lean.Grind.Config.liaSteps open -> Nat
+Lean.Grind.Config.maxChar open -> Nat
+Lean.Grind.Config.maxSuggestions open -> Option
+Lean.Grind.Config.min open -> Nat
+Lean.Grind.Config.ringMaxDegree open -> Nat
+Lean.Grind.Config.ringSteps open -> Nat
+Lean.Grind.Config.splits open -> Nat
+Lean.Grind.IntModule.OfNatModule.Q.liftOn₂ open dddRDDP α _ β q₁ q₂ f h
+Lean.Grind.Linarith.Poly.leadCoeff open -> Int
+Lean.Grind.Ring.OfSemiring.Q.liftOn₂ open dddRDDP α _ β q₁ q₂ f h
+Lean.Grind.intro_with_eq open DDDPDP p p' q he h _
+Lean.Grind.intro_with_eq' open DDDPDP p p' q he h h
+Lean.Grind.leftInv open ddDPpD α β f hf _ _
+Lean.Macro.Context.currRecDepth open -> Nat
+Lean.Macro.Context.maxRecDepth open -> Nat
+Lean.Macro.State.traceMsgs open -> List
+Lean.MacroScopesView.scopes open -> List
+Lean.Meta.Simp.Config.maxDischargeDepth open -> Nat
+Lean.Meta.Simp.Config.maxSteps open -> Nat
+Lean.Meta.Simp.Config.maxSuggestions open -> Option
+Lean.Module.commands open -> Array
+Lean.Name.sizeOf protected -> Nat
+Lean.NameGenerator.idx open -> Nat
+Lean.Omega.Coeffs.gcd open -> Nat
+Lean.Omega.Coeffs.leading open -> Int
+Lean.Omega.Coeffs.length open -> Nat
+Lean.Omega.Coeffs.toList open -> List
+Lean.Omega.IntList.gcd open -> Nat
+Lean.Omega.IntList.gcdImpl open -> Nat
+Lean.Omega.IntList.leading open -> Int
+Lean.Omega.IntList.sum open -> Int
+Lean.Omega.IntList.sumImpl open -> Int
+Lean.Omega.LinearCombo.const open -> Int
+Lean.Order.CCPO.csup open dddP α _ c hc
+Lean.Order.fix open ddDP α _ f hmono
+Lean.Order.fun_csup open dddDPD α β _ c hc x
+Lean.Order.lfp_monotone open ddDP α _ f hm
+Lean.Order.prod_csup open ddddDP α β _ _ c hchain
+Lean.RArray.size open -> Nat
+Lean.Runtime.Big.BigInt.mag open -> Lean.Runtime.Big.BigNat
+Lean.Runtime.Big.BigNat.bytes open -> ByteArray
+Lean.Runtime.Big.BigNat.get open RDP a i h
+Lean.Runtime.Big.BigNat.n open -> Nat
+Lean.Runtime.Big.BigNat.normalize open -> Lean.Runtime.Big.BigNat
+Lean.Runtime.Big.BigNat.set open RDPD a i h v
+Lean.Runtime.Big.BigNat.take open RDP a k hk
+Lean.Runtime.Big.BigNat.topNonzero open RDP a k hk
+Lean.Runtime.Big.BigNat.usize open -> USize
+Lean.Runtime.Big.BigNat.zeros open DP k h
+Lean.Runtime.Big.DecimalState.acc open -> Lean.Runtime.Big.BigNat
+Lean.Runtime.Big.addCore open DDPP a b hab h
+Lean.Runtime.Big.addInPlace open DDDDDDPP v len off i k u hu _
+Lean.Runtime.Big.addLoop open DDDDDPPPDDPP a b la lb i hla hlb hab k c hc hi
+Lean.Runtime.Big.addTail open DDDPDDPP a la i hla k c hc hi
+Lean.Runtime.Big.cmpLoop open DDDPP a b i ha hb
+Lean.Runtime.Big.copyDown open DDDPDDPP a q n hqn i c hc _
+Lean.Runtime.Big.copyLoop open DDDDPDPP a la q i hla c hc _
+Lean.Runtime.Big.ctz64 open DDP x i hi
+Lean.Runtime.Big.div1Loop open DDDPDDP a d j hj r q hq
+Lean.Runtime.Big.divNLoop open DDPPDDDDDDPPP v n hn2 hnv vtop vsec j1 q u ms hq hu hms
+Lean.Runtime.Big.extractDigits open DDDPP a lo hi h1 h2
+Lean.Runtime.Big.knuth open DDP a b h
+Lean.Runtime.Big.knuthCore open DDPDDD a b h s v u
+Lean.Runtime.Big.knuthRem open DDPDP u lb hlb s h
+Lean.Runtime.Big.mul1Loop open DDDPDDDPP q v n hn i k ms hms _
+Lean.Runtime.Big.mulAddSmallLoop open DDPDDDDPP a la hla m i k c hc _
+Lean.Runtime.Big.mulCore open DDP a b h
+Lean.Runtime.Big.mulInner open DDDPDDDDPP a la j hla v i k c hc _
+Lean.Runtime.Big.mulOuter open DDDDDPPDPP a b la lb j hla hlb c hc _
+Lean.Runtime.Big.shiftDividend open DDPDP a la hla s h
+Lean.Runtime.Big.shiftDivisor open DDPDP b lb hlb s h
+Lean.Runtime.Big.shlLoop open DDDDDPDDPP a la q s i hla prev c hc _
+Lean.Runtime.Big.shrLoop open DDDDPDDPP a q n s hqn i c hc _
+Lean.Runtime.Big.subCore open DDP a b hab
+Lean.Runtime.Big.subInPlace open DDDPDDDPP b len off hb i k u hu _
+Lean.Runtime.Big.subLoop open DDDDDPPPDDPP a b la lb i hla hlb hab k c hc hi
+Lean.Runtime.Big.subTail open DDDPDDPP a la i hla k c hc _
+Lean.Runtime.Big.trailingZerosLoop open DDP a i _
+Lean.Runtime.Big.zipLoop open DDDDDDPP f a b n i c hc _
+Lean.Runtime.Big.zipWith open DDDDP f a b n hn
+Lean.SourceInfo.getLeading? open -> Option
+Lean.SourceInfo.getTrailing? open -> Option
+Lean.Syntax.SepArray.elemsAndSeps open -> Array
+Lean.Syntax.SepArray.getElems open -> Array
+Lean.Syntax.TSepArray.elemsAndSeps open -> Array
+Lean.Syntax.getArgs open -> Array
+Lean.Syntax.getInfo? open -> Option
+Lean.Syntax.getLeading? open -> Option
+Lean.Syntax.getNumArgs open -> Nat
+Lean.Syntax.getOptional? open -> Option
+Lean.Syntax.getOptionalIdent? open -> Option
+Lean.Syntax.getSepArgs open -> Array
+Lean.Syntax.getTrailing? open -> Option
+Lean.Syntax.getTrailingSize open -> Nat
+Lean.Syntax.isByteStrLit? open -> Option
+Lean.Syntax.isCharLit? open -> Option
+Lean.Syntax.isFieldIdx? open -> Option
+Lean.Syntax.isIdOrAtom? open -> Option
+Lean.Syntax.isInterpolatedStrLit? open -> Option
+Lean.Syntax.isNameLit? open -> Option
+Lean.Syntax.isNatLit? open -> Option
+Lean.Syntax.isScientificLit? open -> Option
+Lean.Syntax.isStrLit? open -> Option
+Lean.Syntax.toNat open -> Nat
+Lean.TSyntax.getDocString open -> String
+Lean.TSyntaxArray.rawImpl open -> Array
+Lean.Try.Config.max open -> Nat
+List.asString open -> String
+List.attach open -> List
+List.attachWith open dRDP α l P H
+List.dropLast open -> List
+List.dropLastTR open -> List
+List.eraseDups open -> List
+List.eraseReps open -> List
+List.findFinIdx?.go open dDDDDP α p l l' i h
+List.flatten open -> List
+List.flattenTR open -> List
+List.forIn'.loop open ddddDDDDP α β m _ as f as' b _
+List.getLast open dRP α as _
+List.getLast? open -> Option
+List.head open dRP α as _
+List.head? open -> Option
+List.iter open -> Std.Iter
+List.length open -> Nat
+List.lengthTR open -> Nat
+List.mapFinIdx.go open ddDDDDP α β as f bs acc _
+List.mapFinIdxM.go open ddddDDDDP m α β _ as f bs acc _
+List.max protected ddRP α _ l h
+List.max? open -> Option
+List.maxIdxOn open ddddDRP β α _ _ f xs h
+List.maxOn protected ddddDRP β α i _ f l h
+List.min protected ddRP α _ l h
+List.min? open -> Option
+List.minIdxOn open ddddDRP β α _ _ f xs h
+List.minOn protected ddddDRP β α _ _ f l h
+List.pmap open dddDRP α β P f l H
+List.pmapImpl open dddDRP α β P f l H
+List.reduceOption open -> List
+List.reverse open -> List
+List.tail open -> List
+List.tail! open -> List
+List.tail? open -> Option
+List.toArray open -> Array
+List.toArrayImpl open -> Array
+List.toByteArray open -> ByteArray
+List.toFloatArray open -> FloatArray
+List.toString protected -> String
+List.unattach open -> List
+List.utf8Encode open -> ByteArray
+Nat.ExtendedGcdResult.coeffA open -> Int
+Nat.ExtendedGcdResult.coeffB open -> Int
+Nat.ExtendedGcdResult.gcd open -> Nat
+Nat.Internal.Linear.Poly.isNum? open -> Option
+Nat.Internal.elimOffset open dDDDPD α a b k h₁ h₂
+Nat.div.go open DPDDP y hy fuel x hfuel
+Nat.divExact protected RDP x y h
+Nat.dvdProdDvdOfDvdProd open dddP k m n h
+Nat.log2 open -> Nat
+Nat.modCore.go open DPDDP y hy fuel x hfuel
+Nat.nextPowerOfTwo open -> Nat
+Nat.pred open -> Nat
+Nat.repr protected -> String
+Nat.reprFast open -> String
+Nat.sqrt open -> Nat
+Nat.toISize open -> ISize
+Nat.toSubDigits open -> List
+Nat.toSubscriptString open -> String
+Nat.toSuperDigits open -> List
+Nat.toSuperscriptString open -> String
+Nat.toUInt8 open -> UInt8
+Nat.toUSize open -> USize
+Nat.trailingZeros open -> Nat
+NonScalar.val open -> Nat
+Not.elim open ddPP a α H1 H2
+Option.attach open -> Option
+Option.attachWith open dRDP α xs P H
+Option.get open dRP α o _
+Option.join open -> Option
+Option.pmap open dddDRP α β p f o _
+Option.toArray open -> Array
+Option.toList open -> List
+Option.unattach open -> Option
+Or.by_cases protected ddddPDD p q _ α h h₁ h₂
+Or.by_cases' protected ddddPDD q p _ α h h₁ h₂
+Quot.hrecOn protected dddRDP α r motive q f c
+Quot.liftOn protected dddRDP α β r q f c
+Quot.pliftOn protected dddRDP β α r q f h
+Quot.rec protected dddDPR α r motive f h q
+Quot.recOn protected dddRDP α r motive q f h
+Quotient.hrecOn protected dddRDP α s motive q f c
+Quotient.lift protected dddDPR α β s f _ _
+Quotient.liftOn protected dddRDP α β s q f c
+Quotient.liftOn₂ protected dddddRDDP α β φ s₁ s₂ q₁ q₂ f c
+Quotient.lift₂ protected dddddDPRD α β φ s₁ s₂ f c q₁ q₂
+Quotient.pliftOn protected dddRDP β α s q f h
+Quotient.rec protected dddDPR α s motive f h q
+Quotient.recOn protected dddRDP α s motive q f h
+Rat.ceil protected -> Int
+Rat.den open -> Nat
+Rat.floor protected -> Int
+Rat.maybeNormalize open DDDPPPP num den g dvd_num dvd_den den_nz reduced
+Rat.normalize open DDP num den den_nz
+Rat.num open -> Int
+Std.Internal.IteratorLoop.WithWF.instWellFoundedRelation open DDdddDP α m β _ γ PlausibleForInStep hwf
+Std.Internal.IteratorLoop.WithWF.it open -> Std.IterM
+Std.Iter.Partial.it open -> Std.Iter
+Std.Iter.Total.first? open -> Option
+Std.Iter.Total.it open -> Std.Iter
+Std.Iter.Total.toArray open -> Array
+Std.Iter.Total.toList open -> List
+Std.Iter.Total.toListRev open -> List
+Std.Iter.attachWith open dddRDP α β _ it P h
+Std.Iter.first? open -> Option
+Std.Iter.joinString open -> String
+Std.Iter.length open -> Nat
+Std.Iter.toArray open -> Array
+Std.Iter.toIterM open -> Std.IterM
+Std.Iter.toList open -> List
+Std.Iter.toListRev open -> List
+Std.Iter.toStringArray open -> Array
+Std.Iter.toStringList open -> List
+Std.Iter.toTake open -> Std.Iter
+Std.Iter.uLift open -> Std.Iter
+Std.IterM.DefaultConsumers.forIn' open ddddddDDDDDDPD m α β _ n _ lift γ PlausibleForInStep it init P hP f
+Std.IterM.DefaultConsumers.forIn'.wf open ddddddDDDPDDDPD m α β _ n _ lift γ PlausibleForInStep wf it init P hP f
+Std.IterM.Partial.it open -> Std.IterM
+Std.IterM.TerminationMeasures.Finite.it open -> Std.IterM
+Std.IterM.TerminationMeasures.Productive.it open -> Std.IterM
+Std.IterM.Total.it open -> Std.IterM
+Std.IterM.attachWith open dddddRDP α β m _ _ it P h
+Std.IterM.toIter open -> Std.Iter
+Std.IterM.toTake open -> Std.IterM
+Std.IterStep.successor open -> Option
+Std.Iterators.Types.Attach.inner open -> Std.IterM
+Std.Iterators.Types.FilterMap.inner open -> Std.IterM
+Std.Iterators.Types.Flatten.it₁ open -> Std.IterM
+Std.Iterators.Types.Flatten.it₂ open -> Option
+Std.Iterators.Types.ListIterator.list open -> List
+Std.Iterators.Types.Take.countdown open -> Nat
+Std.Iterators.Types.Take.inner open -> Std.IterM
+Std.Iterators.Types.ULiftIterator.inner open -> Std.IterM
+Std.Legacy.Range.size open -> Nat
+Std.Legacy.Range.start open -> Nat
+Std.Legacy.Range.step open -> Nat
+Std.Legacy.Range.stop open -> Nat
+Std.PlausibleIterStep.done open dddP α β IsPlausibleStep h
+Std.PlausibleIterStep.skip open dddDP α β IsPlausibleStep it' h
+Std.PlausibleIterStep.yield open dddDDP α β IsPlausibleStep it' out h
+Std.Queue.dList open -> List
+Std.Queue.dequeue? open -> Option
+Std.Queue.eList open -> List
+Std.Queue.toArray open -> Array
+Std.Rcc.size open -> Nat
+Std.Rcc.toArray open -> Array
+Std.Rcc.toList open -> List
+Std.Rci.size open -> Nat
+Std.Rci.toArray open -> Array
+Std.Rci.toList open -> List
+Std.Rco.size open -> Nat
+Std.Rco.toArray open -> Array
+Std.Rco.toList open -> List
+Std.Ric.size open -> Nat
+Std.Ric.toArray open -> Array
+Std.Ric.toList open -> List
+Std.Rii.size open -> Nat
+Std.Rii.toArray open -> Array
+Std.Rii.toList open -> List
+Std.Rio.size open -> Nat
+Std.Rio.toArray open -> Array
+Std.Rio.toList open -> List
+Std.Roc.size open -> Nat
+Std.Roc.toArray open -> Array
+Std.Roc.toList open -> List
+Std.Roi.size open -> Nat
+Std.Roi.toArray open -> Array
+Std.Roi.toList open -> List
+Std.Roo.size open -> Nat
+Std.Roo.toArray open -> Array
+Std.Roo.toList open -> List
+Std.Rxc.Iterator.instIteratorLoop.loop open ddddppddDDDPDDDPD α _ _ _ _ _ n _ γ Pl LargeEnough hl upperBound acc next h f
+Std.Rxc.Iterator.next open -> Option
+Std.Rxi.Iterator.instIteratorLoop.loop open ddpddDDDPDDPD α _ _ n _ γ Pl LargeEnough hl acc next h f
+Std.Rxi.Iterator.next open -> Option
+Std.Rxo.Iterator.instIteratorLoop.loop open ddddpddDDDPDDDPD α _ _ _ _ n _ γ Pl LargeEnough hl upperBound acc next h f
+Std.Rxo.Iterator.next open -> Option
+Std.Slice.Internal.ListSliceData.list open -> List
+Std.Slice.Internal.ListSliceData.stop open -> Option
+Std.Slice.Internal.SubarrayData.array open -> Array
+Std.Slice.Internal.SubarrayData.start open -> Nat
+Std.Slice.Internal.SubarrayData.stop open -> Nat
+Std.Slice.size open -> Nat
+Std.Slice.toArray open -> Array
+Std.Slice.toList open -> List
+Std.Slice.toListRev open -> List
+StdGen.s1 open -> Nat
+StdGen.s2 open -> Nat
+String.Legacy.Iterator.curr' open RP it h
+String.Legacy.Iterator.i open -> String.Pos.Raw
+String.Legacy.Iterator.next open -> String.Legacy.Iterator
+String.Legacy.Iterator.next' open RP it h
+String.Legacy.Iterator.pos open -> String.Pos.Raw
+String.Legacy.Iterator.prev open -> String.Legacy.Iterator
+String.Legacy.Iterator.remainingBytes open -> Nat
+String.Legacy.Iterator.remainingToString open -> String
+String.Legacy.Iterator.s open -> String
+String.Legacy.Iterator.toEnd open -> String.Legacy.Iterator
+String.Legacy.Iterator.toString open -> String
+String.Pos.Down.inner open -> String.Pos
+String.Pos.Raw.byteIdx open -> Nat
+String.Pos.Raw.dec open -> String.Pos.Raw
+String.Pos.Raw.get' open DRP s p h
+String.Pos.Raw.inc open -> String.Pos.Raw
+String.Pos.Raw.next' open DRP s p h
+String.Pos.Splits.rotateLeft open dddddP s p t₁ t₂ t₃ h
+String.Pos.Splits.rotateRight open dddddP s p t₁ t₂ t₃ h
+String.Pos.byte open dRP s pos h
+String.Pos.cast open ddRP s t pos h
+String.Pos.get open dRP s pos h
+String.Pos.get? open -> Option
+String.Pos.modify open dRDP s p f hp
+String.Pos.next open dRP s pos h
+String.Pos.next! open -> String.Pos
+String.Pos.next? open -> Option
+String.Pos.ofCopy open -> String.Slice.Pos
+String.Pos.ofEqAppend open dddP s t₁ t₂ h
+String.Pos.offset open -> String.Pos.Raw
+String.Pos.pastModify open dRDP s p f hp
+String.Pos.pastSet open dRDP s p c hp
+String.Pos.prev open dRP s pos h
+String.Pos.prev! open -> String.Pos
+String.Pos.prev? open -> Option
+String.Pos.remainingBytes open -> Nat
+String.Pos.set open dRDP s p c hp
+String.Pos.slice open dRDDPP s pos p₀ p₁ h₁ h₂
+String.Pos.sliceFrom open dRDP s p₀ pos h
+String.Pos.sliceTo open dRDP s p₀ pos h
+String.Pos.toModifyOfLE open dRDDPP s q p f hp hpq
+String.Pos.toReplaceEnd open dRDP s p₀ pos h
+String.Pos.toReplaceStart open dRDP s p₀ pos h
+String.Pos.toSetOfLE open dRDDPP s q p c hp hpq
+String.Pos.toSlice open -> String.Slice.Pos
+String.Slice.ByteIterator.offset open -> String.Pos.Raw
+String.Slice.ByteIterator.s open -> String.Slice
+String.Slice.Pattern.BackwardPattern.skipSuffixOfNonempty? open dDdDP ρ pat self s h
+String.Slice.Pattern.ForwardPattern.skipPrefixOfNonempty? open dDdDP ρ pat self s h
+String.Slice.Pattern.Internal.memcmpSlice open DDDDDPP lhs rhs lstart rstart len h1 h2
+String.Slice.Pattern.Internal.memcmpSliceCompare open DDDDDPP lhs rhs lstart rstart len h1 h2
+String.Slice.Pattern.Internal.memcmpSliceLt open DDDDDPP lhs rhs lstart rstart len h1 h2
+String.Slice.Pattern.Internal.memcmpStr open DDDDDPP lhs rhs lstart rstart len h1 h2
+String.Slice.Pattern.Internal.memcmpStrCompare open DDDDDPP lhs rhs lstart rstart len h1 h2
+String.Slice.Pattern.Internal.memcmpStrLt open DDDDDPP lhs rhs lstart rstart len h1 h2
+String.Slice.Pattern.Model.split protected dDdpdDDP ρ pat _ _ s firstRejected curr hle
+String.Slice.Pattern.SearchStep.cast open ddPR s t hst _
+String.Slice.Pattern.SearchStep.endPos open -> String.Slice.Pos
+String.Slice.Pattern.SearchStep.ofSliceFrom open -> String.Slice.Pattern.SearchStep
+String.Slice.Pattern.SearchStep.startPos open -> String.Slice.Pos
+String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.currPos open -> String.Slice.Pos
+String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.currPos open -> String.Slice.Pos
+String.Slice.Pos.Down.inner open -> String.Slice.Pos
+String.Slice.Pos.Splits.rotateLeft open dddddP s p t₁ t₂ t₃ h
+String.Slice.Pos.Splits.rotateRight open dddddP s p t₁ t₂ t₃ h
+String.Slice.Pos.byte open dRP s pos h
+String.Slice.Pos.cast open ddRP s t pos h
+String.Slice.Pos.copy open -> String.Pos
+String.Slice.Pos.get open dRP s pos h
+String.Slice.Pos.get? open -> Option
+String.Slice.Pos.next open dRP s pos h
+String.Slice.Pos.next! open -> String.Slice.Pos
+String.Slice.Pos.next? open -> Option
+String.Slice.Pos.nextFast open dRP s pos h
+String.Slice.Pos.ofEqAppend open dddP s t₁ t₂ h
+String.Slice.Pos.ofReplaceEnd open -> String.Slice.Pos
+String.Slice.Pos.ofReplaceStart open -> String.Slice.Pos
+String.Slice.Pos.ofSlice open -> String.Slice.Pos
+String.Slice.Pos.ofSlice! open -> String.Slice.Pos
+String.Slice.Pos.ofSliceFrom open -> String.Slice.Pos
+String.Slice.Pos.ofSliceTo open -> String.Slice.Pos
+String.Slice.Pos.ofStr open dDPP s pos h₁ h₂
+String.Slice.Pos.offset open -> String.Pos.Raw
+String.Slice.Pos.prev open dRP s pos h
+String.Slice.Pos.prev! open -> String.Slice.Pos
+String.Slice.Pos.prev? open -> Option
+String.Slice.Pos.prevAux open dRP s pos h
+String.Slice.Pos.prevAux.go open dDP s off h₁
+String.Slice.Pos.remainingBytes open -> Nat
+String.Slice.Pos.slice open dRDDPP s pos p₀ p₁ h₁ h₂
+String.Slice.Pos.sliceFrom open dRDP s p₀ pos h
+String.Slice.Pos.sliceTo open dRDP s p₀ pos h
+String.Slice.Pos.str open -> String.Pos
+String.Slice.Pos.toCopy open -> String.Pos
+String.Slice.Pos.toReplaceEnd open dRDP s p₀ pos h
+String.Slice.Pos.toReplaceStart open dRDP s p₀ pos h
+String.Slice.PosIterator.currPos open -> String.Slice.Pos
+String.Slice.RevByteIterator.offset open -> String.Pos.Raw
+String.Slice.RevByteIterator.s open -> String.Slice
+String.Slice.RevPosIterator.currPos open -> String.Slice.Pos
+String.Slice.Subslice.cast open ddPR s t h sl
+String.Slice.Subslice.copy open -> String
+String.Slice.Subslice.endExclusive open -> String.Slice.Pos
+String.Slice.Subslice.extendLeft open dRDP s sl newStart h
+String.Slice.Subslice.ofSliceFrom open -> String.Slice.Subslice
+String.Slice.Subslice.startInclusive open -> String.Slice.Pos
+String.Slice.Subslice.toSlice open -> String.Slice
+String.Slice.Subslice.toString open -> String
+String.Slice.back? open -> Option
+String.Slice.bytes open -> Std.Iter
+String.Slice.chars open -> Std.Iter
+String.Slice.copy open -> String
+String.Slice.endExclusive open -> String.Pos
+String.Slice.endPos open -> String.Slice.Pos
+String.Slice.findNextPos open DRP offset s h
+String.Slice.front? open -> Option
+String.Slice.getUTF8Byte open RDP s p h
+String.Slice.length open -> Nat
+String.Slice.lines open -> Std.Iter
+String.Slice.pos open RDP s off h
+String.Slice.posGE open RDP s offset h
+String.Slice.posGT open RDP s offset h
+String.Slice.posLT open RDP s offset _
+String.Slice.positions open -> Std.Iter
+String.Slice.rawEndPos open -> String.Pos.Raw
+String.Slice.replaceStartEnd open RDDP s newStart newEnd h
+String.Slice.revBytes open -> Std.Iter
+String.Slice.revChars open -> Std.Iter
+String.Slice.revPositions open -> Std.Iter
+String.Slice.slice open RDDP s newStart newEnd h
+String.Slice.startInclusive open -> String.Pos
+String.Slice.startPos open -> String.Slice.Pos
+String.Slice.str open -> String
+String.Slice.subslice open RDDP s newStart newEnd h
+String.Slice.toInt! open -> Int
+String.Slice.toInt? open -> Option
+String.Slice.toNat! open -> Nat
+String.Slice.toNat? open -> Option
+String.Slice.toNatImpl! open -> Nat
+String.Slice.toString open -> String
+String.Slice.toSubslice open -> String.Slice.Subslice
+String.Slice.trim open -> String.Slice
+String.Slice.trimAscii open -> String.Slice
+String.Slice.trimAsciiEnd open -> String.Slice
+String.Slice.trimAsciiStart open -> String.Slice
+String.Slice.trimLeft open -> String.Slice
+String.Slice.trimRight open -> String.Slice
+String.Slice.utf8ByteSize open -> Nat
+String.back? open -> Option
+String.byteIterator open -> Std.Iter
+String.bytes open -> ByteArray
+String.capitalize open -> String
+String.chars open -> Std.Iter
+String.crlfToLf open -> String
+String.decapitalize open -> String
+String.decodeChar open RDP s byteIdx h
+String.endPos open -> String.Pos
+String.endValidPos open -> String.Pos
+String.fromUTF8 open DP a h
+String.front? open -> Option
+String.get' open RDP s p h
+String.getUTF8Byte open RDP s p h
+String.getUtf8Byte open RDP s p h
+String.iter open -> String.Legacy.Iterator
+String.length open -> Nat
+String.lengthAssumingAscii open -> Nat
+String.lines open -> Std.Iter
+String.markLinear open -> String
+String.mkIterator open -> String.Legacy.Iterator
+String.next' open RDP s p h
+String.pos open RDP s off h
+String.posGE open RDP s offset h
+String.posGT open RDP s offset h
+String.posLT open RDP s offset h
+String.positions open -> Std.Iter
+String.quote open -> String
+String.rawEndPos open -> String.Pos.Raw
+String.rawStartPos open -> String.Pos.Raw
+String.removeLeadingSpaces open -> String
+String.revBytes open -> Std.Iter
+String.revChars open -> Std.Iter
+String.revPositions open -> Std.Iter
+String.slice open RDDP s startInclusive endExclusive h
+String.startPos open -> String.Pos
+String.startValidPos open -> String.Pos
+String.toByteArray open -> ByteArray
+String.toInt! open -> Int
+String.toInt? open -> Option
+String.toList open -> List
+String.toListImpl open -> List
+String.toLower open -> String
+String.toNat! open -> Nat
+String.toNat? open -> Option
+String.toSlice open -> String.Slice
+String.toUTF8 open -> ByteArray
+String.toUpper open -> String
+String.trimAscii open -> String.Slice
+String.trimAsciiEnd open -> String.Slice
+String.trimAsciiStart open -> String.Slice
+String.utf8ByteSize open -> Nat
+Subarray.array open -> Array
+Subarray.copy open -> Array
+Subarray.start open -> Nat
+Subarray.stop open -> Nat
+Substring.Raw.bsize open -> Nat
+Substring.Raw.startPos open -> String.Pos.Raw
+Substring.Raw.stopPos open -> String.Pos.Raw
+Substring.Raw.str open -> String
+Substring.Raw.toLegacyIterator open -> String.Legacy.Iterator
+Substring.Raw.toNat? open -> Option
+Substring.Raw.toSlice? open -> Option
+Substring.Raw.toString open -> String
+Sum.getLeft open ddRP α β ab _
+Sum.getLeft? open -> Option
+Sum.getRight open ddRP α β ab _
+Sum.getRight? open -> Option
+Sum.swap open -> Sum
+System.FilePath.components open -> List
+System.FilePath.extension open -> Option
+System.FilePath.fileName open -> Option
+System.FilePath.fileStem open -> Option
+System.FilePath.parent open -> Option
+System.FilePath.toString open -> String
+System.SearchPath.toString open -> String
+UInt16.ofNatLT open DP n h
+UInt16.toBitVec open -> BitVec
+UInt16.toFin open -> Fin
+UInt16.toNat open -> Nat
+UInt16.toUInt8 open -> UInt8
+UInt16.toUSize open -> USize
+UInt32.ofNatLT open DP n h
+UInt32.toBitVec open -> BitVec
+UInt32.toFin open -> Fin
+UInt32.toNat open -> Nat
+UInt32.toUInt8 open -> UInt8
+UInt32.toUSize open -> USize
+UInt64.ofNatLT open DP n h
+UInt64.toBitVec open -> BitVec
+UInt64.toFin open -> Fin
+UInt64.toNat open -> Nat
+UInt64.toUInt8 open -> UInt8
+UInt64.toUSize open -> USize
+UInt8.complement protected -> UInt8
+UInt8.log2 open -> UInt8
+UInt8.neg protected -> UInt8
+UInt8.ofNatLT open DP n h
+UInt8.toAsciiLower open -> UInt8
+UInt8.toAsciiUpper open -> UInt8
+UInt8.toBitVec open -> BitVec
+UInt8.toFin open -> Fin
+UInt8.toNat open -> Nat
+UInt8.toUSize open -> USize
+UInt8.utf8ByteSize open RP c _
+USize.complement protected -> USize
+USize.log2 open -> USize
+USize.neg protected -> USize
+USize.ofNat32 open DP n h
+USize.ofNatLT open DP n h
+USize.repr protected -> String
+USize.toBitVec open -> BitVec
+USize.toBitVec32 open RP a h
+USize.toBitVec64 open RP a h
+USize.toFin open -> Fin
+USize.toISize open -> ISize
+USize.toNat open -> Nat
+USize.toUInt8 open -> UInt8
+Vector.attach open -> Vector
+Vector.attachWith open ddRDP α n xs P H
+Vector.back? open -> Option
+Vector.cast protected dddPR n m α h xs
+Vector.eraseIdx open ddRDP α n xs i h
+Vector.flatten open -> Vector
+Vector.insertIdx open ddRDDP α n xs i x h
+Vector.mapFinIdxM.map open dddddDDDDPD n α β m _ xs f i j inv ys
+Vector.markLinear open -> Vector
+Vector.neg open -> Vector
+Vector.pmap open ddddDRP α β n P f xs H
+Vector.pmapImpl open ddddDRP α β n P f xs H
+Vector.pop open -> Vector
+Vector.reverse open -> Vector
+Vector.set open ddRDDP α n xs i x h
+Vector.size open -> Nat
+Vector.swap open ddRDDPP α n xs i j hi hj
+Vector.swapAt open ddRDDP α n xs i x hi
+Vector.tail open -> Vector
+Vector.toArray open -> Array
+Vector.toList open -> List
+Vector.uget open ddRDP α n xs i h
+Vector.unattach open -> Vector
+WellFounded.Nat.fix.go open ddDDDDP α motive h F fuel x _
+WellFounded.fix open dddPDD α C r hwf F x
+WellFounded.fixC open dddPDD α C r hwf F x
+WellFounded.fixF open dddDDP α r C F x a
+WellFounded.fixFC open dddDDP α r C F x a
+WellFounded.recursion open ddPdDD α r hwf C a h
+WellFounded.wrap open ddPD α r h x
+absurd open ddPP a b h₁ h₂
+cast open ddPD α β h a
+decidable_of_bool open dDP a b h
+decidable_of_decidable_of_eq open dddP p q _ h
+decidable_of_decidable_of_iff open dddP p q dp h
+decidable_of_iff open dDPd b a h _
+decidable_of_iff' open dDPd a b h _
+namedPattern open dDDP α x a h
+noConfusionEnum open dDdddP α f P x y h
+withIsExclusive open ddDDP α β a k h
+withIsExclusiveUnsafe open ddDDP α β a k h
+withPtrAddr open ddDDP α β a k h
+withPtrAddrUnsafe open ddDDP α β a k h
+withPtrEq open dDDDP α a b k _
+withPtrEqDecEq open dDPDDD α withPtrEq hw a b k
+withPtrEqUnsafe open dDDDP α a b k _

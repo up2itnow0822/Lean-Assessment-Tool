@@ -53,6 +53,20 @@ class Arity:
 
 
 @dataclass(frozen=True, slots=True)
+class Parameter:
+    """A function input. Unknown roles keep their place without hiding anything."""
+
+    name: str
+    proof: bool | None
+    implicit: bool = False
+    receiver: bool = False
+    generalized: bool = False
+
+
+Parameters = tuple[Parameter, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class Declaration:
     predicate: bool
     protected: bool = False
@@ -62,6 +76,7 @@ class Declaration:
     shape: Shape | None = None
     witness: bool = False
     arity: Arity | None = None
+    inputs: Parameters = ()
 
 
 Exports = dict[str, Declaration]
@@ -100,9 +115,12 @@ class ModuleNames:
     internal: Exports = field(default_factory=dict)
     aliases: dict[str, set[str]] = field(default_factory=dict)
     namespaces: Namespaces = field(default_factory=Namespaces)
+    inputs: set[str] = field(default_factory=set)
 
     def register(self, key: str, decl: Declaration, fields: Exports, public: bool) -> None:
         self.internal[key] = decl
+        if decl.inputs:
+            self.inputs.add(key.rpartition(".")[2])
         self.internal.update(fields)
         self.namespaces.add(key if fields else parent_name(key))
         if public:

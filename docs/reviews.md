@@ -287,7 +287,8 @@ number of successful assertions. Open v1.13 and reset the count.
 
 ## 17 · Proof arguments, delayed goals and rounding · 2026-12-24
 
-**Operation.** Lean checked four versions of a warehouse program with
+**Operation.** The [v1.13 observations](evidence/v1.13-inputs.json) cover
+four layouts of a warehouse program checked by Lean, with
 six operations each, using one or two files and open or qualified names.
 For every layout the installed v1.13 source scan charged nine proof
 arguments after editing just those arguments. The score fell from 100

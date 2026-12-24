@@ -6,10 +6,22 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from itertools import chain
 from pathlib import Path
+from typing import NamedTuple
 
 from .identifiers import canonical, first_component, parent_name
 from .lexer import BOOL_LITERALS
-from .names import Arity, Declaration, ModuleNames, Namespaces, OpenNames, Shape, TypeParameter
+from .names import (
+    Arity,
+    Declaration,
+    Exports,
+    ModuleNames,
+    Namespaces,
+    OpenNames,
+    Parameters,
+    Shape,
+    TypeParameter,
+)
+from .parameters import STANDARD_INPUTS
 from .syntax import Command
 from .visibility import ImportIndex, Visible
 
@@ -75,7 +87,9 @@ DATA = {
 
 
 BUILTINS = {
+    "Char": Shape((("val", False), ("isValidChar_val", True))),
     "Fin": Shape((("val", False), ("isLt", True)), 1),
+    "String": Shape((("toByteArray", False), ("isValidUTF8", True)), constructor="ofByteArray"),
     "Subtype": Shape((("val", False), ("property", True)), 2),
 }
 
@@ -86,6 +100,9 @@ DATA_INPUTS.update(
     dict.fromkeys(("Array", "Decidable", "Fin", "IO", "Inhabited", "List", "Option", "Subtype"), 1)
 )
 DATA_INPUTS.update(dict.fromkeys(("EIO", "Except", "Prod", "Vector"), 2))
+# In iterator methods, Total names an enclosing structure. Std.Total
+# is the homogeneous relation class and would erase iterator values.
+DATA_INPUTS.update({"Std.Iter.Total": 1, "Std.IterM.Total": 2})
 PRIMITIVES = {
     name: Declaration(
         False, builtin_bool=name == "Bool", shape=BUILTINS.get(name), arity=Arity(n, n)
@@ -93,8 +110,9 @@ PRIMITIVES = {
     for name, n in DATA_INPUTS.items()
 }
 STANDARD_SPACES = Namespaces()
-for _name in STANDARD:
+for _name in STANDARD | STANDARD_INPUTS.keys():
     STANDARD_SPACES.add(parent_name(_name))
+INPUT_NAMES = {label.rpartition(".")[2] for label, decl in STANDARD_INPUTS.items() if decl.inputs}
 
 
 def _select(possible: set[Declaration], supplied: int | None) -> Declaration:
@@ -106,17 +124,24 @@ def _select(possible: set[Declaration], supplied: int | None) -> Declaration:
     return Declaration(bool(possible) and all(d.predicate for d in possible))
 
 
+class Variable(NamedTuple):
+    depth: int
+    declaration: Declaration
+    implicit: bool
+
+
 @dataclass
 class Resolution:
     """Declared predicates persist by qualified name. Section variables are scoped."""
 
     names: ModuleNames = field(default_factory=ModuleNames)
     exporting: bool = False
-    variables: dict[str, list[tuple[int, Declaration]]] = field(default_factory=dict)
+    variables: dict[str, list[Variable]] = field(default_factory=dict)
     namespace: str = ""
     index: ImportIndex = field(default_factory=ImportIndex)
     imported: Visible = field(default_factory=Visible)
     opened: OpenNames = field(default_factory=OpenNames)
+    recursive: dict[str, Parameters] = field(default_factory=dict)
 
     def import_module(self, module: str, public: bool, include_private: bool) -> None:
         if source := self.index.modules.get(module):
@@ -177,11 +202,56 @@ class Resolution:
             return Declaration(False, parameter=target)
         if label == "id":
             return Declaration(False, parameter=TypeParameter("α", None, ()))
-        return None
+        return STANDARD_INPUTS.get(label)
+
+    def auto_type(self, name: str) -> bool:
+        """Restrict automatic implicits to simple, unbound type letters."""
+        return len(name) == 1 and name.isalpha() and self._resolve(name) == Declaration(False)
+
+    def _project(self, receiver: Declaration, path: str) -> Declaration:
+        for _ in range(12):
+            if not receiver.receiver_type:
+                break
+            part = first_component(path)
+            receiver = self._resolve(receiver.receiver_type + "." + part)
+            if part == path:
+                return receiver
+            path = path[len(part) + 1 :]
+        return Declaration(False)
+
+    def call(self, name: str, local: Exports) -> Parameters:
+        """Resolve a declaration or a method on a binder of known type."""
+        if name in local:
+            return ()
+        if name in self.recursive:
+            return self.recursive[name]
+        if not self.may_have_inputs(name):
+            return ()
+        first = first_component(name)
+        receiver = local.get(first)
+        if not receiver and first in self.variables:
+            receiver = self.variables[first][-1].declaration
+        if receiver is None:
+            return self._resolve(name).inputs
+        if not receiver.receiver_type or first == name:
+            return ()
+        params = self._project(receiver, name[len(first) + 1 :]).inputs
+        if not any(p.receiver for p in params):
+            return ()
+        return tuple(p for p in params if not p.receiver)
+
+    def may_have_inputs(self, name: str) -> bool:
+        """Cheap candidate filter. Visibility and ambiguity still require lookup."""
+        part = name.rpartition(".")[2]
+        if part in INPUT_NAMES or part in self.names.inputs or part in self.index.inputs:
+            return True
+        return any(
+            o.selected and name in o.selected for o in (*self.opened.active, *self.opened.current)
+        )
 
     def _resolve(self, name: str, supplied: int | None = None) -> Declaration:
         if name in self.variables:
-            return self.variables[name][-1][1]
+            return self.variables[name][-1].declaration
         if name.startswith("_root_."):
             return self._lookup(name[7:]) or Declaration(False)
         qualified = first_component(name) != name

@@ -171,7 +171,7 @@ and custom commands can still require trusted compiler review.
 Source mode recognizes simple records with explicit field types in the same
 file or a visible selected source. Constructor order and field visibility can
 vary for inherited structures, implicit arguments or extensions. Method detection is
-limited to selected standard types and explicit receiver annotations.
+limited to [known receivers and supported function inputs](function-inputs.md).
 An unparenthesized lambda used as a predicate argument, for example in a
 `GetElem` instance, does not by itself turn an implementation into a proof.
 For simple conditional and match result types, every branch must be recognized
@@ -266,7 +266,7 @@ cost 45 points, warnings 12 and information 4. High confidence multiplies by
 1.0, medium by 0.8 and low by 0.5. Add the costs within each dimension.
 
 1. Divide the sum by the larger of 1 and the number of program units divided by 5.
-2. Round the deduction to the nearest integer, with ties to even. Subtract it
+2. Round the [exact deduction](function-inputs.md#scores-at-a-threshold) to the nearest integer with ties to even. Subtract it
    from 100, with a floor of 0. A dimension containing an error is capped at 55.
 3. Take the weighted mean of these six scores and round the same way. An error
    caps the overall result at 69. Empty program scope has no numeric score.

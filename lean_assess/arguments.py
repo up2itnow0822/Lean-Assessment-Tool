@@ -3,24 +3,19 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from .identifiers import canonical
 from .lexer import CLOSE
+from .local_scopes import LocalScopes
 from .model import Token
 from .names import Shape
 from .records import Projection, entries
 from .resolution import DATA
 from .syntax import outer_indices
-from .type_terms import codomain, result_forms, typed_binders
+from .type_terms import ARROWS, codomain, matching_pairs, result_forms, typed_binders, ungroup
 
-CHECKED = {"Option": {"get"}, "List": {"head", "getLast"}, "Array": {"back"}}
-RECEIVER = {"Option": "o", "List": "as", "Array": "xs"}
-FUNCTIONS = {
-    f"{key}.{method}": Shape(((RECEIVER[key], False), ("h", True)), 1)
-    for key, methods in CHECKED.items()
-    for method in methods
-}
-BRANCH = {"=>", "then", "else", "exact", "refine", "return"}
+BRANCH = {"=>", "then", "else", "exact", "refine", "refine'", "return"}
 
 
 def _ungroup(t: list[Token], i: int) -> int:
@@ -64,24 +59,87 @@ def lambda_value(n: Projection, first: int, data_result: bool) -> None:
         n.argument(i, len(t), False)
 
 
-def _shape_name(typ: list[Token], tail: list[str]) -> tuple[str, bool]:
+def _shape_name(typ: list[Token], tail: list[str]) -> tuple[str, str]:
     if tail in (["if"], ["match"]):
         shapes = {_simple_shape(t, result) for t, result in result_forms(typ)}
-        return shapes.pop() if len(shapes) == 1 else ("", False)
+        return shapes.pop() if len(shapes) == 1 else ("", "")
     return _simple_shape(typ, tail)
 
 
-def _simple_shape(typ: list[Token], tail: list[str]) -> tuple[str, bool]:
-    if not tail:
-        return "", False
+def _payload_type(typ: list[Token], wrapper: str) -> str:
+    """Keep a grouped product or function distinct from its first component."""
+    pairs = matching_pairs(typ)
+    candidates = [i for i in pairs if i and typ[i - 1].value == wrapper and typ[i].value == "("]
+    if len(candidates) != 1:
+        return ""
+    first = candidates[0]
+    nested = ungroup(typ[first : pairs[first] + 1])
+    if not nested or any(nested[i].value in ARROWS | {"×", "⊕"} for i in outer_indices(nested)):
+        return ""
+    return nested[0].value
+
+
+def _simple_shape(typ: list[Token], tail: list[str]) -> tuple[str, str]:
+    if not tail or "×" in tail or "⊕" in tail:
+        return "", ""
     if tail[0] == "{" and any(t.value in {"∕", "/"} for t in typ):
-        return "Subtype", False
-    if tail[0] != "Option":
-        return tail[0], False
-    i = next((j for j, t in enumerate(typ) if t.value == "Option"), len(typ)) + 1
-    while i < len(typ) and typ[i].value == "(":
-        i += 1
-    return (typ[i].value if i < len(typ) else ""), True
+        return "Subtype", ""
+    if tail[0] not in {"Option", "IO"} or len(tail) != 2:
+        return tail[0], ""
+    name = _payload_type(typ, tail[0]) if tail[1] == "(" else tail[1]
+    return name, tail[0]
+
+
+@dataclass(frozen=True, slots=True)
+class Result:
+    """A result type only describes its own body and direct alternatives."""
+
+    end: int
+    shape: Shape | None = None
+    wrapper: str = ""
+
+
+class ResultScopes(LocalScopes):
+    def __init__(self, projection: Projection):
+        super().__init__(projection)
+        self.inner: dict[int, Result] = {}
+
+    def result(self, typ: list[Token], tail: list[str], end: int) -> Result:
+        name, wrapper = _shape_name(typ, tail)
+        shape = self.n.props.shape(name) if name else None
+        return Result(end, shape, wrapper)
+
+    def local(self, start: int, assign: int | None, end: int | None = None) -> None:
+        if assign is None or self._word(assign) != ":=":
+            return
+        stop = end if end is not None else self.body_end(start, assign)
+        if not stop or stop <= assign + 1:
+            return
+        header = self.t[start + 1 : assign]
+        k = next((i + 1 for i in outer_indices(header) if header[i].value == ":"), len(header))
+        typ = header[k:]
+        self.inner[assign + 1] = self.result(typ, codomain(typ), stop)
+
+    def subgoals(self, start: int) -> None:
+        """An exact term for a field need not have the type of the whole record."""
+        first = self.t[start]
+        step = first.value != "finally"
+        i = start + 1
+        if i >= len(self.t):
+            return
+        indent = first.column if step else self.t[i].column
+        while i < len(self.t):
+            self.remaining -= 1
+            if self.remaining < 0:
+                return
+            t = self.t[i]
+            if t.value in CLOSE or (t.line > first.line and t.column < indent):
+                break
+            i = self.n.pairs.get(i, i) + 1
+        # The initial argument of refine still belongs to the enclosing goal.
+        begin = start + 1 + int(step)
+        if begin < i:
+            self.inner[begin] = Result(i)
 
 
 class Arguments:
@@ -89,12 +147,8 @@ class Arguments:
         self.n = nested
         self.t = nested.tokens
         self.pairs = nested.pairs
+        self.scopes = ResultScopes(nested)
         self.end = term_end
-        self.receivers = {
-            name: typ[0].value
-            for name, typ in typed_binders(self.t[: nested.body])
-            if typ and typ[0].value in CHECKED
-        }
 
     def _word(self, i: int) -> str:
         return self.t[i].value if 0 <= i < len(self.t) else ""
@@ -105,10 +159,15 @@ class Arguments:
             return i
         if self.t[i].value == "by":
             return self.end(self.t, i)
+        if self.t[i].value == "?" and i + 1 < len(self.t):
+            label = self.t[i + 1]
+            if label.kind == "ident" and label.start == self.t[i].end:
+                return i + 2
         return self.pairs.get(i, i) + 1
 
     def _apply(self, i: int, shape: Shape, explicit: bool) -> None:
         fields = dict(shape.fields)
+        positions = {}
         skip = shape.implicits if explicit else 0
         for _ in range(len(fields) + skip + 12):
             if not fields or (end := self._limit(i)) <= i:
@@ -116,13 +175,16 @@ class Arguments:
             if self._word(i) == "(" and self._word(i + 2) == ":=":
                 name = self._word(i + 1)
                 if name in fields:
+                    positions[name] = (i + 3, end - 1)
                     self.n.argument(i + 3, end - 1, fields.pop(name))
             elif skip:
                 skip -= 1
             else:
                 key = next(iter(fields))
+                positions[key] = (i, end)
                 self.n.argument(i, end, fields.pop(key))
             i = end
+        self.n.reorder([positions[key] for key, _ in shape.fields if key in positions])
 
     def _tuple(self, i: int, shape: Shape) -> None:
         if i not in self.pairs:
@@ -136,20 +198,14 @@ class Arguments:
                 starts.append(j + 1)
         if len(starts) != len(shape.fields):
             return
-        holes = set()
         for a, b, (_, proof) in zip(
             starts, [z - 1 for z in starts[1:]] + [end], shape.fields, strict=True
         ):
             self.n.argument(a, b, proof)
-            if self._word(i - 1) == "refine" and any(
-                t.value in {"?_", "_", "?", "·"} for t in self.t[a:b]
-            ):
-                holes.add(proof)
-        if holes == {True}:
-            self.n.hide(end + 1, len(self.t))
 
     def _record(self, first: int, end: int, shape: Shape) -> None:
         fields = dict(shape.fields)
+        positions = {}
         separator = ";" if self._word(first - 1) == "where" else ","
         if self._word(first + 1) == "with":
             first += 2
@@ -162,32 +218,25 @@ class Arguments:
                 if i >= b:
                     break
                 if self._word(i) == ":=":
+                    positions[key] = (i + 1, b)
                     self.n.argument(i + 1, b, fields[key])
                     break
-
-    def _getter(self, i: int, name: str) -> None:
-        receiver, _, field = name.rpartition(".")
-        if name in FUNCTIONS:
-            self._apply(i + 1, FUNCTIONS[name], self._word(i - 1) == "@")
-        elif field in CHECKED.get(self.receivers.get(receiver, ""), ()):
-            self._apply(i + 1, Shape((("h", True),)), False)
+        self.n.reorder([positions[key] for key in fields if key in positions])
 
     def _known(self, i: int, name: str) -> None:
         if name == "'" and self._word(i - 1) == "]":
             self.n.argument(i + 1, self._limit(i + 1), True)
-        elif name in {"let", "have"}:
-            self.receivers.pop(self._word(i + 1), None)
         elif "." in name and self.t[i].kind == "ident":
             owner, _, member = name.rpartition(".")
             shape = self.n.scope_at(i).shape(owner)
             if shape and shape.constructor == canonical(member):
                 self._apply(i + 1, shape, self._word(i - 1) == "@")
-            else:
-                self._getter(i, name)
 
-    def _payload(self, i: int) -> int | None:
-        """An option is built by some or by returning a value in a do block."""
+    def _payload(self, i: int, wrapper: str) -> int | None:
+        """A return supplies a value to IO or Option. Only Option accepts some."""
         if self._word(i - 1) != "return":
+            if wrapper != "Option":
+                return None
             if self._word(i) == ".":
                 i += 1
             if self._word(i) not in {"some", "Option.some"}:
@@ -196,9 +245,9 @@ class Arguments:
         self.n.argument(i, self._limit(i), False)
         return i
 
-    def _expected(self, i: int, shape: Shape | None, optional: bool) -> None:
-        if optional:
-            payload = self._payload(i)
+    def _expected(self, i: int, shape: Shape | None, wrapper: str) -> None:
+        if wrapper:
+            payload = self._payload(i, wrapper)
             if payload is None:
                 return
             i = payload
@@ -206,7 +255,9 @@ class Arguments:
             return
         while self._word(i) == "(":
             i += 1
-        if self._word(i) == "⟨":
+        if self._word(i) == "?":
+            self.n.argument(i, self._limit(i), False)
+        elif self._word(i) == "⟨":
             self._tuple(i, shape)
         elif self._word(i) == "{" and i in self.pairs:
             self._record(i + 1, self.pairs[i], shape)
@@ -214,11 +265,20 @@ class Arguments:
             self._apply(i + 2, shape, False)
 
     def classify(self, typ: list[Token], tail: list[str]) -> None:
-        name, optional = _shape_name(typ, tail)
-        shape = self.n.props.shape(name) if name else None
-        if shape and self._word(self.n.body - 1) == "where":
-            self._record(self.n.body, len(self.t), shape)
+        root = self.scopes.result(typ, tail, len(self.t))
+        if root.shape and self._word(self.n.body - 1) == "where":
+            self._record(self.n.body, len(self.t), root.shape)
+        stack = [root]
         for i, t in enumerate(self.t):
             self._known(i, t.value)
-            if i == self.n.body or i > self.n.body and self._word(i - 1) in BRANCH:
-                self._expected(i, shape, optional)
+            while i >= stack[-1].end:
+                stack.pop()
+            if inner := self.scopes.inner.get(i):
+                stack.append(Result(min(inner.end, stack[-1].end), inner.shape, inner.wrapper))
+            active = stack[-1]
+            if i == self.n.body or inner:
+                if active.shape and not active.wrapper:
+                    self.n.argument(i, active.end, False)
+                self._expected(i, active.shape, active.wrapper)
+            elif i > self.n.body and self._word(i - 1) in BRANCH:
+                self._expected(i, active.shape, active.wrapper)

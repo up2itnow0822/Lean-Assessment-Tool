@@ -11,6 +11,7 @@ from .identifiers import canonical, parent_name
 from .lexer import lex
 from .literals import LiteralScope
 from .model import Lexed, Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
+from .names import Parameters
 from .nested import Nested
 from .prop_types import PropNames, proof_value
 from .records import describe_record
@@ -84,12 +85,20 @@ def _without_proofs(tokens: list[Token], body: int, spans: list[Span]) -> tuple[
     return retained, offset
 
 
-def _nested(program: Program, cmd: Command, body: int, scope: Scope, props: PropNames) -> Nested:
+def _nested(
+    program: Program, cmd: Command, body: int, scope: Scope, props: PropNames, inputs: Parameters
+) -> Nested:
     # Binder defaults and the declared return type retain signature visibility
     # even when an implementation can see additional private names.
     implementation = props
     if props.exporting and not scope.exported_body(cmd):
         implementation = replace(props, exporting=False)
+    if inputs and body < len(cmd.tokens):
+        # Only the body can see the declaration under construction.
+        name = canonical(scope.name(cmd))
+        short = name[len(parent_name(name)) :].removeprefix(".")
+        names = {name, "_root_." + name, canonical(cmd.local_name()), short}
+        implementation = replace(implementation, recursive=dict.fromkeys(names, inputs))
     return Nested(program, cmd.tokens, body, props, implementation)
 
 
@@ -102,14 +111,17 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
     record = describe_record(cmd, scope, typ, body, props)
     excluded = cmd.kind in PROOF_KINDS or proof or (semantic is None and record.inferred)
     spans = []
+    inputs = () if excluded else props.inputs(cmd, scope, typ, body)
     if not excluded:
-        nested = _nested(program, cmd, body, scope, props)
+        nested = _nested(program, cmd, body, scope, props, inputs)
         for start, end, evidence in record.defaults:
             nested.argument(start, end, evidence)
         spans = nested.regions(typ)
     # An instance called C.T must not shadow the class T in its own type.
     if cmd.local_name():
-        props.register(cmd, scope, typ, body, record, witness=proof and cmd.kind not in TYPES)
+        props.register(
+            cmd, scope, typ, body, record, witness=proof and cmd.kind not in TYPES, inputs=inputs
+        )
     if excluded:
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
         return None

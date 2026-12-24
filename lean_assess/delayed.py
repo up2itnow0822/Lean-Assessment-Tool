@@ -1,0 +1,238 @@
+"""Associate explicitly deferred fields and arguments with their supplying tactics."""
+
+from __future__ import annotations
+
+from bisect import bisect_left
+from collections import Counter, deque
+from collections.abc import Iterator
+
+from .identifiers import canonical
+from .lexer import CLOSE
+from .model import Span, Token, contains
+from .records import Projection
+
+REFINES = {"refine", "refine'"}
+FOCUS = {"case", "case'", "·", "next"}
+SOLVE = {"exact", "rfl", "trivial", "sorry", "admit", "assumption", "decide", "native_decide"}
+SEPARATORS = {";", "<;>"}
+END = {"where", "finally", "termination_by", "decreasing_by", ","}
+Hole = tuple[str, bool | None]
+
+
+def _order(t: list[Token], permutations: list[list[tuple[int, int]]]) -> dict[int, int]:
+    """Compose nested named-argument permutations, innermost first."""
+    order: dict[int, int] = {}
+    remaining = 4 * len(t) + 96
+
+    def size(fields: list[tuple[int, int]]) -> int:
+        return sum(b - a for a, b in fields)
+
+    for fields in sorted(permutations, key=size):
+        remaining -= size(fields)
+        if remaining < 0:
+            break
+        indices = []
+        for a, b in fields:
+            group = [i for i in range(a, b) if t[i].value in {"?", "_"}]
+            indices.extend(sorted(group, key=lambda i: order.get(i, i)))
+        order.update(zip(indices, sorted(indices), strict=True))
+    return order
+
+
+class Goals:
+    """Named cases can arrive in any order. A bullet claims the next remaining goal."""
+
+    def __init__(self, holes: list[Hole]):
+        names = Counter(name for name, _ in holes)
+        self.named = {
+            name: i for i, (name, _) in enumerate(holes) if name != "_" and names[name] == 1
+        }
+        self.pending = {i: proof for i, (_, proof) in enumerate(holes)}
+        self.queue = deque(self.pending)
+        self.ordered = True
+
+    def rotate(self, word: str, amount: str) -> None:
+        # Bound repeated rotations and do not parse arbitrary-size numeric text.
+        if len(self.queue) > 128 or len(amount) > 5 or not amount.isdecimal():
+            self.ordered = False
+            return
+        self.queue = deque(i for i in self.queue if i in self.pending)
+        self.queue.rotate(int(amount) * (-1 if word == "rotate_left" else 1))
+
+    def select(self, word: str, label: str) -> bool | None:
+        if word in {"case", "case'"}:
+            i = self.named.get(canonical(label))
+            if i is not None and i in self.pending:
+                return self.pending.pop(i)
+        elif self.ordered and (word in {"·", "next"} or word in SOLVE):
+            while self.queue and self.queue[0] not in self.pending:
+                self.queue.popleft()
+            if self.queue:
+                return self.pending.pop(self.queue.popleft())
+        # Other tactics can introduce, reorder or solve multiple goals.
+        self.ordered = False
+        return None
+
+
+class Delayed:
+    """Use already classified proof spans to select only their delayed steps."""
+
+    def __init__(
+        self,
+        projection: Projection,
+        initial: list[Span],
+        data: set[int],
+        permutations: list[list[tuple[int, int]]],
+    ):
+        self.n = projection
+        self.t = projection.tokens
+        self.initial = initial
+        self.data = data
+        self.order = _order(self.t, permutations)
+        self.remaining = 8 * len(self.t) + 96
+
+    def _word(self, i: int) -> str:
+        return self.t[i].value if 0 <= i < len(self.t) else ""
+
+    def _role(self, i: int) -> bool | None:
+        if contains(self.initial, self.t[i].start):
+            return True
+        return False if i in self.data else None
+
+    def _holes(self, start: int, end: int, wildcards: bool = False) -> list[Hole]:
+        self.remaining -= end - start
+        if self.remaining < 0:
+            return []
+        holes: dict[int, Hole] = {}
+        for i in range(start, end):
+            t = self.t[i]
+            if t.value == "?" and i + 1 < end:
+                label = self.t[i + 1]
+                if label.kind == "ident" and label.start == t.end:
+                    holes[i] = canonical(label.value), self._role(i)
+            elif wildcards and t.value == "_" and self._word(i - 1) != "?":
+                holes[i] = "_", self._role(i)
+        if self.order:
+            return [holes[i] for i in sorted(holes, key=lambda i: self.order.get(i, i))]
+        return list(holes.values())
+
+    def _through(self, start: int, stop: int, *, sequence: bool = False) -> int:
+        """Respect the enclosing group and the indentation of adjacent branches."""
+        first = self.t[start]
+        split = not sequence and first.value not in FOCUS
+        indent = first.column
+        # An inline "where finally all_goals" can continue on the next
+        # line relative to the declaration, well left of "all_goals".
+        if sequence and self._word(start - 1) == "finally" and self.t[start - 1].line == first.line:
+            line = bisect_left(self.t, first.line, hi=start, key=lambda t: t.line)
+            indent = self.t[line].column + 1
+        i = start
+        quantified = False
+        while i < stop:
+            self.remaining -= 1
+            if self.remaining < 0:
+                return start
+            t = self.t[i]
+            if t.value in {"∀", "∃", "forall", "exists"}:
+                quantified = True
+            elif t.value == "," and quantified:
+                quantified = False
+            elif t.value in CLOSE or t.value in END or (split and t.value in SEPARATORS):
+                break
+            if t.line > first.line and t.column < indent + int(not sequence):
+                break
+            i = self.n.pairs.get(i, i) + 1
+        return min(i, stop)
+
+    def _steps(self, i: int, stop: int) -> Iterator[tuple[int, int]]:
+        while i < stop:
+            end = self._through(i, stop)
+            if end <= i:
+                return
+            yield i, end
+            i = end + int(self._word(end) in SEPARATORS)
+
+    def _value(self, start: int, end: int) -> None:
+        """An exact term can itself be a tactic producing data."""
+        if self._word(start) in {"case", "case'", "next"}:
+            start = next((i + 1 for i in range(start, end) if self._word(i) == "=>"), end)
+        elif self._word(start) in {"·", "all_goals"}:
+            start += 1
+        for i, j in self._steps(start, end):
+            if self._word(i) in {"let", "have", "skip"}:
+                continue
+            if self._word(i) in REFINES or self._word(i) == "exact":
+                self.n.argument(i + 1, j, False)
+            break
+
+    def _select(self, holes: list[Hole], begin: int, end: int) -> None:
+        goals = Goals(holes)
+        for i, j in self._steps(begin, end):
+            word = self._word(i)
+            if word in {"rotate_left", "rotate_right"}:
+                goals.rotate(word, self._word(i + 1) if j > i + 1 else "1")
+                continue
+            proof = goals.select(word, self._word(i + 1))
+            if proof:
+                self.n.hide(i, j)
+            elif proof is False:
+                self._value(i, j)
+            if not goals.pending:
+                break
+
+    def _supply(self, holes: list[Hole], first: int, begin: int, *, isolated: bool) -> None:
+        if not any(role is not None for _, role in holes) or begin >= len(self.t):
+            return
+        end = self._through(begin, len(self.t), sequence=True)
+        if begin >= end:
+            return
+        if isolated and all(proof for _, proof in holes):
+            self.n.hide(first, end)
+            return
+        if self._word(first) == "<;>" or self._word(begin) == "all_goals":
+            # A shared step that also fills a data position is executable.
+            if any(role is False for _, role in holes):
+                self._value(begin, end)
+            return
+        if self._word(begin) == "{" and begin in self.n.pairs:
+            begin, end = begin + 1, self.n.pairs[begin]
+        self._select(holes, begin, end)
+
+    def _refine(self, start: int) -> None:
+        stop = self._through(start, len(self.t))
+        if stop <= start + 1:
+            return
+        holes = self._holes(start + 1, stop, self._word(start) == "refine'")
+        follow = stop + int(self._word(stop) in SEPARATORS)
+        isolated = self._word(start - 1) in {"by", "·", "=>", "{"}
+        self._supply(holes, stop, follow, isolated=isolated)
+
+    def _matches(self, where: int, clause: int) -> bool:
+        """A more deeply indented finally can be a cleanup within a helper."""
+        if clause == where + 1:
+            return True
+        # A helper can begin on the same line as its owner. The column
+        # of "where" can then be much farther right than the helper's try.
+        line = self.t[where].line
+        first = bisect_left(self.t, line, hi=where, key=lambda token: token.line)
+        t = self.t[clause]
+        return t.line > line and t.column <= self.t[first].column
+
+    def project(self) -> None:
+        where = None
+        start = self.n.body
+        for i in range(start, len(self.t)):
+            if self.remaining < 0:
+                return
+            word = self._word(i)
+            if word == "where":
+                where = i
+            elif word == "finally" and where is not None and self._matches(where, i):
+                # Lean elaborates a recursive helper group before the outer result.
+                holes = self._holes(where + 1, i) + self._holes(start, where)
+                first = where if i == where + 1 else i
+                self._supply(holes, first, i + 1, isolated=True)
+                where = None
+                start = i + 1
+            elif word in REFINES and not contains(self.initial, self.t[i].start):
+                self._refine(i)

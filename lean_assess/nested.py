@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 
 from .arguments import Arguments, lambda_value
 from .callbacks import Callbacks
+from .delayed import Delayed
 from .lexer import CLOSE, OPEN
 from .local_scopes import LocalScopes
 from .model import Program, Span, Token, contains, merge_spans
@@ -18,7 +19,7 @@ from .prop_types import (
 )
 from .recursion import RecursiveGroups
 from .resolution import DATA
-from .syntax import outer_indices
+from .syntax import LOCAL_BINDINGS, outer_indices
 from .type_terms import codomain, matching_pairs, value_range
 
 HTML_DATA = DATA | {"Html", "Lean.Html"}
@@ -91,6 +92,7 @@ class Nested:
 
     def __post_init__(self):
         self.pairs = matching_pairs(self.tokens)
+        self.permutations: list[list[tuple[int, int]]] = []
         self.recursive: set[int] = set()
         self.native = _within(self.program.semantic.terms, self.tokens)
         self.spans.extend(self.native)
@@ -137,6 +139,13 @@ class Nested:
             first += 1
         if first < end:
             self.data.add(first)
+
+    def reorder(self, fields: list[tuple[int, int]]) -> None:
+        """Named arguments produce holes in binder order, not spelling order."""
+        if any(a < 0 or b <= a or b > len(self.tokens) for a, b in fields):
+            return
+        if any(fields[i][0] < fields[i - 1][0] for i in range(1, len(fields))):
+            self.permutations.append(fields)
 
     def _pair(self) -> None:
         if self.body >= len(self.tokens) or self.tokens[self.body].value != "(":
@@ -235,12 +244,26 @@ class Nested:
             end = _end(t, i, local=True)
             self.hide(end, len(t))
 
-    def _grouped_value(self, tail: list[str]) -> None:
-        """Parentheses around a data result do not turn its tactic into a proof."""
+    def _grouped_value(self, tail: list[str], bindings: RecursiveGroups) -> None:
+        """Follow the result through outer parentheses, exact and local bindings."""
         if not tail or tail[0] not in DATA:
             return
-        i, end = value_range(self.tokens, self.pairs, self.body, len(self.tokens), DATA, self.data)
-        if i < end and self.tokens[i].value == "by":
+        i, end = self.body, len(self.tokens)
+        scopes = LocalScopes(self)
+        while i < end:
+            i, end = value_range(self.tokens, self.pairs, i, end, DATA, self.data)
+            if i >= end or self.tokens[i].value not in LOCAL_BINDINGS:
+                break
+            if group := bindings.groups.get(i):
+                stop = group[-1].end
+            elif (sep := _binding_separator(self.tokens, i)) is not None:
+                stop = scopes.body_end(i, sep)
+            else:
+                return
+            if stop is None or stop <= i or stop >= end:
+                return
+            i = stop + int(self.tokens[stop].value == ";")
+        if i < end and self.tokens[i].value in {"by", "?"}:
             self.data.add(i)
 
     def _ascribed_value(self, i: int) -> bool:
@@ -303,6 +326,7 @@ class Nested:
         # restrict source inference to arguments entirely inside one skipped sequence.
         local = copy(self)
         local.spans, local.data = [], set()
+        local.permutations = []
         Callbacks(local, bindings).project()
         for a, b in local.spans:
             i = bisect_right(skipped, a, key=lambda span: span[0]) - 1
@@ -310,24 +334,46 @@ class Nested:
                 self.spans.append((a, b))
         self.data.update(i for i in local.data if contains(skipped, self.tokens[i].start))
 
+    def _arguments(
+        self, typ: list[Token], tail: list[str], bindings: RecursiveGroups, delayed: bool
+    ) -> None:
+        args = Arguments(self, _end)
+        if delayed:
+            for members in bindings.groups.values():
+                for member in members:
+                    args.scopes.local(member.name, member.separator, member.end)
+            for i in range(self.body, len(self.tokens)):
+                word = self.tokens[i].value
+                if word in {"let", "have"} and i not in bindings.groups:
+                    args.scopes.local(i, _binding_separator(self.tokens, i))
+                elif word in {"finally", "refine", "refine'"}:
+                    args.scopes.subgoals(i)
+        args.classify(typ, tail)
+
     def regions(self, typ: list[Token]) -> list[Span]:
         self.defaults()
         tail = codomain(typ)
         if "×" in tail or tail[:1] == ["Prod"]:
             self._pair()
+        bindings = RecursiveGroups(self, self.program.semantic)
+        self.recursive = bindings.project()
+        delayed = not self.program.semantic.version and any(
+            t.value in {"finally", "refine", "refine'"} for t in self.tokens
+        )
         # Native ranges already include elaborated argument positions, even when
         # implicit parameters are supplied explicitly or reordered by name.
         if not self.program.semantic.version:
-            self._grouped_value(tail)
+            self._grouped_value(tail, bindings)
             lambda_value(self, self.body, bool(tail and tail[0] in DATA))
             for i, t in enumerate(self.tokens):
                 if t.kind == "html_splice":
                     self._html_term(i)
-            Arguments(self, _end).classify(typ, tail)
-        bindings = RecursiveGroups(self, self.program.semantic)
-        self.recursive = bindings.project()
+            self._arguments(typ, tail, bindings, delayed)
         self._callbacks(bindings)
         self.initial = merge_spans(self.spans)
+        if delayed:
+            Delayed(self, self.initial, self.data, self.permutations).project()
+            self.initial = merge_spans(self.spans)
         i = 0
         while i < len(self.tokens):
             if contains(self.initial, self.tokens[i].start):

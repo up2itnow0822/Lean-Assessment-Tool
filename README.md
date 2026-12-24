@@ -20,7 +20,9 @@ for [the affected checks and how to retest them](docs/assertions.md#when-lean-le
 For coursework, `def active : Bool := sorry` is unfinished code.
 An `example : active := by sorry` supplies evidence that `active` is true.
 The source scanner reports the first hole and excludes the second. Inspect
-the proof ranges in **Scope** before using a score for a review.
+the proof ranges in **Scope** before using a score for a review. See
+[function inputs and deferred values](docs/function-inputs.md) for a
+worked example that includes both kinds of hole on one line.
 
 The scanner distinguishes markup in `html%{…}` and ProofWidgets `jsx%{…}`
 from the Lean expressions inside them. For example, `html%{<p>sorry {(sorry : String)}</p>}`

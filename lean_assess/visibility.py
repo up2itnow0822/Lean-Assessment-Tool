@@ -32,11 +32,14 @@ class ImportIndex:
     providers: dict[str, dict[Declaration, int]] = field(default_factory=dict)
     aliases: dict[str, dict[str, int]] = field(default_factory=dict)
     namespaces: Namespaces = field(default_factory=Namespaces)
+    inputs: set[str] = field(default_factory=set)
 
     def provide(self, names: ModuleNames, ordinal: int) -> Visible:
         shared = 1 << (2 * ordinal)
         private = shared << 1
         for name, decl in names.internal.items():
+            if decl.inputs:
+                self.inputs.add(name.rpartition(".")[2])
             variants = self.providers.setdefault(name, {})
             mask = shared if name in names.public else private
             self.namespaces.add(parent_name(name), mask)

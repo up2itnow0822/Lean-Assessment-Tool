@@ -359,3 +359,11 @@ intermediate candidates, the review findings and the regression studies.
   delayed values and exact thresholds. Recorded the results before
   implementation. Split the work into source signatures, goal selection
   in each mode and exact scoring with saved-report compatibility.
+
+- 2026-12-24 — Checked the new signature table against Lean's Init
+  types. Compared 23,948 library declarations with their visible
+  signatures. Found 845 of 868 explicit proof positions with zero
+  data positions marked as proof. Lean confirmed the proof type at
+  each of 30 removed error locations and 25 reclassified declarations.
+  Added regression checks for data supplied after a local binding.
+  The candidate still needs release review and installed verification.

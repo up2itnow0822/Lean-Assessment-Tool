@@ -65,13 +65,27 @@ class Applications(LocalScopes):
         if first >= end or self.t[first].value in STOP:
             return first
         if first in self.n.pairs:
-            if self._word(first + 2) == ":=":  # named argument
+            if self._word(first) == "(" and self._word(first + 2) == ":=":  # named argument
                 return first
             close = self.n.pairs[first]
             return self._postfix(close + 1, end) if close < end else first
+        if self._word(first) == "#" and self._word(first + 1) in {"[", "{"}:
+            close = self.n.pairs.get(first + 1, end)
+            return self._postfix(close + 1, end) if close < end else first
         if self.t[first].kind in {"ident", "literal", "number"}:
             return self._postfix(first + 1, end)
-        if self.t[first].value == "." and first + 1 < end and self.t[first + 1].kind == "ident":
+        return self._prefixed(first, end)
+
+    def _prefixed(self, first: int, end: int) -> int:
+        """Keep a named goal or prefixed atom together as one argument."""
+        if first + 1 >= end:
+            return first
+        op, arg = self.t[first], self.t[first + 1]
+        if op.end != arg.start:
+            return first
+        if op.value in {".", "?", "@"} and arg.kind == "ident":
+            return self._postfix(first + 2, end)
+        if op.value == "-" and arg.kind == "number":
             return self._postfix(first + 2, end)
         return first
 

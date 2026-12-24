@@ -2,23 +2,15 @@
 
 from __future__ import annotations
 
-from .applications import Applications, Signature
+from .applications import Signature
+from .direct_calls import DirectCalls
 from .identifiers import canonical
 from .local_scopes import ASSIGNMENTS, Shadows
 from .model import Token
-from .records import Projection
-from .recursion import RecursiveGroups
-from .resolution import DATA
+from .parameters import domains
 from .statements import statements
 from .syntax import LOCAL_BINDINGS, outer_indices
-from .type_terms import ARROWS, arrow_domains, codomain, matching_pairs, typed_binders
-
-
-def domains(typ: list[Token]) -> list[list[Token]]:
-    """Split a right-associative arrow spine, keeping each domain intact."""
-    if len(typ) > 96 or any(t.value in {"∀", "forall", "⦃", "{", ":"} for t in typ):
-        return []
-    return arrow_domains(typ)
+from .type_terms import ARROWS, matching_pairs, typed_binders
 
 
 def explicit_domains(head: list[Token]) -> list[list[Token]]:
@@ -42,19 +34,12 @@ def explicit_domains(head: list[Token]) -> list[list[Token]]:
     return fields
 
 
-class Callbacks(Applications):
-    def __init__(self, projection: Projection, bindings: RecursiveGroups):
-        super().__init__(projection)
-        self.bindings = bindings
-
+class Callbacks(DirectCalls):
     def _role(self, domain: list[Token], at: int) -> bool | None:
-        if self.n.scope_at(at).proposition(domain, self.n.binders):
-            return True
-        result = codomain(domain)
-        return False if result and result[0] in DATA else None
+        return self.n.scope_at(at).role(domain, self.n.binders)
 
     def _signature(self, typ: list[Token], at: int) -> Signature | None:
-        """Only use ordinary arrows. Leave implicit and dependent calls to Lean."""
+        """Keep explicit dependent and ordinary arrow positions in binder order."""
         args = domains(typ)
         if not args:
             return None
@@ -204,7 +189,10 @@ class Callbacks(Applications):
 
     def project(self) -> None:
         """Classify uses within an explicitly typed callback's own scope."""
-        if not any(t.value in ARROWS or t.value in {"let", "have", "where"} for t in self.t):
+        selected = self.selected()
+        if not selected and not any(
+            t.value in ARROWS or t.value in {"let", "have", "where", "∀", "forall"} for t in self.t
+        ):
             return
         base = self.n.body
         self._statements(base)
@@ -227,3 +215,4 @@ class Callbacks(Applications):
             for name in self.bindings.local_names[self.bindings.where]:
                 signatures.pop(name, None)
         self._calls(base, len(self.t), signatures)
+        self.calls(selected)
