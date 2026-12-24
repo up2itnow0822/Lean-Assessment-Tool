@@ -2,6 +2,12 @@
 const programCache = new WeakMap();
 const programTrail = [];
 
+// Match identifiers.canonical, including in saved reports predating this viewer.
+// Quoted periods are literal characters inside a single Lean name component.
+function programKey(name) {
+  return name.replace(/«([^«».]+)»/gu, "$1");
+}
+
 function indexPrograms(report) {
   if (programCache.has(report)) return programCache.get(report);
   const all = [];
@@ -21,13 +27,16 @@ function indexPrograms(report) {
         callers: [],
       };
       all.push(entry);
-      if (!unnamed) byName.set(unit.name, byName.has(unit.name) ? null : entry);
+      if (!unnamed) {
+        const key = programKey(unit.name);
+        byName.set(key, byName.has(key) ? null : entry);
+      }
       return entry;
     });
     for (const entry of entries) {
-      entry.repeated = byName.get(entry.unit.name) === null;
+      entry.repeated = byName.get(programKey(entry.unit.name)) === null;
       for (const ref of entry.unit.references) {
-        const target = byName.get(ref);
+        const target = byName.get(programKey(ref));
         entry.uses.push({ name: ref, target });
         if (target) target.callers.push({ name: entry.unit.name, target: entry });
       }
@@ -39,11 +48,17 @@ function indexPrograms(report) {
 
 function visiblePrograms(query) {
   const visibility = $("visibility").value;
+  const paths = new Set();
+  if (query) {
+    for (const file of state.report.files) {
+      if (file.path.toLowerCase().includes(query)) paths.add(file.path);
+    }
+  }
   return indexPrograms(state.report).filter(
     (item) =>
       (!state.path || state.path === item.path) &&
       (!visibility || visibility === item.visibility) &&
-      (!query || item.unit.name.toLowerCase().includes(query) || item.path.toLowerCase().includes(query)),
+      (!query || paths.has(item.path) || item.unit.name.toLowerCase().includes(query)),
   );
 }
 

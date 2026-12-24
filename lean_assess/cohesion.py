@@ -40,7 +40,7 @@ def _binders(unit: Unit) -> set[str]:
     return shadowed
 
 
-def _reference(value: str, names: dict[str, str], ns: str) -> str | None:
+def _reference(value: str, names: dict[str, str | None], ns: str) -> str | None:
     if value.startswith("_root_."):
         key = value.removeprefix("_root_.")
         return names.get(key)
@@ -63,7 +63,7 @@ def _reference_names(unit: Unit) -> Iterator[str]:
     previous_field = ""
     binding = False
     for token in unit.tokens:
-        if token.start <= unit.keyword.start:
+        if token.start <= unit.keyword.start or token == unit.name_token:
             continue
         if token.start in fields:
             if previous_field:
@@ -80,7 +80,7 @@ def _reference_names(unit: Unit) -> Iterator[str]:
             yield value
 
 
-def _references(unit: Unit, names: dict[str, str]) -> set[str]:
+def _references(unit: Unit, names: dict[str, str | None]) -> set[str]:
     refs = set()
     ns = parent_name(canonical(unit.name))
     for value in _reference_names(unit):
@@ -92,7 +92,13 @@ def _references(unit: Unit, names: dict[str, str]) -> set[str]:
 
 def check_cohesion(out: Emitter, rows: list[dict]) -> dict:
     named = [u for u in out.program.units if not u.name.startswith("<")]
-    lookup = {canonical(u.name): u.name for u in named}
+    lookup: dict[str, str | None] = {}
+    for unit in named:
+        # Different spellings of one name can identify distinct rows.
+        # Block the lookup in this namespace instead of falling through
+        # to an unrelated declaration in an enclosing namespace.
+        key = canonical(unit.name)
+        lookup[key] = unit.name if lookup.get(key, unit.name) == unit.name else None
     graph: Graph = {u.name: set() for u in named}
     links = 0
     for unit, row in zip(out.program.units, rows, strict=True):
