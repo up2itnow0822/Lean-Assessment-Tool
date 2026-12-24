@@ -190,7 +190,7 @@ branch, including its documentation-only root commit. Verify the bundle's
 checksum and inspect the restored repository before connecting it to GitHub.
 
 ```sh
-git clone Lean-Code-Assesser.bundle restored
+git clone Lean-Assessment-Tool.bundle restored
 git -C restored fsck --full --strict
 git -C restored rev-list --max-parents=0 HEAD
 git -C restored rev-parse HEAD

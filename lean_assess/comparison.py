@@ -63,7 +63,7 @@ def _observations(items: list[dict], paths: set[str]) -> dict[str, dict]:
 
 def _baseline(report: dict, baseline: dict) -> tuple[set[str], dict[str, dict], int | None]:
     if not isinstance(baseline, dict) or baseline.get("schema") != report["schema"]:
-        raise ValueError("Baseline must be a Lean Code Assesser v1 JSON report")
+        raise ValueError("Baseline must be a Lean Assessment Tool v1 JSON report")
     if baseline.get("mode") != report["mode"] or baseline.get("policy") != report["policy"]:
         raise ValueError("Baseline policy and mode must match this run")
     try:

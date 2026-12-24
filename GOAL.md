@@ -40,7 +40,7 @@ against competing approaches, real programs, mixed proof/code libraries and user
 ## Assumptions
 
 - Develop [Lean Assessment Tool](https://github.com/up2itnow0822/Lean-Assessment-Tool)
-  in the public repository created by the owner. Keep the Lean Code Assesser package
+  in the public repository created by the owner. Keep the `lean-code-assesser` package
   and `lean-assess` executable compatible. License the project under Apache-2.0.
   Keep assessments local. Do not buy services, use billable runners, publish packages
   or transmit user programs.

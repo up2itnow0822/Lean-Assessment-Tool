@@ -41,7 +41,7 @@ class CLITests(unittest.TestCase):
         self.assertEqual(manifest["project"]["version"], __version__)
         version = cli("--version")
         self.assertEqual(version.returncode, 0, version.stderr)
-        self.assertEqual(version.stdout.strip(), f"Lean Code Assesser {__version__}")
+        self.assertEqual(version.stdout.strip(), f"Lean Assessment Tool {__version__}")
         notes = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         first_release = next(line for line in notes.splitlines() if line.startswith("## "))
         self.assertEqual(first_release.split()[1], __version__)
@@ -60,6 +60,13 @@ class CLITests(unittest.TestCase):
             self.assertIn("COR001", (out / f"report.{ext}").read_text())
         sarif = json.loads((out / "report.sarif").read_text())
         self.assertEqual(sarif["version"], "2.1.0")
+        driver = sarif["runs"][0]["tool"]["driver"]
+        self.assertEqual(driver["name"], "Lean Code Assesser")
+        self.assertEqual(driver["fullName"], "Lean Assessment Tool")
+        self.assertEqual(driver["version"], __version__)
+        self.assertEqual(report["schema"], "lean-code-assesser/v1")
+        for ext in ("txt", "md", "html"):
+            self.assertIn("Lean Assessment Tool", (out / f"report.{ext}").read_text())
         self.assertEqual(len(sarif["runs"][0]["results"]), report["summary"]["findings"])
         first = sarif["runs"][0]["results"][0]
         self.assertEqual(first["locations"][0]["physicalLocation"]["region"]["startLine"], 1)

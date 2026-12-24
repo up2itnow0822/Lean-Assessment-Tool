@@ -230,7 +230,7 @@ function fileHeading(r, s, trusted) {
   const title = r.files.length === 1 ? path : "Project assessment";
   $("name").textContent = title;
   $("name").classList.toggle("long-path", longPrintPath(title));
-  document.title = `${title} · Lean Code Assesser`;
+  document.title = `${title} · Lean Assessment Tool`;
   const mode = trusted ? "compiler review" : "source review";
   $("mode").textContent = state.saved ? `Saved ${mode}` : trusted ? "Trusted Lean review" : "Source review";
   $("sample").hidden = !boot.interactive || state.files !== null || Boolean(state.saved);
@@ -281,7 +281,7 @@ function boundary(r, s, trusted) {
   $("countFindings").textContent = s.findings.toLocaleString();
   $("countFiles").textContent = s.files.toLocaleString();
   $("countPrograms").textContent = s.units.toLocaleString();
-  $("version").textContent = `Lean Code Assesser ${r.version}`;
+  $("version").textContent = `Lean Assessment Tool ${r.version}`;
   $("printVersion").textContent = `Assessment v${r.version}`;
   $("tally").replaceChildren(
     ...Object.entries(r.score.severity).map(([k, v]) =>

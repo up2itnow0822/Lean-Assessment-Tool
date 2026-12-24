@@ -267,7 +267,7 @@ def serve(port: int) -> int:
     if not 0 <= port <= 65535:
         raise ValueError("Port must be between 0 and 65535")
     with ReviewServer(("127.0.0.1", port), Handler) as server:
-        print(f"Lean Code Assesser · http://127.0.0.1:{server.server_port}/", flush=True)
+        print(f"Lean Assessment Tool · http://127.0.0.1:{server.server_port}/", flush=True)
         print("Local source mode. Press Ctrl+C to stop.", flush=True)
         try:
             server.serve_forever()

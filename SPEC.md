@@ -1,4 +1,4 @@
-# Lean Code Assesser specification
+# Lean Assessment Tool specification
 
 ## User-visible requirements
 

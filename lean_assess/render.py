@@ -11,7 +11,7 @@ from .evidence import visible
 from .policy import BOUNDS
 from .rules import CATALOG, DIMENSIONS
 
-NAME = "Lean Code Assesser"
+NAME = "Lean Assessment Tool"
 LIMITS = {
     "source": "Source review only. No Lean code ran. Proof detection and literal warnings are heuristic. Lean has not checked types.",
     "trusted": "Trusted Lean elaboration. Imported code may run. Program diagnostics exclude recognized proofs.",
@@ -280,7 +280,13 @@ def _sarif_result(d: dict) -> dict:
 
 
 def sarif(r: dict) -> dict:
-    driver = {"name": NAME, "version": __version__, "rules": [_sarif_rule(x) for x in CATALOG]}
+    # SARIF hosts group alerts by the original driver name and partial fingerprint.
+    driver = {
+        "name": "Lean Code Assesser",
+        "fullName": NAME,
+        "version": __version__,
+        "rules": [_sarif_rule(x) for x in CATALOG],
+    }
     run = {
         "tool": {"driver": driver},
         "columnKind": "unicodeCodePoints",

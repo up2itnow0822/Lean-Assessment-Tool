@@ -217,7 +217,7 @@ function openReport() {
   const hint = el(
     "p",
     "desc",
-    "Open a Lean Code Assesser JSON file up to 64 MiB. The file stays in this tab. You can review and export it without the original code.",
+    "Open a Lean Assessment Tool JSON file up to 64 MiB. The file stays in this tab. You can review and export it without the original code.",
   );
   box.append(hint);
   if (state.files)

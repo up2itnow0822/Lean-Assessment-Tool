@@ -2,7 +2,7 @@
 
 Copyright 2026 Lean Assessment Tool contributors
 
-The project, including the Lean Code Assesser package and original examples,
+The project, including the `lean-code-assesser` package and original examples,
 is licensed under the [Apache License, Version 2.0](LICENSE).
 
 ## Lean metadata

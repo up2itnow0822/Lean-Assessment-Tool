@@ -1,5 +1,21 @@
 # Change log
 
+## 1.21.0 — 2026-12-24
+
+- Use **Programs** to search the entire report by declaration or path.
+  Filter by visibility, trace direct local references in either direction
+  and return to the same link. Open a declaration in a live working copy.
+  Saved JSON and standalone reports remain read-only.
+- Page through large scopes, missing files and added files. Jump
+  directly to a result page by number. Print the current selection.
+- Flag an inverted Boolean condition (`CON007`) or a repeated simple
+  calculation (`CON008`). Review deeply indented bodies (`FMT006`) and
+  long runs of blank lines between declarations (`FMT007`). Each rule
+  can be disabled. Recheck baselines before comparing scores.
+- Use Lean Assessment Tool in the CLI and reports. Keep `lean-assess`,
+  the `lean-code-assesser` distribution, `lean-code-assesser/v1` schema
+  identifier, SARIF driver name and partial fingerprint keys stable.
+
 ## 1.20.0 — 2026-12-24
 
 - Keep Verso prose and printed code examples out of program assessments.

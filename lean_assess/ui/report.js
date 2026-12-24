@@ -2,7 +2,7 @@
 // regular expressions, templates or instructions for the browser or server.
 const maxReportBytes = 64 * 1024 * 1024;
 
-function invalidReport(message = "Choose an unmodified Lean Code Assesser v1 JSON report.") {
+function invalidReport(message = "Choose an unmodified Lean Assessment Tool v1 JSON report.") {
   throw new Error(message);
 }
 
@@ -345,7 +345,7 @@ function parseReport(text) {
     invalidReport("The file is not valid JSON. Choose a saved JSON report.");
   }
   if (r?.schema !== boot.contract.properties.schema.const)
-    invalidReport("Unknown report format. Choose a Lean Code Assesser v1 JSON report.");
+    invalidReport("Unknown report format. Choose a Lean Assessment Tool v1 JSON report.");
   const seen = { keys: 0 };
   shapeCheck(boot.contract)(r, seen);
   if (seen.keys !== members) invalidReport("Duplicate fields in JSON. Choose a new export.");

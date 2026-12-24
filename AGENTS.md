@@ -1,4 +1,4 @@
-# Lean Code Assesser
+# Lean Assessment Tool
 
 Start by reading the /goal-bill objective and current evidence in GOAL.md and the
 operating rules in .agent. Continue until the stated Ultimate Expression is achieved.

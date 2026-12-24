@@ -42,8 +42,8 @@ example and still checks the Lean code after the closing fence.
 ## Start here
 
 Clone the repository and run the bundled example. If you already have the
-source, start with the third command in its root folder. The application and
-installed package use the name **Lean Code Assesser**.
+source, start with the third command in its root folder. The installed command
+is `lean-assess`. Older installations use the same package name and report format.
 
 ```sh
 git clone https://github.com/up2itnow0822/Lean-Assessment-Tool.git
