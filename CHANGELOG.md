@@ -4,6 +4,8 @@
 
 - Source review distinguishes explicit proof inputs of known functions
   from program arguments, including supported standard library methods.
+  It also tracks supported section variables, `@` applications, bit
+  vector widths and bounds proofs. See the [examples and limits](docs/function-inputs.md).
 - Mixed delayed goals keep missing values at the point where they are
   supplied. Proof steps and executable cleanup actions have separate scope.
 - Exact deductions follow the published tie rule, including at gate

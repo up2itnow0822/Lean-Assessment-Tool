@@ -114,6 +114,9 @@ def _doctor() -> int:
         "Bridge.lean",
         "report-v1.schema.json",
         "std-predicates.txt",
+        "std-inputs.txt",
+        "public-names.txt",
+        "keywords.txt",
         *(f"ui/{name}" for name in RESOURCES),
     ):
         if not (root / path).is_file():

@@ -28,14 +28,14 @@ INTRO = re.compile(
 )
 
 
-def reference() -> list[dict]:
+def reference(oracle: Path = ORACLE) -> list[dict]:
     lean = shutil.which("lean")
     if not lean:
         raise RuntimeError("The comparison requires Lean 4.38.0-rc2")
     env = {k: v for k, v in os.environ.items() if k not in {"LEAN_PATH", "LEAN_SRC_PATH"}}
     with tempfile.TemporaryDirectory() as wd:
         output = subprocess.run(
-            [lean, "--run", str(ORACLE)],
+            [lean, "--run", str(oracle)],
             cwd=wd,
             env=env,
             check=True,

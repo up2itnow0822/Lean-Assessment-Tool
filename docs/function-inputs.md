@@ -46,6 +46,16 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   selected projection result types. [Verification](../tools/verify.sh)
   regenerates the table and compares the bytes. Source review reads
   the packaged table without loading a compiler or a project.
+* `@` exposes inputs that Lean normally infers. Parentheses matter.
+  In `(@choose Nat) x h`, `@` applies to the inner call. The scanner
+  accounts for supported section variables, including changes scoped
+  to one command with `variable (α) in`. A nearby class instance need
+  not be an input. For example, using `xs.length` on a list does
+  not require `Inhabited α`, but `xs.headD default` does.
+* In `0#8` the width is a program input. In `0#'(by decide)` the
+  parenthesized argument proves that the value fits. A chain such
+  as `row.1.items` supplies one value. The next proof argument
+  begins after the chain.
 
 This analysis needs a visible signature and a supported call form.
 Overloaded notation, generated declarations, partial applications,
@@ -53,6 +63,35 @@ instance search, generalization, higher-order helpers and complex
 receiver types can leave inputs unresolved. An unknown argument may
 still contribute to a finding. An ambiguous nested `by` block may be
 excluded. Check the ranges before acting on a grade.
+
+### How often does source review identify the proof inputs?
+
+For one bounded experiment, the
+[compiler inventory](../tools/SlotOracle.lean) reads the input types of
+compiled library definitions. The [comparison](../tools/input_coverage.py)
+selects 23,948 written `def` and `abbrev` declarations across 1,744
+files by their names and source positions. It appends calls to each
+file **in memory**, supplying identical `sorry` tokens for data and
+proofs. Each file is scanned on its own. This tests which positions
+remain visible. The artificial calls are never run or typechecked.
+
+| Call form | Data positions kept | Proof positions excluded |
+| --- | ---: | ---: |
+| Ordinary | 46,209 / 46,209 | 851 / 868 |
+| All arguments supplied with `@` | 65,519 / 65,519 | 1,481 / 1,662 |
+| Only the first argument inside `(@f …)` | 53,545 / 53,545 | 841 / 868 |
+| All arguments with `@`, using `Nat` for a leading type parameter | 59,780 / 59,780 | 1,481 / 1,662 |
+
+For example, 109 definitions had at least one visible proof input in
+the fully explicit experiment. These are potential false findings.
+The figures apply to this sample and cannot establish accuracy on
+other projects. Inspect the `gaps` array to find affected names.
+To repeat with a trusted Lean 4.38.0-rc2 source checkout and the
+matching installed compiler, run this from the assessor repository.
+
+```sh
+python3 -m tools.input_coverage --trusted-reference /path/to/lean4-4.38.0-rc2
+```
 
 ## Later assignments
 

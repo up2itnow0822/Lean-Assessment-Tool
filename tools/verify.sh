@@ -14,6 +14,7 @@ cat lean_assess/ui/{common,table,revision,integrity,report,app}.js | node --chec
 lean lean_assess/Bridge.lean
 lean --run tools/ExportPredicates.lean | diff -u lean_assess/std-predicates.txt -
 lean --run tools/InputOracle.lean | diff -u lean_assess/std-inputs.txt -
+lean --run tools/PublicNames.lean | diff -u lean_assess/public-names.txt -
 lean --run tools/ExportKeywords.lean | diff -u lean_assess/keywords.txt -
 python3 -m tools.literal_study > /dev/null
 echo 'Literal comparison passed.'

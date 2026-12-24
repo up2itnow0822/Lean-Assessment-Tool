@@ -78,6 +78,7 @@ class Declaration:
     witness: bool = False
     arity: Arity | None = None
     inputs: Parameters = ()
+    class_slots: tuple[tuple[str, int], ...] = ()
 
 
 Exports = dict[str, Declaration]
@@ -87,6 +88,9 @@ class Variable(NamedTuple):
     depth: int
     declaration: Declaration
     implicit: bool
+    proof: bool | None
+    dependencies: tuple[str, ...]
+    position: int
 
 
 @dataclass(slots=True)

@@ -387,3 +387,10 @@ intermediate candidates, the review findings and the regression studies.
   Verified the 21 new examples and 19 prior comparisons. Separate
   [checks of shadowing and interleaved actions](docs/input-development.md)
   matched all 183 and 192 expected locations respectively.
+
+- 2026-12-24 — Held `aa4c837` after comparing 1,817 new ranges with
+  the compiler. Fixed 18 incorrect exclusions and a shadowed section
+  parameter. Lean accepted both variants of the new 328 data and 179
+  proof positions. A [separate comparison](docs/function-inputs.md#how-often-does-source-review-identify-the-proof-inputs)
+  found no hidden program inputs across four call patterns and 23,948
+  library signatures. It records the missing proof exclusions as well.

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from itertools import chain
 from pathlib import Path
 
-from .identifiers import canonical, first_component, parent_name
+from .identifiers import KEYWORDS, canonical, first_component, parent_name
 from .lexer import BOOL_LITERALS
 from .names import (
     Arity,
@@ -28,6 +28,9 @@ from .visibility import ImportIndex, Visible
 # Extracted from the pinned toolchain at release time. No import is executed here.
 STANDARD = frozenset(
     Path(__file__).with_name("std-predicates.txt").read_text(encoding="utf-8").splitlines()
+)
+PUBLIC_NAMES = frozenset(
+    Path(__file__).with_name("public-names.txt").read_text(encoding="utf-8").splitlines()
 )
 PROPS = (
     STANDARD
@@ -214,8 +217,24 @@ class Resolution:
         return "_root_." + opened.pop() if len(opened) == 1 else name
 
     def auto_type(self, name: str) -> bool:
-        """Restrict automatic implicits to simple, unbound type letters."""
-        return len(name) == 1 and name.isalpha() and self._resolve(name) == Declaration(False)
+        """Lean may bind an unresolved atomic name as an implicit parameter."""
+        if not name or not name[0].isalpha() or "." in name or name in KEYWORDS:
+            return False
+        if name in PUBLIC_NAMES or self._find(name, None) is not None:
+            return False
+        return not name[0].isupper() or not self._library_type(name)
+
+    def requirements(self, label: str) -> tuple[tuple[str, int], ...]:
+        return self._resolve(canonical(label)).class_slots
+
+    def _library_type(self, name: str) -> bool:
+        """A short name like Slice can refer to String.Slice within its namespace."""
+        prefix = canonical(self.namespace.removesuffix("."))
+        while prefix:
+            if prefix + "." + name in PUBLIC_NAMES:
+                return True
+            prefix = parent_name(prefix)
+        return any(target in PUBLIC_NAMES for target, _ in self.opened.candidates(name))
 
     def _project(self, receiver: Declaration, path: str) -> Declaration:
         for _ in range(12):
@@ -266,10 +285,13 @@ class Resolution:
         )
 
     def _resolve(self, name: str, supplied: int | None = None) -> Declaration:
+        return self._find(name, supplied) or Declaration(False)
+
+    def _find(self, name: str, supplied: int | None) -> Declaration | None:
         if name in self.variables:
             return self.variables[name][-1].declaration
         if name.startswith("_root_."):
-            return self._lookup(name[7:]) or Declaration(False)
+            return self._lookup(name[7:])
         qualified = first_component(name) != name
         prefix = canonical(self.namespace.removesuffix("."))
         while prefix:
@@ -284,12 +306,12 @@ class Resolution:
 
     def _opened_result(
         self, name: str, root: Declaration | None, qualified: bool, supplied: int | None
-    ) -> Declaration:
+    ) -> Declaration | None:
         possible = {root} if root else set()
         for label, selected in self.opened.candidates(name):
             if decl := self._lookup(label, qualified or selected):
                 possible.add(decl)
-        return _select(possible, supplied)
+        return _select(possible, supplied) if possible else None
 
     def resolves(self, name: str) -> bool:
         return self._resolve(canonical(name)).predicate

@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .applications import Supplied
+from .atoms import atom_end, vector_suffix
 from .identifiers import canonical
 from .lexer import CLOSE
 from .local_scopes import LocalScopes
@@ -160,11 +161,7 @@ class Arguments:
             return i
         if self.t[i].value == "by":
             return self.end(self.t, i)
-        if self.t[i].value == "?" and i + 1 < len(self.t):
-            label = self.t[i + 1]
-            if label.kind == "ident" and label.start == self.t[i].end:
-                return i + 2
-        return self.pairs.get(i, i) + 1
+        return atom_end(self.n, i, len(self.t))
 
     def _apply(self, i: int, shape: Shape, explicit: bool) -> None:
         inputs = tuple(Parameter(k, None, implicit=True) for k in shape.implicits)
@@ -223,6 +220,15 @@ class Arguments:
     def _known(self, i: int, name: str) -> None:
         if name == "'" and self._word(i - 1) == "]":
             self.n.argument(i + 1, self._limit(i + 1), True)
+        elif vector_suffix(self.t, i, len(self.t)):
+            if name == "#":
+                # Data positions need only the leading token. Never rescan
+                # the remaining chain of suffixes at each numeric width.
+                self.n.argument(i + 1, len(self.t), False)
+                return
+            scope = self.n.scope_at(i)
+            if scope.namespace.startswith("BitVec.") or "BitVec." in scope.opened.scopes():
+                self.n.argument(i + 1, self._limit(i + 1), True)
         elif "." in name and self.t[i].kind == "ident":
             owner, _, member = name.rpartition(".")
             shape = self.n.scope_at(i).shape(owner)

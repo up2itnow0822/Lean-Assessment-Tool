@@ -15,6 +15,7 @@ OPEN = {"(": ")", "[": "]", "{": "}", "⟨": "⟩", "⦃": "⦄", "⟪": "⟫"}
 CLOSE = {v: k for k, v in OPEN.items()}
 RAW = re.compile(r'r(#+)?"')
 SPACE = re.compile(r"\s+")
+INDEX = re.compile(r"[0-9][0-9_]*")
 NUMBER = re.compile(
     r"(?:0[xX][a-fA-F0-9_]+|0[bB][01_]+|0[oO][0-7_]+|"
     r"[0-9][0-9_]*(?:\.(?!\.)[0-9_]*)?(?:[eE][+-]?[0-9][0-9_]*)?)"
@@ -22,6 +23,28 @@ NUMBER = re.compile(
 # Fixed Init keywords have no whitespace requirement. The extra
 # #guard_msg_kind command from Lean's tests also has a required "in".
 GUARD_DIRECTIVES = ("#guard_msgs", "#guard_expr", "#guard_panic")
+# Lean's command parser can start immediately after a numeral. These
+# directive prefixes continue to win over the single BitVec token '#'.
+HASH_DIRECTIVES = (
+    "#check",
+    "#discr_tree_",
+    "#dump_async_env_state",
+    "#eval",
+    "#exit",
+    "#grind_lint",
+    "#guard",
+    "#html",
+    "#import_path",
+    "#info_trees",
+    "#print",
+    "#reduce",
+    "#show_deprecated_modules",
+    "#synth",
+    "#time",
+    "#version",
+    "#where",
+    "#with_exporting",
+)
 MESSAGE_KIND = re.compile(r"#guard_msg_kind\s+[^\s()]+\s+in\b")
 BOOL_LITERALS = frozenset({"true", "false", "Bool.true", "Bool.false"})
 CHAR = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^'\\\n])'")
@@ -105,6 +128,13 @@ class Lexer:
         return self.emit(start, len(self.s), "literal")
 
     def hash_token(self, i: int) -> int:
+        # Init's BitVec notation has no whitespace around the hash.
+        # In 0#width, width is an expression, not a directive named #width.
+        if self.out.tokens and self.out.tokens[-1].end == i:
+            if self.s.startswith("#'", i):
+                return self.emit(i, i + 2)
+            if self.out.tokens[-1].kind == "number" and not self.s.startswith(HASH_DIRECTIVES, i):
+                return self.emit(i, i + 1)
         if not self.s.startswith("#guard", i):
             return self.ident(i)
         if i in self.guards:
@@ -149,6 +179,16 @@ class Lexer:
                         result.add(language)
         return result
 
+    def number(self, i: int) -> int:
+        # In row.1.buckets and row.1.2, the next dot starts a projection.
+        # The same dot in 1. or 1.2 is part of a decimal literal.
+        tokens = self.out.tokens
+        projection = bool(tokens) and tokens[-1].value == "." and tokens[-1].end == i
+        match = (INDEX if projection else NUMBER).match(self.s, i)
+        if match is None:
+            raise ValueError("Expected a numeric token")
+        return self.emit(i, match.end(), "number")
+
     def token(self, i: int, depth: int) -> int:
         c = self.s[i]
         if c == '"':
@@ -157,8 +197,8 @@ class Lexer:
             return self.emit(i, self.raw_end(m), "literal")
         if c == "'" and (m := CHAR.match(self.s, i)):
             return self.emit(i, m.end(), "literal")
-        if "0" <= c <= "9" and (m := NUMBER.match(self.s, i)):
-            return self.emit(i, m.end(), "number")
+        if "0" <= c <= "9":
+            return self.number(i)
         if c == "#":
             return self.hash_token(i)
         if identifier_start(c):

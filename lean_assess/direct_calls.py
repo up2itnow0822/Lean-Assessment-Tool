@@ -10,6 +10,7 @@ from .model import Token
 from .names import Parameter, Parameters
 from .records import Projection
 from .recursion import RecursiveGroups
+from .resolution import DATA
 from .syntax import outer_indices
 from .type_terms import ARROWS, arrow_domains, typed_binders
 
@@ -239,10 +240,48 @@ class DirectCalls(Applications):
         else:
             self._forwarded(first, left, i, param.proof, False)
 
-    def _complete_group(self, args: Supplied, inputs: Parameters, i: int, end: int) -> bool:
-        if len(args.named) + len(args.ordinary) != len(inputs):
+    def _outer_count(self, first: int, left: int, i: int, end: int, needed: int) -> bool:
+        """Count arguments outside (@f x), including one trailing pipe or tactic."""
+        while needed > 0:
+            bounds = self._unwrap(first, left, i)
+            if not bounds or bounds[1] == i:
+                break
+            left, right = bounds
+            head = self.t[left]
+            args, i = self._collect(right, end, head.line, self._indent(left), needed)
+            if i == right:
+                break
+            needed -= len(args.ordinary) + len(args.named)
+        if self._word(i) in {"by", "do", "<|", "$"}:
+            needed -= 1
+        if self._word(left - 1) == "|>":
+            needed -= 1
+        return needed == 0
+
+    def _ambiguous(self, args: Supplied, inputs: Parameters) -> bool:
+        """Allow a simple type specialization such as @choose Nat to stay partial."""
+        if not any(p.generalized for p in inputs):
             return False
-        return self._limit(i, end) == i and self._word(i) not in {"by", "do", "<|", "$"}
+        if not args.ordinary or sum(p.implicit for p in inputs) != 1:
+            return True
+        a, b = args.ordinary[0]
+        return b != a + 1 or self._word(a) not in DATA
+
+    def _fits(
+        self, bounds: tuple[int, int], left: int, i: int, args: Supplied, inputs: Parameters
+    ) -> bool:
+        first, end = bounds
+        needed = len(inputs) - len(args.named) - len(args.ordinary)
+        if not needed:
+            return self._limit(i, end) == i and self._word(i) not in {"by", "do", "<|", "$"}
+        if not self._ambiguous(args, inputs):
+            return True
+        if self.n.pairs.get(left - 1) == i:
+            # @ applies only within the parentheses. Lean infers the
+            # remaining implicit positions when the next group starts.
+            rest = [p for p in inputs if p.name not in args.named][len(args.ordinary) :]
+            needed = sum(not p.implicit for p in rest)
+        return self._outer_count(first, left, i, end, needed)
 
     def _direct(self, first: int, name: int, end: int, inputs: Parameters) -> None:
         head = self.t[name]
@@ -250,8 +289,7 @@ class DirectCalls(Applications):
         indent = max(indent - int(head.column == indent), self.do_indent.get(name, 0))
         explicit = name > first and self._word(name - 1) == "@"
         # With @, Lean also supplies positions for generalized parameters.
-        # Require a complete group so uncertain prefixes cannot shift values.
-        generalized = explicit and any(p.generalized for p in inputs)
+        # A partial call can continue outside the enclosing parentheses.
         left = name - int(explicit)
         i = self.grouped[name][1] if name in self.grouped else name + 1
         while inputs and self.remaining > 0:
@@ -259,8 +297,10 @@ class DirectCalls(Applications):
             if not bounds:
                 return
             left, right = bounds
+            if right != i:
+                explicit = False
             args, i = self._collect(right, end, head.line, indent, len(inputs))
-            if generalized and not self._complete_group(args, inputs, i, end):
+            if explicit and not self._fits((first, end), left, i, args, inputs):
                 return
             if i == right:
                 if param := _next(inputs, explicit):

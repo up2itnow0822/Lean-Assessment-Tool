@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from .atoms import atom_end
 from .local_scopes import LocalScopes
 from .model import Span
 from .names import Parameters
@@ -96,47 +97,9 @@ class Applications(LocalScopes):
     def _limit(self, first: int, end: int) -> int:
         if first >= end or self.t[first].value in STOP:
             return first
-        if first in self.n.pairs:
-            if self._word(first) == "(" and self._word(first + 2) == ":=":  # named argument
-                return first
-            close = self.n.pairs[first]
-            return self._postfix(close + 1, end) if close < end else first
-        if self._word(first) == "#" and self._word(first + 1) in {"[", "{"}:
-            close = self.n.pairs.get(first + 1, end)
-            return self._postfix(close + 1, end) if close < end else first
-        if self.t[first].kind in {"ident", "literal", "number"}:
-            return self._postfix(first + 1, end)
-        return self._prefixed(first, end)
-
-    def _prefixed(self, first: int, end: int) -> int:
-        """Keep a named goal or prefixed atom together as one argument."""
-        if first + 1 >= end:
+        if self._word(first) == "(" and self._word(first + 2) == ":=":  # named argument
             return first
-        op, arg = self.t[first], self.t[first + 1]
-        if op.end != arg.start:
-            return first
-        if op.value in {".", "?", "@"} and arg.kind == "ident":
-            return self._postfix(first + 2, end)
-        if op.value == "-" and arg.kind == "number":
-            return self._postfix(first + 2, end)
-        return first
-
-    def _postfix(self, stop: int, end: int) -> int:
-        """A projection or subscript completes the current argument."""
-        while stop < end and self.t[stop].start == self.t[stop - 1].end:
-            if (
-                self._word(stop) == "."
-                and stop + 1 < end
-                and self.t[stop + 1].kind in {"ident", "number"}
-            ):
-                stop += 2
-            elif self._word(stop) == "[" and self.n.pairs.get(stop, end) < end:
-                stop = self.n.pairs[stop] + 1
-                if stop < end and self._word(stop) in {"?", "!"}:
-                    stop += 1
-            else:
-                break
-        return stop
+        return atom_end(self.n, first, end)
 
     def _head(self, first: int, i: int) -> bool:
         if i > first and self._word(i - 1) == "@":

@@ -79,6 +79,14 @@ b812fbdacc61221f732a61f451e5a67a334e271a634272d4fca2f537a2e4f84a  lean-4.38.0-rc
   informed namespace, selection, hiding and renaming checks. The pinned
   [keyword export](../tools/ExportKeywords.lean) distinguishes 140 bare syntax
   tokens from references to similarly spelled quoted declarations.
+- [InputOracle.lean](../tools/InputOracle.lean) records visibility,
+  argument names and roles for 493 signatures and result type names
+  for 595 projections. [PublicNames.lean](../tools/PublicNames.lean)
+  lists 1,927 root identifiers and aliases in Init and 3,666 qualified
+  type names from the installed libraries. This lets the scanner tell
+  some library names from automatically introduced arguments. The
+  [input experiment](function-inputs.md#how-often-does-source-review-identify-the-proof-inputs)
+  compares the result with independently recorded compiler types.
 - The [SARIF 2.1.0 specification](https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sarif-v2.1.0-os.html)
   and [published JSON Schema](https://json.schemastore.org/sarif-2.1.0.json)
   inform the interchange format and the Unicode column choice.

@@ -13,11 +13,11 @@ from .names import (
     Parameters,
     Record,
     Shape,
-    Variable,
 )
 from .notation import Judgments
-from .parameters import implicit_variables, parameters
+from .parameters import class_slots, parameters, register_variables
 from .resolution import DATA, Resolution
+from .section_vars import SectionSlots
 from .specialization import arity, declared_result, lambda_parts, specialized, type_argument
 from .syntax import LOCAL_BINDINGS, TYPES, VALUES, Command, Scope, outer_indices
 from .type_terms import (
@@ -83,6 +83,8 @@ def _inputs(decl: Declaration, cmd: Command, header: list[Token], typ: list[Toke
     """Keep the arity of a direct alias when it introduces no inputs of its own."""
     if cmd.kind not in TYPES and cmd.kind not in VALUES:
         return decl
+    if cmd.kind in TYPES:
+        decl = replace(decl, class_slots=class_slots(header[cmd.head + 2 :]))
     inputs = arity(header[cmd.head + 2 :], typ)
     if decl.arity is not None:
         inputs = inputs.followed_by(decl.arity)
@@ -121,6 +123,7 @@ class Registration:
 @dataclass
 class PropNames(Resolution):
     notation: Judgments = field(default_factory=Judgments)
+    section_slots: SectionSlots = field(default_factory=SectionSlots)
 
     def _bool_visible(self, binders: Exports | None = None) -> bool:
         if binders and "Bool" in binders:
@@ -184,26 +187,26 @@ class PropNames(Resolution):
         self.namespace = scope.namespace
         self.exporting = scope.exported_signature(cmd)
         depth = len(scope.stack)
+        self.section_slots.advance(self.variables, cmd, depth)
         self.opened.update(cmd, depth, self.open_targets)
         self.notation.update(cmd, scope, self.opened, self.resolves)
         if cmd.kind == "export":
             self.export(cmd)
         if cmd.kind == "variable":
-            implicit = implicit_variables(cmd.rest)
-            for name, predicate in self.binders(cmd.rest).items():
-                item = Variable(depth, predicate, name in implicit)
-                self.variables.setdefault(name, []).append(item)
+            register_variables(self, cmd.rest, depth)
         if cmd.kind == "end":
             for bindings in self.variables.values():
                 while bindings and bindings[-1].depth > depth:
                     bindings.pop()
             self.variables = {k: v for k, v in self.variables.items() if v}
 
-    def inputs(self, cmd: Command, scope: Scope, typ: list[Token], body: int) -> Parameters:
+    def inputs(
+        self, cmd: Command, scope: Scope, typ: list[Token], body: int, visible: list[Token]
+    ) -> Parameters:
         if cmd.kind not in {"def", "abbrev", "opaque", "axiom", "constant"}:
             return ()
         header = cmd.header(typ, body)
-        return parameters(self, canonical(scope.name(cmd)), header[cmd.head + 2 :], typ)
+        return parameters(self, canonical(scope.name(cmd)), header[cmd.head + 2 :], typ, visible)
 
     def _signature(self, cmd: Command, sig: Registration) -> Declaration:
         typ, body = sig.typ, sig.body

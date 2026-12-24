@@ -97,3 +97,37 @@ budget and the default compiler limits stay unchanged.
   run on the three largest functions required higher limits for that
   test file. Lean accepted the declarations with the expected warnings
   for `sorry`. The routine tests use smaller compiler comparisons.
+
+## Checking `aa4c837` against the library
+
+Both independent reviewers cleared this candidate. All 347 automated
+tests, 43 browser checks and 43 acceptance checks passed. A separate
+comparison with compiler ranges across 345 files still found **18
+incorrect exclusions** among 1,817 new ranges. We held the release.
+
+* In [Bitblast.lean](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Init/Data/BitVec/Bitblast.lean#L2505),
+  the width in `0#(0 * w)` belongs to the literal. The scan excluded
+  `#` instead of the proof after the literal. The
+  [two forms of bit vector notation](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Init/Data/BitVec/Basic.lean#L177-L191)
+  take a width after `#` and evidence of a bound after `#'`.
+* In [Nat/Lemmas.lean](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Init/Data/Nat/Lemmas.lean#L1946),
+  `@decidable_of_iff` takes an extra implicit input. The proposition
+  was mistaken for the proof of equivalence. See the
+  [signature](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Init/PropLemmas.lean#L684)
+  and [Lean's implicit binder rules](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/AutoBound.lean#L17).
+* In [DHashMap/Internal/Model.lean](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Std/Data/DHashMap/Internal/Model.lean#L278),
+  the scanner split `m.1.buckets` in 16 calls and lost the last
+  projection. The proof is `m.2`, which follows the entire argument.
+
+The corrected scanner reads a complete argument before advancing to the
+next one. A follow-up comparison found a shadowed section parameter in
+[the definition of Fin.ofNat](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Init/Data/Fin/Basic.lean#L54).
+Accounting for shadowing restored the queue position `place` in
+[Broadcast.lean](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Std/Sync/Broadcast.lean#L219).
+
+We checked the two new sets of [explicit calls](../tests/test_arguments_explicit.py)
+and [section variables](../tests/test_section_inputs.py) with Lean
+directly. The sets contain 328 program positions and 179 proof positions.
+Lean accepted both proof variants of each set with the expected `sorry`
+warnings. The tests compare exact locations and scores under these edits.
+They also check two imported signatures, repairs and partial editor input.

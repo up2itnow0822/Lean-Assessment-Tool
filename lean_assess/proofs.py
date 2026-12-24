@@ -102,6 +102,22 @@ def _nested(
     return Nested(program, cmd.tokens, body, props, implementation)
 
 
+def _project_body(
+    program: Program, cmd: Command, scope: Scope, props: PropNames, sig: Registration
+) -> tuple[list[Token], int, list[Span], Registration]:
+    """Use the written signature for recursion, then publish the program's inputs."""
+    inputs = props.inputs(cmd, scope, sig.typ, sig.body, [])
+    nested = _nested(program, cmd, sig.body, scope, props, inputs)
+    for start, end, evidence in sig.record.defaults:
+        nested.argument(start, end, evidence)
+    spans = nested.regions(sig.typ)
+    projected, body = _without_proofs(cmd.tokens, sig.body, spans)
+    if props.variables:
+        # An operation inside an excluded proof must not shift later calls.
+        inputs = props.inputs(cmd, scope, sig.typ, sig.body, projected[body:])
+    return projected, body, spans, replace(sig, inputs=inputs)
+
+
 def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> Unit | None:
     typ, body = cmd.signature()
     if cmd.kind in ACTIONS | META:
@@ -110,22 +126,16 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
     proof = _is_proof(cmd, typ, body, props) if semantic is None else semantic
     record = describe_record(cmd, scope, typ, body, props)
     excluded = cmd.kind in PROOF_KINDS or proof or (semantic is None and record.inferred)
-    spans = []
-    inputs: Parameters = ()
+    sig = Registration(typ, body, record, (), witness=proof and cmd.kind not in TYPES)
+    projected, projected_body, spans = [], 0, []
     if not excluded:
-        inputs = props.inputs(cmd, scope, typ, body)
-        nested = _nested(program, cmd, body, scope, props, inputs)
-        for start, end, evidence in record.defaults:
-            nested.argument(start, end, evidence)
-        spans = nested.regions(typ)
+        projected, projected_body, spans, sig = _project_body(program, cmd, scope, props, sig)
     # An instance called C.T must not shadow the class T in its own type.
     if cmd.local_name():
-        sig = Registration(typ, body, record, inputs, witness=proof and cmd.kind not in TYPES)
         props.register(cmd, scope, sig)
     if excluded:
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
         return None
-    projected, projected_body = _without_proofs(cmd.tokens, body, spans)
     if not projected:
         return None
     program.embedded.extend(spans)

@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Protocol
 
 from .identifiers import canonical, first_component, parent_name
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters, Variable
+from .section_vars import SectionSlots
 from .type_terms import ARROWS, arrow_domains, matching_pairs, typed_binders, ungroup
 
 
@@ -17,10 +18,13 @@ class ParameterScope(Protocol):
     """The visible signatures needed while reading a list of binders."""
 
     variables: dict[str, list[Variable]]
+    section_slots: SectionSlots
 
     def nominal(self, name: str) -> str: ...
 
     def auto_type(self, name: str) -> bool: ...
+
+    def requirements(self, label: str) -> tuple[tuple[str, int], ...]: ...
 
     def role(self, domain: list[Token], local: Exports) -> bool | None: ...
 
@@ -32,20 +36,20 @@ def _standard() -> Exports:
     result = {}
     for row in Path(__file__).with_name("std-inputs.txt").read_text(encoding="utf-8").splitlines():
         name, visibility, roles, *labels = row.split()
+        prior = result.get(name, Declaration(False, protected=visibility == "protected"))
         if roles == "->":
-            result[name] = Declaration(
-                False, protected=visibility == "protected", receiver_type=labels[0]
-            )
+            result[name] = replace(prior, receiver_type=labels[0])
             continue
         inputs = tuple(
             Parameter(label, role.upper() == "P", role.islower(), role == "R")
             for label, role in zip(labels, roles, strict=True)
         )
-        result[name] = Declaration(False, protected=visibility == "protected", inputs=inputs)
+        result[name] = replace(prior, inputs=inputs)
     return result
 
 
 STANDARD_INPUTS = _standard()
+Group = tuple[list[tuple[str, list[Token]]], bool]
 
 
 def _group(tokens: list[Token]) -> list[tuple[str, list[Token]]]:
@@ -55,13 +59,13 @@ def _group(tokens: list[Token]) -> list[tuple[str, list[Token]]]:
     if len(tokens) > 4 and tokens[1].kind == "ident" and tokens[2].value == ":=":
         return [(tokens[1].value, [])]
     if tokens[0].value == "[":
-        return [("_", [])]
+        return [("_", tokens[1:-1])]
     if all(t.kind == "ident" for t in tokens[1:-1]):
         return [(t.value, []) for t in tokens[1:-1]]
     return []
 
 
-def _groups(head: list[Token]) -> Iterator[tuple[list[tuple[str, list[Token]]], bool]]:
+def _groups(head: list[Token]) -> Iterator[Group]:
     pairs = matching_pairs(head)
     # Universe parameters such as f.{u,v} are not term arguments.
     levels = len(head) > 1 and head[0].value == "." and head[1].value == "{"
@@ -80,7 +84,7 @@ def _groups(head: list[Token]) -> Iterator[tuple[list[tuple[str, list[Token]]], 
             return
 
 
-def _arrows(typ: list[Token]) -> Iterator[tuple[list[tuple[str, list[Token]]], bool]]:
+def _arrows(typ: list[Token]) -> Iterator[Group]:
     if not any(t.value in ARROWS or t.value in {"∀", "forall"} for t in typ):
         return
     for domain in arrow_domains(typ):
@@ -126,33 +130,181 @@ def _receiver_type(typ: list[Token], owner: str, scope: ParameterScope) -> bool:
     return scope.nominal(canonical(field[0].value)).removeprefix("_root_.") == owner
 
 
-def implicit_variables(tokens: list[Token]) -> set[str]:
+def _mentioned(tokens: list[Token]) -> set[str]:
+    return {first_component(canonical(t.value)) for t in tokens if t.kind == "ident"}
+
+
+def _instance_starts(head: list[Token]) -> set[int]:
+    """The final pair of names in a simple [Class α] or [inst : Class α] binder."""
     return {
-        canonical(name) for fields, implicit in _groups(tokens) if implicit for name, _ in fields
+        head[j - 2].start
+        for i, j in matching_pairs(head).items()
+        if head[i].value == "[" and j - i >= 3
     }
 
 
-def _section(props: ParameterScope, header: list[Token]) -> list[Parameter] | None:
-    """Only implicit section variables leave explicit positions unchanged."""
+def class_slots(head: list[Token]) -> tuple[tuple[str, int], ...]:
+    """For structure Table (α β : Type) [BEq β], record the second type argument."""
+    if len(head) > 192 or not any(t.value == "[" for t in head):
+        return ()
+    positions: dict[str, int] = {}
+    required = []
+    brackets = _instance_starts(head)
+    for fields, implicit in _groups(head):
+        if not fields:
+            break
+        if not implicit:
+            for key, _ in fields:
+                positions[canonical(key)] = len(positions)
+            continue
+        domain = fields[0][1]
+        if len(domain) == 2 and domain[0].start in brackets:
+            key = canonical(domain[1].value)
+            if key in positions:
+                required.append((domain[0].value.removeprefix("_root_."), positions[key]))
+    return tuple(required)
+
+
+def _class_uses(props: ParameterScope, typ: list[Token]) -> Iterator[tuple[str, str]]:
+    """Match visible type arguments to declared instance requirements."""
+    if not props.section_slots.instances:
+        return
+    for i, token in enumerate(typ):
+        if token.kind != "ident" or i and typ[i - 1].value == "@":
+            continue
+        for label, index in props.requirements(token.value):
+            j = i + 1 + index
+            if j < len(typ) and all(t.kind == "ident" for t in typ[i + 1 : j + 1]):
+                yield label, canonical(typ[j].value)
+
+
+def _visibility(props: ParameterScope, key: str, depth: int, implicit: bool) -> None:
+    """The command 'variable {α}' changes binder visibility in this scope."""
+    if prior := props.variables.get(key):
+        binding = prior[-1]._replace(depth=depth, implicit=implicit)
+        props.section_slots.push(props.variables, key, binding)
+
+
+def _generalize(props: ParameterScope, domain: list[Token], depth: int) -> None:
+    """'variable [Monad m]' also introduces the otherwise unbound m."""
+    if len(domain) > 192:
+        return
+    for key in _letters(domain):
+        if key not in props.variables and props.auto_type(key):
+            var = Variable(depth, Declaration(False), True, None, (), domain[0].start)
+            props.section_slots.push(props.variables, key, var)
+
+
+def register_variables(props: ParameterScope, tokens: list[Token], depth: int) -> None:
+    """Record dependencies on earlier variables, shared by a whole binder group."""
+    local: Exports = {}
+    for fields, implicit in _groups(tokens):
+        if not fields:
+            continue
+        if not fields[0][1]:
+            for label, _ in fields:
+                _visibility(props, canonical(label), depth, implicit)
+            continue
+        domain = fields[0][1]
+        _generalize(props, domain, depth)
+        deps = tuple(k for k in _mentioned(domain) if k in props.variables)
+        decl = props.binding(domain, local)
+        item = Variable(depth, decl, implicit, props.role(domain, local), deps, domain[0].start)
+        for label, _ in fields:
+            key = canonical(label)
+            if key == "_" and implicit:
+                props.section_slots.anonymous(depth, domain, deps)
+            elif key != "_":
+                props.section_slots.push(props.variables, key, item)
+                local[key] = decl
+
+
+def _dependencies(
+    props: ParameterScope, names: set[str], body: list[Token], required: set[tuple[str, str]]
+) -> list[Parameter] | None:
+    used = {key for key in names if key in props.variables}
+    if not used:
+        return []
+    if len(props.variables) > 192:
+        return None
+    pending = list(used)
+    while pending:
+        current = props.variables[pending.pop()][-1]
+        for dep in current.dependencies:
+            if dep not in used and dep in props.variables:
+                used.add(dep)
+                pending.append(dep)
+    return props.section_slots.ordered(props.variables, used, body, required)
+
+
+def _section(
+    props: ParameterScope, groups: tuple[Group, ...], typ: list[Token], body: list[Token]
+) -> list[Parameter] | None:
+    """A binder can shadow a section variable after its own type is read."""
     if not props.variables:
         return []
-    used = {first_component(canonical(t.value)) for t in header if t.kind == "ident"}
-    if not props.variables.keys() & used:
-        return []
-    if not all(group[-1].implicit for group in props.variables.values()):
-        return None
-    return [
-        Parameter(k, None, implicit=True, generalized=True) for k in props.variables if k in used
-    ]
+    bound: set[str] = set()
+    used: set[str] = set()
+    required = set(_class_uses(props, typ))
+    for fields, _ in groups:
+        if fields:
+            used.update(_mentioned(fields[0][1]) - bound)
+            required.update(_class_uses(props, fields[0][1]))
+            bound.update(canonical(name) for name, _ in fields)
+    used.update(_mentioned(typ) - bound)
+    # A simple expression can reference a section variable absent from
+    # the header. A local binder can shadow that name in a larger block.
+    binding = {"let", "have", "fun", "λ", "do", "by", "=>", "←", "<-", ":", "where"}
+    if body and not any(t.value in binding for t in body):
+        used.update(_mentioned(body) - bound)
+    return _dependencies(props, used, body, required)
 
 
-def _auto_bound(typ: list[Token], props: ParameterScope, local: Exports) -> str:
-    """A bare, unresolved type parameter may be generalized by Lean."""
-    if len(typ) == 1 and typ[0].kind == "ident":
-        name = canonical(typ[0].value)
-        if name not in local and name not in props.variables and props.auto_type(name):
-            return name
-    return ""
+def _quantified(typ: list[Token]) -> tuple[set[str], list[Token]]:
+    """In ∀ y : Nat, x < y + bound, the variable y is already bound."""
+    if not typ or typ[0].value not in {"∀", "forall", "∃"}:
+        return set(), typ
+    end = next((i for i, t in enumerate(typ) if t.value in {":", ","}), 0)
+    if end <= 1 or any(t.kind != "ident" for t in typ[1:end]):
+        return set(), []
+    return {t.value for t in typ[1:end]}, typ[end + 1 :]
+
+
+def _dependent(typ: list[Token], pairs: dict[int, int]) -> Iterator[str]:
+    """A dependent pair (a : α) × β a binds its own a."""
+    for i, close in pairs.items():
+        if close + 1 < len(typ) and typ[close + 1].value in ARROWS | {"×", "×'"}:
+            yield from (name for name, _ in typed_binders(typ[i : close + 1]))
+
+
+def _applied(typ: list[Token], i: int) -> bool:
+    """An unknown function applied to another term is not an unbound letter."""
+    if i and typ[i - 1].value == "~" and typ[i - 1].end == typ[i].start:
+        return True
+    if i and typ[i - 1].value not in ARROWS | {"(", "×", "×'", ",", "=", "≠", "∈", "⊕"}:
+        return False
+    if i + 1 == len(typ):
+        return False
+    arg = typ[i + 1]
+    return arg.kind in {"ident", "number"} or arg.value == "("
+
+
+def _letters(typ: list[Token]) -> Iterator[str]:
+    """Find possible free names in a type, including Fin n and x < n."""
+    bound, typ = _quantified(typ)
+    if any(t.value in {"∀", "forall", "∃", "fun", "λ", "let", "by", "{"} for t in typ):
+        return
+    # Universe expressions in Type (max u v) do not add term arguments.
+    pairs = matching_pairs(typ)
+    bound.update(_dependent(typ, pairs))
+    skip = 0
+    for i, token in enumerate(typ):
+        if i < skip:
+            continue
+        if i and typ[i - 1].value in {".", "Type", "Sort"}:
+            skip = pairs.get(i, i) + 1
+        elif token.kind == "ident" and token.value not in bound and not _applied(typ, i):
+            yield token.value
 
 
 @dataclass
@@ -163,12 +315,18 @@ class _Binders:
     local: Exports = field(default_factory=dict)
     inferred: dict[str, Parameter] = field(default_factory=dict)
 
+    def infer(self, typ: list[Token]) -> None:
+        for key in _letters(typ):
+            if key in self.local or key in self.scope.variables or key in self.inferred:
+                continue
+            if self.scope.auto_type(key):
+                self.inferred[key] = Parameter(key, None, implicit=True, generalized=True)
+
     def add(self, fields: list[tuple[str, list[Token]]], implicit: bool) -> None:
         domain = fields[0][1]
         if len(domain) >= 3 and domain[0].value == "@" and domain[1].value == "&":
             domain = domain[2:]
-        if key := _auto_bound(domain, self.scope, self.local):
-            self.inferred[key] = Parameter(key, None, implicit=True, generalized=True)
+        self.infer(domain)
         proof = self.scope.role(domain, self.local)
         receiver = not implicit and _receiver_type(domain, self.owner, self.scope)
         decl = self.scope.binding(domain, self.local) if domain else Declaration(False)
@@ -181,20 +339,24 @@ class _Binders:
                 self.local[label] = decl
 
 
-def parameters(props: ParameterScope, name: str, head: list[Token], typ: list[Token]) -> Parameters:
+def parameters(
+    props: ParameterScope, name: str, head: list[Token], typ: list[Token], body: list[Token]
+) -> Parameters:
     """Keep only positions whose order follows from the written declaration."""
     if len(head) + len(typ) > 192:
         return ()
     if head and head[-1].value in {":=", "|", "where"}:
         head = head[:-1]
-    inputs = _section(props, head + typ)
-    if inputs is None:
+    groups = (*_groups(head), *_arrows(typ))
+    section = _section(props, groups, typ, body)
+    if section is None:
         return ()
-    binders = _Binders(props, parent_name(name), inputs)
-    for fields, implicit in (*_groups(head), *_arrows(typ)):
+    binders = _Binders(props, parent_name(name), [])
+    for fields, implicit in groups:
         if not fields:
             break
         binders.add(fields, implicit)
-    if not any(p.proof is not None for p in inputs):
+    if not any(p.proof is not None for p in (*section, *binders.inputs)):
         return ()
-    return *binders.inferred.values(), *inputs
+    binders.infer(typ)
+    return *section, *binders.inferred.values(), *binders.inputs
