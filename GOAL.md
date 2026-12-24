@@ -367,3 +367,11 @@ eleven candidates, the review findings and the regression studies.
   An upstream benchmark then exposed a predicate and a data type
   named `Goal`. Source review now keeps the data argument and
   recognizes the applied predicate, aliases and relations.
+- 2026-12-24 — Held `7914fef` after two reviewers found a default
+  parameter regression and false alarms after a nested initializer.
+  [Regression cases](tests/test_call_conventions.py) compare overloaded
+  data and predicate names, grouped arguments and two default syntaxes.
+  In 632 further functions the previous scan charged 437 proof arguments.
+  The revision kept the 1,179 expected program errors and excluded all
+  437. The 2,701-file library report and the per-file summaries for all
+  9,391 inputs stayed identical to the build under review.

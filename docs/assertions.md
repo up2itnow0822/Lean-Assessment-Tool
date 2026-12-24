@@ -228,13 +228,28 @@ def localGet (step : Nat → True → Nat) : Nat := Id.run do
 
 If a pattern binding can fail, `let some x := value | return 0`
 provides a fallback action. A call in that action can take proof
-arguments just like any other call in the sequence.
+arguments just like any other call in the sequence. For example,
+here the first `sorry` supplies evidence. The second leaves the
+fallback value of the program unfinished.
+
+```lean
+def next (xs : Option Nat) (check : True → IO Unit) : IO Nat := do
+  let some x := xs.map fun n => n+1
+    | check sorry
+      return sorry
+  return x
+```
 
 A predicate such as `def Ready (n : Nat) : Prop := n = 0` needs an
 argument before it can serve as a proposition. A callback expecting
 `Ready 0` takes a proof. If a library also provides a data type named
-`Ready`, a bare `Ready` can refer to that type. Source review accounts
-for required explicit inputs in simple signatures. A relation such as
+`Ready`, a bare `Ready` can refer to that type. Source review counts
+the required and optional inputs of simple signatures separately.
+In `def Fits (n : Nat) (limit : Nat := 5) : Prop := n ≤ limit`,
+`Fits 2` is a proposition. Only `limit` has a default. Lean also
+accepts the explicit type `optParam Nat 5` for that parameter. When
+two visible names accept the same number of arguments, the types of
+the arguments can determine which one Lean uses. A relation such as
 `Trans` can take a predicate function directly. For ambiguous names,
 inspect the reported ranges and use trusted review.
 

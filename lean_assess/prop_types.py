@@ -7,6 +7,7 @@ from dataclasses import dataclass, field, replace
 from .identifiers import canonical, first_component
 from .model import Token
 from .names import (
+    Arity,
     Declaration,
     Exports,
     Record,
@@ -14,8 +15,8 @@ from .names import (
 )
 from .notation import Judgments
 from .resolution import Resolution
-from .specialization import declared_result, requires_argument, specialized, type_argument
-from .syntax import LOCAL_BINDINGS, VALUES, Command, Scope, outer_indices
+from .specialization import arity, declared_result, specialized, type_argument
+from .syntax import LOCAL_BINDINGS, TYPES, VALUES, Command, Scope, outer_indices
 from .type_terms import (
     applied_lambda,
     codomain,
@@ -52,6 +53,15 @@ def _receiver(decl: Declaration, typ: list[Token]) -> Declaration:
     """Remember a nominal return type for a later field or method lookup."""
     if typ and not decl.predicate and (result := codomain(typ)):
         return replace(decl, receiver_type=canonical(result[0]))
+    return decl
+
+
+def _inputs(decl: Declaration, cmd: Command, header: list[Token], typ: list[Token]) -> Declaration:
+    """Keep the arity of a direct alias when it introduces no inputs of its own."""
+    if cmd.kind in TYPES or (cmd.kind in VALUES and (typ or decl.predicate)):
+        inputs = arity(header[cmd.head + 2 :], typ)
+        if decl.arity is None or inputs.total:
+            return replace(decl, arity=inputs)
     return decl
 
 
@@ -143,11 +153,9 @@ class PropNames(Resolution):
             if record.inferred
             else self._declared(typ, header, protected)
         )
-        if cmd.kind in VALUES:
-            if not typ and body < len(cmd.tokens):
-                decl = self._inferred(cmd.tokens[body:], self.binders(header), protected)
-            if decl.predicate and requires_argument(header, typ):
-                decl = replace(decl, requires_argument=True)
+        if cmd.kind in VALUES and not typ and body < len(cmd.tokens):
+            decl = self._inferred(cmd.tokens[body:], self.binders(header), protected)
+        decl = _inputs(decl, cmd, header, typ)
         name = canonical(scope.name(cmd))
         if cmd.kind in VALUES and "." in name:
             decl = _receiver(decl, typ)
@@ -159,24 +167,25 @@ class PropNames(Resolution):
             decl = replace(decl, witness=True)
         self.names.register(name, decl, record.projections, scope.exposed(cmd))
 
-    def _unapplied(self, tokens: list[Token], local: Exports | None) -> bool:
+    def _unapplied(self, tokens: list[Token], local: Exports | None) -> Arity | None:
         """Aliases and relation arguments may pass the predicate function itself."""
         arg = ungroup(tokens)
         if len(arg) != 1 or arg[0].kind != "ident":
-            return False
+            return None
         name = canonical(arg[0].value)
-        if local and first_component(name) in local:
-            # A method reference already supplies the receiver.
-            return name in local and local[name].requires_argument
-        return self._resolve(name).requires_argument
+        # A method reference already supplies the receiver.
+        decl = local.get(name) if local and first_component(name) in local else self._resolve(name)
+        if decl and decl.predicate and decl.arity and decl.arity.required:
+            return decl.arity
+        return None
 
     def _inferred(
         self, rhs: list[Token], local: Exports | None, protected: bool = False, depth: int = 0
     ) -> Declaration:
         if not rhs or rhs[0].value in {"by", "do", "|"}:
             return Declaration(False, protected)
-        if self._unapplied(rhs, local):
-            return Declaration(True, protected, requires_argument=True)
+        if inputs := self._unapplied(rhs, local):
+            return Declaration(True, protected, arity=inputs)
         return Declaration(self.proposition(rhs, local, depth), protected)
 
     def proof_alias(self, rhs: list[Token], header: list[Token]) -> bool:
@@ -268,7 +277,7 @@ class PropNames(Resolution):
             path = path[len(part) + 1 :]
         return Declaration(False)
 
-    def _head(self, name: str, binders: Exports | None) -> Declaration:
+    def _head(self, name: str, binders: Exports | None, supplied: int | None = None) -> Declaration:
         if binders and name in binders:
             return binders[name]
         first = first_component(name)
@@ -278,7 +287,7 @@ class PropNames(Resolution):
                 source = self.variables[first][-1][1]
             if source and source.receiver_type:
                 return self._project(source, name[len(first) + 1 :])
-        return self._resolve(name)
+        return self._resolve(name, supplied)
 
     def _target_relation(self, arg: list[Token], binders: Exports | None, depth: int) -> bool:
         if not arg:
@@ -300,12 +309,13 @@ class PropNames(Resolution):
         if tail[-2:] == [":", "Bool"]:
             return self._bool_visible(binders)
         name = projection_name(section[1:] if tail[0] == "@" and len(tail) > 1 else section)
-        decl = self._head(name, binders)
+        supplied = None if tail[0] == "@" or "." in tail else len(tail) - 1
+        decl = self._head(name, binders, supplied)
         if decl.parameter is None:
             # Lean can disambiguate an opened data type from a predicate
             # with the same spelling by the number of supplied arguments.
             # A dot call may already have supplied the receiver.
-            if decl.requires_argument and len(section) == 1 and self._unapplied(section, binders):
+            if decl.predicate and len(section) == 1 and self._unapplied(section, binders):
                 return False
             return decl.predicate
         if decl.parameter.relation:

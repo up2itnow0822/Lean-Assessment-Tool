@@ -8,7 +8,7 @@ from itertools import chain
 
 from .identifiers import canonical
 from .model import Token
-from .names import Declaration, TypeParameter
+from .names import Arity, Declaration, TypeParameter
 from .syntax import LOCAL_BINDINGS
 from .type_terms import (
     ARROWS,
@@ -27,18 +27,29 @@ class Argument:
     name: str
     visible: bool
     sort: bool = False
+    optional: bool = False
+
+
+def _default(typ: list[Token]) -> bool:
+    """Lean.Elab.App accepts optParam and autoParam at an ordinary call."""
+    body = ungroup(typ)
+    return bool(body) and body[0].value.removeprefix("_root_.") in {"optParam", "autoParam"}
 
 
 def _group(tokens: list[Token]) -> Iterator[Argument]:
     """One binder can name several parameters with the same type."""
     visible = tokens[0].value == "("
     named = False
+    optional = False
     for label, typ in typed_binders(tokens):
+        if not named and visible:
+            indices = group_indices(tokens, matching_pairs(tokens), 1, len(tokens) - 1)
+            optional = _default(typ) or any(tokens[i].value == ":=" for i in indices)
         named = True
         sort = bool(typ) and typ[0].value in {"Type", "Sort"}
-        yield Argument(canonical(label), visible, sort)
+        yield Argument(canonical(label), visible, sort, optional)
     if not named:
-        yield Argument("", visible)
+        yield Argument("", visible, optional=_default(tokens))
 
 
 def _parameters(header: list[Token]) -> Iterator[Argument]:
@@ -61,16 +72,18 @@ def _domains(typ: list[Token]) -> Iterator[Argument]:
         if pairs.get(start) == i - 1:
             yield from _group(typ[start:i])
         else:
-            yield Argument("", True)
+            yield Argument("", True, optional=_default(typ[start:i]))
         start = i + 1
 
 
-def requires_argument(header: list[Token], typ: list[Token]) -> bool:
-    """A bare name cannot be the proposition when a visible input is required."""
-    # A default value or tactic can supply an explicit parameter.
-    if any(t.value == ":=" for t in header[:-1]):
-        return False
-    return any(arg.visible for arg in chain(_parameters(header), _domains(ungroup(typ))))
+def arity(header: list[Token], typ: list[Token]) -> Arity:
+    """A default can supply its own parameter, never a required sibling."""
+    required = total = 0
+    for param in chain(_parameters(header), _domains(ungroup(typ))):
+        if param.visible:
+            total += 1
+            required += int(not param.optional)
+    return Arity(required, total)
 
 
 def _type_parameter(

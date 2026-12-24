@@ -30,6 +30,17 @@ class Shape:
 
 
 @dataclass(frozen=True, slots=True)
+class Arity:
+    """Admissible counts of ordinary arguments at a type or predicate use."""
+
+    required: int
+    total: int
+
+    def accepts(self, supplied: int) -> bool:
+        return self.required <= supplied <= self.total
+
+
+@dataclass(frozen=True, slots=True)
 class Declaration:
     predicate: bool
     protected: bool = False
@@ -38,7 +49,7 @@ class Declaration:
     receiver_type: str = ""
     shape: Shape | None = None
     witness: bool = False
-    requires_argument: bool = False
+    arity: Arity | None = None
 
 
 Exports = dict[str, Declaration]

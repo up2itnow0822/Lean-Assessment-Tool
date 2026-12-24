@@ -83,6 +83,15 @@ for _name in STANDARD:
     STANDARD_SPACES.add(parent_name(_name))
 
 
+def _select(possible: set[Declaration], supplied: int | None) -> Declaration:
+    """Resolve names shared by an opened data type and a local predicate."""
+    if supplied is not None and len(possible) > 1:
+        possible = {d for d in possible if d.arity is None or d.arity.accepts(supplied)}
+    if len(possible) == 1:
+        return possible.pop()
+    return Declaration(bool(possible) and all(d.predicate for d in possible))
+
+
 @dataclass
 class Resolution:
     """Declared predicates persist by qualified name. Section variables are scoped."""
@@ -158,7 +167,7 @@ class Resolution:
             return Declaration(False, parameter=TypeParameter("α", None, ()))
         return Declaration(False) if label in DATA else None
 
-    def _resolve(self, name: str) -> Declaration:
+    def _resolve(self, name: str, supplied: int | None = None) -> Declaration:
         if name in self.variables:
             return self.variables[name][-1][1]
         if name.startswith("_root_."):
@@ -173,16 +182,16 @@ class Resolution:
         root = self._lookup(name)
         if qualified and root is not None:
             return root
-        return self._opened_result(name, root, qualified)
+        return self._opened_result(name, root, qualified, supplied)
 
-    def _opened_result(self, name: str, root: Declaration | None, qualified: bool) -> Declaration:
+    def _opened_result(
+        self, name: str, root: Declaration | None, qualified: bool, supplied: int | None
+    ) -> Declaration:
         possible = {root} if root else set()
         for label, selected in self.opened.candidates(name):
             if decl := self._lookup(label, qualified or selected):
                 possible.add(decl)
-        if len(possible) == 1:
-            return possible.pop()
-        return Declaration(bool(possible) and all(d.predicate for d in possible))
+        return _select(possible, supplied)
 
     def resolves(self, name: str) -> bool:
         return self._resolve(canonical(name)).predicate

@@ -7,7 +7,7 @@ import json
 from collections.abc import Iterator
 from textwrap import indent
 
-from .callback_sequences import actions, continuations, expressions
+from .callback_sequences import actions, continuations, expressions, fallbacks, nested_terms
 
 
 def _statements() -> Iterator[tuple[str, str]]:
@@ -277,6 +277,8 @@ def _inline() -> Iterator[tuple[str, str]]:
 
 CASES = {
     "expression": expressions,
+    "fallbacks": fallbacks,
+    "terms": nested_terms,
     "continuation": continuations,
     "actions": actions,
     "statements": _statements,

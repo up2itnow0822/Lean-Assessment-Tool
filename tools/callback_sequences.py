@@ -176,3 +176,96 @@ def actions() -> Iterator[tuple[str, str]]:
                 gap = " " * len(left.rpartition("\n")[2])
                 body = left + (form + "\n" + tail).replace("\n", "\n" + gap) + right
                 yield name, header + indent(body, "  ")
+
+
+def _fallback_sources() -> Iterator[tuple[str, str]]:
+    """A pattern in the initializer owns its bars. Dedent to start a fallback."""
+    for term in [
+        ":= xs.map fun n => n+1",
+        ":= xs.map λ n => n+2",
+        ":= xs.map fun | n => n+1",
+        ":= if yes then xs else none",
+        ":= by exact xs",
+        ":= let ys := xs; ys",
+        "← do pure xs",
+        "← pure xs",
+        "← if yes then pure xs else pure none",
+        "← do pure (xs.map fun n => n+1)",
+        "← do { pure xs }",
+        "← do if yes then pure xs else pure none",
+        "← if yes then do pure xs else pure none",
+        "← by exact (pure xs)",
+    ]:
+        yield term, "\n    | "
+    for term in [
+        ":= xs.map fun\n      | 0 => 1\n      | n+1 => n",
+        ":= match yes with\n      | true => xs\n      | false => none",
+        "← match yes with\n      | true => pure xs\n      | false => pure none",
+        "← do\n      let ys := xs\n      pure ys",
+        "← do\n      pure xs",
+    ]:
+        yield term, "\n  | "
+    yield "← do pure xs", " | "
+    yield "← do\n      pure xs", "\n    | "
+
+
+def fallbacks() -> Iterator[tuple[str, str]]:
+    """Pair proof and value arguments at each fallback with real work after the call."""
+    calls = [
+        ("True", "check @proof"),
+        ("Nat", "check @data"),
+        ("True", "check <| cert @proof"),
+        ("True", "cert @proof |> check"),
+        ("Nat → True", "check @data @proof"),
+        ("True → Nat", "check @proof @data"),
+        ("Nat → True", "check @data $ cert @proof"),
+        ("True → Nat", "check @proof <| @data"),
+    ]
+    tails = [
+        "return @data",
+        "let v : Nat := @data\nreturn v",
+        "IO.println (@data : Nat)\nreturn @data",
+    ]
+    for a, (term, separator) in enumerate(_fallback_sources()):
+        binding = "  let some x " + term + separator
+        pad = " " * len(binding.splitlines()[-1])
+        for b, (typ, call) in enumerate(calls):
+            for c, tail in enumerate(tails):
+                name = f"missing{a}Call{b}Next{c}"
+                header = (
+                    f"/-- Recover a missing reading. -/\ndef {name} (xs : Option Nat) (yes : Bool)\n"
+                    f"    (cert : Nat → True) (check : {typ} → IO Unit) : IO Nat := do\n"
+                )
+                yield name, header + binding + call + "\n" + indent(tail, pad) + "\n  return x"
+
+
+def nested_terms() -> Iterator[tuple[str, str]]:
+    """A semicolon can continue a term inside one statement of an action sequence."""
+    calls = [
+        ("True → Nat", "step\n@proof"),
+        ("Nat → Nat", "step\n@data"),
+        ("Nat → True → Nat", "step @data\n@proof"),
+        ("True → Nat → Nat", "step @proof\n@data"),
+        ("True → Nat → Nat", "step\n@proof @data"),
+        ("Nat → True → Nat", "step @data <|\n@proof"),
+        ("Nat → True → Nat", "step @data $\n@proof"),
+        ("Nat → True → Nat → Nat", "step @data @proof\n@data"),
+    ]
+    expressions = [
+        "let v := 1; if yes then # else v",
+        "let v := 1; if yes then v else #",
+        "let v := 1; match yes with\n  | true => #\n  | false => v",
+        "let v := 1; match yes with\n  | true => v\n  | false => #",
+        "let v := 1; let w := v+1; if yes then # else w",
+        "let v := 1; have w := v; match yes with\n  | true => #\n  | false => w",
+        "let v := let w := 2; w+1; if yes then # else v",
+        "have v : Nat := 2; if yes then # else v",
+    ]
+    for a, term in enumerate(expressions):
+        for b, (typ, call) in enumerate(calls):
+            for c, body in enumerate(["let n := %\nreturn n+@data", "return %"]):
+                name = f"pureLet{a}Using{b}At{c}"
+                head = f"/-- Compute the next sample. -/\ndef {name} (step : {typ}) (yes : Bool) : Nat := Id.run do\n"
+                gap = "    " if "\n" in term else "  "
+                value = term.replace("#", call.replace("\n", "\n" + gap))
+                yield name, head + indent(body.replace("%", value), "  ")
