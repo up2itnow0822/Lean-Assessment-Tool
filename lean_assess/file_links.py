@@ -84,20 +84,9 @@ def _labels(
             _target(program, t[i], owner, names[i])
 
 
-def source_links(
-    n: Projection, bindings: RecursiveGroups, program: Program, spans: list[Span], typ: list[Token]
-) -> None:
-    """Keep local functions, arguments and pattern binders out of the file graph."""
-    candidates = {
-        i: canonical(t.value)
-        for i, t in enumerate(n.tokens)
-        if i >= n.body
-        and t.kind == "ident"
-        and t.value not in KEYWORDS
-        and not contains(spans, t.start)
-    }
-    if not candidates:
-        return
+def _local_positions(
+    n: Projection, bindings: RecursiveGroups, candidates: dict[int, str], program: Program
+) -> set[int]:
     # Analyze the binder and its uses together. Restrict both to program
     # positions so a proof-only binding cannot mask a subsequent use.
     names = {first_component(name) for name in candidates.values()}
@@ -112,6 +101,24 @@ def source_links(
         local.discard(i)
         if name in selected:
             _selection(n, i, candidates[i], program)
+    return local
+
+
+def source_links(
+    n: Projection, bindings: RecursiveGroups, program: Program, spans: list[Span], typ: list[Token]
+) -> None:
+    """Keep local functions, arguments and pattern binders out of the file graph."""
+    candidates = {
+        i: canonical(t.value)
+        for i, t in enumerate(n.tokens)
+        if i >= n.body
+        and t.kind == "ident"
+        and t.value not in KEYWORDS
+        and not contains(spans, t.start)
+    }
+    if not candidates:
+        return
+    local = _local_positions(n, bindings, candidates, program)
     program.local_tokens.update(n.tokens[i].start for i in local)
     _labels(n, program, candidates, local, typ)
     _methods(n, program, candidates, local, typ)
