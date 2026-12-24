@@ -141,6 +141,39 @@ def _local_tokens(
     program.local_tokens.update(n.tokens[i].start for i in local)
 
 
+def _bool_return(n: Projection, typ: list[Token]) -> bool:
+    if len(typ) != 1:
+        return False
+    name = canonical(typ[0].value)
+    return name == "_root_.Bool" or (name == "Bool" and n.scope_at(n.body).bool_visible(n.binders))
+
+
+def _result_constructors(n: Projection, program: Program, typ: list[Token]) -> None:
+    """Only the direct result inherits the declared Bool type in source mode."""
+    t, start = n.tokens, n.body
+    if start >= len(t) or t[start].value not in {"if", "bif"} or not _bool_return(n, typ):
+        return
+    # Walk back over exactly two atomic arms. Neither an inner binding
+    # nor a condition can borrow a result type from its enclosing function.
+    end = len(t)
+    dots = []
+    for marker in ("else", "then"):
+        if end < start + 4 or t[end - 1].kind != "ident":
+            return
+        end -= 1
+        if t[end - 1].value == "." and t[end - 1].end == t[end].start:
+            dots.append(t[end])
+            end -= 1
+        end -= 1
+        if t[end].value != marker:
+            return
+    if any(x.value == "then" for x in t[start + 1 : end]):
+        return
+    for token in dots:
+        if token.value in {"true", "false"}:
+            program.operations[token.start] = "Bool." + token.value
+
+
 def record_operations(
     n: Projection,
     bindings: RecursiveGroups,
@@ -150,6 +183,8 @@ def record_operations(
     typ: list[Token],
 ) -> None:
     _local_tokens(n, bindings, program, spans)
+    if not program.semantic.version:
+        _result_constructors(n, program, typ)
     candidates = _candidates(n, program, spans, record)
     if not candidates:
         return

@@ -195,6 +195,20 @@ def indirect (p : Bool) : Bool :=
   | .true => false
   | .false => true
 #guard indirect false == false
+namespace Colors
+inductive Bool where | true | false
+def steady (p : _root_.Bool) : Bool := if p then .false else .true
+def reversed (p : _root_.Bool) : _root_.Bool := if p then .false else .true
+#guard reversed false
+#guard !(reversed true)
+end Colors
+def tested (p : Bool) : Bool :=
+  if p then true else
+    let s : Signal := if p then .false else .true
+    match s with
+    | .true => false
+    | .false => true
+#guard tested true
 """
 
 SCOPES = """def rate : Nat := 2
@@ -331,6 +345,7 @@ class ReviewScopes(unittest.TestCase):
             "resultGuard2",
             "resultGuard3",
             "qualifiedBif",
+            "Colors.reversed",
         ]
         self.assertEqual(
             suggestions(self.check(read, PATTERNS)), [(name, "CON007") for name in expected]

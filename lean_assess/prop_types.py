@@ -78,7 +78,7 @@ class PropNames(Resolution):
     notation: Judgments = field(default_factory=Judgments)
     section_slots: SectionSlots = field(default_factory=SectionSlots)
 
-    def _bool_visible(self, binders: Exports | None = None) -> bool:
+    def bool_visible(self, binders: Exports | None = None) -> bool:
         if binders and "Bool" in binders:
             return False
         return self._resolve("Bool").builtin_bool
@@ -90,7 +90,7 @@ class PropNames(Resolution):
         protected: bool = False,
         binders: Exports | None = None,
     ) -> Declaration:
-        visible = not any(t.value == "Bool" for t in typ) or self._bool_visible(binders)
+        visible = not any(t.value == "Bool" for t in typ) or self.bool_visible(binders)
         decl = declared_result(typ, header, protected, builtin_bool=visible)
         if decl.predicate or decl.parameter or len(typ) != 1 or typ[0].kind != "ident":
             return decl
@@ -431,7 +431,7 @@ class PropNames(Resolution):
         if tail[-2:] in ([":", "_root_.Bool"], [":", "Prop"]):
             return True
         if tail[-2:] == [":", "Bool"]:
-            return self._bool_visible(binders)
+            return self.bool_visible(binders)
         decl = self._call_head(section, tail, binders)
         if decl.polymorphic_product:
             return self._product(self.notation.product_domains(section), binders, depth)
@@ -442,4 +442,4 @@ class PropNames(Resolution):
         if decl.parameter.relation:
             arg = type_argument(section, decl.parameter)
             return self._target_relation(arg, binders, depth)
-        return specialized(section, decl.parameter, self._bool_visible(binders))
+        return specialized(section, decl.parameter, self.bool_visible(binders))

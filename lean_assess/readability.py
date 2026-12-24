@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from bisect import bisect_left
 from collections.abc import Iterator
+from dataclasses import replace
 
 from .catalog import module_key
 from .evidence import Emitter, context, digest
@@ -177,8 +178,28 @@ def _single(yes: Token, no: Token, operations: dict[int, str]) -> tuple[str, str
     return None
 
 
+def _constructors(tokens: list[Token], operations: dict[int, str]) -> list[Token]:
+    """Join only known Boolean constructors in result position, never field projections."""
+    if not operations:
+        return tokens
+    result: list[Token] = []
+    for i, t in enumerate(tokens):
+        if (
+            i >= 2
+            and tokens[i - 2].value in {"then", "else"}
+            and tokens[i - 1].value == "."
+            and tokens[i - 1].end == t.start
+            and operations.get(t.start) in {"Bool.true", "Bool.false"}
+        ):
+            result[-1] = replace(t, value="." + t.value)
+        else:
+            result.append(t)
+    return result
+
+
 def _branches(out: Emitter, u: Unit, tokens: list[Token]) -> None:
     operations = out.program.operations
+    tokens = _constructors(tokens, operations)
     for start, i, width in _plain_branches(tokens, operations):
         if width == 3:
             # Check for proof arguments after operands. Proof bindings
