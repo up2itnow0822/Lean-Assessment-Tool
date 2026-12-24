@@ -148,6 +148,7 @@ class Callbacks(DirectCalls):
         """Align direct lambda parameters with the declaration's explicit input types."""
         if not inputs:
             return
+        end = self.paths.expression_end(first, end)
         pending = [(first, end, inputs, self.n.binders)]
         if self._word(first) == "|":
             # Equation patterns consume leading inputs before the
@@ -158,8 +159,9 @@ class Callbacks(DirectCalls):
                 if k < len(inputs)
             ]
         while pending and self.remaining > 0:
-            start, stop, args, outer = pending.pop()
-            for i, j in self.paths.lambdas(start, stop):
+            start, stop, inputs, outer = pending.pop()
+            for i, j, evidence in self.paths.lambdas(start, stop):
+                args = [("_", [])] * evidence + inputs
                 head = self.t[i + 1 : min(j, i + 97)]
                 offset = lambda_arrow(head)
                 if not offset:

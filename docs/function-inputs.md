@@ -54,6 +54,17 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   patterns consume inputs before the remaining function is applied.
   A simple `let g := f` can carry the signature of a known callback
   into its local scope. A later binding of `g` can change that signature.
+  When `f : True → Nat`, the call `id f True.intro` applies the
+  returned function to a proof. A local `id` may return a different
+  function. The scanner checks for that shadowing.
+* Each arm of `dite` takes a hypothesis before it can return a
+  function. For an arm written as `fun _ f g ↦ f n + g h`, the
+  first input of the result describes `f`. It still describes `f`
+  when the arm is written as `fun _ ↦ fun f ↦ fun g ↦ f n + g h`.
+* An explicit type can distinguish identical pairs inside a call.
+  In `(⟨3, h⟩ : Fin 8)`, the second field is evidence. In
+  `(⟨3, n⟩ : Nat × Nat)`, it is a number. The distinction
+  applies even when both calls return a bounded value.
 * Some method signatures come from the pinned Lean `Init` and `Std` libraries.
   [The extractor](../tools/InputOracle.lean) records input roles and
   selected projection result types. For example, the third explicit

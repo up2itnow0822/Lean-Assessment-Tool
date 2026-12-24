@@ -554,3 +554,11 @@ intermediate candidates, the review findings and the regression studies.
   across those cases, alias chains and local definitions of `ite`.
   Both modes found all 29. Proof edits preserved the scores. Lean
   accepted 52 checks after the value repairs.
+- 2026-12-24 — Independent review of the fifth candidate found a
+  shifted callback input under `dite`, proofs inside typed values
+  and a missed proof passed through `id`. Added those cases and
+  local functions with the same names. Both modes retained all 32
+  value locations through proof edits. The completed example passed
+  55 Lean checks. The full regression run on the fourth candidate
+  also caught a `where finally` clause being read as part of the
+  last value. The original deferred-input test now passes.

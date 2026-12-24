@@ -236,6 +236,8 @@ CHECKS = """#guard (Store.computeA true).val == 1
 def change_proofs(code, lines):
     if code == CALL:
         lines[3] = lines[3].replace("True.intro", "sorry")
+    if code == ROUTES:
+        lines[11] = lines[11].replace("True.intro", "sorry")
     if code == STEPS:
         for row in range(1, len(lines) + 1):
             if row not in {23, 29}:

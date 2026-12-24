@@ -18,6 +18,7 @@ class ResultHelpers:
         self.n = n
         self.bindings = bindings
         self.free_conditionals: set[int] | None = None
+        self.evidence: set[Span] = set()
         self.t = n.tokens
         self.definitions: dict[str, tuple[int, int, int]] = {}
         self.remaining = 4 * len(self.t) + 96
@@ -83,6 +84,10 @@ class ResultHelpers:
             fields.append((i, stop))
             i = stop
         if i == end:
+            if self.t[at].value.removeprefix("_root_.") == "dite":
+                # Each arm is itself a function of one hypothesis. That
+                # parameter precedes all parameters of the result.
+                self.evidence.update(fields[-2:])
             yield from fields[-2:]
 
     def returned(self, first: int, end: int) -> Iterator[Span]:

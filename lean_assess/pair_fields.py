@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from .model import Token
@@ -58,6 +59,25 @@ def result_pair(typ: list[Token], props: PropNames) -> Pair | None:
     layouts = {_pair(section, props, 0) for section, _ in result_forms(typ)}
     layout = layouts.pop() if len(layouts) == 1 else None
     return layout if layout and (layout.property or layout.first or layout.second) else None
+
+
+def ascribed_pairs(n: Projection) -> Iterator[tuple[int, int, Pair]]:
+    """Use the type written on a complete value, including inside an argument."""
+    starts = {"⟨", "(", "if", "bif", "match", "by", "show", "fun", "λ"}
+    for left, end in n.pairs.items():
+        if left < n.body or n.tokens[left].value != "(" or end - left < 5:
+            continue
+        begin = left + 1
+        if n.tokens[begin].value not in starts:
+            continue
+        # Skip grouped children. Only the last outer colon can mark the
+        # type, since a conditional can introduce its own hypothesis.
+        outer = group_indices(n.tokens, n.pairs, begin, end)
+        colon = next((i for i in reversed(outer) if n.tokens[i].value == ":"), None)
+        if colon is None or end - colon > 257:
+            continue
+        if layout := result_pair(n.tokens[colon + 1 : end], n.scope_at(colon)):
+            yield begin, colon, layout
 
 
 def _separator(n: Projection, first: int, end: int) -> int | None:

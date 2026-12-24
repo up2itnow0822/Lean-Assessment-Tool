@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .applications import Applications, Signature, Supplied
+from .free_names import Captures
 from .identifiers import canonical, first_component
 from .model import Token
 from .names import Parameter, Parameters
@@ -73,6 +74,7 @@ class DirectCalls(Applications):
         self.ascribed: dict[int, Parameters] = {}
         self.opened: dict[int, Parameters] = {}
         self.passed: dict[int, Signature] = {}
+        self.free_id: set[int] | None = None
 
     def _grouped(self, start: int) -> None:
         for i, member, label, receiver in Receivers(self.n).grouped_receivers(start):
@@ -219,7 +221,38 @@ class DirectCalls(Applications):
         """Propagate a local signature through a simple chain of aliases."""
         return self._spelling(i) in scopes.active and self._alias(first, i, sig, scopes)
 
+    def _standard_id(self, i: int) -> bool:
+        name = canonical(self._word(i))
+        if name not in {"id", "_root_.id"} or name in self.n.binders:
+            return False
+        if self.n.scope_at(i).operation(name, self.n.binders) != "id":
+            return False
+        if name == "_root_.id":
+            return True
+        if self.free_id is None:
+            self.free_id = {k for k, _ in Captures(self.n).free({"id"}, self.bindings)}
+        return i in self.free_id
+
+    def _identity(self, first: int, i: int) -> int | None:
+        """Locate an identity applied to this callback in function position."""
+        at = i
+        while at > first and self._word(at - 1) == "(" and self.n.pairs.get(at - 1) == i + 1:
+            at -= 1
+            i += 1
+        head = at - 1
+        if self._word(head) == "_" and self._word(head - 2) == "@":
+            head -= 1
+        if head >= first and self._standard_id(head) and self._head(first, head):
+            return head
+        return None
+
     def apply_signature(self, first: int, i: int, end: int, sig: Signature) -> None:
+        if not sig.proves and (identity := self._identity(first, i)) is not None:
+            # id consumes the function first. Additional arguments
+            # belong to the returned function, also in (id f) x.
+            args = (Parameter("_", None, implicit=True), Parameter("_", False))
+            self._direct(first, identity, end, args + sig.inputs)
+            return
         if not self._head(first, i):
             # Preserve a resolved argument after a grouped lambda. Do not
             # treat the remaining tokens as inputs to the argument itself.

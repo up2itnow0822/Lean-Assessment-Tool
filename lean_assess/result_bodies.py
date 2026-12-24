@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 
 from .model import Span
-from .pair_fields import Pair, project_pair
+from .pair_fields import Pair, ascribed_pairs, project_pair
 from .pair_steps import PairSteps
 from .records import Projection
 from .recursion import RecursiveGroups
@@ -31,6 +31,10 @@ class ResultBodies:
             self.remaining -= 1
             yield first
             first = self.pairs.get(first, first) + 1
+
+    def expression_end(self, first: int, end: int) -> int:
+        tail = {"termination_by", "decreasing_by", "termination_by?", "monotonicity_by", "where"}
+        return next((i for i in self._outer(first, end) if self.t[i].value in tail), end)
 
     def _branches(self, first: int, end: int) -> Iterator[Span]:
         depth, start = 0, None
@@ -117,24 +121,32 @@ class ResultBodies:
 
     def _values(
         self, first: int, end: int, product: bool, *, stop_at_lambda: bool = False
-    ) -> Iterator[Span]:
-        """Bound repeated work on deeply nested or incomplete expressions."""
-        pending = [(first, end)]
+    ) -> Iterator[tuple[int, int, int]]:
+        """Track the extra hypotheses taken by dependent conditionals."""
+        pending = [(first, end, 0)]
         while pending and self.remaining > 0:
-            start, stop = pending.pop()
+            start, stop, extra = pending.pop()
             self.remaining -= 1
             if start >= stop:
                 continue
-            yield start, stop
+            yield start, stop, extra
             if stop_at_lambda and self.t[start].value in {"fun", "λ", "|"}:
                 continue
-            pending.extend(self._parts(start, stop, product))
+            for a, b in self._parts(start, stop, product):
+                pending.append((a, b, extra + int((a, b) in self.helpers.evidence)))
 
-    def lambdas(self, first: int, end: int) -> Iterator[Span]:
+    def lambdas(self, first: int, end: int) -> Iterator[tuple[int, int, int]]:
         """Yield alternative functions before consuming their input arguments."""
-        for i, j in self._values(first, end, False, stop_at_lambda=True):
-            if self.t[i].value in {"fun", "λ"}:
-                yield i, j
+        for i, j, extra in self._values(first, end, False, stop_at_lambda=True):
+            if self.t[i].value in {"fun", "λ"} and extra <= 96:
+                yield i, j, extra
+
+    def annotations(self) -> None:
+        """An explicit result type applies locally, even inside a different expression."""
+        for first, end, layout in ascribed_pairs(self.n):
+            if self.remaining <= 0:
+                break
+            self.project(first, end, not layout.property, layout)
 
     def locals(self, bodies: dict[int, tuple[int, Pair]]) -> None:
         """The declared result of each recursive helper belongs only to that helper."""
@@ -147,23 +159,17 @@ class ResultBodies:
         # Follow the pair only along the direct result path. Its shape
         # cannot describe arbitrary branches inside a call's arguments.
         if layout:
-            end = next(
-                (
-                    i
-                    for i in self._outer(first, end)
-                    if self.t[i].value
-                    in {"termination_by", "decreasing_by", "termination_by?", "monotonicity_by"}
-                ),
-                end,
-            )
+            # A trailing where finally with no local definitions still
+            # ends the last value. Its steps can fill holes from both arms.
+            end = self.expression_end(first, end)
             steps = PairSteps(self.n)
-            for i, j in self._values(first, end, False):
+            for i, j, _ in self._values(first, end, False):
                 if self.t[i].value == "by":
                     steps.project(i + 1, j, layout)
                 elif self.t[i].value in {"(", "⟨"} and self.pairs.get(i + 1) != j - 2:
                     # A single inner group will be visited on its own.
                     # Repeatedly peeling the entire stack here is quadratic.
                     project_pair(self.n, i, j, layout)
-        for i, j in self._values(first, end, product):
+        for i, j, _ in self._values(first, end, product):
             if self.t[i].value == "by":
                 self.n.argument(i, j, False)

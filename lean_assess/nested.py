@@ -17,11 +17,7 @@ from .local_scopes import LocalScopes
 from .model import Program, Semantic, Span, Token, contains, merge_spans
 from .names import Exports, Record
 from .pair_fields import result_pair
-from .prop_types import (
-    PropNames,
-    proof_head,
-    proof_value,
-)
+from .prop_types import PropNames, proof_head, proof_value
 from .recursion import RecursiveGroups
 from .references import record_operations
 from .resolution import DATA
@@ -385,19 +381,23 @@ class Nested:
         result = args.scopes.result(typ, tail, len(self.tokens))
         known = bool(tail and tail[0] in DATA) or bool(result.shape)
         product = "×" in tail or tail[:1] == ["Prod"]
-        if known or product:
-            args.pair_results = self._paths(typ, bindings, product)
+        args.pair_results = self._paths(typ, bindings, product, known)
         start = self._result_start(bindings) if known else self.body
         args.classify(result, start)
         return args.scopes.previous
 
-    def _paths(self, typ: list[Token], bindings: RecursiveGroups, product: bool) -> bool:
-        layout = result_pair(typ, self.props)
-        if layout or bindings.pair_bodies or any(t.value == "by" for t in self.tokens[self.body :]):
+    def _paths(
+        self, typ: list[Token], bindings: RecursiveGroups, product: bool, known: bool
+    ) -> bool:
+        layout = result_pair(typ, self.props) if known or product else None
+        candidates = any(t.value in {"by", "⟨"} for t in self.tokens[self.body :])
+        if layout or bindings.pair_bodies or candidates:
             scopes = LocalScopes(self)
             paths = ResultBodies(self, lambda i: self._continuation(i, bindings, scopes), bindings)
-            paths.project(self.body, bindings.where or len(self.tokens), product, layout)
+            if known or product:
+                paths.project(self.body, bindings.where or len(self.tokens), product, layout)
             paths.locals(bindings.pair_bodies)
+            paths.annotations()
         return layout is not None
 
     def _finish(self, bindings: RecursiveGroups) -> list[Span]:
