@@ -788,3 +788,20 @@ intermediate candidates, the review findings and the regression studies.
   six dimensions. Lean caught five failed checks at the expected lines.
   Next verify the packaged version independently, including earlier
   reports, the access checks and both layout preferences.
+
+- 2026-12-24 — The first v1.21 archive passed 557 unit and integration
+  tests and 65 browser tests. Independent review identified eight issues,
+  including overlapping feedback about duplicate names. Reproduced them
+  in the workbench and in source and trusted assessments. The independent
+  security review also required a fix for the duplicate target. Preserve
+  quoted dots while recognizing equivalent spellings, including in old
+  saved reports. Recheck compiler-confirmed data terms, proof changes,
+  observable tests, layout, shadowing and Boolean patterns.
+- 2026-12-24 — Byte-matched the 2,890 Lean editor indexes to the release
+  sources. Defined a comparison on unique same-file program pairs in
+  2,302 diagnostic files and 588 validation files. On the diagnostic set
+  the development version matched 33,750 of 36,405 indexed pairs, up from
+  31,309. The index and the source graph both have limitations. Test both
+  directions again on the packaged candidate. The source comparison found
+  51 additional bounds-proof operands and one more precise proof range
+  after recognizing borrowed arguments and explicitly shown evidence.

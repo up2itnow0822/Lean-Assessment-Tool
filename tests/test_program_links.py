@@ -161,8 +161,10 @@ def fromChain (s : Sample) : Nat :=
   let copy := s.pad
   copy.cost
 def measured (s : @& Sample) : Nat := s.cost
+def plain (k : Nat) : Sample := ⟨k⟩
 def direct (s : Sample) : Sample := s
 def nested (s : Sample) : Nat := (direct s).cost
+def literal : Nat := (plain 6).cost
 end Sample
 
 def spare : Option Nat := some 3
@@ -199,6 +201,7 @@ def shadow (s : Sample) : Nat :=
 #guard Sample.fromChain .zero == 1
 #guard Sample.measured .zero == 0
 #guard Sample.nested .zero == 0
+#guard Sample.literal == 6
 #guard useNext 5 == some 5
 #guard nextFee 7 == some 3
 #guard ifFree none == some 3
@@ -230,6 +233,7 @@ class MethodCalls(unittest.TestCase):
                     refs["Sample." + name], ["Sample"] + ["Sample." + t for t in expected]
                 )
         for name, expected in {
+            "Sample.literal": ["Sample.cost", "Sample.plain"],
             "Lean.Name.costPlus": ["Lean.Name.framesCost"],
             "ifFree": ["pay", "spare"],
             "ifFull": ["pay"],
@@ -247,3 +251,48 @@ class MethodCalls(unittest.TestCase):
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_lean_relative_and_chained_methods(self):
         self.confirm(evaluate(METHODS))
+
+
+BORROWED = """def read (xs : @& Array Nat) (i : USize) (h : i.toNat < xs.size) : Nat :=
+  xs.uget i h
+
+def evidence (xs : @& Array Nat) (i : USize) : Nat :=
+  xs.uget i sorry
+
+def running (xs : @& Array Nat) (i : USize) : Nat :=
+  xs.uget (sorry : USize) sorry
+
+def withProof (xs : @& Array Nat) (i : USize) : Nat :=
+  xs.uget i (by sorry)
+
+def held (xs : @& Array Nat) (i : USize) : Nat :=
+  xs.uget i (by exact sorry)
+
+#guard read #[7, 12] 1 (by decide) == 12
+"""
+
+
+class BorrowedArguments(unittest.TestCase):
+    def check(self, result):
+        errors = [(f["line"], f["rule"]) for f in result["findings"] if f["severity"] == "error"]
+        self.assertEqual(errors, [(8, "COR001")])
+        self.assertEqual(result["summary"]["checks"], 1)
+        self.assertFalse(result["summary"].get("unconfirmed_checks"))
+        self.assertEqual(
+            result["files"][0]["embedded_ranges"],
+            [
+                [2, 13, 2, 14],
+                [5, 13, 5, 18],
+                [8, 27, 8, 32],
+                [11, 13, 11, 23],
+                [14, 13, 14, 29],
+                [16, 24, 16, 35],
+            ],
+        )
+
+    def test_bound_witnesses_survive_borrow_annotation(self):
+        self.check(assess({"Borrow.lean": BORROWED}))
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_compiler_agreement_on_bounds_and_data(self):
+        self.check(evaluate(BORROWED))

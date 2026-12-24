@@ -110,7 +110,9 @@ class MethodLinks(Receivers):
         """Propagate the result of one complete method or an unshadowed unary call."""
         if first + 1 == end:
             return self.results.get(first)
-        if first + 2 != end or first not in names or first + 1 not in names:
+        if first + 2 != end or first not in names:
+            return None
+        if first + 1 not in names and self.t[first + 1].kind not in {"number", "literal"}:
             return None
         if self.t[first].start in self.program.local_tokens:
             return None
