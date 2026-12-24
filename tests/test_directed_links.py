@@ -78,6 +78,14 @@ def swap : Nat :=
 def copy : Nat :=
   let c := start
   c.tick.read
+def localCopy (x : Counter) : Nat :=
+  let measured := x
+  measured.read
+def simpleId (x : Counter) : Nat := (id x).read
+def localId (x : Counter) : Nat :=
+  let id (_ : Counter) : Clock := finish
+  (id x).read
+def signatureUse (x : Counter) (_h : x.read = x.read) : Nat := 5
 def throughAlias : Nat :=
   let c := start.tick
   c.read
@@ -99,6 +107,10 @@ def qualified := Hold.start.read
 #guard field == 7
 #guard swap == 18
 #guard copy == 8
+#guard localCopy start == 7
+#guard simpleId start == 7
+#guard localId start == 18
+#guard signatureUse start rfl == 5
 #guard throughAlias == 8
 #guard restore finish == 25
 #guard proof 2 == 2
@@ -146,6 +158,10 @@ class DirectedLinks(unittest.TestCase):
                 "field": "start",
                 "swap": "finish Clock Clock.read",
                 "copy": "start Counter.tick Counter.read",
+                "localCopy": "Counter Counter.read",
+                "simpleId": "Counter Counter.read",
+                "localId": "Counter Clock Clock.read finish",
+                "signatureUse": "Counter Counter.read",
                 "throughAlias": "start Counter.tick Counter.read",
                 "restore": "start Clock Clock.read Counter.read",
                 "proof": "",
