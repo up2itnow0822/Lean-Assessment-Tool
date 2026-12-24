@@ -216,7 +216,10 @@ class LocalScopes:
         if binder in self.action_ends:
             return first, min(end, self.action_ends[binder])
         indent = self._indent(binder)
-        column = indent + int(self.t[binder].column > indent)
+        # After a semicolon, the next statement may resume at the original
+        # line's indentation even if this let started farther to the right.
+        inline = self.t[binder].column > indent and self._word(binder - 1) != ";"
+        column = indent + int(inline)
         block = self._statement(binder)
         stop = self.tails.get((binder, column, block, end))
         if stop is None:

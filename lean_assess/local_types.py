@@ -11,7 +11,7 @@ from .model import Token
 from .names import Declaration, Exports
 from .show_terms import ascribed_domain, shown_domain
 from .specialization import arity
-from .type_terms import is_predicate_type, matching_pairs, ungroup
+from .type_terms import group_indices, is_predicate_type, matching_pairs, ungroup
 
 
 class LocalTypes(Captures):
@@ -125,6 +125,19 @@ class LocalTypes(Captures):
     def context(self, domain: list[Token]) -> Exports:
         return self._context(domain, self._values)
 
+    @staticmethod
+    def _data_result(term: list[Token], decl: Declaration) -> bool:
+        """A local type family can supply the goal of a data tactic."""
+        if len(term) == 1 or decl.receiver_type.removeprefix("_root_.") == "Type":
+            return True
+        if not decl.arity or decl.predicate or decl.parameter or len(term) > 96:
+            return False
+        groups = matching_pairs(term)
+        args = group_indices(term, groups, 1, len(term))
+        return decl.arity.accepts(len(args)) and all(
+            i in groups or term[i].kind in {"ident", "number", "literal"} for i in args
+        )
+
     def role(self, i: int, domain: list[Token]) -> bool | None:
         local = self.context(domain)
         result = self.n.scope_at(i).role(domain, local)
@@ -133,7 +146,7 @@ class LocalTypes(Captures):
             if (
                 term
                 and (decl := local.get(canonical(term[0].value)))
-                and (len(term) == 1 or decl.receiver_type.removeprefix("_root_.") == "Type")
+                and self._data_result(term, decl)
             ):
                 return False
         return result
