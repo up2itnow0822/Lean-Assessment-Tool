@@ -55,8 +55,8 @@ class MethodLinks(Receivers):
                 return prefix + path
         return ""
 
-    def _target(self, i: int, owner: Declaration, path: str) -> None:
-        names = []
+    def _target(self, i: int, owner: Declaration, path: str, *, receiver: str = "") -> None:
+        names = ["_root_." + receiver] if receiver else []
         self.results.pop(i, None)
         parts = list(islice(components(path), 13))
         for part in parts[:12]:
@@ -75,6 +75,25 @@ class MethodLinks(Receivers):
                 self.results[i] = owner
         if names:
             self.program.targets[self.t[i].start] = tuple(names)
+
+    def _file_value(self, i: int, name: str) -> None:
+        """A declared name wins over a projection. Keep the constant and its methods."""
+        if self.t[i].start in self.program.targets or self._word(i - 1) in {"`", "."}:
+            return
+        prefix = name
+        for _ in range(13):
+            if key := self._lookup(prefix):
+                value = self.table[key]
+                if not value.receiver_type or not value.arity or not value.arity.accepts(0):
+                    break
+                if prefix == name:
+                    self.results[i] = value
+                else:
+                    self._target(i, value, name[len(prefix) + 1 :], receiver=key)
+                break
+            prefix = parent_name(prefix)
+            if not prefix or prefix == "_root_":
+                break
 
     def _leading(self, names: dict[int, str], typ: list[Token]) -> None:
         t = self.t
@@ -146,6 +165,9 @@ class MethodLinks(Receivers):
     def record(self, names: dict[int, str], local: set[int], typ: list[Token]) -> None:
         """Keep the method as a target even when its receiver is a local variable."""
         uses = {i: names[i] for i in local if first_component(names[i]) != names[i]}
+        for i, name in names.items():
+            if i not in local and ("." in name or self._word(i - 1) in {"(", ":="}):
+                self._file_value(i, name)
         for _, i, name, receiver in self.grouped_receivers(self.n.body):
             if i not in names:
                 continue

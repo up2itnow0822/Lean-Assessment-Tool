@@ -73,7 +73,7 @@ def source_links(
     local = _local_positions(n, bindings, candidates, program)
     program.local_tokens.update(n.tokens[i].start for i in local)
     _checked_names(n, program, candidates, local)
-    if local:
+    if local or any("." in name for name in candidates.values()):
         MethodLinks(n, program).record(candidates, local, typ)
 
 
