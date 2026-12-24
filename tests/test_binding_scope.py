@@ -1,0 +1,108 @@
+"""A document is data, but its enclosing expression is still a program."""
+
+import unittest
+
+from lean_assess.engine import assess
+from lean_assess.scoring import gate
+
+TERM = (
+    '#doc (let _unused : Nat := sorry; Genre.none) "Title" =>\n'
+    "An observation.\n\n```\ndef printed := sorry\n```\n"
+)
+
+
+def report(text: str) -> dict:
+    return assess({"Junction.lean": text})
+
+
+def faults(result):
+    return [(f["rule"], f["declaration"]) for f in result["findings"] if f["severity"] == "error"]
+
+
+class DocumentResults(unittest.TestCase):
+    def test_folding_a_quotation_cannot_establish_branch_equality(self):
+        start = "def choose (pick : Bool) : Lean.MacroM (Lean.TSyntax `term) :=\n  "
+        quote = '`(term| verso (.none) "Service"\n:::\nNorthbound.\n:::)'
+        for keyword in ("if", "bif"):
+            for left, right in ((quote, quote.replace("North", "South")), (quote, quote)):
+                with self.subTest(keyword=keyword, right=right):
+                    src = f"{start}{keyword} pick then {left} else {right}"
+                    r = report(src)
+                    self.assertNotIn("CON005", [f["rule"] for f in r["findings"]])
+                    self.assertFalse(any("move_key" in f for f in r["findings"]))
+            value = "`(term| true)"
+            ordinary = f"{start}{keyword} pick then {value} else {value}"
+            self.assertIn("CON005", [f["rule"] for f in report(ordinary)["findings"]])
+
+    def test_valid_result_separators_keep_the_genre_inside_the_definition(self):
+        for binding in (
+            "let n := 1\n",
+            "let n := 1\n  ",
+            "let n := 1;\n",
+            "let n := 1; let k := n\n",
+            "let n := 1 -- gap\n/- gap -/\n",
+            "let n :=\n  (1 : Nat)\n",
+            "let (n, m) := (1, 2)\n",
+            "let rec next (x : Nat) : Nat := x + 1\n",
+            "let n := Nat.succ <|\n  1\n",
+            "let n := open Nat in succ 1\n",
+            "let n : Option Nat := do\n    return 1\n",
+            "let n : Nat := by\n  exact 1\n",
+            "have n := 1;\n",
+            "have n : True := by trivial\n",
+            "\n  let n := 1;\n",
+            "\n  let n :=\n    1\n  ",
+        ):
+            for scope in ("", "open Nat in\n", "open Nat in\nset_option pp.all true in\n"):
+                with self.subTest(binding=binding, scope=scope):
+                    prefix = "def page : VersoDoc .none := " + binding + scope
+                    r = report(prefix + TERM)
+                    self.assertEqual(faults(r), [("COR001", "page")])
+                    self.assertFalse(gate(r, fail_on="error")["passed"])
+                    self.assertFalse(any("move_key" in f for f in r["findings"]))
+                    repaired = report(prefix + TERM.replace("sorry", "0", 1))
+                    self.assertTrue(gate(repaired, fail_on="error")["passed"])
+
+    def test_draft_in_place_of_a_separator_is_still_a_missing_value(self):
+        term = '#doc (show Genre from sorry) "Title" =>\nNote.\n'
+        for kind in ("let", "have"):
+            for scope in ("", "open Nat in ", "set_option pp.all true in\n"):
+                with self.subTest(kind=kind, scope=scope):
+                    src = f"def page := {kind} n := 1 in " + scope + term
+                    self.assertEqual(faults(report(src)), [("COR001", "page")])
+
+    def test_completed_bindings_and_statements_allow_a_document_command(self):
+        for body in (
+            "1 in ",
+            "let n := 1; n in ",
+            "let n := 1\n  n in ",
+            "let n := 1\n  n\n",
+            "let n := 1; n\nopen Nat in\n",
+            "(let n := 1; n)\n",
+            "by\n  let n := 1\n  exact n\n",
+            "do\n  let n := 1\n",
+        ):
+            with self.subTest(body=body):
+                src = "def earlier := " + body
+                r = report(src + TERM)
+                self.assertEqual(faults(r), [])
+                self.assertTrue(any("move_key" in f for f in r["findings"]))
+
+    def test_proof_result_is_still_excluded(self):
+        for part in ("let n := 1\n", "let n := 1;\n", "have h : True := trivial\n"):
+            with self.subTest(part=part):
+                src = "theorem clear : True := " + part
+                src += "open Nat in\n(fun (_ : VersoDoc .none) => trivial) <| " + TERM
+                r = report(src)
+                self.assertEqual(r["summary"]["proofs_excluded"], 1)
+                self.assertEqual(r["summary"]["units"], 0)
+                self.assertEqual(r["findings"], [])
+
+    def test_ordinary_scope_as_a_binding_result_keeps_the_value(self):
+        for statement in ("let n := 1", "have n := 1", "let_fun n := 1"):
+            for sep in ("\n", ";\n", "\n  "):
+                for scope in ("open Nat in", "set_option pp.all true in"):
+                    with self.subTest(statement=statement, sep=sep, scope=scope):
+                        src = f"def size : Nat := {statement}{sep}{scope}\nsorry"
+                        self.assertEqual(faults(report(src)), [("COR001", "size")])
+                        self.assertEqual(faults(report(src.replace("sorry", "n"))), [])
