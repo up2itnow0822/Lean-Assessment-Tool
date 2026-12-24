@@ -136,6 +136,9 @@ def amount : Nat := 1
 def value : Nat := 9
 def lower (n : Nat) := n
 def parenthesized (x : Meter) := (x.raise 2).value
+def wrapped (x : Meter) := (((x.raise 3))).value
+def viaPipe (x : Meter) := ((x.raise 3)) |>.value
+def wrappedChain (x : Meter) := (((x.raise 6).lower 2)).value
 def computed (x : Meter) := (x.raise (amount + 1)).value
 def fromCall := (makeMeter 2 4).value
 def stepped (x : Meter) := x.raise 3 |>.lower 1 |>.value
@@ -148,6 +151,18 @@ structure Dial where
 def Dial.value (d : Dial) := d.setting + 10
 def Meter.unit (x : Meter) : Meter := x.raise 1
 def present (x : Meter) : Dial := ⟨x.amount⟩
+def reading : Dial := ⟨1⟩
+def available (sample : Option Meter) : Nat :=
+  match sample with
+  | some reading => reading.value
+  | none => reading.value
+def fallback (sample : Option Dial) : Nat :=
+  match sample with
+  | .none => 4
+  | .some clock => clock.value
+def fromArm : Option Dial → Nat
+  | Option.some d => d.value
+  | none => 0
 def nestedArgument (x : Meter) := (present (x.raise 2).unit).value
 def pipedArgument (x : Meter) := present (x.raise 2).unit |>.value
 def indirect (x : Meter) :=
@@ -155,6 +170,13 @@ def indirect (x : Meter) :=
   step 2 |>.value
 
 #guard parenthesized ⟨5⟩ == 7
+#guard wrapped ⟨5⟩ == 8
+#guard viaPipe ⟨5⟩ == 8
+#guard wrappedChain ⟨5⟩ == 9
+#guard available none == 11
+#guard available (some ⟨8⟩) == 8
+#guard fallback (some ⟨4⟩) == 14
+#guard fromArm (some ⟨1⟩) == 11
 #guard computed ⟨5⟩ == 7
 #guard fromCall == 6
 #guard stepped ⟨5⟩ == 7
@@ -287,6 +309,12 @@ class DirectedLinks(unittest.TestCase):
             reader(FLOWS),
             {
                 "parenthesized": "Meter Meter.raise Meter.value",
+                "wrapped": "Meter Meter.raise Meter.value",
+                "viaPipe": "Meter Meter.raise Meter.value",
+                "wrappedChain": "Meter Meter.raise Meter.lower Meter.value",
+                "available": "Meter Meter.value reading Dial.value",
+                "fallback": "Dial Dial.value",
+                "fromArm": "Dial Dial.value",
                 "computed": "Meter Meter.raise Meter.value amount",
                 "fromCall": "Meter.value makeMeter",
                 "stepped": "Meter Meter.lower Meter.raise Meter.value",
@@ -300,9 +328,46 @@ class DirectedLinks(unittest.TestCase):
             },
         )
 
+    def test_decline_nested_or_nonstandard_payload_types(self):
+        header = FLOWS.split("def nestedArgument", 1)[0]
+        controls = """
+namespace Box
+inductive Option (α : Type) where
+  | some (item : Dial)
+  | none
+def alternate (sample : Option Meter) : Nat :=
+  match sample with
+  | .some reading => reading.value
+  | .none => 0
+end Box
+def inner (sample : Option Meter) (b : Option Dial) :=
+  match sample with
+  | some _ =>
+    match b with
+    | some reading => reading.value
+    | none => 0
+  | none => 4
+def incomplete (sample : Option (Meter → Meter)) :=
+  match sample with
+  | some reading => reading.value
+  | none => 0
+"""
+        report = assess({"Types.lean": header + controls})
+        refs = {row["name"]: row["references"] for row in report["files"][0]["declarations"]}
+        for name in ("Box.alternate", "inner", "incomplete"):
+            with self.subTest(name=name):
+                self.assertNotIn("Meter.value", refs[name])
+                self.assertNotIn("reading", refs[name])
+
     def test_unfinished_and_function_values_do_not_receive_result_methods(self):
         prefix = FLOWS.split("#guard", 1)[0]
-        for body in ("x.raise", "fun (_ : Nat) => x", "x.raise 2 + x", "makeMeter 5"):
+        for body in (
+            "x.raise",
+            "fun (_ : Nat) => x",
+            "x.raise 2 + x",
+            "makeMeter 5",
+            "((makeMeter 5))",
+        ):
             with self.subTest(body=body):
                 text = prefix + f"def draft (x : Meter) := ({body}).value\n"
                 row = assess({"Meters.lean": text})["files"][0]["declarations"][-1]

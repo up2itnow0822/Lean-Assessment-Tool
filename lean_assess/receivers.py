@@ -9,7 +9,7 @@ from .local_scopes import LocalScopes
 from .model import Token
 from .names import Declaration, Exports
 from .syntax import FUN_ARROWS, outer_indices
-from .type_terms import ARROWS, arrow_domains
+from .type_terms import ARROWS, arrow_domains, group_span
 
 
 class Receivers(LocalScopes):
@@ -42,9 +42,7 @@ class Receivers(LocalScopes):
                 continue
             if stop + 2 >= len(self.t) or self.t[stop + 2].kind != "ident":
                 continue
-            a, b = i + 1, stop
-            while self.n.pairs.get(a) == b - 1 and self._word(a) == "(":
-                a, b = a + 1, b - 1
+            a, b = group_span(self.t, self.n.pairs, i + 1, stop)
             if a + 1 == b and self.t[a].kind == "ident":
                 label = canonical(self._word(a) + "." + self._word(stop + 2))
                 yield i, stop + 2, label, None

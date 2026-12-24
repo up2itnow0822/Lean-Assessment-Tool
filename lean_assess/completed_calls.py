@@ -5,6 +5,7 @@ from __future__ import annotations
 from .model import Token
 from .records import Projection
 from .recursive_layout import term_break
+from .type_terms import group_span
 
 BOUNDARIES = {":=", ";", "return", "←", "<-", "then", "else", "do", "=>", "↦", "from", "exact", "("}
 
@@ -63,19 +64,20 @@ def _arity(n: Projection, names: dict[int, str], first: int, end: int) -> int | 
     return count if i == end else None
 
 
-def _stage(n: Projection, reverse: dict[int, int], end: int) -> int | None:
+def _stage(n: Projection, reverse: dict[int, int], end: int) -> tuple[int, int] | None:
     """A lambda's last token cannot supply the result of the entire group."""
     t = n.tokens
     if t[end].value == ")" and end in reverse:
         lower = reverse[end] + 1
-        first = _head(t, reverse, lower, end)
-        if first != lower and not (first >= 2 and t[first - 2].value == "|>"):
-            return None
     elif t[end].value == "|>":
-        first = _head(t, reverse, n.body, end)
+        lower = _head(t, reverse, n.body, end)
     else:
         return None
-    return _projection(n, first, end)
+    lower, end = group_span(t, n.pairs, lower, end)
+    first = _head(t, reverse, lower, end)
+    if first != lower and not (first >= 2 and t[first - 2].value == "|>"):
+        return None
+    return _projection(n, first, end), end
 
 
 def completed_calls(n: Projection, names: dict[int, str]) -> dict[int, tuple[int, int]]:
@@ -87,9 +89,10 @@ def completed_calls(n: Projection, names: dict[int, str]) -> dict[int, tuple[int
         end = i - 2
         if end < n.body or t[i - 1].value != ".":
             continue
-        first = _stage(n, reverse, end)
-        if first is None:
+        stage = _stage(n, reverse, end)
+        if stage is None:
             continue
+        first, end = stage
         if (count := _arity(n, names, first, end)) is not None:
             result[i] = first, count
     return result

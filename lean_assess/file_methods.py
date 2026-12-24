@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from functools import cached_property
 from itertools import islice
 
 from .completed_calls import completed_calls
@@ -13,7 +14,7 @@ from .receivers import Receivers
 from .records import Projection
 from .specialization import arity
 from .syntax import LOCAL_BINDINGS, outer_indices
-from .type_terms import typed_binders
+from .type_terms import typed_binders, ungroup
 
 
 def _arms(tokens: list[Token], start: int) -> set[int]:
@@ -113,9 +114,13 @@ class MethodLinks(Receivers):
             if not prefix or prefix == "_root_":
                 break
 
+    @cached_property
+    def _alternatives(self) -> set[int]:
+        return _arms(self.t, self.n.body)
+
     def _leading(self, names: dict[int, str], typ: list[Token]) -> None:
         t = self.t
-        starts = _arms(t, self.n.body) | {self.n.body}
+        starts = self._alternatives | {self.n.body}
         for i, name in names.items():
             if self._word(i - 1) != ".":
                 continue
@@ -148,6 +153,39 @@ class MethodLinks(Receivers):
                 return replace(decl, arity=arity(header, result))
         return None
 
+    @cached_property
+    def _matched_parameter(self) -> list[Token]:
+        """Take the type only from a direct match on a named parameter."""
+        start = self.n.body
+        if self._word(start) != "match" or self._word(start + 2) != "with":
+            return []
+        subject = canonical(self._word(start + 1))
+        parameters = {canonical(k): t for k, t in typed_binders(self.t[:start])}
+        return parameters.get(subject, [])
+
+    def _payload(self, binder: int, i: int, input_type: list[Token]) -> Declaration | None:
+        """In a direct Option arm the some binder has the written element type."""
+        if i + 2 not in self._alternatives or self._word(i + 1) != "=>":
+            return None
+        pattern = binder + 1 + int(self._word(binder + 1) == ".")
+        if i != pattern + 1 or self._word(pattern) not in {
+            "some",
+            "Option.some",
+            "_root_.Option.some",
+        }:
+            return None
+        typ = input_type if self._word(self.n.body) == "|" else self._matched_parameter
+        if not typ or len(typ) > 96:
+            return None
+        scope = self.n.scope_at(self.n.body)
+        domain = ungroup(typ)
+        if not domain or scope.nominal(domain[0].value) != "_root_.Option":
+            return None
+        item = ungroup(domain[1:])
+        if len(item) != 1 or item[0].kind != "ident":
+            return None
+        return scope.binding(item, self.n.binders)
+
     def _type(self, binder: int, i: int, input_type: list[Token]) -> Declaration:
         """Follow a complete single-term initializer through one local alias."""
         if self._word(i + 1) == ":=" and (i + 2 in self.results or i + 2 in self.functions):
@@ -163,6 +201,8 @@ class MethodLinks(Receivers):
                 if i + 2 in self.functions:
                     return self.functions[i + 2]
                 return replace(self.results[i + 2], arity=None)
+        if self._word(binder) == "|" and (item := self._payload(binder, i, input_type)):
+            return item
         if function := self._function(binder, i):
             return function
         return super()._type(binder, i, input_type)

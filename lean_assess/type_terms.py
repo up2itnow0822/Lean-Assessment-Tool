@@ -23,14 +23,18 @@ def matching_pairs(tokens: list[Token]) -> dict[int, int]:
     return matches
 
 
+def group_span(tokens: list[Token], pairs: dict[int, int], i: int, end: int) -> tuple[int, int]:
+    """Peel complete parentheses without losing the original token positions."""
+    while i < end and tokens[i].value == "(" and pairs.get(i) == end - 1:
+        i, end = i + 1, end - 1
+    return i, end
+
+
 def ungroup(tokens: list[Token]) -> list[Token]:
     """Peel complete outer parentheses without splitting a type or application."""
     if not tokens or tokens[0].value != "(":
         return tokens
-    pairs = matching_pairs(tokens)
-    i, end = 0, len(tokens)
-    while i < end and tokens[i].value == "(" and pairs.get(i) == end - 1:
-        i, end = i + 1, end - 1
+    i, end = group_span(tokens, matching_pairs(tokens), 0, len(tokens))
     return tokens[i:end]
 
 
