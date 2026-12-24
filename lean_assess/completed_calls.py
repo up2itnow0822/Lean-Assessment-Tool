@@ -1,0 +1,66 @@
+"""Recognize bounded positional calls immediately before a Lean field selection."""
+
+from __future__ import annotations
+
+from .model import Token
+from .records import Projection
+from .recursive_layout import term_break
+
+BOUNDARIES = {":=", ";", "return", "←", "<-", "then", "else", "do", "=>", "↦", "from", "exact", "("}
+
+
+def _head(t: list[Token], reverse: dict[int, int], lower: int, end: int) -> int:
+    """Find the head of just the preceding stage. Leave operators to Lean."""
+    i = end - 1
+    while i > lower and end - i <= 96:
+        i = reverse.get(i, i)
+        if i <= lower or t[i - 1].value in BOUNDARIES:
+            break
+        if t[i - 1].value == "." and i >= 2 and t[i - 2].value in {")", "|>"}:
+            return i
+        if t[i].line > t[i - 1].line and t[i].column <= t[i - 1].column and term_break(t, i):
+            break
+        i -= 1
+    return i if i >= lower and end - i <= 96 else end
+
+
+def _arity(n: Projection, names: dict[int, str], first: int, end: int) -> int | None:
+    """Count explicit arguments. Skip full groups and decline named or implicit calls."""
+    if first >= end or first not in names:
+        return None
+    i, count = first + 1, 0
+    while i < end and count < 12:
+        if i in n.pairs:
+            close = n.pairs[i]
+            if close >= end or (close > i + 2 and n.tokens[i + 2].value == ":="):
+                return None
+            i = close + 1
+        elif i in names or n.tokens[i].kind in {"number", "literal"}:
+            i += 1
+        elif n.tokens[i].value == "." and i + 1 in names:
+            i += 2
+        else:
+            return None
+        count += 1
+    return count if i == end else None
+
+
+def completed_calls(n: Projection, names: dict[int, str]) -> dict[int, tuple[int, int]]:
+    """Map each method token to the head and supplied arity of a grouped or piped input."""
+    t = n.tokens
+    reverse = {end: start for start, end in n.pairs.items()}
+    result = {}
+    for i in names:
+        end = i - 2
+        if end < n.body or t[i - 1].value != ".":
+            continue
+        if t[end].value == ")" and end in reverse:
+            lower = reverse[end] + 1
+        elif t[end].value == "|>":
+            lower = n.body
+        else:
+            continue
+        first = _head(t, reverse, lower, end)
+        if (count := _arity(n, names, first, end)) is not None:
+            result[i] = first, count
+    return result

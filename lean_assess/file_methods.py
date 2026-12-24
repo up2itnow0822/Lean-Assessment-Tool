@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from itertools import islice
 
+from .completed_calls import completed_calls
 from .identifiers import canonical, components, first_component, parent_name
 from .model import Program, Token
 from .names import Declaration, Exports
@@ -60,23 +61,29 @@ class MethodLinks(Receivers):
                 return prefix + path
         return ""
 
+    def _member(self, owner: Declaration, part: str) -> str:
+        typ = owner.receiver_type
+        if not typ or first_component(typ) in self.n.binders:
+            return ""
+        key = self._lookup(typ + "." + part)
+        if key in self.ambiguous or typ.removeprefix("_root_.") in self.ambiguous:
+            return ""
+        return key
+
     def _target(self, i: int, owner: Declaration, path: str, *, receiver: str = "") -> None:
         names = ["_root_." + receiver] if receiver else []
         self.results.pop(i, None)
+        self.functions.pop(i, None)
         parts = list(islice(components(path), 13))
-        for part in parts[:12]:
-            if not owner.receiver_type or first_component(owner.receiver_type) in self.n.binders:
-                break
-            key = self._lookup(owner.receiver_type + "." + part)
-            if (
-                not key
-                or key in self.ambiguous
-                or owner.receiver_type.removeprefix("_root_.") in self.ambiguous
-            ):
+        for index, part in enumerate(parts[:12], 1):
+            key = self._member(owner, part)
+            if not key:
                 break
             names.append("_root_." + key)
             owner = self.table[key]
             if not owner.arity or not owner.arity.accepts(1):
+                if index == len(parts) and owner.arity and owner.arity.required > 1:
+                    self.functions[i] = replace(owner, arity=owner.arity.applied(1))
                 break
         else:
             # A partial chain cannot supply a receiver to the next expression.
@@ -147,7 +154,7 @@ class MethodLinks(Receivers):
 
     def _type(self, binder: int, i: int, input_type: list[Token]) -> Declaration:
         """Follow a complete single-term initializer through one local alias."""
-        if self._word(i + 1) == ":=" and i + 2 in self.results:
+        if self._word(i + 1) == ":=" and (i + 2 in self.results or i + 2 in self.functions):
             end = i + 3
             if (
                 end == len(self.t)
@@ -157,40 +164,34 @@ class MethodLinks(Receivers):
                     and self.t[end].column <= self.t[binder].column
                 )
             ):
+                if i + 2 in self.functions:
+                    return self.functions[i + 2]
                 return replace(self.results[i + 2], arity=None)
         if function := self._function(binder, i):
             return function
         return super()._type(binder, i, input_type)
 
-    def _group(self, first: int, end: int, names: dict[int, str]) -> Declaration | None:
-        """Propagate the result of one complete method or an unshadowed unary call."""
-        if first + 1 == end:
+    def _call(self, first: int, count: int, names: dict[int, str]) -> Declaration | None:
+        """Only a complete application can supply the receiver to a later method."""
+        if not count:
             return self.results.get(first)
-        if first + 2 != end or first not in names:
+        if first in self.functions:
+            decl = self.functions[first]
+        elif self.t[first].start in self.program.local_tokens:
             return None
-        if first + 1 not in names and self.t[first + 1].kind not in {"number", "literal"}:
-            return None
-        if self.t[first].start in self.program.local_tokens:
-            return self.functions.get(first)
-        if key := self._lookup(names[first]):
+        elif key := self._lookup(names[first]):
             if key in self.ambiguous:
                 return None
             decl = self.table[key]
-            if decl.arity and decl.arity.accepts(1):
-                return decl
         elif (
-            names[first] in {"id", "_root_.id"} and self.t[first].start not in self.program.targets
+            count == 1
+            and names[first] in {"id", "_root_.id"}
+            and self.t[first].start not in self.program.targets
         ):
             return self.results.get(first + 1)
-        return None
-
-    def _groups(self, names: dict[int, str]) -> None:
-        for first, close in self.n.pairs.items():
-            i = close + 2
-            if i not in names or self._word(close + 1) != "." or self._word(first) != "(":
-                continue
-            if owner := self._group(first + 1, close, names):
-                self._target(i, owner, names[i])
+        else:
+            return None
+        return decl if decl.arity and decl.arity.accepts(count) else None
 
     def _owner(self, key: str, context: Exports) -> Declaration | None:
         if key in context:
@@ -205,25 +206,26 @@ class MethodLinks(Receivers):
             if not (owner := self._owner(key, context)):
                 continue
             if owner.arity and not owner.arity.accepts(0):
-                if owner.arity.accepts(1) and key == path:
+                if key == path:
                     self.functions[i] = owner
             elif key == path:
                 self.results[i] = owner
             else:
                 self._target(i, owner, path[len(key) + 1 :])
 
-    def _receivers(self, names: dict[int, str], local: set[int]) -> dict[int, str]:
+    def _receivers(self, names: dict[int, str], local: set[int], heads: set[int]) -> dict[int, str]:
         """Collect scoped uses and attach results whose file-level owner is explicit."""
-        uses = {
-            i: names[i]
-            for i in local
-            if first_component(names[i]) != names[i]
-            or self._word(i - 1) in {"(", ":=", "id", "_root_.id"}
-        }
+        uses = {}
         for i, name in names.items():
-            if i not in local and (
-                "." in name or self._word(i - 1) in {"(", ":=", "id", "_root_.id"}
+            if (
+                i not in heads
+                and "." not in name
+                and self._word(i - 1) not in {"(", ":=", "id", "_root_.id"}
             ):
+                continue
+            if i in local:
+                uses[i] = name
+            else:
                 self._file_value(i, name)
         for _, i, name, receiver in self.grouped_receivers(self.n.body):
             if i not in names:
@@ -236,10 +238,13 @@ class MethodLinks(Receivers):
 
     def record(self, names: dict[int, str], local: set[int], typ: list[Token]) -> None:
         """Keep the method as a target even when its receiver is a local variable."""
-        uses = self._receivers(names, local)
+        calls = completed_calls(self.n, names)
+        uses = self._receivers(names, local, {first for first, _ in calls.values()})
         self._leading(names, typ)
         if uses:
             self._resolve(uses, typ)
-            if any(self._word(i - 1) == ":=" for i in self.results):
+            if any(self._word(i - 1) == ":=" for i in self.results.keys() | self.functions.keys()):
                 self._resolve(uses, typ)
-        self._groups(names)
+        for i, (first, count) in calls.items():
+            if owner := self._call(first, count, names):
+                self._target(i, owner, names[i])
