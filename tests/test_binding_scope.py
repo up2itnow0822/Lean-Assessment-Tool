@@ -202,3 +202,8 @@ class DocumentResults(unittest.TestCase):
                 src = "def earlier :=\n  let n := 1\n    " + result + "\n"
                 self.assertEqual(faults(report(src + TERM)), [])
                 self.assertEqual(faults(report(src + "open Nat in\n" + TERM)), [])
+
+    def test_document_after_last_tactic_on_a_shared_indent(self):
+        src = "def page (count : Nat) :=\n  let n : Nat := by\n    solve_by_elim*\n    "
+        self.assertEqual(faults(report(src + TERM)), [("COR001", "page")])
+        self.assertEqual(faults(report(src + "open Nat in\n    " + TERM)), [("COR001", "page")])
