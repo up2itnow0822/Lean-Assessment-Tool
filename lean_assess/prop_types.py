@@ -13,10 +13,11 @@ from .names import (
     Parameters,
     Record,
     Shape,
+    Variable,
 )
 from .notation import Judgments
 from .parameters import implicit_variables, parameters
-from .resolution import DATA, Resolution, Variable
+from .resolution import DATA, Resolution
 from .specialization import arity, declared_result, lambda_parts, specialized, type_argument
 from .syntax import LOCAL_BINDINGS, TYPES, VALUES, Command, Scope, outer_indices
 from .type_terms import (
@@ -106,6 +107,17 @@ def _standard_bool(cmd: Command, name: str, body: int) -> bool:
     ]
 
 
+@dataclass(frozen=True, slots=True)
+class Registration:
+    """The completed signature to publish once the declaration has been scanned."""
+
+    typ: list[Token]
+    body: int
+    record: Record
+    inputs: Parameters
+    witness: bool
+
+
 @dataclass
 class PropNames(Resolution):
     notation: Judgments = field(default_factory=Judgments)
@@ -193,21 +205,13 @@ class PropNames(Resolution):
         header = cmd.header(typ, body)
         return parameters(self, canonical(scope.name(cmd)), header[cmd.head + 2 :], typ)
 
-    def register(
-        self,
-        cmd: Command,
-        scope: Scope,
-        typ: list[Token],
-        body: int,
-        record: Record,
-        witness: bool,
-        inputs: Parameters,
-    ) -> None:
+    def _signature(self, cmd: Command, sig: Registration) -> Declaration:
+        typ, body = sig.typ, sig.body
         protected = "protected" in cmd.modifiers
         header = cmd.header(typ, body)
         decl = (
             Declaration(True, protected)
-            if record.inferred
+            if sig.record.inferred
             else self._declared(typ, header, protected)
         )
         if cmd.kind in VALUES and not typ and body < len(cmd.tokens):
@@ -216,17 +220,21 @@ class PropNames(Resolution):
             decl = self._inferred(rhs, local, protected)
             if len(header) == cmd.head + 3 and header[-1].value == ":=":
                 decl = self._alias_signature(rhs, decl)
-        decl = _inputs(decl, cmd, header, typ)
+        return _inputs(decl, cmd, header, typ)
+
+    def register(self, cmd: Command, scope: Scope, sig: Registration) -> None:
+        typ, body, record = sig.typ, sig.body, sig.record
+        decl = self._signature(cmd, sig)
         name = canonical(scope.name(cmd))
-        if inputs:
-            decl = replace(decl, inputs=inputs)
+        if sig.inputs:
+            decl = replace(decl, inputs=sig.inputs)
         if cmd.kind in VALUES and "." in name:
             decl = _receiver(decl, typ)
         if _standard_bool(cmd, name, body):
             decl = replace(decl, builtin_bool=True)
         if record.shape:
             decl = replace(decl, shape=record.shape)
-        if witness:
+        if sig.witness:
             decl = replace(decl, witness=True)
         self.names.register(name, decl, record.projections, scope.exposed(cmd))
 

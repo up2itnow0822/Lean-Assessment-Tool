@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
+from typing import NamedTuple
 
 from .identifiers import canonical, components, first_component, parent_name
 from .model import Token
@@ -80,6 +81,12 @@ class Declaration:
 
 
 Exports = dict[str, Declaration]
+
+
+class Variable(NamedTuple):
+    depth: int
+    declaration: Declaration
+    implicit: bool
 
 
 @dataclass(slots=True)

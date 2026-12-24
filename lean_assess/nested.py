@@ -244,6 +244,13 @@ class Nested:
             end = _end(t, i, local=True)
             self.hide(end, len(t))
 
+    def _continuation(self, i: int, bindings: RecursiveGroups, scopes: LocalScopes) -> int | None:
+        if group := bindings.groups.get(i):
+            return group[-1].end
+        if (sep := _binding_separator(self.tokens, i)) is not None:
+            return scopes.body_end(i, sep)
+        return None
+
     def _grouped_value(self, tail: list[str], bindings: RecursiveGroups) -> None:
         """Follow the result through outer parentheses, exact and local bindings."""
         if not tail or tail[0] not in DATA:
@@ -254,12 +261,7 @@ class Nested:
             i, end = value_range(self.tokens, self.pairs, i, end, DATA, self.data)
             if i >= end or self.tokens[i].value not in LOCAL_BINDINGS:
                 break
-            if group := bindings.groups.get(i):
-                stop = group[-1].end
-            elif (sep := _binding_separator(self.tokens, i)) is not None:
-                stop = scopes.body_end(i, sep)
-            else:
-                return
+            stop = self._continuation(i, bindings, scopes)
             if stop is None or stop <= i or stop >= end:
                 return
             i = stop + int(self.tokens[stop].value == ";")
@@ -350,6 +352,19 @@ class Nested:
                     args.scopes.subgoals(i)
         args.classify(typ, tail)
 
+    def _finish(self, bindings: RecursiveGroups) -> list[Span]:
+        """Process local bindings and tactics outside already known proof spans."""
+        i = 0
+        while i < len(self.tokens):
+            if contains(self.initial, self.tokens[i].start):
+                i += 1
+                continue
+            j = self._step(i, bindings)
+            if j > i + 1:
+                self.hide(i, j)
+            i = j
+        return merge_spans(self.spans)
+
     def regions(self, typ: list[Token]) -> list[Span]:
         self.defaults()
         tail = codomain(typ)
@@ -374,13 +389,4 @@ class Nested:
         if delayed:
             Delayed(self, self.initial, self.data, self.permutations).project()
             self.initial = merge_spans(self.spans)
-        i = 0
-        while i < len(self.tokens):
-            if contains(self.initial, self.tokens[i].start):
-                i += 1
-                continue
-            j = self._step(i, bindings)
-            if j > i + 1:
-                self.hide(i, j)
-            i = j
-        return merge_spans(self.spans)
+        return self._finish(bindings)

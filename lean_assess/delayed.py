@@ -15,7 +15,7 @@ REFINES = {"refine", "refine'"}
 FOCUS = {"case", "case'", "·", "next"}
 SOLVE = {"exact", "rfl", "trivial", "sorry", "admit", "assumption", "decide", "native_decide"}
 SEPARATORS = {";", "<;>"}
-END = {"where", "finally", "termination_by", "decreasing_by", ","}
+END = set(CLOSE) | {"where", "finally", "termination_by", "decreasing_by", ","}
 Hole = tuple[str, bool | None]
 
 
@@ -116,16 +116,20 @@ class Delayed:
             return [holes[i] for i in sorted(holes, key=lambda i: self.order.get(i, i))]
         return list(holes.values())
 
-    def _through(self, start: int, stop: int, *, sequence: bool = False) -> int:
-        """Respect the enclosing group and the indentation of adjacent branches."""
+    def _indent(self, start: int, sequence: bool) -> int:
         first = self.t[start]
-        split = not sequence and first.value not in FOCUS
-        indent = first.column
         # An inline "where finally all_goals" can continue on the next
         # line relative to the declaration, well left of "all_goals".
         if sequence and self._word(start - 1) == "finally" and self.t[start - 1].line == first.line:
             line = bisect_left(self.t, first.line, hi=start, key=lambda t: t.line)
-            indent = self.t[line].column + 1
+            return self.t[line].column + 1
+        return first.column + int(not sequence)
+
+    def _through(self, start: int, stop: int, *, sequence: bool = False) -> int:
+        """Respect the enclosing group and the indentation of adjacent branches."""
+        first = self.t[start]
+        split = not sequence and first.value not in FOCUS
+        indent = self._indent(start, sequence)
         i = start
         quantified = False
         while i < stop:
@@ -137,9 +141,9 @@ class Delayed:
                 quantified = True
             elif t.value == "," and quantified:
                 quantified = False
-            elif t.value in CLOSE or t.value in END or (split and t.value in SEPARATORS):
+            elif t.value in END or (split and t.value in SEPARATORS):
                 break
-            if t.line > first.line and t.column < indent + int(not sequence):
+            if t.line > first.line and t.column < indent:
                 break
             i = self.n.pairs.get(i, i) + 1
         return min(i, stop)
@@ -180,6 +184,14 @@ class Delayed:
             if not goals.pending:
                 break
 
+    def _shared(self, holes: list[Hole], first: int, begin: int, end: int) -> bool:
+        """A shared step that also fills a data position is executable."""
+        if self._word(first) != "<;>" and self._word(begin) != "all_goals":
+            return False
+        if any(role is False for _, role in holes):
+            self._value(begin, end)
+        return True
+
     def _supply(self, holes: list[Hole], first: int, begin: int, *, isolated: bool) -> None:
         if not any(role is not None for _, role in holes) or begin >= len(self.t):
             return
@@ -189,10 +201,7 @@ class Delayed:
         if isolated and all(proof for _, proof in holes):
             self.n.hide(first, end)
             return
-        if self._word(first) == "<;>" or self._word(begin) == "all_goals":
-            # A shared step that also fills a data position is executable.
-            if any(role is False for _, role in holes):
-                self._value(begin, end)
+        if self._shared(holes, first, begin, end):
             return
         if self._word(begin) == "{" and begin in self.n.pairs:
             begin, end = begin + 1, self.n.pairs[begin]

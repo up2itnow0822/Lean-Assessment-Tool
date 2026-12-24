@@ -367,3 +367,9 @@ intermediate candidates, the review findings and the regression studies.
   each of 30 removed error locations and 25 reclassified declarations.
   Added regression checks for data supplied after a local binding.
   The candidate still needs release review and installed verification.
+
+- 2026-12-24 — Held the first candidate `6544228`. The security check
+  passed. The quality check reported a type-only dependency cycle
+  and complex control flow. Introduced a small interface for the
+  binder reader and separated registration, grouping and test generation.
+  The revised worktree passed the full quality and security gates.

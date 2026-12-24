@@ -6,7 +6,6 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from itertools import chain
 from pathlib import Path
-from typing import NamedTuple
 
 from .identifiers import canonical, first_component, parent_name
 from .lexer import BOOL_LITERALS
@@ -20,6 +19,7 @@ from .names import (
     Parameters,
     Shape,
     TypeParameter,
+    Variable,
 )
 from .parameters import STANDARD_INPUTS
 from .syntax import Command
@@ -124,12 +124,6 @@ def _select(possible: set[Declaration], supplied: int | None) -> Declaration:
     return Declaration(bool(possible) and all(d.predicate for d in possible))
 
 
-class Variable(NamedTuple):
-    depth: int
-    declaration: Declaration
-    implicit: bool
-
-
 @dataclass
 class Resolution:
     """Declared predicates persist by qualified name. Section variables are scoped."""
@@ -227,6 +221,9 @@ class Resolution:
             return self.recursive[name]
         if not self.may_have_inputs(name):
             return ()
+        return self._call_inputs(name, local)
+
+    def _call_inputs(self, name: str, local: Exports) -> Parameters:
         first = first_component(name)
         receiver = local.get(first)
         if not receiver and first in self.variables:

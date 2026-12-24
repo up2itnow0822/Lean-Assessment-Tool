@@ -148,30 +148,37 @@ def both (b : Bool) : Fin 8 := by
 """
 
 
+def assignments(
+    header: str, mask: tuple[bool, ...], order: tuple[int, ...] | None, refine: bool
+) -> list[str]:
+    indices = range(len(mask))
+    values = ", ".join(f"?v{i}" if order else "?_" for i in indices)
+    if refine:
+        lines = [header + "by", f"  refine ⟨{values}⟩"]
+    else:
+        lines = [header + f"⟨{values}⟩", "where finally"]
+    for index in order or indices:
+        tag = f"case v{index} =>" if order else "·"
+        value = "@proof" if mask[index] else "@data"
+        lines.append(f"  {tag} exact {value}")
+    return lines
+
+
 def make_packets() -> str:
     """Give each field a type and rotate the order in which names are filled."""
     lines = []
     count = 0
     for width in (1, 2, 3):
-        indices = range(width)
+        orders = (*permutations(range(width)), None)
         for mask in product((False, True), repeat=width):
             name = "Data" + "".join("P" if proof else "D" for proof in mask)
             lines.append(f"structure {name} where")
             for j, proof in enumerate(mask):
                 lines.append(f"  slot{j} : " + ("True" if proof else "Nat"))
-            for order in (*permutations(indices), None):
-                values = ", ".join(f"?v{i}" if order else "?_" for i in indices)
-                for refine in (False, True):
-                    count += 1
-                    header = f"def usePacket{count} : {name} := "
-                    if refine:
-                        lines += [header + "by", f"  refine ⟨{values}⟩"]
-                    else:
-                        lines += [header + f"⟨{values}⟩", "where finally"]
-                    for index in order or indices:
-                        tag = f"case v{index} =>" if order else "·"
-                        value = "@proof" if mask[index] else "@data"
-                        lines.append(f"  {tag} exact {value}")
+            for order, refine in product(orders, (False, True)):
+                count += 1
+                header = f"def usePacket{count} : {name} := "
+                lines.extend(assignments(header, mask, order, refine))
     return "\n".join(lines) + "\n"
 
 

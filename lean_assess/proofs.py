@@ -13,7 +13,7 @@ from .literals import LiteralScope
 from .model import Lexed, Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
 from .names import Parameters
 from .nested import Nested
-from .prop_types import PropNames, proof_value
+from .prop_types import PropNames, Registration, proof_value
 from .records import describe_record
 from .syntax import (
     ACTIONS,
@@ -111,17 +111,17 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
     record = describe_record(cmd, scope, typ, body, props)
     excluded = cmd.kind in PROOF_KINDS or proof or (semantic is None and record.inferred)
     spans = []
-    inputs = () if excluded else props.inputs(cmd, scope, typ, body)
+    inputs: Parameters = ()
     if not excluded:
+        inputs = props.inputs(cmd, scope, typ, body)
         nested = _nested(program, cmd, body, scope, props, inputs)
         for start, end, evidence in record.defaults:
             nested.argument(start, end, evidence)
         spans = nested.regions(typ)
     # An instance called C.T must not shadow the class T in its own type.
     if cmd.local_name():
-        props.register(
-            cmd, scope, typ, body, record, witness=proof and cmd.kind not in TYPES, inputs=inputs
-        )
+        sig = Registration(typ, body, record, inputs, witness=proof and cmd.kind not in TYPES)
+        props.register(cmd, scope, sig)
     if excluded:
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
         return None

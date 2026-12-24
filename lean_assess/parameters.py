@@ -3,16 +3,26 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import Protocol
 
 from .identifiers import canonical, first_component, parent_name
 from .model import Token
-from .names import Declaration, Exports, Parameter, Parameters
+from .names import Declaration, Exports, Parameter, Parameters, Variable
 from .type_terms import ARROWS, arrow_domains, matching_pairs, typed_binders, ungroup
 
-if TYPE_CHECKING:
-    from .prop_types import PropNames
+
+class ParameterScope(Protocol):
+    """The visible signatures needed while reading a list of binders."""
+
+    variables: dict[str, list[Variable]]
+
+    def auto_type(self, name: str) -> bool: ...
+
+    def role(self, domain: list[Token], local: Exports) -> bool | None: ...
+
+    def binding(self, typ: list[Token], binders: Exports) -> Declaration: ...
 
 
 def _standard() -> Exports:
@@ -71,21 +81,25 @@ def _groups(head: list[Token]) -> Iterator[tuple[list[tuple[str, list[Token]]], 
 def _arrows(typ: list[Token]) -> Iterator[tuple[list[tuple[str, list[Token]]], bool]]:
     if not any(t.value in ARROWS or t.value in {"∀", "forall"} for t in typ):
         return
-    for field in arrow_domains(typ):
-        if field[0].value in {"∀", "forall"}:
-            if len(field) > 1 and field[1].kind == "ident" and (bare := list(typed_binders(field))):
+    for domain in arrow_domains(typ):
+        if domain[0].value in {"∀", "forall"}:
+            if (
+                len(domain) > 1
+                and domain[1].kind == "ident"
+                and (bare := list(typed_binders(domain)))
+            ):
                 yield bare, False
             else:
-                yield from _groups(field[1:])
+                yield from _groups(domain[1:])
             continue
         if (
-            field[0].value in {"(", "{", "⦃", "["}
-            and matching_pairs(field).get(0) == len(field) - 1
-            and (binders := list(typed_binders(field)))
+            domain[0].value in {"(", "{", "⦃", "["}
+            and matching_pairs(domain).get(0) == len(domain) - 1
+            and (binders := list(typed_binders(domain)))
         ):
-            yield binders, field[0].value != "("
+            yield binders, domain[0].value != "("
             continue
-        yield [("_", field)], False
+        yield [("_", domain)], False
 
 
 def domains(typ: list[Token]) -> list[list[Token]]:
@@ -116,7 +130,7 @@ def implicit_variables(tokens: list[Token]) -> set[str]:
     }
 
 
-def _section(props: PropNames, header: list[Token]) -> list[Parameter] | None:
+def _section(props: ParameterScope, header: list[Token]) -> list[Parameter] | None:
     """Only implicit section variables leave explicit positions unchanged."""
     if not props.variables:
         return []
@@ -130,7 +144,7 @@ def _section(props: PropNames, header: list[Token]) -> list[Parameter] | None:
     ]
 
 
-def _auto_bound(typ: list[Token], props: PropNames, local: Exports) -> str:
+def _auto_bound(typ: list[Token], props: ParameterScope, local: Exports) -> str:
     """A bare, unresolved type parameter may be generalized by Lean."""
     if len(typ) == 1 and typ[0].kind == "ident":
         name = canonical(typ[0].value)
@@ -139,7 +153,33 @@ def _auto_bound(typ: list[Token], props: PropNames, local: Exports) -> str:
     return ""
 
 
-def parameters(props: PropNames, name: str, head: list[Token], typ: list[Token]) -> Parameters:
+@dataclass
+class _Binders:
+    scope: ParameterScope
+    owner: str
+    inputs: list[Parameter]
+    local: Exports = field(default_factory=dict)
+    inferred: dict[str, Parameter] = field(default_factory=dict)
+
+    def add(self, fields: list[tuple[str, list[Token]]], implicit: bool) -> None:
+        domain = fields[0][1]
+        if len(domain) >= 3 and domain[0].value == "@" and domain[1].value == "&":
+            domain = domain[2:]
+        if key := _auto_bound(domain, self.scope, self.local):
+            self.inferred[key] = Parameter(key, None, implicit=True, generalized=True)
+        proof = self.scope.role(domain, self.local)
+        receiver = not implicit and _receiver_type(domain, self.owner)
+        decl = self.scope.binding(domain, self.local) if domain else Declaration(False)
+        for label, _ in fields:
+            label = canonical(label)
+            self.inputs.append(Parameter(label, proof, implicit, receiver))
+            if receiver:
+                receiver, self.owner = False, ""
+            if label != "_":
+                self.local[label] = decl
+
+
+def parameters(props: ParameterScope, name: str, head: list[Token], typ: list[Token]) -> Parameters:
     """Keep only positions whose order follows from the written declaration."""
     if len(head) + len(typ) > 192:
         return ()
@@ -148,25 +188,11 @@ def parameters(props: PropNames, name: str, head: list[Token], typ: list[Token])
     inputs = _section(props, head + typ)
     if inputs is None:
         return ()
-    owner = parent_name(name)
-    local: Exports = {}
-    inferred: dict[str, Parameter] = {}
+    binders = _Binders(props, parent_name(name), inputs)
     for fields, implicit in (*_groups(head), *_arrows(typ)):
         if not fields:
             break
-        domain = fields[0][1]
-        if len(domain) >= 3 and domain[0].value == "@" and domain[1].value == "&":
-            domain = domain[2:]
-        if key := _auto_bound(domain, props, local):
-            inferred[key] = Parameter(key, None, implicit=True, generalized=True)
-        proof = props.role(domain, local)
-        receiver = not implicit and _receiver_type(domain, owner)
-        decl = props.binding(domain, local) if domain else Declaration(False)
-        for label, _ in fields:
-            label = canonical(label)
-            inputs.append(Parameter(label, proof, implicit, receiver))
-            if receiver:
-                receiver, owner = False, ""
-            if label != "_":
-                local[label] = decl
-    return (*inferred.values(), *inputs) if any(p.proof is not None for p in inputs) else ()
+        binders.add(fields, implicit)
+    if not any(p.proof is not None for p in inputs):
+        return ()
+    return *binders.inferred.values(), *inputs
