@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.17
 **Empty review rounds:** 0
 **Next review:** none
@@ -221,13 +221,15 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] Reviewed all 41 changed results among [9,391 individual files](docs/evidence/v1.16-library.json). Combined review agreed with all 86,277 selected compiler locations, 11,973 explicit imports and 7,077 program links.
 - [x] [Independent reviews](docs/evidence/v1.16-reviews.json) cleared the installed revision. [Verification](docs/evidence/v1.16-release.json) passed 429 automated tests, 44 browser tests, all 54 acceptance checks covering all 52 requirements and six preflight checks. Verified rollback, upgrade and 252 offline report views.
 
-### v1.17 — Keep project paths through review and repair
+### v1.17 — Keep project paths through review and repair (live: 2026-12-24, local)
 
-- [ ] Select a project folder in a supported browser. Keep relative module paths, including repeated filenames, without the folder's own name. Compare the CLI and browser on the three projects from round 20.
-- [ ] Show which sources will be submitted. Skip hidden entries, generated directories and unrelated files. Do not read skipped content or send a request on selection. Check unsupported browsers, cancellation, invalid or oversized input, and recovery without losing edits.
-- [ ] Revise a selected file, compare the projects and download an independent working copy. Verify the same relative names and text in the archive. Confirm that one nested file also keeps its path.
-- [ ] Check ZIP portability and rejection of ambiguous labels, including device names, file and folder collisions, Unicode aliases and unsafe path components. Keep flat uploads, offline viewing, source-only handling and request limits intact.
-- [ ] Verify the installed package, prior reports, rollback, tests, independent reviews and all acceptance requirements on the release revision.
+Verified `95723fd`. See the [folder review study](docs/verification-folders.md).
+
+- [x] The CLI and browser agreed on 49 paths, 32 program links, scores, exclusions and findings in [three public projects](docs/evidence/v1.17-projects.json). ParseIt kept all three files named `Basic.lean`.
+- [x] Confirmed preview before submission, filtering before reading, no requests during selection, cancellation, delayed reads, empty files, oversized inputs, unsupported browsers and recovery of pasted or edited drafts after invalid selections.
+- [x] Checked 66 project submissions in Chromium, Firefox and WebKit. Verified the selected value, comparison and exact archived sources including nested paths. Twenty-four further checks preserved empty modules and excluded 113 proofs.
+- [x] Rejected unsafe and ambiguous ZIP names. Checked Greek aliases, character support, mixed line endings, flat inputs and one nested file. Reopened 146 distinct reports twice and [re-exported all 292 byte for byte](docs/evidence/v1.17-browsers.json).
+- [x] Both [independent reviewers](docs/evidence/v1.17-reviews.json) cleared the installed revision. [Verification](docs/evidence/v1.17-release.json) passed 438 automated tests, 52 browser tests, all 57 acceptance checks for all 55 requirements and six preflight checks. Rollback and reinstall passed.
 
 ## Review log
 
@@ -605,3 +607,8 @@ intermediate candidates, the review findings and the regression studies.
   server’s unassigned ranges locally before replacing a folder or pasted
   text. Verified all 1,114,112 code points against Python 3.12, tested
   name families on Python 3.11 through 3.13 and passed 40 focused checks.
+- 2026-12-24 — Installed v1.17.0 from `95723fd` and checked the wheel
+  on Python 3.11, 3.12 and 3.13. Both independent reviews cleared the
+  revised source. A full rerun completed the previously timed-out
+  analyzer. Cross-browser replays, rollback and all local gates passed.
+  The GitHub integration still lacks repository creation access.

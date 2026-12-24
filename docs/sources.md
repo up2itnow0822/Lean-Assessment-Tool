@@ -30,6 +30,22 @@ with the inaccessible upload could not be established. The manual targets
 `nightly-2025-03-28`. For behavior that changed across versions, the pinned 4.38
 implementation and live compiler results take precedence.
 
+### Which files were assessed?
+
+A [second inventory](evidence/materials.json) on 2026-12-24 read each
+archive member, checked its CRC and compared each regular file to the
+extracted bytes. Across the three archives, 9,249 regular files have
+the `.lean` suffix. The corpus contains 9,246 readable sources. The
+other three are invalid-text fixtures under `tests/elab_fail`.
+Three more `.lean` entries are symlinks. These six entries received
+no grades.
+
+The Lean archive also has 2,878 generated C files with distinct module
+headers and 1,825 expected test outputs. These files help explain
+compiler behavior. Counting generated implementations again would
+inflate the apparent coverage. The inventory lists scripts, manual
+assets and configuration separately.
+
 ### SHA-256 checksums
 
 ```text
@@ -41,6 +57,19 @@ b812fbdacc61221f732a61f451e5a67a334e271a634272d4fca2f537a2e4f84a  lean-4.38.0-rc
 ```
 
 ## What informed the implementation
+
+- Lean's [process API](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Init/System/IO.lean#L1663-L1740)
+  sends both `IO.Process.run` and `IO.Process.output` through `binOutput`.
+  That path can call `spawn` and the
+  [native runtime](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/runtime/uv/process.cpp#L254).
+  Review the selected executable and the origin of the arguments when
+  [SEC004](rules.md#sec004--process-execution-boundary) appears. The
+  presence of the call alone does not establish that misuse occurred.
+- Lean's [panic implementation](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/runtime/object.cpp#L201-L215)
+  includes a path that reports a panic and returns a default value.
+  A reviewer seeing [COR002](rules.md#cor002--panic-or-unreachable-path)
+  should check how the program handles that input. The finding alone
+  cannot predict the exit status.
 
 - Lean's [structure parser](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Parser/Command.lean#L283-L317)
   distinguishes a named constructor from its fields. The

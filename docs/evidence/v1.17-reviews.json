@@ -1,0 +1,96 @@
+{
+  "revision": "95723fdfc3b1cc23c43b82970d65d75c3914949b",
+  "tree": "8329c5a8e1f09957477ad9d2db1eda6e7705e42a",
+  "source_archive_sha256": "e9b3a8e5fba990d844b46638dedd23dcd715cfbc4015bf64bc15ad683dd93293",
+  "verified_tracked_files": 330,
+  "wheel_sha256": "85c6bfba06489185e59650008794cf7718c3f09e3bc0ebc267edcb41abc404b1",
+  "verified_package_files": 78,
+  "independent_reviews": [
+    {
+      "revision": "d64b8f504e4de84508856132c15d83dc872a1738",
+      "tree": "9b7c972ed89513f04139ae2eb100af9ad6f57790",
+      "archive_sha256": "53a10f9d9bc2847481cb390192933c566c8f43042401a7540378472e9409a75b",
+      "archive_matches_tracked_files": 330,
+      "code": "changes_requested",
+      "security": "SECURITY PASS",
+      "code_review_sha256": "13e83297555bb8bbe57f0c995c7e5bbb69288444b2951b74e8fbcdadc6761e9b",
+      "security_review_sha256": "d2edfe9cd4091a9d304904e730a2ea8fcbdf23fe7db4a12905a69be3fb10308c",
+      "changes_requested": [
+        "Case conversion can leave Unicode aliases distinct",
+        "An edit can land before its target when the source contains a lone carriage return"
+      ]
+    },
+    {
+      "revision": "be06ba1f36d25601efff9e86ef1a3d049611f1e2",
+      "tree": "30b9caa189c5f91e04e189827c4d1869dbfd1ead",
+      "archive_sha256": "ec5094a57b258db156ec968592a11479ab2fe707987bb4b14b96b375a0404bf5",
+      "archive_matches_tracked_files": 330,
+      "code": "changes_requested",
+      "security": "SECURITY PASS",
+      "code_review_sha256": "2c4a050c80b26b1006dca7aa91af9f6ea74173d53acdf06579eb7fd5c066d6e2",
+      "security_review_sha256": "fa590fa054aa7c247e8704a6cf2c5bb79c4273037b41e703ba6433deb251f3f9",
+      "changes_requested": [
+        "A folder name supported only by the browser replaces edits before the server rejects it"
+      ]
+    },
+    {
+      "revision": "95723fdfc3b1cc23c43b82970d65d75c3914949b",
+      "tree": "8329c5a8e1f09957477ad9d2db1eda6e7705e42a",
+      "archive_sha256": "e9b3a8e5fba990d844b46638dedd23dcd715cfbc4015bf64bc15ad683dd93293",
+      "archive_matches_tracked_files": 330,
+      "code": "LGTM",
+      "security": "SECURITY PASS",
+      "code_review_sha256": "c3c49cd4271347acd030d047d8777077edabfa42815f404611ef4840834cb9a7",
+      "security_review_sha256": "b459f493cfbfa687909eceeb47ccf748fc43e586756b993cebab1f4b91d84510",
+      "changes_requested": []
+    }
+  ],
+  "character_checks": [
+    {
+      "python": "3.11.18",
+      "unicode": "14.0.0",
+      "families": 18925,
+      "verified": 18925,
+      "variants": 39159,
+      "differences": [],
+      "all_rejected": 25,
+      "cross_checked": false,
+      "code_points_checked": 0,
+      "different_key_spelling": [],
+      "browser_group_or_rejection_disagreements": [],
+      "sha256": "c1e3bf20501f2dc04278d07dcd61d92fcbc5449e1df027e5eb541897c3b94404"
+    },
+    {
+      "python": "3.12.14",
+      "unicode": "15.0.0",
+      "families": 18987,
+      "verified": 18987,
+      "variants": 39283,
+      "differences": [],
+      "all_rejected": 25,
+      "cross_checked": true,
+      "code_points_checked": 1114112,
+      "different_key_spelling": [
+        67473
+      ],
+      "browser_group_or_rejection_disagreements": [],
+      "sha256": "d23543d478bad7c87205b13630c1dd27e5aa89bc86a044fdc644d07e85627761"
+    },
+    {
+      "python": "3.13.5",
+      "unicode": "15.1.0",
+      "families": 18987,
+      "verified": 18987,
+      "variants": 39283,
+      "differences": [],
+      "all_rejected": 25,
+      "cross_checked": false,
+      "code_points_checked": 0,
+      "different_key_spelling": [],
+      "browser_group_or_rejection_disagreements": [],
+      "sha256": "d23543d478bad7c87205b13630c1dd27e5aa89bc86a044fdc644d07e85627761"
+    }
+  ],
+  "comments_open": 0,
+  "remote_clearance": false
+}

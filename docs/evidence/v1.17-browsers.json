@@ -1,0 +1,423 @@
+{
+  "version": "1.17.0",
+  "revision": "95723fdfc3b1cc23c43b82970d65d75c3914949b",
+  "wheel_sha256": "85c6bfba06489185e59650008794cf7718c3f09e3bc0ebc267edcb41abc404b1",
+  "date": "2026-12-24",
+  "scope": "Installed source-only CLI, loopback workbench and saved reports on Linux. No user or project Lean code executed.",
+  "widths_css_pixels": [
+    1366,
+    320
+  ],
+  "source_groups": [
+    {
+      "case": "blank",
+      "summary": {
+        "files": 22,
+        "scored_files": 0,
+        "findings": 0,
+        "unknown_commands": 0,
+        "units": 0,
+        "program_lines": 0,
+        "proofs_excluded": 0,
+        "embedded_excluded": 0,
+        "uncertain_regions": 0
+      },
+      "score": {
+        "overall": null,
+        "dimensions": {
+          "correctness": null,
+          "conciseness": null,
+          "formatting": null,
+          "security": null,
+          "clarity": null,
+          "cohesion": null
+        },
+        "severity": {
+          "error": 0,
+          "warning": 0,
+          "info": 0
+        },
+        "penalties": {
+          "correctness": 0.0,
+          "conciseness": 0.0,
+          "formatting": 0.0,
+          "security": 0.0,
+          "clarity": 0.0,
+          "cohesion": 0.0
+        },
+        "divisor": 1,
+        "error_cap": false
+      },
+      "exit": 0,
+      "sha256": "909e4b4f14444569b390ccf484018dee04ffe590c1ece61e6f1fa78de72af4ba",
+      "source_manifest": "3edd90b3f1b9b207474ce22bea5032a52ca75362fb535bffeb162ea59dfc2949"
+    },
+    {
+      "case": "proofs",
+      "summary": {
+        "files": 3,
+        "scored_files": 0,
+        "findings": 0,
+        "unknown_commands": 0,
+        "units": 0,
+        "program_lines": 0,
+        "proofs_excluded": 113,
+        "embedded_excluded": 0,
+        "uncertain_regions": 0
+      },
+      "score": {
+        "overall": null,
+        "dimensions": {
+          "correctness": null,
+          "conciseness": null,
+          "formatting": null,
+          "security": null,
+          "clarity": null,
+          "cohesion": null
+        },
+        "severity": {
+          "error": 0,
+          "warning": 0,
+          "info": 0
+        },
+        "penalties": {
+          "correctness": 0.0,
+          "conciseness": 0.0,
+          "formatting": 0.0,
+          "security": 0.0,
+          "clarity": 0.0,
+          "cohesion": 0.0
+        },
+        "divisor": 1,
+        "error_cap": false
+      },
+      "exit": 0,
+      "sha256": "8100bfdea940f17f96e525a725a8054c0891a3cc68bdb67666c2d468646d45b3",
+      "source_manifest": "78671630d5d5bce474c95f3da43a9100cfd90c22440161188622881bf0937163"
+    },
+    {
+      "case": "programs",
+      "summary": {
+        "files": 3,
+        "scored_files": 3,
+        "findings": 11,
+        "unknown_commands": 0,
+        "units": 8,
+        "program_lines": 48,
+        "proofs_excluded": 0,
+        "embedded_excluded": 0,
+        "uncertain_regions": 0
+      },
+      "score": {
+        "overall": 95,
+        "dimensions": {
+          "correctness": 100,
+          "conciseness": 100,
+          "formatting": 92,
+          "security": 92,
+          "clarity": 82,
+          "cohesion": 100
+        },
+        "severity": {
+          "error": 0,
+          "warning": 1,
+          "info": 10
+        },
+        "penalties": {
+          "correctness": 0.0,
+          "conciseness": 0.0,
+          "formatting": 12.0,
+          "security": 12.0,
+          "clarity": 28.0,
+          "cohesion": 0.0
+        },
+        "divisor": 1.6,
+        "error_cap": false
+      },
+      "exit": 0,
+      "sha256": "b4baac1a642f1bc8058a3567f3a429ee1fcf83a8541058c1fe66a8b5f1a8ba10",
+      "source_manifest": "d7f2ac5137b664b4ee7f0ee16cf8401aca92b01da76a737a9a83d4054ecfaf14"
+    },
+    {
+      "case": "mixed",
+      "summary": {
+        "files": 28,
+        "scored_files": 3,
+        "findings": 11,
+        "unknown_commands": 0,
+        "units": 8,
+        "program_lines": 48,
+        "proofs_excluded": 113,
+        "embedded_excluded": 0,
+        "uncertain_regions": 0
+      },
+      "score": {
+        "overall": 95,
+        "dimensions": {
+          "correctness": 100,
+          "conciseness": 100,
+          "formatting": 92,
+          "security": 92,
+          "clarity": 82,
+          "cohesion": 100
+        },
+        "severity": {
+          "error": 0,
+          "warning": 1,
+          "info": 10
+        },
+        "penalties": {
+          "correctness": 0.0,
+          "conciseness": 0.0,
+          "formatting": 12.0,
+          "security": 12.0,
+          "clarity": 28.0,
+          "cohesion": 0.0
+        },
+        "divisor": 1.6,
+        "error_cap": false
+      },
+      "exit": 0,
+      "sha256": "d10261dd06e31b2394f22ad6583ef2daca5a439546d43d2bc7f7755dbcf45517",
+      "source_manifest": "08ea5dd2ca4b007a283e86f13753a7cdfb4e7ac2050c6fa8e530a0922fe08919"
+    }
+  ],
+  "revision_submissions": [
+    {
+      "width": 1366,
+      "case": "csv-original",
+      "score": 99,
+      "files": 6,
+      "zip_sha256": "70a91154b60261ff4db535bd4afbeb93c4a509f81bdcb58a9a910819664ae0b7",
+      "json_sha256": "dd5d300640006c9bc1f4ae3858ff20659753aaf740c18c0efa229aaa500818f7",
+      "html_sha256": "eb1bfcd87f93cea24f2de39e6b0da2d7b9d93db90568ec1ee0b2d4001c14cbeb",
+      "edges": 1,
+      "comparison": {}
+    },
+    {
+      "width": 1366,
+      "case": "csv-proof",
+      "score": 99,
+      "files": 6,
+      "zip_sha256": "8414fae5b5fdc94b4b27341458ae20d4c6a2499a658c03b0b995c2b8fb92bc27",
+      "json_sha256": "76281e806505c647eee7d827b6e7c610eb0208fb3b06129be3d5616b93bf8740",
+      "html_sha256": "4a928e38a2627f81d713a8811419436b3d98451eae4e481b698ffba931192ee8",
+      "edges": 1,
+      "comparison": {
+        "new": 0,
+        "retained": 6,
+        "resolved": 0,
+        "score_delta": 0
+      }
+    },
+    {
+      "width": 1366,
+      "case": "csv-fault",
+      "score": 69,
+      "files": 6,
+      "zip_sha256": "5c898897ab51781027da2713a53c4d9a430a2a496a153333dfd68b3db91a92d7",
+      "json_sha256": "0af8df22c3fa0907cda4ac1f40ad51154c23dd89ed541e424732e096ef25c809",
+      "html_sha256": "49060eb5d05efa965e3894738b21bb023f56e8bbc57c4812685573ce24a94b68",
+      "edges": 1,
+      "comparison": {
+        "new": 1,
+        "retained": 6,
+        "resolved": 0,
+        "score_delta": -30
+      }
+    },
+    {
+      "width": 1366,
+      "case": "csv-repair",
+      "score": 99,
+      "files": 6,
+      "zip_sha256": "8414fae5b5fdc94b4b27341458ae20d4c6a2499a658c03b0b995c2b8fb92bc27",
+      "json_sha256": "d08d16c2dc7e32f999cd2ac04d68e52c1f95b604743a4fd9faba559121ce36df",
+      "html_sha256": "3845ffee9521b1eb9fa181bd42d810b2b2d1dc46be7d6a949316bb934dae5689",
+      "edges": 1,
+      "comparison": {
+        "new": 0,
+        "retained": 6,
+        "resolved": 1,
+        "score_delta": 30
+      }
+    },
+    {
+      "width": 1366,
+      "case": "tabular-original",
+      "score": 98,
+      "files": 14,
+      "zip_sha256": "0febbc9fe5298874fa09e0f23037fc19b94f9cab179f1e9520084dd7e8544385",
+      "json_sha256": "e623a27cf3b57151e93f5fe4a977c1881f4df0ee9d503855c6a6043563ca1341",
+      "html_sha256": "1515dbc550606ba4aa49f94ca21b291a5509d6fb438819b7ae717fc99c67e49e",
+      "edges": 20,
+      "comparison": {}
+    },
+    {
+      "width": 1366,
+      "case": "tabular-fault",
+      "score": 69,
+      "files": 14,
+      "zip_sha256": "213b23063a5d41f7ac6f025a05e3775ae30987186ccd423223bdcbff6754d4be",
+      "json_sha256": "26c64482af8f0da2e60cbcd3c6c5962ae6f935ab7d467a4d1bfdb62ad06e1a82",
+      "html_sha256": "fc95713d1d65a255b369d545917886a14f988b49ebe948428d50d85693a48180",
+      "edges": 20,
+      "comparison": {
+        "new": 1,
+        "retained": 12,
+        "resolved": 0,
+        "score_delta": -29
+      }
+    },
+    {
+      "width": 1366,
+      "case": "tabular-repair",
+      "score": 98,
+      "files": 14,
+      "zip_sha256": "0febbc9fe5298874fa09e0f23037fc19b94f9cab179f1e9520084dd7e8544385",
+      "json_sha256": "83e1c0dfcf13c9310e0f212f9a6718d8bf5daf771610b5daadc469bf5d090755",
+      "html_sha256": "cfffa236f515bc8e90c517ddee103d2e0004ca3d09d3d298442ab39a2023171f",
+      "edges": 20,
+      "comparison": {
+        "new": 0,
+        "retained": 12,
+        "resolved": 1,
+        "score_delta": 29
+      }
+    },
+    {
+      "width": 1366,
+      "case": "lean4-parseit-original",
+      "score": 99,
+      "files": 29,
+      "zip_sha256": "d7393e3cad986d63304e2383277adacb768649a033716e262234d35a0262f912",
+      "json_sha256": "9d29c286c416f9895675def4a35c0fa31f69cf48bfb1f0890c2b57582ba23e4f",
+      "html_sha256": "8169ab8066096ddf2ec281b44b7e90de6f1d856bfcd7070cbceb336719cd1402",
+      "edges": 11,
+      "comparison": {}
+    },
+    {
+      "width": 1366,
+      "case": "lean4-parseit-proof",
+      "score": 99,
+      "files": 29,
+      "zip_sha256": "634a2567b7058ea45eae28b8d067b7ecb11ce2fcaac2eb5fa33f14586585121e",
+      "json_sha256": "f6cd6bc8342ffa291cbad2804751b24fa201de5a5d55fc98de2fa22988a61be1",
+      "html_sha256": "e519187c72e761c861244839c12125296a6a6d8b6622981dd396ddcdfc6f556d",
+      "edges": 11,
+      "comparison": {
+        "new": 0,
+        "retained": 58,
+        "resolved": 0,
+        "score_delta": 0
+      }
+    },
+    {
+      "width": 1366,
+      "case": "lean4-parseit-fault",
+      "score": 69,
+      "files": 29,
+      "zip_sha256": "4e80bc7f9243796eee2f41f2691b66e5a075365297250b75a62d40d54f1dcaf8",
+      "json_sha256": "cbbb645c9f5cba9357cbcf95781b06f2e71156b25f1ee905ccd4527dafebbfba",
+      "html_sha256": "cbf5591508228a0bf60c1d1c3df59d421f0a213da746003239ac54adda6f4dbd",
+      "edges": 11,
+      "comparison": {
+        "new": 1,
+        "retained": 58,
+        "resolved": 0,
+        "score_delta": -30
+      }
+    },
+    {
+      "width": 1366,
+      "case": "lean4-parseit-repair",
+      "score": 99,
+      "files": 29,
+      "zip_sha256": "634a2567b7058ea45eae28b8d067b7ecb11ce2fcaac2eb5fa33f14586585121e",
+      "json_sha256": "569cd08aee5b97e4d4dcca2bbe6484902a1ab36278f85463d5c3689104e807f8",
+      "html_sha256": "f17b412d0e3093e5613f8e361595a1739ec443be3e33e1a70d27b1b859b3b156",
+      "edges": 11,
+      "comparison": {
+        "new": 0,
+        "retained": 58,
+        "resolved": 1,
+        "score_delta": 30
+      }
+    }
+  ],
+  "engines": {
+    "chromium": {
+      "version": "156.0.8078.79",
+      "openings": 8,
+      "method": "offline simulation",
+      "result_sha256": "13b1da59c4aecb0afaf75ec02917efc1e3756676620e5c75be137a8a3e476478",
+      "revision_submissions": 22,
+      "revision_log_sha256": "66e36755c6045753c375f86a2e1646e9a72541da437dc1f3c6ba06923b784128"
+    },
+    "firefox": {
+      "version": "153.0",
+      "openings": 8,
+      "method": "offline simulation",
+      "result_sha256": "c3b7ec8ca74f4ba02e77dc1d990443ca40b2a1cfff23881d3d3bb34d1afd4ea4",
+      "revision_submissions": 22,
+      "revision_log_sha256": "aaca51f66498d6846a1e544565620823a139c9f8951de98f6b4d20d8c9521154"
+    },
+    "webkit": {
+      "version": "26.5",
+      "openings": 8,
+      "method": "no HTTP requests allowed",
+      "result_sha256": "ceb2f70a7589f70655d05397c5f84f9ed135b11cec629b6054dbb0abf2364312",
+      "revision_submissions": 22,
+      "revision_log_sha256": "6d33a739f6fa9f6d726c4bbd1dc35f9347cd9fe2ff40ab95dfe2ec583186efab"
+    }
+  },
+  "source_group_working_copies": {
+    "blank": "0016c25587ea5843fde88744d11e259e854e2ead92ef67dc9a9324ff0470544c",
+    "proofs": "fee5f5156ff489895bb3f065a4d987b53f841fbddc00e51883386ad8f71f02c7",
+    "programs": "777be98d42c1074d86c45879afeae62588a05cd32d97c27c0a042c1928c429da",
+    "mixed": "ca7cac68afced25fa4615b9fc0668665aeacaa7cd7589551d2a2d78282bc4018"
+  },
+  "revision_exports_identical_across_engines_and_widths": true,
+  "source_control_runs": 24,
+  "project_revision_runs": 66,
+  "isolation_check": {
+    "webkit_virtual_offline": "Reproduced a local file and in-memory Blob read failure with no application code in Playwright offline mode. Blocked HTTP(S) and checked the request log for WebKit. No requests observed while opening or exporting saved JSON.",
+    "blank_page_log_sha256": "2115e153994503eadc11192f27fd2f2f54a620ad1ad1aba9ccc6da12921aa07e"
+  },
+  "saved_reports": {
+    "engine": "chromium",
+    "versions": {
+      "1.0.0": 1,
+      "1.1.0": 1,
+      "1.2.0": 1,
+      "1.3.0": 1,
+      "1.4.0": 1,
+      "1.5.0": 1,
+      "1.6.0": 1,
+      "1.7.0": 1,
+      "1.8.0": 1,
+      "1.9.0": 1,
+      "1.10.0": 1,
+      "1.11.0": 1,
+      "1.12.0": 1,
+      "1.13.0": 1,
+      "1.14.0": 1,
+      "1.15.0": 30,
+      "1.16.0": 89,
+      "1.17.0": 12
+    },
+    "modes": {
+      "source": 94,
+      "trusted": 52
+    },
+    "distinct": 146,
+    "bytes": 98579897,
+    "maximum_bytes": 46867975,
+    "runs": 292,
+    "gate_failures_in_sample": 38,
+    "byte_identical_exports": 292,
+    "offline_requests": 0,
+    "page_errors": 0,
+    "log_sha256": "877cb18d9596fdf57a74867f210b6094baab0c4094a0869bd8102607b53c0e2e"
+  }
+}

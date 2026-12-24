@@ -171,6 +171,8 @@ security. Inspect errors and important warnings before comparing scores.
   imported calls, local names and operation warnings in both modes.
   The [classroom study](docs/verification-branches.md) traces two
   pricing faults, 25 simplifications and 119 missing program values.
+  The [folder study](docs/verification-folders.md) compares 49 files,
+  32 local program links and three repairs across browsers and the CLI.
 - [Source review](docs/sources.md) records source provenance and research.
 - [Security policy](SECURITY.md) describes the trust boundaries.
 - [Developer guide](CONTRIBUTING.md) covers verification and the merge gate.

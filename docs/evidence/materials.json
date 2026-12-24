@@ -1,0 +1,177 @@
+{
+  "checked_utc": "2026-12-24",
+  "method": "Every non-directory ZIP entry was read as data with CRC validation. Compared all regular files with the extracted bytes. Recorded symlinks separately. Classified regular files using path, suffix and header. UTF-8 counts exclude NUL bytes. Entry digest covers each archive-relative name, NUL, and SHA-256 digest bytes in archive order.",
+  "limits": "Only regular Lean inputs entered language assessment. File roles describe the archive, not line-by-line reading or execution. The Lean source ZIP is the upstream release named in source-checks.json. Uploaded byte equality is unknown.",
+  "archives": [
+    {
+      "archive": "reference-manual-release-2025-03-28.zip",
+      "archive_sha256": "d9151f26d10f3a1594f2dd463c0a00b5cd8878a06d1ef9411d197e48df733d41",
+      "entry_digest": "541309806f7370bd09e692065094b74391c884a86d46000275ac4599a082f295",
+      "entries": 606,
+      "regular": 606,
+      "symlinks": 0,
+      "lean_symlinks": 0,
+      "regular_bytes": 44044935,
+      "roles": {
+        "Lean source": {
+          "count": 158,
+          "utf8_without_nul": 158,
+          "bytes": 1995199
+        },
+        "configuration and metadata": {
+          "count": 58,
+          "utf8_without_nul": 58,
+          "bytes": 76152
+        },
+        "documentation, references and notices": {
+          "count": 25,
+          "utf8_without_nul": 25,
+          "bytes": 70040
+        },
+        "figures, fonts and PDF": {
+          "count": 319,
+          "utf8_without_nul": 1,
+          "bytes": 39935197
+        },
+        "other regular files": {
+          "count": 2,
+          "utf8_without_nul": 2,
+          "bytes": 175
+        },
+        "scripts and web assets": {
+          "count": 44,
+          "utf8_without_nul": 44,
+          "bytes": 1968172
+        }
+      },
+      "invalid_lean_text": [],
+      "generated_module_headers": 0,
+      "separate_generated_module_names": 0,
+      "largest_directories": {
+        "static": 364,
+        "Manual": 155,
+        ".vale": 49,
+        ".github": 13,
+        "figures": 6
+      }
+    },
+    {
+      "archive": "cslib-4.38.0-rc2.zip",
+      "archive_sha256": "b413853f03470da9ce0d1b794c1af1397d489dfb7f5de7daf6556d5fc43836ce",
+      "entry_digest": "39fb20175c4d7dedda6c58b9dd96d7f3be17ff66cfafb9a19298321de72ca7c2",
+      "entries": 461,
+      "regular": 461,
+      "symlinks": 0,
+      "lean_symlinks": 0,
+      "regular_bytes": 2808605,
+      "roles": {
+        "Lean source": {
+          "count": 401,
+          "utf8_without_nul": 401,
+          "bytes": 2630567
+        },
+        "configuration and metadata": {
+          "count": 20,
+          "utf8_without_nul": 20,
+          "bytes": 25383
+        },
+        "documentation, references and notices": {
+          "count": 25,
+          "utf8_without_nul": 25,
+          "bytes": 123104
+        },
+        "other regular files": {
+          "count": 3,
+          "utf8_without_nul": 3,
+          "bytes": 981
+        },
+        "scripts and web assets": {
+          "count": 12,
+          "utf8_without_nul": 12,
+          "bytes": 28570
+        }
+      },
+      "invalid_lean_text": [],
+      "generated_module_headers": 0,
+      "separate_generated_module_names": 0,
+      "largest_directories": {
+        "Cslib": 359,
+        "CslibTests": 48,
+        "scripts": 19,
+        ".github": 13,
+        ".devcontainer": 3
+      }
+    },
+    {
+      "archive": "lean4-4.38.0-rc2.zip",
+      "archive_sha256": "6895c62905ff5ef7cb00840c80156869fa5bb6fe13e1f1ade33228b079872047",
+      "entry_digest": "e94484d717b4e50673b88c38e5374721fa793e4fd481b9b9da4b66a230f0d8bb",
+      "entries": 16066,
+      "regular": 16055,
+      "symlinks": 11,
+      "lean_symlinks": 3,
+      "regular_bytes": 796106043,
+      "roles": {
+        "Lean source": {
+          "count": 8690,
+          "utf8_without_nul": 8687,
+          "bytes": 51803804
+        },
+        "configuration and metadata": {
+          "count": 982,
+          "utf8_without_nul": 963,
+          "bytes": 2388679
+        },
+        "documentation, references and notices": {
+          "count": 437,
+          "utf8_without_nul": 436,
+          "bytes": 1771656
+        },
+        "expected test output": {
+          "count": 1825,
+          "utf8_without_nul": 1825,
+          "bytes": 3212448
+        },
+        "figures, fonts and PDF": {
+          "count": 11,
+          "utf8_without_nul": 2,
+          "bytes": 381986
+        },
+        "generated C": {
+          "count": 2878,
+          "utf8_without_nul": 2878,
+          "bytes": 720772263
+        },
+        "native sources and headers": {
+          "count": 403,
+          "utf8_without_nul": 403,
+          "bytes": 3136161
+        },
+        "other regular files": {
+          "count": 316,
+          "utf8_without_nul": 266,
+          "bytes": 11935899
+        },
+        "scripts and web assets": {
+          "count": 513,
+          "utf8_without_nul": 513,
+          "bytes": 703147
+        }
+      },
+      "invalid_lean_text": [
+        "tests/elab_fail/1690.lean",
+        "tests/elab_fail/1707.lean",
+        "tests/elab_fail/301.lean"
+      ],
+      "generated_module_headers": 2878,
+      "separate_generated_module_names": 2878,
+      "largest_directories": {
+        "tests": 9561,
+        "src": 3121,
+        "stage0": 3108,
+        "doc": 171,
+        "script": 40
+      }
+    }
+  ]
+}
