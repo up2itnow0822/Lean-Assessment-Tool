@@ -348,3 +348,59 @@ example (ticks : Nat) : Nat × Nat := by
                         self.assertEqual(
                             r["summary"]["proofs_excluded"], int(command.startswith("lemma"))
                         )
+
+    def test_index_after_list_or_array_and_boolean_prefix(self):
+        for wrap in WRAPS:
+            for indexed in ("[9][0]!", "#[9][0]!"):
+                for following in (
+                    "#guard first == 9",
+                    "def second : Nat := succ 1\n#guard first + second == 11",
+                ):
+                    with self.subTest(scope=wrap, index=indexed, later=following):
+                        r = report(f"def first : Nat := {indexed}\n{wrap}\n{following}")
+                        self.assertEqual(r["files"][0]["declarations"][0]["end_line"], 1)
+                        self.assertEqual(
+                            [f["line"] for f in r["findings"] if f["rule"] == "COR003"], [1]
+                        )
+                        self.assertTrue(gate(r, fail_on="error")["passed"])
+            prefix = report(f"def balance : Bool := !\n{wrap}\nsorry")
+            self.assertEqual(
+                [f["rule"] for f in prefix["findings"] if f["severity"] == "error"], ["COR001"]
+            )
+
+    def test_tactic_after_bindings_does_not_consume_a_command_scope(self):
+        for binder in ("let", "have"):
+            for scope in WRAPS:
+                with self.subTest(binder=binder, scope=scope):
+                    t = "import Lean.Elab.Tactic.SolveByElim\n"
+                    t += "example (ticks : Nat) : Nat × Nat := by\n"
+                    t += f"  {binder} counter : Nat := ticks\n  constructor\n  solve_by_elim*\n"
+                    r = report(t + scope + "\ndef extra : Nat := succ 1\n#guard extra == 2")
+                    self.assertEqual(r["files"][0]["declarations"][0]["end_line"], 5)
+                    self.assertTrue(gate(r, fail_on="error")["passed"])
+
+    def test_alias_call_in_a_scoped_result_type(self):
+        for word in ("lemma", "constant", "fact", "corollary"):
+            for scope in WRAPS:
+                with self.subTest(word=word, scope=scope):
+                    defs = f"abbrev {word} (_ : Nat) := Nat\n"
+                    start = f"def mark (n : Nat) : {scope} {word} n := "
+                    r = report(defs + start + "sorry")
+                    self.assertEqual(r["summary"]["proofs_excluded"], 0)
+                    self.assertEqual(
+                        [f["rule"] for f in r["findings"] if f["severity"] == "error"], ["COR001"]
+                    )
+                    fixed = report(defs + start + "3\n#guard mark 0 == 3")
+                    self.assertEqual(fixed["summary"]["units"], 2)
+                    self.assertTrue(gate(fixed, fail_on="error")["passed"])
+
+    def test_scoped_proof_alias_after_a_check(self):
+        entry = "def first : Nat := 2\n#guard first == 2\n"
+        for scope in WRAPS:
+            for space in (" ", "\n  "):
+                with self.subTest(scope=scope, space=space):
+                    use = entry + "  " + scope + space + "lemma hidden : True := "
+                    r = report(use + "sorry")
+                    self.assertEqual(r["summary"]["proofs_excluded"], 1)
+                    self.assertEqual(r, report(use + "trivial"))
+                    self.assertEqual(r["summary"]["checks"], 1)
