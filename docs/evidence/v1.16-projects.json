@@ -1,0 +1,477 @@
+{
+  "version": "1.16.0",
+  "revision": "0a6e0d5445defce6ca848f1067d21a493c236f1c",
+  "wheel_sha256": "5f8a5bca6be830ea8d0fd405f51f6d33dd1ee4ff1bfe20bf17df1b1d9bdc1c73",
+  "date": "2026-12-24",
+  "scope": "Public Lean files read as text. Project code was never compiled or executed. The Lean module header parser read imports separately. The CLI gate is omitted when comparing with the workbench.",
+  "input_manifest": "270b2db096f9f40212e2d8b543deab2c3959b10f30ea50271b44286108518901",
+  "cli_runs": 14,
+  "cli_exports": 70,
+  "cli_disagreements": [],
+  "reviewed_projects": {
+    "csv": {
+      "repository": "Proven-Commons/csv",
+      "commit": "9d15dc85f786e7b99b2bb6c6e6b72db79ee1c9b4",
+      "source_files": 6,
+      "guard_lines": 0,
+      "headers": 6,
+      "imports_in_tree": 6,
+      "proof_terms_changed": 13,
+      "source_sha256": "c39a5b9902ae5eb1c02dfb75de4d20a450340ffb4c205f55522889a95399ab99",
+      "repeated_names": {},
+      "missing_value": [
+        "Csv/Value.lean",
+        40,
+        38
+      ],
+      "graph": {
+        "actual": 1,
+        "expected": 1,
+        "all_header_imports": 6,
+        "header_or_edge_differences": []
+      },
+      "cli": {
+        "original": {
+          "exit": 0,
+          "score": 99,
+          "errors": []
+        },
+        "repeat": {
+          "exit": 0,
+          "score": 99,
+          "errors": []
+        },
+        "proof": {
+          "exit": 0,
+          "score": 99,
+          "errors": [],
+          "change": {
+            "new": 0,
+            "retained": 6,
+            "resolved": 0,
+            "score_delta": 0,
+            "out_of_scope": 0
+          }
+        },
+        "fault": {
+          "exit": 1,
+          "score": 69,
+          "errors": [
+            [
+              "COR001",
+              "Csv/Value.lean",
+              40,
+              38
+            ]
+          ],
+          "change": {
+            "new": 1,
+            "retained": 6,
+            "resolved": 0,
+            "score_delta": -30,
+            "out_of_scope": 0
+          }
+        },
+        "repair": {
+          "exit": 0,
+          "score": 99,
+          "errors": [],
+          "change": {
+            "new": 0,
+            "retained": 6,
+            "resolved": 1,
+            "score_delta": 30,
+            "out_of_scope": 0
+          }
+        }
+      },
+      "summary": {
+        "files": 6,
+        "scored_files": 3,
+        "findings": 6,
+        "unknown_commands": 0,
+        "units": 27,
+        "program_lines": 112,
+        "proofs_excluded": 13,
+        "embedded_excluded": 0,
+        "uncertain_regions": 0
+      },
+      "browser": [
+        {
+          "project": "csv",
+          "width": 1366,
+          "directory_picker": false,
+          "mode": "flat",
+          "cli": {
+            "edges": 1,
+            "files": 6,
+            "score": 99,
+            "findings": 6,
+            "proofs": 13,
+            "embedded": 0,
+            "checks": 0
+          },
+          "web": {
+            "edges": 0,
+            "files": 6,
+            "score": 99,
+            "findings": 6,
+            "proofs": 13,
+            "embedded": 0,
+            "checks": 0
+          },
+          "path_matches": 2,
+          "fingerprints_equal": false,
+          "dimensions_equal": true,
+          "same_report_excluding_gate": false,
+          "restored_paths_and_text": false,
+          "zip_count": 6,
+          "offline_reexport_equal": true,
+          "offline_requests": 0,
+          "page_errors": []
+        },
+        {
+          "project": "csv",
+          "width": 320,
+          "directory_picker": false,
+          "mode": "flat",
+          "cli": {
+            "edges": 1,
+            "files": 6,
+            "score": 99,
+            "findings": 6,
+            "proofs": 13,
+            "embedded": 0,
+            "checks": 0
+          },
+          "web": {
+            "edges": 0,
+            "files": 6,
+            "score": 99,
+            "findings": 6,
+            "proofs": 13,
+            "embedded": 0,
+            "checks": 0
+          },
+          "path_matches": 2,
+          "fingerprints_equal": false,
+          "dimensions_equal": true,
+          "same_report_excluding_gate": false,
+          "restored_paths_and_text": false,
+          "zip_count": 6,
+          "offline_reexport_equal": true,
+          "offline_requests": 0,
+          "page_errors": []
+        }
+      ],
+      "loopback_with_paths": {
+        "runs": 4,
+        "same_results_as_cli_excluding_gate": true,
+        "html_matches": true,
+        "zip_status": 400,
+        "message": "Use distinct portable filenames without folders to save a ZIP"
+      }
+    },
+    "tabular": {
+      "repository": "nathanial/tabular",
+      "commit": "e8d822d55d865dd837f43e0a7beabb3754fe53e6",
+      "source_files": 14,
+      "guard_lines": 0,
+      "headers": 31,
+      "imports_in_tree": 24,
+      "proof_terms_changed": 0,
+      "source_sha256": "ad248afce90147d29cf36066cff06d2bc6db1bcacec86f407bfde1200d280b29",
+      "repeated_names": {},
+      "missing_value": [
+        "Tabular.lean",
+        73,
+        3
+      ],
+      "graph": {
+        "actual": 20,
+        "expected": 20,
+        "all_header_imports": 31,
+        "header_or_edge_differences": []
+      },
+      "cli": {
+        "original": {
+          "exit": 0,
+          "score": 98,
+          "errors": []
+        },
+        "repeat": {
+          "exit": 0,
+          "score": 98,
+          "errors": []
+        },
+        "fault": {
+          "exit": 1,
+          "score": 69,
+          "errors": [
+            [
+              "COR001",
+              "Tabular.lean",
+              73,
+              3
+            ]
+          ],
+          "change": {
+            "new": 1,
+            "retained": 12,
+            "resolved": 0,
+            "score_delta": -29,
+            "out_of_scope": 0
+          }
+        },
+        "repair": {
+          "exit": 0,
+          "score": 98,
+          "errors": [],
+          "change": {
+            "new": 0,
+            "retained": 12,
+            "resolved": 1,
+            "score_delta": 29,
+            "out_of_scope": 0
+          }
+        }
+      },
+      "summary": {
+        "files": 14,
+        "scored_files": 11,
+        "findings": 12,
+        "unknown_commands": 0,
+        "units": 76,
+        "program_lines": 360,
+        "proofs_excluded": 0,
+        "embedded_excluded": 0,
+        "uncertain_regions": 0
+      },
+      "browser": [
+        {
+          "project": "tabular",
+          "width": 1366,
+          "directory_picker": false,
+          "mode": "flat",
+          "cli": {
+            "edges": 20,
+            "files": 14,
+            "score": 98,
+            "findings": 12,
+            "proofs": 0,
+            "embedded": 0,
+            "checks": 0
+          },
+          "web": {
+            "edges": 0,
+            "files": 14,
+            "score": 98,
+            "findings": 12,
+            "proofs": 0,
+            "embedded": 0,
+            "checks": 0
+          },
+          "path_matches": 2,
+          "fingerprints_equal": false,
+          "dimensions_equal": true,
+          "same_report_excluding_gate": false,
+          "restored_paths_and_text": false,
+          "zip_count": 14,
+          "offline_reexport_equal": true,
+          "offline_requests": 0,
+          "page_errors": []
+        },
+        {
+          "project": "tabular",
+          "width": 320,
+          "directory_picker": false,
+          "mode": "flat",
+          "cli": {
+            "edges": 20,
+            "files": 14,
+            "score": 98,
+            "findings": 12,
+            "proofs": 0,
+            "embedded": 0,
+            "checks": 0
+          },
+          "web": {
+            "edges": 0,
+            "files": 14,
+            "score": 98,
+            "findings": 12,
+            "proofs": 0,
+            "embedded": 0,
+            "checks": 0
+          },
+          "path_matches": 2,
+          "fingerprints_equal": false,
+          "dimensions_equal": true,
+          "same_report_excluding_gate": false,
+          "restored_paths_and_text": false,
+          "zip_count": 14,
+          "offline_reexport_equal": true,
+          "offline_requests": 0,
+          "page_errors": []
+        }
+      ],
+      "loopback_with_paths": {
+        "runs": 3,
+        "same_results_as_cli_excluding_gate": true,
+        "html_matches": true,
+        "zip_status": 400,
+        "message": "Use distinct portable filenames without folders to save a ZIP"
+      }
+    },
+    "lean4-parseit": {
+      "repository": "fgdorais/lean4-parseit",
+      "commit": "ef1ef229e1bdf3d05afef26249dab75e4b840022",
+      "source_files": 29,
+      "guard_lines": 276,
+      "headers": 55,
+      "imports_in_tree": 50,
+      "proof_terms_changed": 4,
+      "source_sha256": "71c486e69698862be3c9e9232262e9403f6bc652d0b88049dca0ff04d9aec709",
+      "repeated_names": {
+        "Basic.lean": 3,
+        "Unicode.lean": 2,
+        "Combinators.lean": 2,
+        "ScalarArray.lean": 2,
+        "UTF.lean": 2,
+        "BNF.lean": 2,
+        "JSON.lean": 2,
+        "Roman.lean": 2
+      },
+      "missing_value": [
+        "ParseItExamples/Roman.lean",
+        37,
+        3
+      ],
+      "graph": {
+        "actual": 11,
+        "expected": 11,
+        "all_header_imports": 55,
+        "header_or_edge_differences": []
+      },
+      "cli": {
+        "original": {
+          "exit": 0,
+          "score": 99,
+          "errors": []
+        },
+        "repeat": {
+          "exit": 0,
+          "score": 99,
+          "errors": []
+        },
+        "proof": {
+          "exit": 0,
+          "score": 99,
+          "errors": [],
+          "change": {
+            "new": 0,
+            "retained": 58,
+            "resolved": 0,
+            "score_delta": 0,
+            "out_of_scope": 0
+          }
+        },
+        "fault": {
+          "exit": 1,
+          "score": 69,
+          "errors": [
+            [
+              "COR001",
+              "ParseItExamples/Roman.lean",
+              37,
+              3
+            ]
+          ],
+          "change": {
+            "new": 1,
+            "retained": 58,
+            "resolved": 0,
+            "score_delta": -30,
+            "out_of_scope": 0
+          }
+        },
+        "repair": {
+          "exit": 0,
+          "score": 99,
+          "errors": [],
+          "change": {
+            "new": 0,
+            "retained": 58,
+            "resolved": 1,
+            "score_delta": 30,
+            "out_of_scope": 0
+          }
+        }
+      },
+      "summary": {
+        "files": 29,
+        "checks": 276,
+        "scored_files": 21,
+        "findings": 58,
+        "unknown_commands": 0,
+        "units": 328,
+        "program_lines": 1301,
+        "proofs_excluded": 7,
+        "embedded_excluded": 13,
+        "uncertain_regions": 4
+      },
+      "browser": [
+        {
+          "project": "lean4-parseit",
+          "width": 1366,
+          "directory_picker": false,
+          "mode": "flat",
+          "cli": {
+            "edges": 11,
+            "files": 29,
+            "score": 99,
+            "findings": 58,
+            "proofs": 7,
+            "embedded": 13,
+            "checks": 276
+          },
+          "upload_error": "Duplicate file name. Use the CLI for nested directories.",
+          "offline_reexport_equal": true,
+          "offline_requests": 0,
+          "page_errors": []
+        },
+        {
+          "project": "lean4-parseit",
+          "width": 320,
+          "directory_picker": false,
+          "mode": "flat",
+          "cli": {
+            "edges": 11,
+            "files": 29,
+            "score": 99,
+            "findings": 58,
+            "proofs": 7,
+            "embedded": 13,
+            "checks": 276
+          },
+          "upload_error": "Duplicate file name. Use the CLI for nested directories.",
+          "offline_reexport_equal": true,
+          "offline_requests": 0,
+          "page_errors": []
+        }
+      ],
+      "loopback_with_paths": {
+        "runs": 4,
+        "same_results_as_cli_excluding_gate": true,
+        "html_matches": true,
+        "zip_status": 400,
+        "message": "Use distinct portable filenames without folders to save a ZIP"
+      }
+    }
+  },
+  "result_sha256": {
+    "cli": "fba7a809ab047cff5ea69982af457e51679d7f30e5f9afd1b9b2e97024886772",
+    "browser": "dc34fbc22aefdb8e1e06bea4492ce1808262c2c919aad7d0d2504fb0ec2421b7",
+    "loopback": "50c2bb4755e309fb7fd75afe87474a6735023d1258b52fcc96495202135c8f67"
+  }
+}

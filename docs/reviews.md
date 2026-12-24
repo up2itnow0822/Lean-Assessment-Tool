@@ -400,3 +400,44 @@ Anvil had no open feedback.
 resolution and visible evaluation effects to avoid harmful suggestions.
 Keep the limits explicit. Preserve existing assertion attribution.
 Open v1.16 and reset the count.
+
+## 20 · Reviewing a project in the browser · 2026-12-24
+
+**Operation.** We reviewed 49 files from [CSV](https://github.com/Proven-Commons/csv/tree/9d15dc85f786e7b99b2bb6c6e6b72db79ee1c9b4),
+[Tabular](https://github.com/nathanial/tabular/tree/e8d822d55d865dd837f43e0a7beabb3754fe53e6) and [ParseIt](https://github.com/fgdorais/lean4-parseit/tree/ef1ef229e1bdf3d05afef26249dab75e4b840022).
+The [installed v1.16 results](evidence/v1.16-projects.json) cover 14 CLI
+runs and 70 exports. No project code ran. The header parser saw 92
+explicit imports, 80 of them inside the three source trees. With both
+endpoints restricted to program files, the scanner found the expected
+32 direct links. Reversing input order and changing the hash seed left
+the reports byte-identical. Seventeen proof changes preserved all
+scores and finding identities. Introducing one missing program value
+per project produced three failed error gates. Each repair cleared the
+corresponding error.
+
+**Browser.** At 1,366 and 320 pixels, choosing the same individual
+files dropped their parent directories. In CSV one program link
+disappeared. In Tabular all 20 disappeared. The six scores still
+matched but the finding identities and working copies differed.
+ParseIt had eight repeated filenames, including three `Basic.lean`
+files, and could not be selected. All six saved CLI reports reopened
+and exported intact offline. In eleven direct loopback requests with
+relative names, all assessments agreed with the CLI apart from the
+CLI gate. The ZIP export rejected every set of nested names.
+
+**Market and research.** [The Lean extension](https://github.com/leanprover/vscode-lean4/blob/master/vscode-lean4/manual/manual.md#L664)
+uses an open project folder. [Lean Metrics](https://github.com/AxiomMath/lean-metrics)
+derives dependencies from built projects. [Lean 4 Web](https://github.com/leanprover-community/lean4web)
+uses a server to run Lean. We can recover the local project structure
+in source review from [browser relative paths](https://developer.mozilla.org/en-US/docs/Web/API/File/webkitRelativePath).
+The [entries API](https://wicg.github.io/entries-api/#names-and-paths)
+defines relative components and [Python's ZIP guidance](https://docs.python.org/3/library/zipfile.html#zipfile.ZipFile.write)
+explains why names in an archive must be relative. Anvil had no open
+feedback.
+
+**Decision.** Give the reviewer a folder choice and show its scope
+before submission. Preserve the same names when comparing an edit or
+saving the working copy. Use ordinary file selection and pasted text
+for independent inputs. Retain the 100-file limit and the 2 MiB request
+limit. Larger reviews already have the CLI and offline report viewer.
+Open v1.17 and reset the count.

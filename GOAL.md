@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.16
+**Phase:** build
+**Current version:** v1.17
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -221,6 +221,14 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] Reviewed all 41 changed results among [9,391 individual files](docs/evidence/v1.16-library.json). Combined review agreed with all 86,277 selected compiler locations, 11,973 explicit imports and 7,077 program links.
 - [x] [Independent reviews](docs/evidence/v1.16-reviews.json) cleared the installed revision. [Verification](docs/evidence/v1.16-release.json) passed 429 automated tests, 44 browser tests, all 54 acceptance checks covering all 52 requirements and six preflight checks. Verified rollback, upgrade and 252 offline report views.
 
+### v1.17 — Keep project paths through review and repair
+
+- [ ] Select a project folder in a supported browser. Keep relative module paths, including repeated filenames, without the folder's own name. Compare the CLI and browser on the three projects from round 20.
+- [ ] Show which sources will be submitted. Skip hidden entries, generated directories and unrelated files. Do not read skipped content or send a request on selection. Check unsupported browsers, cancellation, invalid or oversized input, and recovery without losing edits.
+- [ ] Revise a selected file, compare the projects and download an independent working copy. Verify the same relative names and text in the archive. Confirm that one nested file also keeps its path.
+- [ ] Check ZIP portability and rejection of ambiguous labels, including device names, file and folder collisions, Unicode aliases and unsafe path components. Keep flat uploads, offline viewing, source-only handling and request limits intact.
+- [ ] Verify the installed package, prior reports, rollback, tests, independent reviews and all acceptance requirements on the release revision.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -314,6 +322,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   confirmed the grades and exposed advice that would change computed
   values. The editor highlighted the middle of the expression and two
   nested branches were missed. Opened v1.16 and reset the empty count.
+
+- 2026-12-24 — [Round 20](docs/reviews.md#20--reviewing-a-project-in-the-browser--2026-12-24)
+  found a different module graph after selecting the same files in
+  the browser. A project with repeated names could not be opened.
+  Opened v1.17 and reset the empty count.
 
 ## Blockers
 
@@ -568,3 +581,7 @@ intermediate candidates, the review findings and the regression studies.
   behavioral test. Scores, proof exclusions and file positions now
   agree with the reviewed examples. All local gates passed. The
   GitHub creation restriction remains open.
+- 2026-12-24 — Verified 14 installed CLI assessments and 70 reports on
+  49 source files. Supplying their relative paths directly restored
+  all 32 program links. Recorded the [comparison](docs/evidence/v1.16-projects.json)
+  and opened v1.17 for the browser and working copy.

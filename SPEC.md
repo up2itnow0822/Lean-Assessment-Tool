@@ -62,6 +62,9 @@
 - REQ-050 When giving simplification advice, distinguish the identity function and Boolean constructors from names bound to other values. Skip conditional rewrites that would discard a visible nested action or a dependency on a branch binder. Check actual Lean results before and after representative edits.
 - REQ-051 When a programmer uses either accepted lambda arrow, the same values and proof arguments shall be in scope. Test ordinary and typed lambdas and preserve the original spelling and source offsets.
 - REQ-052 When a function returns another function or a pair of bounded values, the scanner shall retain unfinished calculations and exclude identifiable proof arguments and their deferred steps. Test adjacent conditional and equation branches, independent tactic goals and calls with different input and result types. Compare both modes before and after proof edits and repairs.
+- REQ-053 When a supported browser selects a folder, associate each eligible Lean file with its relative path inside that folder before reviewing it. Preserve distinct paths with equal final names. Keep the root name private. Check that imports, findings, proof exclusions and scores agree with reviewing the same files at the CLI.
+- REQ-054 When the reviewer selects a folder, skip hidden, generated and unrelated entries before reading source text. Show the selected scope before submission. Keep the previous editor contents after cancellation or a rejected selection. Preserve paste and individual file review when directory selection is unavailable.
+- REQ-055 When the reviewer edits and compares folder sources, track changes by relative path. On a working-copy request preserve the assessed labels and text in a ZIP even for a single nested file. Reject nonportable paths and collisions. Keep source text separate from assessment exports.
 
 ## Architecture and acceptance
 
