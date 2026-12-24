@@ -284,3 +284,43 @@ A diagnostic may have been consumed by `#guard_msgs`, or an error inside
 a proof may have prevented evaluation. Avoid exporting the expression
 that Lean quotes in the error. Keep the six scores independent of the
 number of successful assertions. Open v1.13 and reset the count.
+
+## 17 · Proof arguments, delayed goals and rounding · 2026-12-24
+
+**Operation.** Lean checked four versions of a warehouse program with
+six operations each, using one or two files and open or qualified names.
+For every layout the installed v1.13 source scan charged nine proof
+arguments after editing just those arguments. The score fell from 100
+to 69 and stayed there after repairing six program errors. The trusted
+scan charged none. On 300 uses of 30 signatures, source review reported
+all 392 proof holes as errors. It also charged 26 of 34 evidence inputs
+on 16 standard library operations in two calling forms.
+
+Lean computed the expected 196 numeric fields from 144 definitions
+with delayed goals. After introducing missing values and proofs,
+source review charged 138 proof positions. Trusted review missed 47
+exact program positions and produced 34 errors elsewhere, including
+fallbacks at declaration headers. A library inventory distinguished
+33 proof goals in 20 clauses from ordinary cleanup blocks. Source
+review left 673 tokens in the proof clauses outside its exclusions.
+Separate controls interleaved `try … finally` and `where finally`.
+
+**Score gates.** For one partial access among 96 units, the exact
+deduction is 9.6 divided by 19.2. Ties to even gives zero. A rounding
+error charged one point and failed a minimum of 100. Seven of ten
+exact ties in the independent sample failed the gate in both modes.
+The 20 neighbouring sizes in source mode agreed with rational arithmetic.
+
+**Market and research.** [Jixia](https://github.com/frenzymath/jixia)
+extracts elaborated symbols and tactic information. Lean distinguishes
+[delayed goals](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Parser/Term.lean#L857-L868)
+from [cleanup actions](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/Do/InferControlInfo.lean#L244).
+[lean-fmt](https://github.com/jcreinhold/lean-fmt) checks preservation
+when formatting. [SonarQube](https://github.com/SonarSource/sonarqube)
+uses quality gates. These checks reinforced the value of stable,
+explainable decisions on program changes. Anvil had no open feedback.
+
+**Decision.** Use visible input types before grading, retain the
+specific goal served by a tactic and keep cleanup actions executable.
+Use exact arithmetic for new gates. Verify older saved results by the
+rules used to produce them. Open v1.14 and reset the count.

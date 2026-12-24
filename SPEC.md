@@ -48,6 +48,12 @@
 - REQ-039 When trusted Lean leaves an unresolved value in a local recursive expression in a recognized program check, the assessment shall identify the check and explain how to test the helper separately. The notice shall not score the check, duplicate an error or describe hidden proof content.
 - REQ-040 For direct calls to parameters with ordinary explicit arrows and recognized data and proof domains, the assessment shall report missing program values at their argument positions and exclude proof arguments. Verify against Lean, including proof renames, shadowed names, tactic alternatives, nested statements and a callback passed to another function.
 
+- REQ-041 For a direct call with an unambiguous supported source signature, use the written parameter types to distinguish explicit proof inputs from values. Preserve this distinction through selected imports, named arguments, grouping, pipes and shadowing.
+- REQ-042 When a supported standard function is called with a known receiver or its qualified name, apply the same proof boundary in both forms. Keep neighbouring value arguments visible and check the result against Lean.
+- REQ-043 When a known constructor leaves data and proof goals for `where finally` or `by refine`, report missing data at its supplying expression. Keep proof steps out of the grade in named and bullet cases. Use actual goal types in trusted scans.
+- REQ-044 An executable `try … finally` cleanup shall retain program diagnostics independently of delayed proof clauses in the same declaration. Verify with distinct data and proof changes.
+- REQ-045 When calculating score deductions and weighted totals, round the exact quantities to the nearest integer with ties to even. Apply the same rule to saved-report verification for the new version. Earlier valid v1 reports shall open with their recorded scores and gates.
+
 ## Architecture and acceptance
 
 Parse first, project to program regions, apply declaration and graph rules, aggregate once

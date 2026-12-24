@@ -1,5 +1,15 @@
 # Change log
 
+## 1.14.0 — 2026-12-24
+
+- Source review distinguishes explicit proof inputs of known functions
+  from program arguments, including supported standard library methods.
+- Mixed delayed goals keep missing values at the point where they are
+  supplied. Proof steps and executable cleanup actions have separate scope.
+- Exact deductions follow the published tie rule, including at gate
+  thresholds. Earlier saved reports retain their original results. Create
+  a fresh baseline when comparing projects affected by these changes.
+
 ## 1.13.0 — 2026-12-24
 
 - Trusted assessments report failed `#guard` checks at the assertion
