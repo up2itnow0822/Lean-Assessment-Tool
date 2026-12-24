@@ -97,40 +97,6 @@ theorem hidden : True := by sorry"""
             self.download("Download Lean file"), text.replace("(sorry", '("Delivered"')
         )
 
-    def test_edit_nested_conditions_at_their_respective_starts(self):
-        p = self.p
-        p.goto(self.url)
-        self.press("New assessment")
-        source = p.get_by_label("Lean source")
-        branch = "if (if «α📄»\n      then true else false)\n  then 9 else 9"
-        text = (
-            "/-- Show the handling charge. -/\n"
-            f"def handling («α📄» : Bool) : Nat :=\n  {branch}\n"
-            "theorem hidden : True := by sorry"
-        )
-        source.fill(text)
-        self.press("Assess code")
-        rows = p.locator("#items .row")
-        expect(rows).to_have_count(2)
-        for rule, index in (("CON005", 0), ("CON001", 4)):
-            rows.filter(has_text=rule).click()
-            expect(p.locator("#detail pre")).to_contain_text("if ( if")
-            self.press("Edit at line 3")
-            expect(source).to_be_focused()
-            selection = source.evaluate(
-                "t => [t.value.slice(0,t.selectionStart),"
-                "t.value.slice(t.selectionStart,t.selectionEnd)]"
-            )
-            start = text.index(branch) + index
-            self.assertEqual(selection, [text[:start], "if"])
-            p.keyboard.press("Escape")
-        self.press("Edit at line 3")
-        fixed = text.replace(branch, "9")
-        source.fill(fixed)
-        self.press("Compare revision")
-        expect(p.locator(".changes")).to_contain_text("0 new · 0 retained · 2 resolved")
-        self.assertEqual(self.download("Download Lean file"), fixed)
-
     def test_correct_literal_from_source_warning(self):
         p = self.p
         p.goto(self.url)

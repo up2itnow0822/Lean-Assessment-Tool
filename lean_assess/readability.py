@@ -67,6 +67,21 @@ _UNFINISHED = SYNTAX.keys() | {"_"}
 _KEEP_TEST = _UNFINISHED | {"←", "<-", "do"}
 
 
+def _atomic(t: Token) -> bool:
+    return t.kind in {"ident", "number", "literal"} and t.value not in _UNFINISHED
+
+
+def _simple_results(tokens: list[Token], start: int, then: int) -> bool:
+    """Exclude branch binders, incomplete terms and longer expressions."""
+    if then <= start + 1 or then + 3 >= len(tokens):
+        return False
+    if tokens[start + 1].value == "let" or tokens[start + 2].value == ":":
+        return False
+    if tokens[then + 2].value != "else":
+        return False
+    return then + 4 == len(tokens) or tokens[then + 4].value in _ARM_END
+
+
 def _plain_branches(tokens: list[Token], operations: dict[int, str]) -> Iterator[tuple[Token, int]]:
     """Pair each then with its own if, including a conditional inside the test."""
     conditions: list[int] = []
@@ -76,13 +91,7 @@ def _plain_branches(tokens: list[Token], operations: dict[int, str]) -> Iterator
             conditions.append(i)
         elif t.value == "then" and conditions:
             start = conditions.pop()
-            if start < keep or i <= start + 1 or i + 3 >= len(tokens):
-                continue
-            if tokens[start + 1].value == "let" or tokens[start + 2].value == ":":
-                continue
-            if tokens[i + 2].value != "else":
-                continue
-            if i + 4 == len(tokens) or tokens[i + 4].value in _ARM_END:
+            if start > keep and _simple_results(tokens, start, i):
                 yield tokens[start], i
         elif conditions and (
             t.value in _KEEP_TEST
@@ -102,11 +111,7 @@ def _branches(out: Emitter, u: Unit, tokens: list[Token]) -> None:
         # for comparisons while directing the editor to the expression start.
         if operations.get(yes.start) == "Bool.true" and operations.get(no.start) == "Bool.false":
             code, message = "CON001", "The two results are true and false."
-        elif (
-            yes.value == no.value
-            and yes.kind in {"ident", "number", "literal"}
-            and yes.value not in _UNFINISHED
-        ):
+        elif yes.value == no.value and _atomic(yes):
             code, message = "CON005", "Both arms return the same atomic expression."
         else:
             continue
@@ -120,12 +125,7 @@ def _intervening_terms(body: list[Token]) -> bool:
 
 
 def _bindings(out: Emitter, u: Unit, body: list[Token]) -> None:
-    if (
-        len(body) == 2
-        and out.program.operations.get(body[0].start) == "id"
-        and body[1].kind in {"ident", "number", "literal"}
-        and body[1].value not in _UNFINISHED
-    ):
+    if len(body) == 2 and out.program.operations.get(body[0].start) == "id" and _atomic(body[1]):
         out.add("CON006", body[0], "The complete body applies id.", u)
     if len(body) < 5 or body[0].value != "let" or body[2].value != ":=":
         return

@@ -12,8 +12,8 @@ from .names import Declaration, Exports, Parameter
 from .parameters import domains
 from .prop_types import PropNames
 from .statements import statements
-from .syntax import FUN_ARROWS, LOCAL_BINDINGS, lambda_arrow, outer_indices
-from .type_terms import ARROWS, matching_pairs, typed_binders
+from .syntax import FUN_ARROWS, LOCAL_BINDINGS, outer_indices
+from .type_terms import ARROWS, lambda_arrow, matching_pairs, typed_binders
 
 
 def explicit_domains(head: list[Token]) -> list[tuple[str, list[Token]]]:

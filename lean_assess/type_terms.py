@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from .identifiers import canonical
 from .lexer import CLOSE, OPEN
 from .model import Token
-from .syntax import FUN_ARROWS, LOCAL_BINDINGS, signature_tokens
+from .syntax import FUN_ARROWS, LOCAL_BINDINGS, outer_indices, signature_tokens
 
 ARROWS = {"→", "->"}
 LOW_PRECEDENCE = LOCAL_BINDINGS | {"fun", "λ", "if", "match", "Σ", "Σ'"}
@@ -297,6 +297,16 @@ def hoare_triple(tokens: list[Token]) -> bool:
         if tokens[i].value == "⦃":
             return i > first + 1 and i < len(tokens) - 2 and pairs.get(i) == len(tokens) - 1
     return False
+
+
+def lambda_arrow(head: list[Token]) -> int | None:
+    """Look through typed binders, stopping before equations and later terms."""
+    for i in outer_indices(head):
+        if head[i].value in FUN_ARROWS:
+            return i
+        if head[i].value in {"|", ";"}:
+            break
+    return None
 
 
 def applied_lambda(tokens: list[Token]) -> Binding | None:

@@ -14,8 +14,16 @@ from .model import Token
 from .names import Parameter, Shape
 from .records import Projection, entries
 from .resolution import DATA
-from .syntax import FUN_ARROWS, lambda_arrow, outer_indices
-from .type_terms import ARROWS, codomain, matching_pairs, result_forms, typed_binders, ungroup
+from .syntax import FUN_ARROWS, outer_indices
+from .type_terms import (
+    ARROWS,
+    codomain,
+    lambda_arrow,
+    matching_pairs,
+    result_forms,
+    typed_binders,
+    ungroup,
+)
 
 BRANCH = FUN_ARROWS | {"then", "else", "exact", "refine", "refine'", "return"}
 

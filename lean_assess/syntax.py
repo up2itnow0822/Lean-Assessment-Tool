@@ -195,16 +195,6 @@ def outer_indices(tokens: list[Token], start: int = 0) -> Iterator[int]:
             depth += 1
 
 
-def lambda_arrow(head: list[Token]) -> int | None:
-    """Look through typed binders, stopping before equations and later terms."""
-    for i in outer_indices(head):
-        if head[i].value in FUN_ARROWS:
-            return i
-        if head[i].value in {"|", ";"}:
-            break
-    return None
-
-
 def _prefix(tokens: list[Token], i: int, pairs: dict[int, int]) -> int:
     while i:
         if tokens[i - 1].value in MODIFIERS:
