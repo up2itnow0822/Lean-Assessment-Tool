@@ -10,7 +10,7 @@ from .headers import header_parts
 from .identifiers import canonical, components, declaration_token
 from .lexer import CLOSE, GUARD_DIRECTIVES, OPEN
 from .model import Lexed, Token
-from .scoped import command_scopes
+from .scoped import command_scopes, mark_expression_scopes
 
 # The fun parser accepts both spellings. Keep the source token unchanged
 # for excerpts, offsets and comparison fingerprints. Match arms use =>.
@@ -236,7 +236,13 @@ def _after_operand(tokens: list[Token], i: int, start: int, check: Token) -> boo
         return False
     if tokens[start - 1].value == "#guard":
         return False
+    return _has_signature(tokens, i)
+
+
+def _has_signature(tokens: list[Token], i: int) -> bool:
     # Bound lookahead through grouped binders, even in unfinished input.
+    if i + 1 >= len(tokens) or tokens[i + 1].kind != "ident":
+        return False
     header = tokens[i + 2 : i + 258]
     for j in outer_indices(header):
         v = header[j].value
@@ -323,7 +329,17 @@ def _boundaries(tokens: list[Token], guards: dict[int, int]) -> Iterator[tuple[i
                 yield start, i
 
 
+def _wrapped_command(tokens: list[Token], i: int) -> bool:
+    t = tokens[i]
+    if t.value in ORDINARY:
+        return t.value in PROOF_KINDS | {"constant"} and _has_signature(tokens, i)
+    if t.value == "@":
+        return i + 1 < len(tokens) and tokens[i + 1].value == "["
+    return _command_token(t, 0) or t.value in MODIFIERS or t.kind == "command"
+
+
 def _command_ranges(tokens: list[Token], guards: dict[int, int]) -> list[tuple[int, int]]:
+    mark_expression_scopes(tokens, _wrapped_command)
     bounds = []
     previous = -1
     for start, head in _boundaries(tokens, guards):

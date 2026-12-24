@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 
 from .model import Token
@@ -17,6 +18,8 @@ OPERAND_PREFIX = frozenset(
     | {"→", "->", "↔", "∈", "∉", "∘"}
 )
 _CONTINUE = OPERAND_PREFIX | {
+    "!",
+    "¬",
     "do",
     "if",
     "match",
@@ -42,21 +45,41 @@ def _scope_end(tokens: list[Token], start: int) -> int | None:
     return None
 
 
-def mark_expression_scopes(tokens: list[Token]) -> None:
-    """Use the same expression boundary for local scopes and document terms."""
-    next_scope = -1
+def _chain(tokens: list[Token], i: int) -> list[tuple[int, int]]:
+    """Walk each nested prefix just once, stopping at the final operand."""
+    scopes = []
+    while i < len(tokens) and tokens[i].value in _WRAPPERS and tokens[i].kind == "ident":
+        if (end := _scope_end(tokens, i)) is None:
+            break
+        scopes.append((i, end))
+        i = end + 1
+    return scopes
+
+
+def mark_expression_scopes(
+    tokens: list[Token], starts_command: Callable[[list[Token], int], bool]
+) -> None:
+    """Distinguish commands and expressions on both sides of a scope.
+
+    A return can stand alone. A mandatory operand cannot. An unknown
+    word at command indentation may be the project's own command.
+    """
+    next_index = 0
     for i, token in enumerate(tokens):
-        if not i or token.value not in _WRAPPERS or token.kind != "ident":
+        if i < next_index or token.value not in _WRAPPERS:
             continue
-        end = _scope_end(tokens, i)
-        if end is None or (i != next_scope and _terminal_command(tokens, i)):
+        if not (scopes := _chain(tokens, i)):
             continue
-        # Keep the scope and its operand together. Marking the final
-        # 'in' keeps legal names like constant from starting a command.
-        # Preserve the lexical kind used in saved move comparisons.
-        tokens[i] = replace(token, continues_expression=True)
-        tokens[end] = replace(tokens[end], continues_expression=True)
-        next_scope = end + 1
+        next_index = scopes[-1][1] + 1
+        command = next_index < len(tokens) and starts_command(tokens, next_index)
+        if not _expression_scope(tokens, i, command):
+            continue
+        for start, end in scopes:
+            # Preserve the lexical kind used in saved move comparisons.
+            tokens[start] = replace(tokens[start], continues_expression=True)
+            # A genuine command after a missing operand remains independent.
+            if not command:
+                tokens[end] = replace(tokens[end], continues_expression=True)
 
 
 def _wrappers(tokens: list[Token], head: int, previous: int = -1) -> list[int]:
@@ -73,6 +96,16 @@ def _wrappers(tokens: list[Token], head: int, previous: int = -1) -> list[int]:
     return result
 
 
+def _in_tactic(tokens: list[Token], index: int) -> bool:
+    # A term parameter can also be named solve_by_elim. Require a
+    # nearby tactic block before interpreting '*' as a tactic suffix.
+    for pos in range(index - 1, max(index - 257, -1), -1):
+        word = tokens[pos].value
+        if word in {"by", ":=", "def", "theorem", "do", "return", "exact"}:
+            return word == "by"
+    return False
+
+
 def _needs_operand(tokens: list[Token], first: int) -> bool:
     """Is the token just before this scope a prefix or infix operator?"""
     if not first:
@@ -86,19 +119,30 @@ def _needs_operand(tokens: list[Token], first: int) -> bool:
         if name.value == "decl_name" and previous.value == "%" and name.end == previous.start:
             return False
         if name.value == "solve_by_elim" and previous.value == "*":
-            return False
+            return not _in_tactic(tokens, first - 2)
+    if previous.value == "exact":
+        return _in_tactic(tokens, first - 1)
+    if previous.value == "return" and previous.line < tokens[first].line:
+        return tokens[first].column > previous.column
     return previous.value in _CONTINUE
+
+
+def _expression_scope(tokens: list[Token], start: int, command: bool) -> bool:
+    if not command:
+        return not _terminal_command(tokens, start)
+    # A known command wins over a completed value on the same line,
+    # including a bare return. An unfinished prefix still needs a value.
+    return _needs_operand(tokens, start) and tokens[start - 1].value != "return"
 
 
 def command_scopes(tokens: list[Token], start: int, previous: int) -> list[int]:
     """Separate scopes introducing a declaration from the preceding program.
 
-    Even an indented scope or one sharing a line with a value can
-    introduce a fresh command. A required but missing operand still
-    belongs to the incomplete expression on its left.
+    This is called only after identifying an actual command. Even an
+    indented wrapper or one sharing a line with a value belongs to it.
     """
     wrappers = _wrappers(tokens, start, previous)
-    if wrappers and _needs_operand(tokens, wrappers[-1]):
+    if wrappers and tokens[wrappers[-1]].continues_expression:
         return []
     wrappers.reverse()
     return wrappers
