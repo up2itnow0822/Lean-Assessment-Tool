@@ -9,15 +9,24 @@ from .model import DOCUMENT, Token, Unit, contains, merge_spans
 from .syntax import META
 
 
+def _spaced_operator(prev: Token, t: Token, nxt: Token) -> bool:
+    """The colon in a notation atom is part of the spelling."""
+    if t.value == ":":
+        return (
+            not t.operator_colon
+            and nxt.value != ")"
+            and prev.value not in {"+", "-", "$", "%", "."}
+        )
+    return t.value == ":="
+
+
 def _operators(out: Emitter, unit: Unit) -> None:
     if unit.kind in META:
         return
     tokens = unit.tokens
     for i in range(1, len(tokens) - 1):
         prev, t, nxt = tokens[i - 1 : i + 2]
-        if t.value == ":" and (nxt.value == ")" or prev.value in {"+", "-", "$", "%", "."}):
-            continue
-        if t.value in {":", ":="} and (prev.end == t.start or t.end == nxt.start):
+        if _spaced_operator(prev, t, nxt) and (prev.end == t.start or t.end == nxt.start):
             out.add("FMT004", t, f"Space is missing next to {t.value}.", unit)
         if t.value in {",", ";"} and t.end == nxt.start and nxt.value not in {"]", ")", "}"}:
             out.add("FMT005", t, f"No space follows {t.value}.", unit)

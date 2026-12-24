@@ -292,6 +292,7 @@ def project(
     for cmd in commands(lexed, program.semantic.guards):
         scope.update(cmd)
         props.update(cmd, scope)
+        props.notation.mark_colons(cmd.tokens)
         if cmd.kind in PROGRAM_KINDS | PROOF_KINDS:
             _record(program, cmd, scope, props, literals)
         elif cmd.kind == "#guard":

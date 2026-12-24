@@ -25,6 +25,7 @@ class Token:
     doc_column: int = 0
     omits_document: bool = False
     continues_expression: bool = False
+    operator_colon: bool = False
 
     def index_bang(self, previous: str) -> bool:
         """Distinguish the partial indexing suffix xs[i]! from boolean negation."""
