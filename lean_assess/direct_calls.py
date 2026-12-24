@@ -146,6 +146,25 @@ class DirectCalls(Applications):
         if helpers:
             self.local_calls[key] = helpers
 
+    def _alias(
+        self, first: int, i: int, signature: Signature, scopes: CallScopes | None = None
+    ) -> bool:
+        """Only a complete, unchanged initializer can pass on a callback's inputs."""
+        start = i - 3
+        if start < first or self._word(start) != "let" or self._word(i - 1) != ":=":
+            return False
+        name = self.t[start + 1]
+        if name.kind != "ident" or name.value == "_" or self.initializers.get(start) != i + 1:
+            return False
+        key = canonical(name.value)
+        if scopes is None:
+            self.local_calls[start + 1] = {key: signature}
+        else:
+            begin, end = self.continuation(start, i + 1, len(self.t))
+            scopes.names.add(key)
+            scopes.bind(i, key, Binding(begin, end, {key: signature}))
+        return True
+
     def _index(self) -> dict[int, Binding]:
         """A later let can shadow a function without declaring its own type."""
         bindings = {}
@@ -169,6 +188,14 @@ class DirectCalls(Applications):
         scopes.bind(i, name, Binding(start, stop))
         return True
 
+    def _advance(self, scopes: CallScopes, i: int) -> None:
+        """Introduce local binders before resolving an occurrence at this position."""
+        scopes.advance(i)
+        hidden: dict[str, int] = {}
+        self.bindings.nested_parameters(i, scopes.names, hidden)
+        for key, stop in hidden.items():
+            scopes.bind(i, key, Binding(i, stop))
+
     def calls(
         self, first: int, end: int, shapes: dict[str, Parameters], *, local: bool = False
     ) -> None:
@@ -180,16 +207,17 @@ class DirectCalls(Applications):
             self.remaining -= 1
             if self.remaining < 0:
                 return
-            scopes.advance(i)
-            hidden: dict[str, int] = {}
-            self.bindings.nested_parameters(i, scopes.names, hidden)
-            for key, stop in hidden.items():
-                scopes.bind(i, key, Binding(i, stop))
+            self._advance(scopes, i)
             name = self._spelling(i)
             if self._bind(scopes, i, name, first, end):
                 continue
-            if sig := scopes.lookup(i, name):
+            sig = scopes.lookup(i, name)
+            if sig and (not local or not self._extend(scopes, first, i, sig)):
                 self.apply_signature(first, i, end, sig)
+
+    def _extend(self, scopes: CallScopes, first: int, i: int, sig: Signature) -> bool:
+        """Propagate a local signature through a simple chain of aliases."""
+        return self._spelling(i) in scopes.active and self._alias(first, i, sig, scopes)
 
     def apply_signature(self, first: int, i: int, end: int, sig: Signature) -> None:
         if not self._head(first, i):

@@ -379,6 +379,12 @@ class Resolution:
                 possible.add(decl)
         return _select(possible, supplied) if possible else None
 
+    def standard_conditional(self, name: str) -> bool:
+        """A namespace, open alias or variable can introduce a different ite."""
+        if name.startswith("_root_."):
+            return name[7:] in {"ite", "dite"}
+        return name in {"ite", "dite"} and self._find(name, None) is None
+
     def resolves(self, name: str) -> bool:
         return self._resolve(canonical(name)).predicate
 

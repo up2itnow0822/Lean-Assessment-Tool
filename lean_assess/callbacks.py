@@ -119,17 +119,6 @@ class Callbacks(DirectCalls):
             elif not self._alias(first, i, shapes[name]):
                 self.apply_signature(first, i, end, shapes[name])
 
-    def _alias(self, first: int, i: int, signature: Signature) -> bool:
-        """Only a complete, unchanged initializer can pass on a callback's inputs."""
-        start = i - 3
-        if start < first or self._word(start) != "let" or self._word(i - 1) != ":=":
-            return False
-        name = self.t[start + 1]
-        if name.kind != "ident" or name.value == "_" or self.initializers.get(start) != i + 1:
-            return False
-        self.local_calls[start + 1] = {canonical(name.value): signature}
-        return True
-
     def _statements(self, base: int) -> None:
         bindings = {}
         for i, block, start in statements(self.t, self.n.pairs, base):
@@ -358,7 +347,7 @@ class Callbacks(DirectCalls):
 
     def _functions(self, typ: list[Token]) -> None:
         base = self.n.body
-        self.paths = ResultBodies(self.n, self.initializers.get)
+        self.paths = ResultBodies(self.n, self.initializers.get, self.bindings)
         self._local_scopes(base)
         self._inferred_calls(base, self.bindings.where or len(self.t), domains(typ))
         if self.methods:

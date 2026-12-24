@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from .applications import Supplied
 from .atoms import atom_end, vector_suffix
 from .delayed import Boundary
-from .identifiers import KEYWORDS, canonical
+from .identifiers import canonical
 from .lexer import CLOSE
 from .local_scopes import LocalScopes
 from .model import Token
@@ -167,7 +167,6 @@ class Arguments:
         self.scopes = ResultScopes(nested)
         self.end = term_end
         self.pair_results = False
-        self.argument_end = 0
 
     def _word(self, i: int) -> str:
         return self.t[i].value if 0 <= i < len(self.t) else ""
@@ -290,29 +289,17 @@ class Arguments:
         elif self._word(i) == "." and canonical(self._word(i + 1)) == shape.constructor:
             self._apply(i + 2, shape, False)
 
-    def _application(self, i: int) -> None:
-        """Do not give a method argument the return type of the whole declaration."""
-        if i < self.argument_end or self._word(i) != "(" or i <= self.n.body:
-            return
-        previous = self.t[i - 1]
-        if previous.kind == "ident" and previous.value not in KEYWORDS:
-            self.argument_end = self.pairs.get(i, i)
-
-    def _branch(self, i: int, active: Result, root: Result) -> None:
-        # ResultBodies visited the actual returned pairs. A conditional
-        # inside an argument can have an unrelated type.
-        inferred = self.pair_results and active is root
-        direct = not inferred or (
-            i >= self.argument_end and self._word(i - 1) not in {"then", "else"}
-        )
-        self._expected(i, active.shape, active.wrapper, direct=direct)
+    def _begin(self, i: int, active: Result) -> None:
+        if active.shape and not active.wrapper:
+            self.n.argument(i, active.end, False)
+        self._expected(i, active.shape, active.wrapper)
 
     def classify(self, root: Result, result_start: int) -> None:
         if root.shape and self._word(self.n.body - 1) == "where":
             self._record(self.n.body, len(self.t), root.shape)
+        manual = root if self.pair_results else None
         stack = [root]
         for i, t in enumerate(self.t):
-            self._application(i)
             self._known(i, t.value)
             while i >= stack[-1].end:
                 stack.pop()
@@ -320,8 +307,10 @@ class Arguments:
                 stack.append(Result(min(inner.end, stack[-1].end), inner.shape, inner.wrapper))
             active = stack[-1]
             if i in (self.n.body, result_start) or inner:
-                if active.shape and not active.wrapper:
-                    self.n.argument(i, active.end, False)
-                self._expected(i, active.shape, active.wrapper)
+                self._begin(i, active)
             elif i > self.n.body and self._word(i - 1) in BRANCH:
-                self._branch(i, active, root)
+                # Direct pair results are projected along their actual
+                # return paths. A branch or exact inside a call can have
+                # a different type, even without parentheses.
+                direct = active is not manual
+                self._expected(i, active.shape, active.wrapper, direct=direct)

@@ -548,3 +548,9 @@ intermediate candidates, the review findings and the regression studies.
   method that takes an ordinary number. The scanner uses the declared
   receiver type. A termination hint now ends the returned expression,
   so the preceding branch keeps its bound separate from its value.
+- 2026-12-24 — The fourth candidate misread a match passed to a
+  function, a second field after `refine` and a function call whose
+  argument was a proof. Fixed all three. Added 29 missing values
+  across those cases, alias chains and local definitions of `ite`.
+  Both modes found all 29. Proof edits preserved the scores. Lean
+  accepted 52 checks after the value repairs.

@@ -16,6 +16,10 @@
 - Source review follows the declared types of returned functions
   and nested bounded pairs. Finishing a proof in one branch leaves
   any missing values in adjacent branches visible.
+- An excluded proof argument still makes a function call. The scanner
+  keeps those calls distinct from returning the function itself. It
+  checks the scope of `ite` and `dite` before treating their inputs as
+  branch results.
 
 ## 1.15.0 — 2026-12-24
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections.abc import Iterator
 
 from .catalog import module_key
@@ -110,9 +111,19 @@ def _plain_branches(tokens: list[Token], operations: dict[int, str]) -> Iterator
             keep = i
 
 
+def _continues(u: Unit, tokens: list[Token], index: int) -> bool:
+    """An excluded argument can still turn the visible name into a call."""
+    pos = bisect_left(u.excluded, (tokens[index].end,))
+    if pos == len(u.excluded):
+        return False
+    return index + 1 == len(tokens) or u.excluded[pos][0] < tokens[index + 1].start
+
+
 def _branches(out: Emitter, u: Unit, tokens: list[Token]) -> None:
     operations = out.program.operations
     for start, i in _plain_branches(tokens, operations):
+        if _continues(u, tokens, i + 1) or _continues(u, tokens, i + 3):
+            continue
         yes, no = tokens[i + 1], tokens[i + 3]
         # v1.15 anchored these diagnostics at 'then'. Preserve that context
         # for comparisons while directing the editor to the expression start.
@@ -179,8 +190,10 @@ def check_readability(out: Emitter) -> list[dict]:
         branches, args = decisions(u), parameters(out, u)
         _limits(out, u, branches, args)
         if u.kind not in META | TYPES:
-            _bindings(out, u, u.body)
-            _branches(out, u, u.body)
+            body = u.body
+            if body and not _continues(u, body, len(body) - 1):
+                _bindings(out, u, body)
+            _branches(out, u, body)
             _duplicates(out, u, bodies)
         rows.append(
             {

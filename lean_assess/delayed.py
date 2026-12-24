@@ -141,6 +141,31 @@ class Steps:
             yield i, end
             i = end + int(self._word(end) in SEPARATORS)
 
+    def _label(self, i: int, end: int, wildcards: bool) -> str:
+        t = self.t[i]
+        if t.value == "?" and i + 1 < end:
+            label = self.t[i + 1]
+            if label.kind == "ident" and label.start == t.end:
+                return canonical(label.value)
+        if wildcards and t.value == "_" and self._word(i - 1) != "?":
+            return "_"
+        return ""
+
+    def _placeholders(self, start: int, end: int, wildcards: bool) -> Iterator[tuple[int, str]]:
+        self.remaining -= end - start
+        if self.remaining < 0:
+            return
+        i = start
+        while i < end:
+            if self._word(i) == "by" and i + 1 < end:
+                # A nested tactic block owns all of its holes, even if
+                # the entire block already lies inside a proof argument.
+                i = self._through(i + 1, end, sequence=True)
+                continue
+            if label := self._label(i, end, wildcards):
+                yield i, label
+            i += 1
+
 
 class Delayed(Steps):
     """Use already classified proof spans to select only their delayed steps."""
@@ -165,33 +190,14 @@ class Delayed(Steps):
             return True
         return False if i in self.data else None
 
-    def _label(self, i: int, end: int, wildcards: bool) -> str:
-        t = self.t[i]
-        if t.value == "?" and i + 1 < end:
-            label = self.t[i + 1]
-            if label.kind == "ident" and label.start == t.end:
-                return canonical(label.value)
-        if wildcards and t.value == "_" and self._word(i - 1) != "?":
-            return "_"
-        return ""
-
     def _holes(
         self, start: int, end: int, wildcards: bool = False, *, refine: bool = False
     ) -> list[Hole]:
-        self.remaining -= end - start
-        if self.remaining < 0:
-            return []
-        holes: dict[int, Hole] = {}
-        i = start
-        while i < end:
-            if self._word(i) == "by" and i + 1 < end:
-                # A nested tactic block owns all of its holes, even if
-                # the entire block already lies inside a proof argument.
-                i = self._through(i + 1, end, sequence=True)
-                continue
-            if i not in self.refined and (label := self._label(i, end, wildcards)):
-                holes[i] = label, self._role(i)
-            i += 1
+        holes = {
+            i: (label, self._role(i))
+            for i, label in self._placeholders(start, end, wildcards)
+            if i not in self.refined
+        }
         if refine:
             # refine owns its placeholders. They are no longer available
             # for the declaration's later where-finally sequence.
@@ -258,7 +264,11 @@ class Delayed(Steps):
         """A shared step that also fills a data position is executable."""
         if self._word(first) != "<;>" and self._word(begin) != "all_goals":
             return False
-        if any(role is False for _, role in holes):
+        if self._word(first) == "<;>" and all(role for _, role in holes):
+            # This combinator targets the new subgoals only. The next
+            # outer step may still supply an independent value.
+            self.n.hide(first, self._through(begin, end))
+        elif any(role is False for _, role in holes):
             self._value(begin, end)
         return True
 

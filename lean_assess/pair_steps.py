@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import NamedTuple
 
-from .delayed import REFINES, Boundary, Steps
+from .delayed import FOCUS, REFINES, SOLVE, Boundary, Steps
 from .identifiers import canonical
 from .model import Span
 from .pair_fields import Pair, project_pair
@@ -28,7 +28,15 @@ def _goals(layout: Pair) -> dict[str, Field]:
 class PairSteps(Steps):
     def _actions(self, first: int, end: int) -> Iterator[Span]:
         for i, j in self._steps(first, end):
-            if self._word(i) not in {"let", "have", "skip"}:
+            if self._word(i) not in {
+                "let",
+                "have",
+                "skip",
+                "intro",
+                "intros",
+                "rintro",
+                "rename_i",
+            }:
                 yield i, j
 
     def project(self, first: int, end: int, layout: Pair | None) -> None:
@@ -40,8 +48,26 @@ class PairSteps(Steps):
         i, j = current
         if layout and self._word(i) == "constructor" and j == i + 1:
             self._constructor(actions, layout, self._word(j) == "<;>")
+        elif layout and self._word(i) in {"cases", "rcases", "induction", "split", "by_cases"}:
+            self._branches(actions, layout)
         else:
             self._assigned_pair(i, j, layout)
+
+    def _branches(self, actions: Iterator[Span], layout: Pair) -> None:
+        """Case tactics keep the result type in each independent alternative."""
+        for i, j in actions:
+            word = self._word(i)
+            if word == "·":
+                self.project(i + 1, j, layout)
+            elif word in {"case", "case'", "next"}:
+                start = next((k + 1 for k in range(i + 1, j) if self._word(k) == "=>"), j)
+                self.project(start, j, layout)
+            elif word in REFINES | {"exact"}:
+                self._assigned_pair(i, j, layout)
+                if not self._complete(i, j, actions, False):
+                    return
+            else:
+                return
 
     def _shared(self, i: int, j: int, layout: Pair) -> None:
         """Only a proof position common to both fields can be excluded."""
@@ -77,9 +103,23 @@ class PairSteps(Steps):
                 self.project(first, j, child)
             else:
                 self._assigned_pair(first, j, child)
-            if not pending or self._word(i) in REFINES:
-                # A refine may introduce more steps for the same field.
+            if not pending or not self._complete(i, j, actions, proof):
                 return
+
+    def _complete(self, i: int, j: int, actions: Iterator[Span], proof: bool) -> bool:
+        """Resume the next field only after known steps finish the current one."""
+        if self._word(i) not in REFINES:
+            return True
+        holes = sum(1 for _ in self._placeholders(i + 1, j, self._word(i) == "refine'"))
+        if self._word(j) == "<;>":
+            holes = 1
+        for _ in range(holes):
+            step = next(actions, None)
+            if not step or self._word(step[0]) not in FOCUS | SOLVE:
+                return False
+            if proof:
+                self.n.hide(*step)
+        return self.remaining >= 0
 
     def _assigned_pair(self, first: int, end: int, layout: Pair | None) -> None:
         """A wrapped pipeline or projection still belongs to the assigned term."""

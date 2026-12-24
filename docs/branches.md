@@ -75,6 +75,47 @@ def badge (id : Nat → Nat) (n : Nat) : Nat := id n
 function supplied by its caller. Returning `n` there would change the
 answer. Variable names can also shadow `true` and `false`.
 
+## Returning a function and calling it
+
+```lean
+def reader (read : True → Nat) : True → Nat :=
+  let next := read
+  next
+
+def value (read : True → Nat) : Nat :=
+  let next := read
+  next True.intro
+
+#guard reader (fun _ => 4) True.intro == 4
+#guard value (fun _ => 4) == 4
+```
+
+**CON002** applies to `reader`. It can return `read` directly.
+The final line in `value` calls the function. The proof argument
+doesn't count toward its score, but the call still has to supply
+that argument to produce a number. Write `read True.intro` if
+you remove this binding.
+
+## Inputs and return values
+
+```lean
+def index (p : Nat × Nat) : Fin 8 :=
+  ⟨p.2 % 8, Nat.mod_lt _ (by decide)⟩
+
+def selectIndex (flag : Bool) : Fin 8 :=
+  index <| if flag then ⟨1, 4⟩ else ⟨2, 5⟩
+
+#guard (selectIndex true).val == 4
+#guard (selectIndex false).val == 5
+```
+
+Both fields passed to `index` contain data. Replacing either `4` or
+`5` with `sorry` leaves a missing number and triggers **COR001**.
+Inside `index`, the second field proves the remainder is below eight.
+Changing the proof alone should preserve the score. For a pair
+assembled with `constructor`, a step shared by several goals stays
+visible if any goal requires a value.
+
 ## Before accepting an edit
 
 Use **Compare revision** to inspect other changes, including unused

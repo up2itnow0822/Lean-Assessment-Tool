@@ -8,18 +8,23 @@ from .model import Span
 from .pair_fields import Pair, project_pair
 from .pair_steps import PairSteps
 from .records import Projection
+from .recursion import RecursiveGroups
 from .recursive_layout import Scope
+from .result_helpers import ResultHelpers
 from .syntax import LOCAL_BINDINGS
 from .type_terms import lambda_arrow
 
 
 class ResultBodies:
-    def __init__(self, n: Projection, resume: Callable[[int], int | None]):
+    def __init__(
+        self, n: Projection, resume: Callable[[int], int | None], bindings: RecursiveGroups
+    ):
         self.n = n
         self.t = n.tokens
         self.remaining = 8 * len(self.t) + 96
         self.pairs = n.pairs
         self.resume = resume
+        self.helpers = ResultHelpers(n, bindings)
 
     def _outer(self, first: int, end: int) -> Iterator[int]:
         while first < end and self.remaining > 0:
@@ -77,6 +82,7 @@ class ResultBodies:
         stop = self.resume(start)
         if stop is None or stop <= start or stop >= end:
             return end
+        self.helpers.record(start, stop, end)
         return stop + int(self.t[stop].value == ";")
 
     def _parts(self, first: int, end: int, product: bool) -> Iterator[Span]:
@@ -94,8 +100,20 @@ class ResultBodies:
                 yield a, b
         elif word in LOCAL_BINDINGS:
             yield self._after(first, end), end
-        elif word == "by" and first + 1 < end and self.t[first + 1].value == "exact":
+        else:
+            yield from self._terms(first, end)
+
+    def _terms(self, first: int, end: int) -> Iterator[Span]:
+        word = self.t[first].value
+        if word == "by" and first + 1 < end and self.t[first + 1].value == "exact":
             yield first + 2, end
+        elif word == "show":
+            for i in self._outer(first + 1, end):
+                if self.t[i].value == "from":
+                    yield i + 1, end
+                    return
+        else:
+            yield from self.helpers.returned(first, end)
 
     def _values(
         self, first: int, end: int, product: bool, *, stop_at_lambda: bool = False
@@ -117,6 +135,13 @@ class ResultBodies:
         for i, j in self._values(first, end, False, stop_at_lambda=True):
             if self.t[i].value in {"fun", "λ"}:
                 yield i, j
+
+    def locals(self, bodies: dict[int, tuple[int, Pair]]) -> None:
+        """The declared result of each recursive helper belongs only to that helper."""
+        for first, (end, layout) in bodies.items():
+            if self.remaining <= 0:
+                break
+            self.project(first, end, not layout.property, layout)
 
     def project(self, first: int, end: int, product: bool, layout: Pair | None) -> None:
         # Follow the pair only along the direct result path. Its shape

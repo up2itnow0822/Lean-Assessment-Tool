@@ -393,10 +393,11 @@ class Nested:
 
     def _paths(self, typ: list[Token], bindings: RecursiveGroups, product: bool) -> bool:
         layout = result_pair(typ, self.props)
-        if layout or any(t.value == "by" for t in self.tokens[self.body :]):
+        if layout or bindings.pair_bodies or any(t.value == "by" for t in self.tokens[self.body :]):
             scopes = LocalScopes(self)
-            paths = ResultBodies(self, lambda i: self._continuation(i, bindings, scopes))
+            paths = ResultBodies(self, lambda i: self._continuation(i, bindings, scopes), bindings)
             paths.project(self.body, bindings.where or len(self.tokens), product, layout)
+            paths.locals(bindings.pair_bodies)
         return layout is not None
 
     def _finish(self, bindings: RecursiveGroups) -> list[Span]:

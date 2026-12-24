@@ -11,6 +11,7 @@ from .identifiers import canonical
 from .lexer import CLOSE
 from .local_scopes import LocalScopes, Shadows
 from .model import Semantic, Token
+from .pair_fields import Pair, result_pair
 from .prop_types import proof_value
 from .records import Projection
 from .recursive_layout import Scope
@@ -49,6 +50,7 @@ class RecursiveGroups(LocalScopes):
         super().__init__(projection)
         self.sem = semantic
         self.groups: dict[int, list[Member]] = {}
+        self.pair_bodies: dict[int, tuple[int, Pair]] = {}
         self.where: int | None = None
         self.commas: set[int] = set()
         self.parameters: dict[int, tuple[set[str], int]] = {}
@@ -78,7 +80,10 @@ class RecursiveGroups(LocalScopes):
         end = self.body_end(base, sep)
         if end is None or end <= sep + 1:
             return None
-        proof, data = self._result(base, self.t[colon:sep], sep, end)
+        typ = self.t[colon:sep]
+        proof, data = self._result(base, typ, sep, end)
+        if not proof and (shape := result_pair(typ, self.n.scope_at(base))):
+            self.pair_bodies[sep + int(self.t[sep].value == ":=")] = end, shape
         return Member(first, name, end, proof, sep, data)
 
     def _result(self, base: int, typ: list[Token], sep: int, end: int) -> tuple[bool, bool]:
