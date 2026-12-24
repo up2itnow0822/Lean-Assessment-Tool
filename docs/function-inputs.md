@@ -57,6 +57,10 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   by a local pattern has a different scope. On trusted code, use Lean's
   `#check @functionName` to inspect the full order. See the
   [delivery example](input-development.md#independent-review-of-e4f7e47).
+  An identifier introduced by a quantifier belongs to its type.
+  A named hole and its matching `case` label refer to a goal.
+  [Renaming these](input-development.md#independent-review-of-4af48b1)
+  should leave the assessment unchanged.
 * In `0#8` the width is a program input. In `0#'(by decide)` the
   parenthesized argument proves that the value fits. A chain such
   as `row.1.items` supplies one value. The next proof argument
@@ -83,11 +87,11 @@ remain visible. The artificial calls are never run or typechecked.
 | Call form | Data positions kept | Proof positions excluded |
 | --- | ---: | ---: |
 | Ordinary | 46,209 / 46,209 | 851 / 868 |
-| All arguments supplied with `@` | 65,519 / 65,519 | 1,481 / 1,662 |
+| All arguments supplied with `@` | 65,519 / 65,519 | 1,513 / 1,662 |
 | Only the first argument inside `(@f …)` | 53,545 / 53,545 | 841 / 868 |
-| All arguments with `@`, using `Nat` for a leading type parameter | 59,780 / 59,780 | 1,481 / 1,662 |
+| All arguments with `@`, using `Nat` for a leading type parameter | 59,780 / 59,780 | 1,513 / 1,662 |
 
-For example, 109 definitions had at least one visible proof input in
+For example, 90 definitions had at least one visible proof input in
 the fully explicit experiment. These are potential false findings.
 The figures apply to this sample and cannot establish accuracy on
 other projects. Inspect the `gaps` array to find affected names.

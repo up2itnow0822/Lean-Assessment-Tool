@@ -143,6 +143,26 @@ def errors(result):
     ]
 
 
+def assert_inputs(case, read, template, values, proofs, *, max_uncertain=0):
+    """Compare identical markers and a proof-only edit against the same answer key."""
+    case.assertEqual(template.count("?p"), proofs)
+    baseline = None
+    for proof in ("sorry", "(let proofMarker : Nat := 0; sorry)"):
+        code, expected = exercise(template, proof)
+        case.assertEqual(len(expected), values)
+        report = read(code, baseline)
+        case.assertEqual(errors(report), expected)
+        case.assertLessEqual(report["summary"]["uncertain_regions"], max_uncertain)
+        case.assertNotIn("proofMarker", json.dumps(report))
+        case.assertEqual(gate(report, fail_on="error")["passed"], baseline is not None)
+        if baseline:
+            case.assertEqual(report["score"], baseline["score"])
+            case.assertEqual(report["comparison"]["retained"], len(baseline["findings"]))
+            case.assertEqual(report["comparison"]["new"], 0)
+            case.assertEqual(report["comparison"]["resolved"], 0)
+        baseline = report
+
+
 class DirectInputs(unittest.TestCase):
     def test_grid(self):
         prior = None

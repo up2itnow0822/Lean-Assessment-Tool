@@ -7,7 +7,8 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Protocol
 
-from .identifiers import canonical, first_component, parent_name
+from .domain_names import default_names, mentioned
+from .identifiers import canonical, parent_name
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters, Variable
 from .section_vars import SectionSlots
@@ -130,10 +131,6 @@ def _receiver_type(typ: list[Token], owner: str, scope: ParameterScope) -> bool:
     return scope.nominal(canonical(field[0].value)).removeprefix("_root_.") == owner
 
 
-def _mentioned(tokens: list[Token]) -> set[str]:
-    return {first_component(canonical(t.value)) for t in tokens if t.kind == "ident"}
-
-
 def _instance_starts(head: list[Token]) -> set[int]:
     """The final pair of names in a simple [Class α] or [inst : Class α] binder."""
     return {
@@ -207,7 +204,7 @@ def register_variables(props: ParameterScope, tokens: list[Token], depth: int) -
             continue
         domain = fields[0][1]
         _generalize(props, domain, depth)
-        deps = tuple(k for k in _mentioned(domain) if k in props.variables)
+        deps = tuple(k for k in mentioned(domain) if k in props.variables)
         decl = props.binding(domain, local)
         item = Variable(depth, decl, implicit, props.role(domain, local), deps, domain[0].start)
         for label, _ in fields:
@@ -243,19 +240,20 @@ def _section(
     typ: list[Token],
     body: list[Token],
     captured: set[str],
+    head: list[Token],
 ) -> list[Parameter] | None:
     """A binder can shadow a section variable after its own type is read."""
     if not props.variables:
         return []
     bound: set[str] = set()
-    used: set[str] = set()
+    used = default_names(head)
     required = set(_class_uses(props, typ))
     for fields, _ in groups:
         if fields:
-            used.update(_mentioned(fields[0][1]) - bound)
+            used.update(mentioned(fields[0][1]) - bound)
             required.update(_class_uses(props, fields[0][1]))
             bound.update(canonical(name) for name, _ in fields)
-    used.update(_mentioned(typ) - bound)
+    used.update(mentioned(typ) - bound)
     used.update(captured - bound)
     return _dependencies(props, used, body, required)
 
@@ -353,7 +351,7 @@ def parameters(
     if head and head[-1].value in {":=", "|", "where"}:
         head = head[:-1]
     groups = (*_groups(head), *_arrows(typ))
-    section = _section(props, groups, typ, body, captured)
+    section = _section(props, groups, typ, body, captured, head)
     if section is None:
         return ()
     binders = _Binders(props, parent_name(name), [])

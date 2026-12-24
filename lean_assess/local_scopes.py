@@ -10,6 +10,9 @@ from .recursive_layout import Body, Scope
 from .syntax import BINDER_PREFIXES, LOCAL_BINDINGS, outer_indices
 
 ASSIGNMENTS = {":=", "←", "<-"}
+INTRODUCTIONS = {"intro", "rintro", "rename_i", "next"}
+LOCAL_NAMES = LOCAL_BINDINGS | {"obtain"}
+BINDERS = BINDER_PREFIXES | INTRODUCTIONS | {"|", "for", "obtain", "case", "case'"}
 
 
 @dataclass
@@ -81,12 +84,24 @@ class LocalScopes:
             if v == "in" and self._word(i + 1) == "in":
                 # The second loop variable in "for a in xs, b in ys".
                 continue
-            if v in {":=", "=>", ";", "return", "exact", "in", "with", "←", "<-"}:
+            if v == "with":
+                return self._rcases(first, j)
+            if v in {":=", "=>", ";", "return", "exact", "in", "←", "<-"}:
                 break
-            if v in BINDER_PREFIXES or v in {"|", "intro", "for"}:
+            if v in BINDERS:
                 if v in {"mut", "rec"} and self._word(j - 1) == "let":
                     return j - 1
                 return j
+        return None
+
+    def _rcases(self, first: int, split: int) -> int | None:
+        """In 'rcases term with pattern', only the pattern introduces names."""
+        for j in range(split - 1, max(first, split - 96) - 1, -1):
+            word = self._word(j)
+            if word == "rcases":
+                return j
+            if word in {"match", "match?", "cases", "induction", "with", "=>", ";", ":="}:
+                return None
         return None
 
     def _statement(self, start: int) -> bool:
@@ -126,7 +141,7 @@ class LocalScopes:
         return i == binder + 1 or first in {"some", "⟨", "(", ".", "[", "Except.ok", "Except.error"}
 
     def shadow(self, binder: int, i: int, end: int) -> tuple[int, int]:
-        if self._word(binder) not in LOCAL_BINDINGS or not self._let_name(binder, i):
+        if self._word(binder) not in LOCAL_NAMES or not self._let_name(binder, i):
             return i, self._shadow_end(binder, i, end)
         if self._word(binder - 1) in {"if", "unless"}:
             # "if let some f := ... then ... else ..." binds f only on success.
@@ -164,13 +179,14 @@ class LocalScopes:
     def _shadow_end(self, binder: int, i: int, end: int) -> int:
         """A lambda owns indented lines and nested let continuations."""
         kind = self.t[binder].value
-        local = kind in LOCAL_BINDINGS and i == binder + 1
+        local = kind in LOCAL_NAMES and i == binder + 1
         indent = self._indent(binder)
-        own_line = kind == "intro" and self.t[binder].column == indent
+        statement = kind in INTRODUCTIONS or kind == "rcases"
+        own_line = statement and self.t[binder].column == indent
         scope = Scope(
             indent + int(not local and not own_line),
             pending=int(local),
-            block=kind == "intro",
+            block=statement,
             pattern=kind in {"|", "for"},
         )
         return self._scope_end(binder + 1, i, end, scope)

@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from .identifiers import canonical
 from .lexer import CLOSE, OPEN
 from .model import Token
-from .syntax import LOCAL_BINDINGS
+from .syntax import LOCAL_BINDINGS, signature_tokens
 
 ARROWS = {"→", "->"}
 LOW_PRECEDENCE = LOCAL_BINDINGS | {"fun", "λ", "if", "match", "Σ", "Σ'"}
@@ -188,8 +188,8 @@ def _bindings(group: list[Token]) -> Iterator[tuple[str, list[Token]]]:
     for i, token in enumerate(group):
         if token.value == ":":
             typ = group[i + 1 :]
-            for j in group_indices(typ, matching_pairs(typ), 0, len(typ)):
-                if typ[j].value == ":=":
+            for j, word in signature_tokens(typ, 0):
+                if word == ":=":
                     typ = typ[:j]
                     break
             for name in group[:i]:

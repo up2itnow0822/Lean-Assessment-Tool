@@ -400,3 +400,9 @@ intermediate candidates, the review findings and the regression studies.
   variables and helpers to track captured names. Matched all 33
   [reviewer examples](docs/input-development.md#independent-review-of-e4f7e47)
   and checked the types of 92 additional definitions with Lean.
+
+- 2026-12-24 — Held `4af48b1` for proof binders and tactic labels
+  mistaken for section arguments. Separated local type binders and
+  goal names from outer references. Replayed 41 reviewer files and
+  matched the 276 expected locations. Verified 228 data positions in
+  [92 more declarations](docs/input-development.md#independent-review-of-4af48b1).

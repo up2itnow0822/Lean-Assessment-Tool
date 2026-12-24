@@ -9,7 +9,7 @@ from lean_assess.render import render
 from lean_assess.scoring import gate
 
 from .test_assertions import evaluate
-from .test_direct_inputs import errors, exercise
+from .test_direct_inputs import assert_inputs, errors, exercise
 from .test_recursive_blocks import source
 
 # These bodies introduce one additional argument. The group below them
@@ -156,20 +156,7 @@ PROOFS = ("sorry", "(let proofMarker : Nat := 0; sorry)")
 
 class CapturedInputs(unittest.TestCase):
     def check_all(self, read):
-        cases = template()
-        self.assertEqual(cases.count("?p"), 92)
-        baseline = None
-        for proof in PROOFS:
-            code, expected = exercise(cases, proof)
-            self.assertEqual(len(expected), 235)
-            report = read(code, baseline)
-            self.assertEqual(errors(report), expected)
-            self.assertNotIn("proofMarker", json.dumps(report))
-            self.assertEqual(gate(report, fail_on="error")["passed"], baseline is not None)
-            if baseline:
-                self.assertEqual(baseline["score"], report["score"])
-                self.assertEqual(len(baseline["findings"]), report["comparison"]["retained"])
-            baseline = report
+        assert_inputs(self, read, template(), 235, 92, max_uncertain=3)
 
     def test_body_references(self):
         self.check_all(source)

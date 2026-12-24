@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Collection
 
+from .domain_names import label, local_indices
 from .identifiers import canonical, first_component
 from .local_scopes import LocalScopes, Shadows
 from .recursion import RecursiveGroups
@@ -63,17 +64,9 @@ class Captures(LocalScopes):
             return self._quantified(start, i)
         return self.shadow(start, i, len(self.t))
 
-    def _label(self, i: int) -> bool:
-        """Keep the last name of a type in 'let v : Vector Nat n := …'."""
-        if self._word(i + 1) != ":=":
-            return False
-        previous = self._word(i - 1)
-        if previous in {"(", "{", ",", "with", "where"}:
-            return True
-        return i > 0 and self.t[i - 1].line < self.t[i].line
-
     def collect(self, names: Collection[str], bindings: RecursiveGroups) -> set[str]:
         found: set[str] = set()
+        local = local_indices(self.t, self.n.pairs, self.n.body)
         shadowed = Shadows()
         helpers = (
             bindings.local_names.get(bindings.where, set()) if bindings.where is not None else set()
@@ -82,10 +75,10 @@ class Captures(LocalScopes):
             token = self.t[i]
             shadowed.advance(i)
             bindings.nested_parameters(i, names, shadowed.active)
-            if token.kind != "ident" or self._word(i - 1) == ".":
+            if token.kind != "ident" or i in local:
                 continue
             name = first_component(canonical(token.value))
-            if name in found or name not in names or name in helpers or self._label(i):
+            if name in found or name not in names or name in helpers or label(self.t, i):
                 continue
             if bounds := self._local(i):
                 shadowed.record(name, i, *bounds)

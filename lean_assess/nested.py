@@ -20,7 +20,7 @@ from .prop_types import (
 )
 from .recursion import RecursiveGroups
 from .resolution import DATA
-from .syntax import LOCAL_BINDINGS, outer_indices
+from .syntax import LOCAL_BINDINGS, outer_indices, signature_tokens
 from .type_terms import codomain, matching_pairs, value_range
 
 HTML_DATA = DATA | {"Html", "Lean.Html"}
@@ -120,10 +120,8 @@ class Nested:
 
     def _default(self, a: int, b: int) -> None:
         group = self.tokens[a:b]
-        delimiters = {
-            group[i].value: i for i in outer_indices(group) if group[i].value in {":", ":="}
-        }
-        colon, assign = delimiters.get(":"), delimiters.get(":=")
+        colon = next((i for i in outer_indices(group) if group[i].value == ":"), None)
+        assign = next((i for i, v in signature_tokens(group, 0) if v == ":="), None)
         if colon is None or assign is None or colon >= assign:
             return
         if self.props.proposition(group[colon + 1 : assign], self.binders):

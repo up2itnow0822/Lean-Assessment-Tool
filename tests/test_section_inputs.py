@@ -7,10 +7,9 @@ import shutil
 import unittest
 
 from lean_assess.engine import assess
-from lean_assess.scoring import gate
 
 from .test_assertions import evaluate
-from .test_direct_inputs import errors, exercise
+from .test_direct_inputs import assert_inputs, errors, exercise
 from .test_recursive_blocks import source
 
 SECTIONS = """set_option linter.unusedVariables false
@@ -185,19 +184,7 @@ def take9 := @concrete Nat Bool % % ?p %
 
 class SectionArguments(unittest.TestCase):
     def check_variables(self, read):
-        baseline = None
-        for proof in ("sorry", "(let proofMarker : Nat := 0; sorry)"):
-            code, expected = exercise(SECTIONS + STRUCTURES, proof)
-            self.assertEqual(len(expected), 103)
-            report = read(code, baseline)
-            self.assertEqual(errors(report), expected)
-            self.assertEqual(report["summary"]["uncertain_regions"], 0)
-            self.assertNotIn("proofMarker", json.dumps(report))
-            self.assertEqual(gate(report, fail_on="error")["passed"], baseline is not None)
-            if baseline:
-                self.assertEqual(report["score"], baseline["score"])
-                self.assertEqual(report["comparison"]["retained"], len(baseline["findings"]))
-            baseline = report
+        assert_inputs(self, read, SECTIONS + STRUCTURES, 103, 43)
 
     def test_variables(self):
         self.check_variables(source)

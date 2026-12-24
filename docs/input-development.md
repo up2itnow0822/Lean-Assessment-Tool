@@ -172,3 +172,33 @@ also compare names in dependent types, conditional hypotheses, loop
 bodies and tuple patterns. Lean's printed signatures confirm that 51
 of the 92 definitions take the extra argument. Both proof variants
 have 235 data positions and 92 proof positions.
+
+## Independent review of `4af48b1`
+
+The reviewers matched all 279 files to the archive with SHA-256
+`f835aa9bcdeece2e0ae666d42b7d9dbbae19b898019cba4622db8a01b4a55b61`.
+All preceding examples passed. Two new controls showed why a name
+match alone cannot establish that a function uses a section parameter.
+
+* In `(_ok : ∀ offset : Nat, offset = offset)` the two uses of
+  `offset` are bound inside the proposition. In `(_ok : ∀ n : Nat,
+  n = offset)` the last name can come from the enclosing section.
+* In `refine ⟨?offset, ?total⟩`, `case offset` names a goal.
+  Inside `case total => exact offset + x`, `offset` can refer to
+  the outer variable. Renaming just a goal must leave the score intact.
+
+Both errors changed which input was graded. In the paired examples
+they could also leave a proof name visible in an excerpt. The earlier
+version passed 33 of 41 files. Three reports contained the marker.
+The revised source pass keeps all 276 expected error positions across
+the 41 files and no markers.
+
+The [new tests](../tests/test_domain_inputs.py) exercise 46 parameter
+types, 23 delayed goal examples, 11 defaults and local expressions,
+and 12 tactic patterns. Lean accepted both variants of the 92
+declarations. They have 228 missing program values and 92 proof
+arguments each. A separate invoice example checks a renamed binder
+and goal, five exports, a comparison, two repairs and two `#guard`
+results. Lean's [binder elaborator](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/Binders.lean#L106-L124)
+also explains why the scanner treats an ordinary default expression
+and a tactic saved for the call site differently.
