@@ -196,3 +196,98 @@ example : PProd True False := sorry
 example : _root_.PProd True False := §
 end Alternatives
 """
+
+QUANTIFIED = """def Within (x y : Nat) : Prop := x ≤ y
+local infix:45 " withinBound " => Within
+def Table (_ _ : Type) : Type := Nat
+local infix:55 " beside " => Table
+example : ∃ p : Nat × Nat, p.1 = p.2 := §
+example : exists p : Nat × Nat, p.1 = p.2 := §
+example : ∃ p : Nat ⊕ Nat, p = p := §
+example : ∃ p : Nat ⊕' Nat, p = p := §
+example : ∃ p : Nat ×' Nat, p = p := §
+example : ∃ p : Nat beside Nat, p withinBound 3 := §
+example : ∃ f : Nat → Nat, f 0 withinBound 2 := §
+example : ∃ p : Nat × Nat, ∃ q : Nat ⊕ Nat, p = p ∧ q = q := §
+example : ∀ x : Nat, ∃ y : Nat × Nat, x withinBound y.1 := §
+example : True ×' ∃ p : Nat × Nat, p.1 = p.2 := §
+example : (∃ p : Nat × Nat, p.1 = p.2) ×' True := §
+example : Nat ×' ∃ p : Nat × Nat, p.1 = p.2 := sorry
+example : (∃ p : Nat × Nat, p.1 = p.2) ×' Nat := sorry
+example : Decidable (∃ p : Nat × Nat, p.1 = p.2) := sorry
+example : (x : Nat) ×' (y : Nat) ×' x > y := sorry
+example : Nat ⊕' ∃ n : Nat, n withinBound 4 := sorry
+example : (∃ p : Nat × Nat, p.1 = p.2) → Nat := sorry
+"""
+
+APPLICATION = """def Below (n : Nat) : Prop := n < 7
+def Package (_ _ : Prop) : Type := Nat
+local prefix:max "approved " => Below
+local notation "packetFlag" => True
+local notation "uLen" => 1
+local notation "vLen" => 1
+example : And approved 1 approved 2 := §
+example : And packetFlag packetFlag := §
+example : Nat.add uLen vLen = 2 := §
+example : Nat.add (Nat.add uLen vLen) uLen = 3 := §
+example : Iff approved 1 approved 2 := §
+example : And approved 1 True := §
+example : And True approved 1 := §
+example : Package approved 1 approved 2 = Nat := §
+example : Package approved 1 approved 2 := sorry
+example : PProd packetFlag packetFlag := §
+example : PProd approved 1 approved 2 := §
+example : PSum approved 1 approved 2 := sorry
+example : PProd Nat approved 1 := sorry
+example : PProd approved 1 Nat := sorry
+example : @PProd (approved uLen) approved vLen := §
+example : PProd packetFlag (Package approved 1 approved 2) := sorry
+"""
+
+PARAMETERIZED = """section
+variable (capacity : Nat)
+inductive Enough (used : Nat) : Prop where
+  | ok (cert : used ≤ capacity)
+local infix:45 " accepts " => Enough
+example : 5 accepts 3 := §
+inductive Transfer : Nat → Prop where
+  | ok (used : Nat) (cert : used ≤ capacity) : Transfer used
+local infix:45 " transfers " => Transfer
+example : 5 transfers 3 := §
+structure Clearance (used : Nat) : Prop where
+  cert : used ≤ capacity
+local infix:45 " clears " => Clearance
+example : 5 clears 3 := §
+structure Tracking (used : Nat) : Type where
+  info : String
+  cert : used ≤ capacity
+local infix:45 " tracks " => Tracking
+example : 5 tracks 3 := sorry
+inductive DefaultLabel (used : Nat) : Prop where
+  | capacity (cert : used ≤ 5)
+local prefix:45 "defaultLabel " => DefaultLabel
+example : defaultLabel 0 := §
+inductive Limited (used : Nat) : Prop where
+  | ok (capacity : Nat) (cert : used ≤ capacity)
+local prefix:45 "limited " => Limited
+example : limited 0 := §
+structure Flags (used : Nat) : Prop where
+  capacity : used ≤ 3
+local prefix:45 "flagged " => Flags
+example : flagged 0 := §
+end
+section
+variable {capacity : Nat}
+inductive Valid (used : Fin capacity) : Prop where
+  | ok (cert : used.val < capacity)
+local prefix:45 "valid " => Valid
+example : valid (3 : Fin 5) := §
+end
+section
+variable (width : Nat) (offset : Fin width)
+inductive Echo (n : Nat) : Prop where
+  | ok (cert : n ≤ offset.val)
+local notation:45 x:46 " echoes " y:46 " atMost " z:46 => Echo x y z
+example : 5 echoes (3 : Fin 5) atMost 2 := §
+end
+"""

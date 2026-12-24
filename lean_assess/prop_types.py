@@ -16,15 +16,17 @@ from .names import (
     Shape,
 )
 from .notation import Judgments
-from .parameters import declared_inputs, parameters, register_variables
-from .precedence import RELATIONS, Product
+from .parameters import declared_inputs, parameters, register_variables, type_section
+from .precedence import Product, relations_in
 from .resolution import DATA, Resolution
 from .section_vars import SectionSlots
 from .specialization import arity, declared_result, lambda_parts, specialized, type_argument
-from .syntax import FUN_ARROWS, LOCAL_BINDINGS, VALUES, Command, Scope, outer_indices
+from .syntax import FUN_ARROWS, LOCAL_BINDINGS, TYPES, VALUES, Command, Scope, outer_indices
 from .type_terms import (
+    EXISTENTIALS,
     applied_lambda,
     codomain,
+    existential,
     group_indices,
     hoare_triple,
     is_predicate_type,
@@ -199,9 +201,16 @@ class PropNames(Resolution):
         )
 
     def _signature(self, cmd: Command, sig: Registration) -> Declaration:
+        header = cmd.header(sig.typ, sig.body)
+        decl = self._result_type(cmd, sig, header)
+        slots = sig.inputs
+        if cmd.kind in TYPES and decl.predicate:
+            slots = type_section(self, cmd, header[cmd.head + 2 :], sig.typ, sig.record)
+        return declared_inputs(decl, cmd, header, sig.typ, slots)
+
+    def _result_type(self, cmd: Command, sig: Registration, header: list[Token]) -> Declaration:
         typ, body = sig.typ, sig.body
         protected = "protected" in cmd.modifiers
-        header = cmd.header(typ, body)
         decl = (
             Declaration(True, protected)
             if sig.record.inferred
@@ -220,7 +229,7 @@ class PropNames(Resolution):
             and typ[0].value in {"Type", "Sort"}
         ):
             decl = self._alias_signature(cmd.tokens[body:], decl)
-        return declared_inputs(decl, cmd, header, typ, sig.inputs)
+        return decl
 
     def register(self, cmd: Command, scope: Scope, sig: Registration) -> None:
         typ, body, record = sig.typ, sig.body, sig.record
@@ -343,11 +352,11 @@ class PropNames(Resolution):
             return False
         if hoare_triple(section):
             return True
+        if tail[0] in EXISTENTIALS:
+            return existential(section)
         if tail[0] in LOCAL_BINDINGS:
             return self._local(section, binders, depth)
-        relations = RELATIONS.intersection(tail)
-        if FUN_ARROWS.isdisjoint(tail):
-            relations.update({"==", "!=", "&&", "||"}.intersection(tail))
+        relations = relations_in(tail)
         decision = self.notation.classify(section, tail, relations)
         if isinstance(decision, Product):
             return self._product(decision.arguments(section), binders, depth)
@@ -429,7 +438,7 @@ class PropNames(Resolution):
             return self._bool_visible(binders)
         decl = self._call_head(section, tail, binders)
         if decl.polymorphic_product:
-            return self._product(Product.direct(section), binders, depth)
+            return self._product(self.notation.product_domains(section), binders, depth)
         if decl.parameter is None:
             if decl.predicate and len(section) == 1 and self._unapplied(section, binders):
                 return False

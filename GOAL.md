@@ -639,3 +639,11 @@ intermediate candidates, the review findings and the regression studies.
   Replayed all ten reviewer inputs and 54 focused tests. Rechecked
   six changed library files. Two contained newly recognized proofs,
   and the other four again matched the previous release.
+- 2026-12-24 — A complete archive comparison and second code review
+  found three more cases in which a proof changed the score. Kept
+  existential binders inside their propositions, grouped repeated
+  notation arguments and counted explicit section inputs used in
+  constructors and fields. Replayed 27 original reviewer programs,
+  62 focused tests and all 1,412 compiler-labelled expressions.
+  Both CLI modes agreed on the 24 independent labels and on the
+  tutorial repair from 69 to 100. The proof edit stayed at 100.

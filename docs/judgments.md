@@ -48,8 +48,16 @@ require proofs. A value of type `Nat ×' True` still supplies a number.
 A sum such as `True ⊕' True` still makes a choice between alternatives.
 The scanner keeps the program in both of those last two cases.
 
+A pair in the domain of an existential stays inside that proof. For
+example, `∃ p : Nat × Nat, p.1 = p.2` asks for evidence.
+`(x : Nat) ×' (y : Nat) ×' x > y` must supply the two numbers. The
+scanner also counts explicit section parameters that a predicate
+acquires from the types of its fields or constructors.
+
 The scanner limits a search to eight candidate forms and a chain to 64
-operators. It retains a possible program for review on conflicting
+operators. Recursive type recognition stops past depth 16. For example,
+a more deeply nested product of propositions can remain in review.
+It retains a possible program for review on conflicting
 recognized interpretations. Imported notation, custom precedence
 expressions, complex macros and type-directed overload resolution can
 still produce a wrong classification. Check **Scope**. For code and

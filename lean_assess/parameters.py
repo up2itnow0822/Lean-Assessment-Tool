@@ -4,15 +4,16 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
+from itertools import pairwise
 from typing import Protocol
 
 from .domain_names import default_names, mentioned, parameter_group
 from .identifiers import canonical, parent_name
 from .model import Token
-from .names import Arity, Declaration, Exports, Parameter, Parameters, Variable
+from .names import Arity, Declaration, Exports, Parameter, Parameters, Record, Variable
 from .section_vars import SectionSlots
 from .specialization import arity
-from .syntax import TYPES, VALUES, Command
+from .syntax import TYPES, VALUES, Command, signature_tokens
 from .type_terms import ARROWS, arrow_domains, matching_pairs, typed_binders, ungroup
 
 
@@ -285,6 +286,36 @@ def _section(
     used.update(mentioned(typ) - bound)
     used.update(captured - bound)
     return _dependencies(props, used, body, required)
+
+
+def _member_names(tokens: list[Token], bound: set[str]) -> set[str]:
+    """Only member domains and results contribute to the enclosing type's inputs."""
+    end = next((i for i, word in signature_tokens(tokens, 0) if word == ":="), len(tokens))
+    colon = next((i for i, word in signature_tokens(tokens, 0) if word == ":"), end)
+    local = bound.copy()
+    used = set()
+    for fields, _ in _groups(tokens[: min(colon, end)]):
+        if fields:
+            used.update(mentioned(fields[0][1]) - local)
+            local.update(canonical(name) for name, _ in fields)
+    return used | (mentioned(tokens[colon + 1 : end]) - local)
+
+
+def type_section(
+    props: ParameterScope, cmd: Command, head: list[Token], typ: list[Token], record: Record
+) -> Parameters:
+    """Generalize section variables in predicate types, even when the body is excluded."""
+    if not props.variables or len(head) + len(typ) > 192 or len(record.labels) > 256:
+        return ()
+    labels = sorted(record.labels)
+    captured: set[str] = set()
+    bound: set[str] = set()
+    for start, stop in pairwise([*labels, len(cmd.tokens)]):
+        captured.update(_member_names(cmd.tokens[start + 1 : stop], bound))
+        if cmd.kind in {"structure", "class"}:
+            bound.add(canonical(cmd.tokens[start].value))
+    inherited = _section(props, tuple(_groups(head)), typ, [], captured, head)
+    return tuple(inherited or ())
 
 
 def _quantified(typ: list[Token]) -> tuple[set[str], list[Token]]:

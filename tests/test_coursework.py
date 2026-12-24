@@ -7,7 +7,17 @@ import unittest
 
 from lean_assess.engine import assess
 
-from .notation_cases import ALIASES, CHAINS, CONTEXT, JUDGMENTS, PRODUCTS, WRAPPERS
+from .notation_cases import (
+    ALIASES,
+    APPLICATION,
+    CHAINS,
+    CONTEXT,
+    JUDGMENTS,
+    PARAMETERIZED,
+    PRODUCTS,
+    QUANTIFIED,
+    WRAPPERS,
+)
 from .test_cli import cli
 
 BOOLEANS = """def enabled (n : Nat) : Bool := n == 0
@@ -256,7 +266,7 @@ class Coursework(unittest.TestCase):
         ]
         self.assertEqual(holes(before), positions(source))
         self.assertEqual(
-            before["summary"]["proofs_excluded"], source.count("§") + source.count("→ Prop where")
+            before["summary"]["proofs_excluded"], source.count("§") + source.count(" Prop where")
         )
         self.assertEqual(before["score"], after["score"])
         self.assertEqual(before["summary"], after["summary"])
@@ -306,6 +316,15 @@ class Coursework(unittest.TestCase):
 
     def test_polymorphic_products_and_sums(self):
         self.verify_pair(PRODUCTS)
+
+    def test_quantified_domains_are_part_of_the_proposition(self):
+        self.verify_pair(QUANTIFIED)
+
+    def test_adjacent_notation_arguments_are_one_application(self):
+        self.verify_pair(APPLICATION)
+
+    def test_section_inputs_in_constructor_and_field_types(self):
+        self.verify_pair(PARAMETERIZED)
 
     def test_custom_equality_produces_data(self):
         self.verify_pair(PRIORITY)
@@ -398,6 +417,9 @@ example : inBounds 0 := §
                 CHAINS,
                 CONTEXT,
                 PRODUCTS,
+                QUANTIFIED,
+                APPLICATION,
+                PARAMETERIZED,
                 WRAPPERS,
             )
         ):
@@ -419,6 +441,6 @@ example : inBounds 0 := §
                 self.assertFalse(errors)
                 self.assertEqual(
                     report["summary"]["proofs_excluded"],
-                    source.count("§") + source.count("→ Prop where"),
+                    source.count("§") + source.count(" Prop where"),
                 )
                 self.assertEqual(holes(report), positions(source))

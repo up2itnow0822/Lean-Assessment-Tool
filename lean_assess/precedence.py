@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from typing import NamedTuple
 
 from .model import Token
+from .syntax import FUN_ARROWS
 from .type_terms import group_indices, matching_pairs, ungroup
 
 RELATIONS = {
@@ -28,6 +29,14 @@ RELATIONS = {
     "≃ₚ",
     "≍",
 }
+
+
+def relations_in(tail: list[str]) -> set[str]:
+    """Boolean comparisons can coerce to proofs outside a function body."""
+    relations = RELATIONS.intersection(tail)
+    if FUN_ARROWS.isdisjoint(tail):
+        relations.update({"==", "!=", "&&", "||"}.intersection(tail))
+    return relations
 
 
 # Init.Notation and Lean.Elab.Mixfix. An unannotated term parser starts
@@ -188,7 +197,8 @@ def _operator(
 ATOM = Operator((), Binding(LEVELS["max"], None, None), False)
 
 
-# Lean.Parser.Term.app accepts a function at max and arguments at arg.
+# Lean.Parser.Term.app accepts a function at max followed by one or more
+# arguments at arg. Only the first argument starts a new application.
 APPLICATION = Operator((), Binding(LEVELS["lead"], LEVELS["max"], LEVELS["arg"]), False)
 
 
@@ -203,20 +213,25 @@ def _append(chain: list[Operator], term: Operator) -> None:
     chain.append(term)
 
 
+def _follows(root: Operator | None, op: Operator, limit: Binding) -> bool:
+    if root is None:
+        return limit.left is None
+    if root is APPLICATION and op is APPLICATION:
+        return True
+    previous = root.binding
+    return limit.left is not None and previous is not None and previous.precedence >= limit.left
+
+
 def _outer(chain: list[Operator], start: int, minimum: int) -> tuple[int, Operator | None]:
     """Return the first unused term and the root. Each call consumes at least one item."""
     root = None
-    left = None
     i = start
     while i < len(chain):
         op = chain[i]
         limit = op.binding
         if limit is None or limit.precedence < minimum:
             break
-        if left is None:
-            if limit.left is not None:
-                break
-        elif limit.left is None or left < limit.left:
+        if not _follows(root, op, limit):
             break
         i += 1
         if limit.right is not None:
@@ -224,7 +239,6 @@ def _outer(chain: list[Operator], start: int, minimum: int) -> tuple[int, Operat
             if operand is None:
                 return i, None
         root = op
-        left = limit.precedence
     return i, root
 
 

@@ -10,7 +10,7 @@ from .identifiers import canonical, parent_name
 from .lexer import CLOSE, OPEN, lex
 from .model import Source, Token, Unit
 from .names import Declaration, OpenNames
-from .precedence import LEVELS, Covered, Operator, Product, binding, classify_chain, level
+from .precedence import LEVELS, Binding, Covered, Operator, Product, binding, classify_chain, level
 from .syntax import Command, Scope
 from .type_terms import group_indices, matching_pairs
 
@@ -303,6 +303,25 @@ class Judgments:
             if names := self.scoped.get(marker):
                 for namespace in self.active:
                     yield from names.get(namespace, ())
+
+    def _tight_prefix(self, word: str) -> bool:
+        forms = list(islice(self._visible([word]), 2))
+        if len(forms) != 1:
+            return False
+        op = forms[0].operator
+        return op.symbol == (word,) and op.binding == Binding(LEVELS["max"], None, LEVELS["max"])
+
+    def product_domains(self, tokens: list[Token]) -> list[list[Token]]:
+        """A prefix at max and its operand occupy one ordinary argument slot."""
+        result = []
+        pending: list[Token] = []
+        for group in Product.direct(tokens):
+            pending.extend(group)
+            if len(group) == 1 and self._tight_prefix(group[0].value):
+                continue
+            result.append(pending)
+            pending = []
+        return [] if pending else result
 
     def classify(
         self, tokens: list[Token], tail: list[str], relations: set[str]

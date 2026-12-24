@@ -10,7 +10,8 @@ from .model import Token
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, outer_indices, signature_tokens
 
 ARROWS = {"→", "->"}
-LOW_PRECEDENCE = LOCAL_BINDINGS | {"fun", "λ", "if", "match", "Σ", "Σ'"}
+EXISTENTIALS = {"∃", "exists"}
+LOW_PRECEDENCE = LOCAL_BINDINGS | EXISTENTIALS | {"fun", "λ", "if", "match", "Σ", "Σ'"}
 
 
 def matching_pairs(tokens: list[Token]) -> dict[int, int]:
@@ -105,6 +106,12 @@ def _result_step(tokens: list[Token], indices: list[int], start: int) -> tuple[l
         elif not binder and value in ARROWS:
             cut = i + 1
     return indices, cut
+
+
+def existential(section: list[Token]) -> bool:
+    """Init.NotationExtra takes both a nonempty binder and a body."""
+    separator = next((i for i in outer_indices(section) if section[i].value == ","), 0)
+    return 1 < separator < len(section) - 1
 
 
 def _result_indices(tokens: list[Token]) -> tuple[list[int], int]:
