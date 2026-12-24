@@ -90,7 +90,7 @@ BOUNDARY = {
 class Applications(LocalScopes):
     def __init__(self, projection: Projection):
         super().__init__(projection)
-        self.continuations: set[int] = set()
+        self.continuations = projection.open_terms.copy()
         self.do_indent: dict[int, int] = {}
         self.openers: dict[int, int] = {}
 

@@ -7,7 +7,8 @@ from .free_names import Captures
 from .identifiers import canonical, first_component
 from .model import Program, Span, Token, contains
 from .names import Record
-from .operations import ACCESSORS, LEAVES, PARTIAL
+from .operations import LEAVES, PARTIAL
+from .receivers import Receivers
 from .records import Projection
 from .recursion import RecursiveGroups
 
@@ -30,9 +31,11 @@ def _candidates(
 ) -> dict[int, str]:
     """Limit lookup to operation spellings, explicit renames and compiler hits."""
     selected = n.props.opened.selections()
+    for start in n.open_terms:
+        selected.update(n.scope_at(start).opened.selections())
     candidates = {}
     for i, t in enumerate(n.tokens):
-        if t.kind != "ident":
+        if t.kind != "ident" or i in n.open_labels:
             continue
         native = program.semantic.references.get((t.start, t.end))
         if native is not None:
@@ -47,14 +50,49 @@ def _candidates(
     return candidates
 
 
-def _accessor(operation: str, name: str) -> bool:
-    """A locally bound receiver can still use a partial accessor."""
-    return (operation in PARTIAL or operation in ACCESSORS) and first_component(name) != name
+def _fields(n: Projection, typ: list[Token], candidates: dict[int, str], program: Program) -> None:
+    """Resolve typed fields before deciding whether an accessor is partial."""
+    names = {
+        i: name
+        for i, name in candidates.items()
+        if i >= n.body and name.rpartition(".")[2] in PARTIAL
+    }
+    if not names:
+        return
+    receivers = Receivers(n)
+    for _, i, label, receiver in receivers.grouped_receivers(n.body):
+        if i not in names:
+            continue
+        if receiver is None:
+            names[i] = label
+        else:
+            names.pop(i)
+            candidates.pop(i)
+            if operation := n.scope_at(i).field_operation(receiver, label):
+                program.operations[n.tokens[i].start] = operation
+    uses = _qualified(n, typ, names, candidates)
+    if uses:
+        for i, operation in receivers.resolve(uses, typ):
+            if operation:
+                program.operations[n.tokens[i].start] = operation
 
 
-def _partial_projection(tokens: list[Token], i: int, name: str) -> bool:
-    """Recognize a separated projection such as (compute xs).get!."""
-    return name in PARTIAL and i > 0 and tokens[i - 1].value == "."
+def _qualified(
+    n: Projection, typ: list[Token], names: dict[int, str], candidates: dict[int, str]
+) -> dict[int, str]:
+    uses = {}
+    for i, name in names.items():
+        if first_component(name) != name:
+            uses[i] = name
+        elif i > 0 and n.tokens[i - 1].value == ".":
+            if i == n.body + 1 and typ:
+                # A leading .field can name a constructor of the declared type.
+                uses[i] = canonical(typ[0].value) + "." + name
+            else:
+                uses[i] = name
+        if i in uses:
+            candidates.pop(i)
+    return uses
 
 
 def _body(
@@ -62,26 +100,21 @@ def _body(
 ) -> None:
     potential: dict[int, str] = {}
     roots = set()
-    scope = n.scope_at(n.body)
-    known: dict[str, str] = {}
+    known: dict[tuple[int, str], str] = {}
     for i, name in candidates.items():
         if i < n.body:
             continue
-        if _partial_projection(n.tokens, i, name):
-            program.operations[n.tokens[i].start] = name
-            continue
         if name in n.binders:
             continue
-        if name not in known:
-            known[name] = scope.operation(name, n.binders)
-        operation = known[name]
+        scope = n.scope_at(i)
+        key = id(scope), name
+        if key not in known:
+            known[key] = scope.operation(name, n.binders)
+        operation = known[key]
         if not operation:
             continue
-        if _accessor(operation, name):
-            program.operations[n.tokens[i].start] = operation
-        else:
-            roots.add(first_component(name))
-            potential[i] = operation
+        roots.add(first_component(name))
+        potential[i] = operation
     if not potential:
         return
     for i, _ in Captures(n).free(roots, bindings):
@@ -90,13 +123,20 @@ def _body(
 
 
 def record_operations(
-    n: Projection, bindings: RecursiveGroups, program: Program, spans: list[Span], record: Record
+    n: Projection,
+    bindings: RecursiveGroups,
+    program: Program,
+    spans: list[Span],
+    record: Record,
+    typ: list[Token],
 ) -> None:
     candidates = _candidates(n, program, spans, record)
     if not candidates:
         return
     if any(i < n.body for i in candidates):
-        for i, _ in default_references(n.tokens[: n.body]):
-            if (name := candidates.get(i)) and (operation := n.props.operation(name)):
+        uses = default_references(n.tokens[: n.body])
+        for i in Captures(n).defaults(uses):
+            if (name := candidates.get(i)) and (operation := n.scope_at(i).operation(name)):
                 program.operations[n.tokens[i].start] = operation
+    _fields(n, typ, candidates, program)
     _body(n, bindings, candidates, program)

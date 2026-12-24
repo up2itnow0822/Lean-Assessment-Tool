@@ -292,9 +292,8 @@ class Resolution:
                 return decl.inputs
             # A named, explicitly typed value may supply the receiver.
             # A function returning that type still needs its own inputs.
-            owner = parent_name(name)
-            if owner and (value := self._find(owner, None)) and value.arity == Arity(0, 0):
-                return self.method(value, name[len(owner) + 1 :])
+            if value := self._named_value(name):
+                return self.method(value, name[len(parent_name(name)) + 1 :])
             return ()
         if not receiver.receiver_type or first == name:
             return ()
@@ -319,6 +318,19 @@ class Resolution:
     def _resolve(self, name: str, supplied: int | None = None) -> Declaration:
         return self._find(name, supplied) or Declaration(False)
 
+    def field_operation(self, receiver: Declaration, name: str) -> str:
+        """Honor project fields, including ones with conventional accessor names."""
+        if member := self._projection(receiver, name):
+            return member.operation
+        part = name.rpartition(".")[2]
+        return part if part in PARTIAL else ""
+
+    def _named_value(self, name: str) -> Declaration | None:
+        owner = parent_name(name)
+        if owner and (value := self._find(owner, None)) and value.arity == Arity(0, 0):
+            return value
+        return None
+
     def operation(self, name: str, local: Exports | None = None) -> str:
         """Distinguish a selected constant from a nearer definition or ambiguity."""
         if name in self.recursive:
@@ -327,14 +339,12 @@ class Resolution:
         receiver = local.get(first) if local else None
         if not receiver and first in self.variables:
             receiver = self.variables[first][-1].declaration
-        if (
-            receiver
-            and name != first
-            and (field := self._projection(receiver, name[len(first) + 1 :]))
-        ):
-            return field.operation
+        if receiver and name != first:
+            return self.field_operation(receiver, name[len(first) + 1 :])
         if decl := self._find(name, None):
             return decl.operation
+        if value := self._named_value(name):
+            return self.field_operation(value, name[len(parent_name(name)) + 1 :])
         direct = name.removeprefix("_root_.")
         if direct in COMPATIBILITY:
             return direct

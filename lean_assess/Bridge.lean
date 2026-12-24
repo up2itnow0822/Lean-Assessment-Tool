@@ -290,8 +290,11 @@ private def watchNames (keys : List String) : Watch := Id.run do
 
 /-- Report an exact identity or a shadow. No unrelated resolved name leaves Lean. -/
 private def reference (watch : Watch) (ti : TermInfo) : Option Span := do
-  let id := if ti.stx.isOfKind `Lean.Parser.Term.dotIdent then ti.stx[1] else ti.stx
-  guard (id.isIdent || id.isOfKind `Lean.Parser.Term.identProj)
+  let id :=
+    if ti.stx.isOfKind `Lean.Parser.Term.dotIdent then ti.stx[1]
+    else if ti.stx.isOfKind `Lean.Parser.Term.identProj then ti.stx[0]
+    else ti.stx
+  guard id.isIdent
   let .original .. := id.getHeadInfo | none
   let expr := ti.expr.consumeMData
   let head := expr.getAppFn

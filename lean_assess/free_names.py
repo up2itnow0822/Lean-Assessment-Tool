@@ -64,10 +64,10 @@ class Captures(LocalScopes):
         scope = Scope(self._indent(i - 1) + 1)
         return first + 1, self._scope_end(i - 1, i, end, scope)
 
-    def _local(self, i: int) -> tuple[int, int] | None:
+    def _local(self, i: int, first: int) -> tuple[int, int] | None:
         if self._word(i - 1) in {"if", "match"} and self._word(i + 1) == ":":
             return self._hypothesis(i)
-        start = self._binding_at(self.n.body, i)
+        start = self._binding_at(first, i)
         if start is None or not self._parameter(start, i):
             return None
         if self._word(start) == "|" and not self._pattern(i):
@@ -75,6 +75,19 @@ class Captures(LocalScopes):
         if self._word(start) in {"∀", "∃"}:
             return self._quantified(start, i)
         return self.shadow(start, i, len(self.t))
+
+    def defaults(self, uses: Iterator[tuple[int, str]]) -> Iterator[int]:
+        """A parameter default can itself bind names, including in match patterns."""
+        shadows = Shadows()
+        first = 0
+        for i, name in uses:
+            for j in range(first, i + 1):
+                shadows.advance(j)
+            first = i + 1
+            if canonical(self._word(i)) == name and (bounds := self._local(i, 0)):
+                shadows.record(name, i, *bounds)
+            elif i >= shadows.active.get(name, 0):
+                yield i
 
     def collect(self, names: Collection[str], bindings: RecursiveGroups) -> set[str]:
         return {name for _, name in self.free(names, bindings, first_only=True)}
@@ -97,7 +110,7 @@ class Captures(LocalScopes):
             name = first_component(spelling)
             if name in found or name not in names or name in helpers or label(self.t, i):
                 continue
-            if name == spelling and (bounds := self._local(i)):
+            if name == spelling and (bounds := self._local(i, self.n.body)):
                 shadowed.record(name, i, *bounds)
             elif i >= shadowed.active.get(name, 0):
                 yield i, name

@@ -1,0 +1,43 @@
+"""Track names opened for one expression, including nested and renamed opens."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+from .local_scopes import LocalScopes
+from .recursive_layout import Scope
+
+
+class TermOpens(LocalScopes):
+    def _split(self, start: int) -> int | None:
+        i = start + 1
+        while i < len(self.t) and self.remaining > 0:
+            self.remaining -= 1
+            if self._word(i) == "in":
+                return i
+            if self.t[i].kind != "ident" and self._word(i) not in {"(", ",", "→", "->"}:
+                return None
+            i = self.n.pairs.get(i, i) + 1
+        return None
+
+    def _open(self, start: int, split: int) -> None:
+        first = split + 1
+        # A comma, close delimiter, next branch or statement can end this term.
+        # Keep the lexical depth of the surrounding line for a wrapped body.
+        indent = self._indent(start) + int(self.t[start].column > self._indent(start))
+        stop = self._scope_end(first, first - 1, len(self.t), Scope(indent))
+        self.remaining -= stop - start
+        if self.remaining < 0 or stop <= first:
+            return
+        parent = self.n.scope_at(start)
+        opened = parent.opened.inside(self.t[start + 1 : split], parent.open_targets)
+        scope = replace(parent, opened=opened)
+        self.n.open_labels.update(range(start, first))
+        self.n.open_terms.add(first)
+        for i in range(first, stop):
+            self.n.expression_scopes[i] = scope
+
+    def index(self) -> None:
+        for i, t in enumerate(self.t):
+            if t.value == "open" and (split := self._split(i)) is not None:
+                self._open(i, split)

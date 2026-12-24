@@ -451,3 +451,10 @@ intermediate candidates, the review findings and the regression studies.
   individually scanned Init and Std files. Every replaced region in
   these files and the syntax fixtures remains covered. Split the
   name and signature helpers after the first Anvil complexity check.
+- 2026-12-24 — Independent review found that an expression-local
+  open could make a proof edit fail the error gate. The scanner now
+  keeps the example at 100 and recognizes the actual uses of renamed
+  operations. Checked the reviewer's local pattern and field examples
+  against Lean and added regression tests. A library comparison also
+  caught two lost warnings on indexed and piped receivers. Retained
+  them and checked both forms with running examples.

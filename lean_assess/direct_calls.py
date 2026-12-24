@@ -8,11 +8,11 @@ from .applications import Applications, Signature, Supplied
 from .identifiers import canonical, first_component
 from .model import Token
 from .names import Parameter, Parameters
+from .receivers import Receivers
 from .records import Projection
 from .recursion import RecursiveGroups
 from .resolution import DATA
-from .syntax import outer_indices
-from .type_terms import ARROWS, arrow_domains, typed_binders
+from .type_terms import arrow_domains, typed_binders
 
 
 def _next(inputs: Parameters, explicit: bool) -> Parameter | None:
@@ -32,6 +32,7 @@ class CallScopes:
 
     outer: dict[str, Parameters]
     locals: dict[int, Binding]
+    opened: dict[int, Parameters]
     active: dict[str, list[Binding]] = field(default_factory=dict)
     pending: dict[int, list[tuple[str, Binding]]] = field(default_factory=dict)
 
@@ -58,7 +59,7 @@ class CallScopes:
             stack.pop()
         if stack:
             return stack[-1].calls.get(label)
-        inputs = self.outer.get(label)
+        inputs = self.opened.get(i, self.outer.get(label))
         return Signature(inputs) if inputs else None
 
 
@@ -70,42 +71,32 @@ class DirectCalls(Applications):
         self.local_calls: dict[int, dict[str, Signature]] = {}
         self.grouped: dict[int, tuple[str, int]] = {}
         self.ascribed: dict[int, Parameters] = {}
-
-    def _ascribed(self, a: int, b: int, field: str) -> Parameters:
-        """Allow a receiver whose type is explicit inside a complete group."""
-        if b - a > 96:
-            return ()
-        section = self.t[a:b]
-        show = self._word(a) == "show"
-        for k in outer_indices(section):
-            word = section[k].value
-            if word in {"=>", ":=", ";", "let", "have", "fun", "λ", "by"}:
-                break
-            if word != ("from" if show else ":"):
-                continue
-            typ = section[1:k] if show else section[k + 1 :]
-            if not typ or any(typ[i].value in ARROWS | {"×", "⊕"} for i in outer_indices(typ)):
-                break
-            props = self.n.scope_at(a)
-            return props.method(props.binding(typ, self.n.binders), canonical(field))
-        return ()
+        self.opened: dict[int, Parameters] = {}
 
     def _grouped(self, start: int) -> None:
-        """In (xs).head the method name and receiver are separate tokens."""
-        for i, stop in self.n.pairs.items():
-            if i < start or self._word(i) != "(" or self._word(stop + 1) != ".":
-                continue
-            if stop + 2 >= len(self.t) or self.t[stop + 2].kind != "ident":
-                continue
-            a, b = i + 1, stop
-            while self.n.pairs.get(a) == b - 1 and self._word(a) == "(":
-                a, b = a + 1, b - 1
-            if a + 1 == b and self.t[a].kind == "ident":
-                label = canonical(self._word(a) + "." + self._word(stop + 2))
-                self.grouped[i] = label, stop + 3
-            elif inputs := self._ascribed(a, b, self._word(stop + 2)):
-                self.grouped[i] = "", stop + 3
+        for i, member, label, receiver in Receivers(self.n).grouped_receivers(start):
+            if receiver is None:
+                self.grouped[i] = label, member + 1
+            elif inputs := self.n.scope_at(i).method(receiver, label):
+                self.grouped[i] = "", member + 1
                 self.ascribed[i] = inputs
+
+    def _spelling(self, i: int) -> str:
+        """A parenthesized receiver and its member can form one name."""
+        return self.grouped[i][0] if i in self.grouped else canonical(self.t[i].value)
+
+    def _term_calls(self, selected: dict[str, Parameters]) -> None:
+        """The same name can acquire a different signature for just one term."""
+        for i, scope in self.n.expression_scopes.items():
+            if i < self.n.body or i in self.n.open_labels:
+                continue
+            name = self._spelling(i)
+            if not name or name in self.bindings.where_names:
+                continue
+            params = scope.call(name, self.n.binders)
+            if params or name in selected:
+                selected.setdefault(name, ())
+                self.opened[i] = params
 
     def selected(self) -> dict[str, Parameters]:
         """Resolve each spelling once in the implementation's visibility context."""
@@ -119,7 +110,9 @@ class DirectCalls(Applications):
             if root != label and props.may_have_inputs(label):
                 self.methods.setdefault(root, set()).add(label)
         names.difference_update(self.bindings.where_names)
-        return {k: inputs for k in names if (inputs := props.call(k, self.n.binders))}
+        selected = {k: inputs for k in names if (inputs := props.call(k, self.n.binders))}
+        self._term_calls(selected)
+        return selected
 
     def _receiver(self, key: str, typ: list[Token], at: int) -> dict[str, Parameters]:
         """Resolve qualified uses in the scope of an explicitly typed local."""
@@ -181,7 +174,7 @@ class DirectCalls(Applications):
         """Visit each token once across all local signatures in this region."""
         if not shapes and not (local and self.local_calls):
             return
-        scopes = CallScopes(shapes, self._index() if local else {})
+        scopes = CallScopes(shapes, self._index() if local else {}, self.opened if local else {})
         for i in range(first, end):
             self.remaining -= 1
             if self.remaining < 0:
@@ -191,7 +184,7 @@ class DirectCalls(Applications):
             self.bindings.nested_parameters(i, scopes.names, hidden)
             for key, stop in hidden.items():
                 scopes.bind(i, key, Binding(i, stop))
-            name = self.grouped[i][0] if i in self.grouped else canonical(self.t[i].value)
+            name = self._spelling(i)
             if self._bind(scopes, i, name, first, end):
                 continue
             if (sig := scopes.lookup(i, name)) and self._head(first, i):

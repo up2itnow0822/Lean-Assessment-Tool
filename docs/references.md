@@ -30,8 +30,11 @@ For unfamiliar programs use the default command or the browser workbench.
 * **Source** means the scanner used the text, selected project declarations
   and packaged library metadata. It recognizes full and root-qualified names,
   open namespaces, supported renamings and exported aliases. An
-  `open … in` applies only to the next command. The scanner looks for a
-  nearer binding before interpreting a name as a library operation.
+  `open … in` applies to the next command or to the expression that
+  follows it. For instance, `def selected := open IO.Process in run`
+  points to the use of `run`. A name in a renaming clause alone is
+  not a reference. The scanner checks for nearer bindings before
+  interpreting a name as a library operation.
 * **Compiler** on an operation means Lean resolved the identifier at that
   source range to the reported declaration. One token receives at most
   one such finding. A local identifier can rule out a library match.
@@ -44,6 +47,12 @@ For unfamiliar programs use the default command or the browser workbench.
   `List.head!`. It does not establish that the list is empty. The scanner
   also recognizes common suffixes such as `get!` on an unknown receiver.
   That convention is a medium-confidence signal.
+
+For example, given `structure Parcel where head! : Nat`, reading
+`p.head!` or `(p : Parcel).head!` is an ordinary field access. If a
+local function introduces a new `p : List Nat`, then `p.head!` in that
+function refers to a partial list operation. Giving the receiver an
+explicit type helps the offline scanner tell these cases apart.
 
 ## Read the limits
 

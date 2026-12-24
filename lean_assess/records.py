@@ -21,6 +21,9 @@ class Projection(Protocol):
     body: int
     props: PropNames
     binders: Exports
+    expression_scopes: dict[int, PropNames]
+    open_labels: set[int]
+    open_terms: set[int]
 
     def scope_at(self, index: int) -> PropNames: ...
     def argument(self, first: int, end: int, proof: bool) -> None: ...
@@ -202,12 +205,12 @@ def _constructors(cmd: Command, start: int, name: str, record: Record, proof: bo
         if pos >= len(cmd.tokens) or cmd.tokens[pos].kind != "ident":
             continue
         record.labels.add(pos)
-        if private or not proof:
+        if private:
             continue
         token = cmd.tokens[pos]
         if len(name) + len(token.value) > 2048:
             raise ValueError("Qualified constructor name exceeds 2,048 characters")
-        record.projections[name + "." + canonical(token.value)] = Declaration(False, witness=True)
+        record.projections[name + "." + canonical(token.value)] = Declaration(False, witness=proof)
 
 
 def describe_record(

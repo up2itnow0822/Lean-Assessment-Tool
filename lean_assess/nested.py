@@ -23,6 +23,7 @@ from .recursion import RecursiveGroups
 from .references import record_operations
 from .resolution import DATA
 from .syntax import LOCAL_BINDINGS, outer_indices, signature_tokens
+from .term_opens import TermOpens
 from .type_terms import codomain, matching_pairs, value_range
 
 HTML_DATA = DATA | {"Html", "Lean.Html"}
@@ -96,6 +97,10 @@ class Nested:
 
     def __post_init__(self):
         self.pairs = matching_pairs(self.tokens)
+        self.expression_scopes: dict[int, PropNames] = {}
+        self.open_labels: set[int] = set()
+        self.open_terms: set[int] = set()
+        TermOpens(self).index()
         self.permutations: list[list[tuple[int, int]]] = []
         self.recursive: set[int] = set()
         self.captured: set[str] = set()
@@ -103,7 +108,8 @@ class Nested:
         self.spans.extend(self.native)
 
     def scope_at(self, index: int) -> PropNames:
-        return self.props if index < self.body else self.implementation
+        outer = self.props if index < self.body else self.implementation
+        return self.expression_scopes.get(index, outer)
 
     def hide(self, a: int, b: int) -> None:
         if a < b:
@@ -398,5 +404,5 @@ class Nested:
             self.captured = Captures(self).collect(self.props.variables, bindings)
         spans = self._finish(bindings)
         if record is not None:
-            record_operations(self, bindings, self.program, spans, record)
+            record_operations(self, bindings, self.program, spans, record, typ)
         return spans

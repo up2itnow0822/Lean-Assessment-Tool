@@ -230,6 +230,18 @@ class OpenNames:
             tokens.pop()
             self.pending = self.current
         dest = self.pending if temporary else self.active
+        self._extend(dest, tokens, depth, resolve)
+
+    def inside(self, tokens: list[Token], resolve: Callable[[str], list[str]]) -> OpenNames:
+        """Open additional names in one term without changing the enclosing command."""
+        child = OpenNames(self.active, self.current.copy())
+        child._extend(child.current, tokens, 0, resolve)
+        return child
+
+    @staticmethod
+    def _extend(
+        dest: list[Opening], tokens: list[Token], depth: int, resolve: Callable[[str], list[str]]
+    ) -> None:
         for entry in _openings(tokens, depth):
             for prefix in resolve(entry.prefix[:-1]):
                 if len(dest) >= 128:

@@ -6,9 +6,9 @@
   map and set modules. It separates membership and bounds proofs from
   ordinary values, including calls on explicitly typed declarations.
 - Findings follow [operation names](docs/references.md) through namespaces,
-  opens, renamings and exports. Local binders and nearer declarations can
-  disambiguate a name. Trusted assessments label confirmed references with
-  compiler evidence.
+  opens, renamings and exports. An expression can open a namespace
+  locally. Parameter defaults and typed fields keep their own bindings.
+  Trusted assessments label confirmed references with compiler evidence.
 - Binders in a result type keep their own scope. A recognized
   `Decidable p` constraint can identify an inferred proposition.
   Regenerate comparison baselines on the same source revision to account
