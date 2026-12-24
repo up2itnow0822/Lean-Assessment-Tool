@@ -3,11 +3,27 @@
 import re
 import unicodedata
 from collections.abc import Iterable
+from functools import cache
 
 from .inputs import SKIP
 
 _DEVICE = re.compile(r"^(?:CON|CONIN\$|CONOUT\$|PRN|AUX|NUL|COM[0-9]|LPT[0-9]) *(?:[.]|$)")
 _SKIPPED = {name.upper() for name in SKIP}
+
+
+@cache
+def unassigned_boundaries() -> tuple[int, ...]:
+    """Alternating inclusive starts and exclusive ends for this Python Unicode version."""
+    boundaries = []
+    unknown = False
+    for code in range(0x110000):
+        current = unicodedata.category(chr(code)) == "Cn"
+        if current != unknown:
+            boundaries.append(code)
+            unknown = current
+    if unknown:
+        boundaries.append(0x110000)
+    return tuple(boundaries)
 
 
 def _component(name: str) -> str:

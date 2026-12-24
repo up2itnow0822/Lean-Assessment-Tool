@@ -75,10 +75,14 @@ class LocalAppTests(unittest.TestCase):
         contract = UI.parent / "report-v1.schema.json"
         self.assertEqual(data["contract"], json.loads(contract.read_text(encoding="utf-8")))
         self.assertIn("function parseReport(", html)
+        self.assertIn(0x110000, data["unassigned"])
+        self.assertIn("function unassignedOnServer(", html)
         self.assertIn("connect-src 'self'", html)
         self.assertNotIn("unsafe-eval", html)
         standalone = self.fetch("/sample")[1]
         self.assertNotIn("function parseReport(", standalone)
+        self.assertNotIn("function unassignedOnServer(", standalone)
+        self.assertNotIn('"unassigned":', standalone)
         self.assertNotIn("function checkScores(", standalone)
         self.assertNotIn('"contract":', standalone)
         self.assertIn("connect-src 'none'", standalone)

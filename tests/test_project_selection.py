@@ -3,11 +3,14 @@
 import io
 import itertools
 import stat
+import unicodedata
 import unittest
 import zipfile
+from bisect import bisect_right
 
 from lean_assess.engine import assess
 from lean_assess.web import _review, source_archive
+from lean_assess.working_copy import unassigned_boundaries
 
 LABELS = {
     "Lib/West/Basic.lean": "\ufeffdef west : Nat := 1\r\n",
@@ -109,6 +112,18 @@ class ProjectSelection(unittest.TestCase):
         self.reject(["ɤ.lean", "Ɤ.lean"])
         self.reject(["𐞑.lean", "ɤ.lean"])
         self.reject(["Lib/noncharacter\ufdd0.lean"])
+
+    def test_server_character_table_transition_points(self):
+        points = unassigned_boundaries()
+        self.assertIs(points, unassigned_boundaries())
+        self.assertEqual(points, tuple(sorted(set(points))))
+        self.assertEqual(len(points) % 2, 0)
+        for point in points:
+            for code in (point - 1, point):
+                if 0 <= code < 0x110000:
+                    self.assertEqual(
+                        bisect_right(points, code) % 2 == 1, unicodedata.category(chr(code)) == "Cn"
+                    )
 
     def test_single_file_and_strict_opt_in(self):
         parts = {"files": {"A/B.lean": "def n := 1"}}

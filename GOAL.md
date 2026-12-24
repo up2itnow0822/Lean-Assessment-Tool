@@ -600,3 +600,8 @@ intermediate candidates, the review findings and the regression studies.
   Chromium and Python agreed on how to group all 39,283 spellings.
   Selection now follows original source columns and scrolling follows
   the displayed line. All 38 focused checks passed.
+- 2026-12-24 — Reproduced a lost draft after a browser accepted a newer
+  Unicode character that the server rejected. The editor now checks the
+  server’s unassigned ranges locally before replacing a folder or pasted
+  text. Verified all 1,114,112 code points against Python 3.12, tested
+  name families on Python 3.11 through 3.13 and passed 40 focused checks.

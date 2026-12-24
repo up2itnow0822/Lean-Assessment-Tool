@@ -17,7 +17,24 @@ function projectLabel(file, root, skip) {
   return parts.join("/");
 }
 
+// A newer browser can recognize letters the local server cannot safely compare.
+// After an odd number of boundaries the character is in an unassigned interval.
+function unassignedOnServer(character) {
+  const code = character.codePointAt(0);
+  const edges = boot.unassigned;
+  let lo = 0;
+  let hi = edges.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (edges[mid] <= code) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo % 2 === 1;
+}
+
 function portableComponent(part) {
+  if (Array.from(part).some(unassignedOnServer))
+    throw new Error("Unsupported Unicode in a source path. Rename it or use the CLI.");
   const device = /^(?:CON|CONIN\$|CONOUT\$|PRN|AUX|NUL|COM[0-9]|LPT[0-9]) *(?:\.|$)/;
   const key = pathKey(part);
   if (

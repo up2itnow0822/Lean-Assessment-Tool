@@ -2,6 +2,7 @@
 
 import json
 import tempfile
+import unicodedata
 import zipfile
 from pathlib import Path
 
@@ -265,6 +266,33 @@ class FolderReviews(BrowserSession):
                 + source.replace("\r\n", "\n").replace("\r", "\n").replace("sorry", "7")
             }
         )
+
+    def test_unknown_server_characters_preserve_drafts_before_submission(self):
+        # The browser can have a newer Unicode version than the server.
+        unsupported = [char for char in "Ɤ🫩🪏\ufdd0" if unicodedata.category(char) == "Cn"]
+        choices = [
+            self.project(f"Foreign{i}", {f"Letters/{c}.lean": "def value := 1"})
+            for i, c in enumerate(unsupported)
+        ]
+        code = self.p.get_by_label("Lean source")
+        error = self.p.locator("#modal [role=alert]")
+        draft = "def pending : Nat := 11"
+        code.fill(draft)
+        self.select(choices[0])
+        expect(error).to_contain_text("Unicode")
+        expect(code).to_have_value(draft)
+        sources = {"Left/Basic.lean": "def left := 0", "Right/Basic.lean": "def right := 2"}
+        self.select(self.project("Existing", sources))
+        chooser = self.p.get_by_label("Source file", exact=True)
+        chooser.select_option("Right/Basic.lean")
+        code.fill(draft)
+        for choice in choices:
+            self.select(choice)
+            expect(error).to_contain_text("Previous selection kept")
+            expect(chooser).to_have_value("Right/Basic.lean")
+            expect(code).to_have_value(draft)
+        self.assertFalse(self.sent)
+        self.assertEqual(self.review(), assess(sources | {"Right/Basic.lean": draft}))
 
     def test_browser_without_directory_picker(self):
         p = self.p
