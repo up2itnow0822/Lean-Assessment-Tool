@@ -17,7 +17,14 @@ DEFAULT_REPO = "up2itnow0822/Lean-Assessment-Tool"
 QUERY = """query CheckSnapshot($owner:String!, $repo:String!, $number:Int!) {
   repository(owner:$owner, name:$repo) {
     pullRequest(number:$number) {
-      state isDraft headRefOid baseRefName mergeStateStatus mergeable reviewDecision
+      state isDraft headRefOid baseRefName baseRefOid mergeStateStatus mergeable reviewDecision
+      repository {defaultBranchRef {name target {oid}}}
+      changes: commits(first:100) {
+        totalCount pageInfo {hasNextPage}
+        nodes {commit {oid comments(first:100) {
+          totalCount nodes {isMinimized minimizedReason} pageInfo {hasNextPage}
+        }}}
+      }
       reviewThreads(first:100) {totalCount nodes {isResolved} pageInfo {hasNextPage}}
       comments(first:100) {totalCount nodes {isMinimized minimizedReason} pageInfo {hasNextPage}}
       reviews(first:100) {
@@ -52,12 +59,30 @@ def _resolved(item: dict) -> bool:
     return item["isMinimized"] is True and str(item["minimizedReason"]).lower() == "resolved"
 
 
+def _on_default_branch(pr: dict) -> bool:
+    branch = pr["repository"]["defaultBranchRef"]
+    return (
+        bool(branch["name"])
+        and branch["name"] == pr["baseRefName"]
+        and branch["target"]["oid"] == pr["baseRefOid"]
+        and re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", pr["baseRefOid"]) is not None
+    )
+
+
 def _feedback(pr: dict) -> list[str]:
     failures = []
     if any(item["isResolved"] is not True for item in _nodes(pr["reviewThreads"], "threads")):
         failures.append("Unresolved review threads")
     if any(not _resolved(item) for item in _nodes(pr["comments"], "comments")):
         failures.append("Unresolved conversation comments")
+    changes = _nodes(pr["changes"], "commits")
+    if not changes or changes[-1]["commit"]["oid"] != pr["headRefOid"]:
+        failures.append("Commit comment coverage does not reach the reviewed head")
+    for change in changes:
+        comments = _nodes(change["commit"]["comments"], "commit comments")
+        if any(not _resolved(item) for item in comments):
+            failures.append("Unresolved commit comments")
+            break
     for review in _nodes(pr["reviews"], "reviews"):
         if review["state"] not in {"APPROVED", "COMMENTED", "DISMISSED", "CHANGES_REQUESTED"}:
             failures.append("Pending or unknown review")
@@ -107,8 +132,8 @@ def evaluate(pr: dict, expected: str, required: list[dict]) -> list[str]:
             or pr["headRefOid"] != expected
         ):
             return ["PR head differs from the reviewed full SHA"]
-        if pr["state"] != "OPEN" or pr["isDraft"] is not False or pr["baseRefName"] != "main":
-            return ["Only open, ready PRs targeting main are eligible"]
+        if pr["state"] != "OPEN" or pr["isDraft"] is not False or not _on_default_branch(pr):
+            return ["Only open, ready PRs targeting the current default branch are eligible"]
         failures = []
         if pr["mergeable"] != "MERGEABLE" or pr["mergeStateStatus"] != "CLEAN":
             failures.append("Merge state is not clean")

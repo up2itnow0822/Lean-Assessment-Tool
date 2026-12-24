@@ -30,6 +30,9 @@ def snapshot(sha=SHA):
         "isDraft": False,
         "headRefOid": sha,
         "baseRefName": "main",
+        "baseRefOid": "b" * 40,
+        "repository": {"defaultBranchRef": {"name": "main", "target": {"oid": "b" * 40}}},
+        "changes": connection({"commit": {"oid": sha, "comments": connection()}}),
         "mergeStateStatus": "CLEAN",
         "mergeable": "MERGEABLE",
         "reviewDecision": None,
@@ -54,7 +57,7 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(REQUIRED, [{"context": "build", "app_id": 15368}])
         workflow = (ROOT / ".github/workflows/verify.yml").read_text()
         self.assertIn("jobs:\n  build:\n", workflow)
-        self.assertIn("pull_request:\n    branches: [main]", workflow)
+        self.assertIn("  pull_request:\n  workflow_dispatch:", workflow)
         self.assertIn("permissions:\n  contents: read", workflow)
         self.assertNotIn("pull_request_target", workflow)
         self.assertIn("persist-credentials: false", workflow)
@@ -72,6 +75,39 @@ class MergeTests(unittest.TestCase):
             pr = snapshot(sha)
             pr["comments"] = connection({"isMinimized": True, "minimizedReason": "resolved"})
             self.assertEqual(evaluate(pr, sha, REQUIRED), [])
+
+    def test_live_default_and_base_revision(self):
+        pr = snapshot()
+        default = pr["repository"]["defaultBranchRef"]
+        default["name"] = "build/lean-code-assesser"
+        self.assertTrue(blocks(pr))
+        pr["baseRefName"] = default["name"]
+        self.assertFalse(blocks(pr))
+        default["target"]["oid"] = "c" * 40
+        self.assertTrue(blocks(pr))
+        default["target"]["oid"] = pr["baseRefOid"] = None
+        self.assertTrue(blocks(pr))
+        self.assertTrue(blocks(snapshot() | {"repository": {"defaultBranchRef": None}}))
+
+    def test_commit_comments_must_be_complete_and_resolved(self):
+        old = {"commit": {"oid": "c" * 40, "comments": connection()}}
+        pr = snapshot()
+        last_change = pr["changes"]["nodes"][0]
+        pr["changes"] = connection(old, last_change)
+        self.assertFalse(blocks(pr))
+        for change in (old, last_change):
+            discussion = {"isMinimized": False, "minimizedReason": None}
+            change["commit"]["comments"] = connection(discussion)
+            self.assertTrue(blocks(pr))
+            discussion.update(isMinimized=True, minimizedReason="outdated")
+            self.assertTrue(blocks(pr))
+            discussion.update(minimizedReason="resolved")
+            self.assertFalse(blocks(pr))
+            change["commit"]["comments"]["pageInfo"]["hasNextPage"] = True
+            self.assertTrue(blocks(pr))
+            change["commit"]["comments"] = connection()
+        self.assertTrue(blocks(pr | {"changes": connection(old)}))
+        self.assertTrue(blocks(pr | {"changes": connection()}))
 
     def test_stale_or_incomplete_head(self):
         for key, invalid in (
@@ -110,7 +146,7 @@ class MergeTests(unittest.TestCase):
             pr = snapshot()
             last(pr)["statusCheckRollup"] = value
             self.assertTrue(blocks(pr))
-        for name in ["reviewThreads", "reviews", "comments"]:
+        for name in ["reviewThreads", "reviews", "comments", "changes"]:
             for change in (
                 {"pageInfo": {"hasNextPage": True}},
                 {"totalCount": 77},
