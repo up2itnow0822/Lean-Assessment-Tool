@@ -142,7 +142,13 @@ theorem p : True := by
             variant = deepcopy(self.report)
             variant["findings"][0].update(patch)
             self.reject(variant)
-        for field, value in (("prefix_line", 2), ("end_line", 1), ("kind", "#guard")):
+        for field, value in (
+            ("prefix_line", 2),
+            ("end_line", 1),
+            ("kind", "#guard"),
+            ("kind", "theorem"),
+            ("kind", "unknown"),
+        ):
             variant = deepcopy(self.report)
             variant["files"][0]["declarations"][0][field] = value
             self.reject(variant)

@@ -18,6 +18,7 @@ from .inputs import SKIP
 from .policy import Policy
 from .rules import CATALOG
 from .scoring import CONFIDENCE, COST
+from .syntax import NAMED_PROGRAMS
 from .working_copy import check_labels, unassigned_boundaries
 
 UI = Path(__file__).with_name("ui")
@@ -57,6 +58,7 @@ def page(report: dict, *, interactive: bool = False) -> str:
     if interactive:
         state["contract"] = json.loads((UI.parent / "report-v1.schema.json").read_text("utf-8"))
         state["skipDirectories"] = sorted(SKIP)
+        state["namedPrograms"] = sorted(NAMED_PROGRAMS)
         state["unassigned"] = unassigned_boundaries()
     connect = "'self'" if interactive else "'none'"
     return (

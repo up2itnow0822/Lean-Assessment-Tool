@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from .syntax import NAMED_PROGRAMS
+
 Position = tuple[int, int]
 Range = tuple[Position, Position]
 MAX_POSITION = 2**53 - 1  # Saved reports must also be readable in the browser.
@@ -52,7 +54,7 @@ def _named(file: dict) -> list[tuple[int, str, int]]:
         start = _positive(unit.get("prefix_line", line))
         _require(previous <= start <= line <= end)
         previous = line
-        if name and not name.startswith("<") and kind not in {"example", "#guard"}:
+        if name and not name.startswith("<") and kind in NAMED_PROGRAMS:
             records.append((start, name, end))
     return records
 

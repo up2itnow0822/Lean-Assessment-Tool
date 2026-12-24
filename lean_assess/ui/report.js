@@ -180,7 +180,7 @@ function checkFiles(report) {
 }
 
 function namedProgram(item) {
-  return item.name && !item.name.startsWith("<") && item.kind !== "example" && item.kind !== "#guard";
+  return item.name && !item.name.startsWith("<") && boot.namedPrograms.includes(item.kind);
 }
 
 // Every move key makes a row eligible for a future comparison, even if this

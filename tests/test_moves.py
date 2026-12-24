@@ -217,6 +217,35 @@ theorem p : True := by
             self.assertEqual([x["rule"] for x in current["findings"]], [code])
             self.assertNotIn("possible_moves", current["comparison"])
 
+    def test_spanning_literal_guard_or_comment_precedes_a_named_program(self):
+        for prefix in (
+            'def item : String := "first\n' + "A" * 104 + '"',
+            '#guard ("' + "A" * 98 + '").length == 98',
+            "/- " + "A" * 102 + " -/",
+        ):
+            value = prefix + " def always : Nat := 7"
+            old = assess({"Old.lean": value}, HOLES)
+            now = assess({"New.lean": value.replace("A", "B")}, HOLES, old)
+            self.assertEqual([d["rule"] for d in now["findings"]], ["FMT003"])
+            self.assertNotIn("possible_moves", now["comparison"])
+
+    def test_direction_control_belongs_to_the_declaration(self):
+        for value, eligible in (
+            ('def item : String := "A\u202e"', True),
+            ('def item : String := "A" -- \u202e', False),
+        ):
+            old = assess({"Old.lean": value}, HOLES)
+            now = assess({"New.lean": value}, HOLES, old)
+            self.assertEqual([d["rule"] for d in now["findings"]], ["SEC006"])
+            self.assertEqual("possible_moves" in now["comparison"], eligible)
+
+    def test_link_targets_require_a_program_kind(self):
+        for kind in ("theorem", "lemma", "example", "#guard", "syntax", "unknown"):
+            old = assess({"Old.lean": SOURCE}, HOLES)
+            old["files"][0]["declarations"][0]["kind"] = kind
+            with self.assertRaises(ValueError):
+                assess({"New.lean": SOURCE}, HOLES, old)
+
     def test_instance_priority_and_qualified_names(self):
         for annotation in ("90", "(low + 1)"):
             prefix = f"instance (priority := {annotation}) "

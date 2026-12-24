@@ -39,6 +39,7 @@ EVAL = {"#eval", "#eval!", "#html"}
 ACTIONS = EVAL | {"initialize", "builtin_initialize", "run_cmd", "run_meta"}
 NAMED = VALUES | TYPES | PROOF_KINDS
 PROGRAM_KINDS = VALUES | TYPES | META | ACTIONS
+NAMED_PROGRAMS = (NAMED & PROGRAM_KINDS) - {"example"}
 CHECKS = {"#guard", "#guard_msg_kind", *GUARD_DIRECTIVES}
 SAME_LINE = CHECKS | EVAL | {"def", "theorem", "lemma", "abbrev", "example", "opaque"}
 # The result of #guard can be followed by another command on the same

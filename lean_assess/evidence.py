@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
@@ -115,24 +115,31 @@ class Emitter:
         }
         fingerprint = digest([key, self.counts[key]])
         finding = observation(code, place, detail, fingerprint, compiler=compiler)
-        if unit and self._linkable(unit, code, line):
+        if unit and self._linkable(unit, code, line, offset):
             finding["move_key"] = self._move_key(unit, offset, finding)
         self.findings.append(finding)
 
-    def _linkable(self, unit: Unit, code: str, line: int) -> bool:
+    def _linkable(self, unit: Unit, code: str, line: int, offset: int) -> bool:
         # Assertions, anonymous instances and examples have no declaration name.
         if unit.name_token is None:
             return False
         # Lean can locate a missing expression in whitespace after the declaration.
         # Keep the diagnostic, but a link needs a point inside its recorded lines.
-        if line > self.program.source.at(unit.tokens[-1].end - 1)[0]:
+        source = self.program.source
+        if line > source.at(unit.tokens[-1].end - 1)[0]:
             return False
-        if code not in {"FMT002", "FMT003", "SEC006"}:
+        if code == "SEC006":
+            # A direction control in a comment or another unit is not part of this digest.
+            i = bisect_right(unit.tokens, offset, key=lambda t: t.start)
+            return i > 0 and offset < unit.tokens[i - 1].end
+        if code not in {"FMT002", "FMT003"}:
             return True
-        # Whole-line checks use the final owner for the original fingerprint.
-        # Earlier declarations on the same physical line can cause the warning.
-        tokens = self.by_line[line]
-        return tokens[0].start >= unit.tokens[0].start and tokens[-1].end <= unit.tokens[-1].end
+        # Line checks keep the final owner for the original fingerprint. A preceding
+        # command, comment or multiline string may have contributed to this warning.
+        first = self.by_line[line][0]
+        if first.start < unit.tokens[0].start:
+            return False
+        return not source.text[source.starts[line - 1] : first.start].strip()
 
     def _move_key(self, unit: Unit, offset: int, finding: dict) -> str:
         start = unit.keyword.start
