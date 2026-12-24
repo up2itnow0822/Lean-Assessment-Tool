@@ -6,6 +6,11 @@ import re
 from collections.abc import Iterable
 
 from .evidence import visible
+from .locations import MAX_POSITION, check_move_locations
+
+
+class EditorSummary(dict):
+    """Prior observations from the live editor, which sends no historical source or file spans."""
 
 
 def _paths(files: list[dict]) -> set[str]:
@@ -27,7 +32,7 @@ def _reference(item: dict, paths: set[str]) -> dict:
     path, line, rule = item.get("path"), item.get("line"), item.get("rule")
     if not isinstance(path, str) or path not in paths:
         raise ValueError("Finding outside the baseline files")
-    if type(line) is not int or line < 1:
+    if type(line) is not int or not 1 <= line <= MAX_POSITION:
         raise ValueError("Malformed baseline line")
     if not isinstance(rule, str) or not re.fullmatch(r"[A-Z]{3}[0-9]{3}", rule):
         raise ValueError("Malformed baseline rule")
@@ -64,6 +69,8 @@ def _baseline(report: dict, baseline: dict) -> tuple[set[str], dict[str, dict], 
     try:
         paths = _paths(baseline["files"])
         before = _observations(baseline["findings"], paths)
+        if not isinstance(baseline, EditorSummary):
+            check_move_locations(baseline)
         old = baseline["score"]["overall"]
         if old is not None and (type(old) is not int or not 0 <= old <= 100):
             raise ValueError("Malformed baseline score")

@@ -99,6 +99,7 @@ class Unit:
     semantic: bool = False
     lines: int = 0
     literal_overrides: frozenset[str] = frozenset()
+    name_token: Token | None = None
 
     @property
     def body(self) -> list[Token]:

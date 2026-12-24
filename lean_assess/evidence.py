@@ -58,11 +58,7 @@ def context(unit: Unit | None, point: int) -> str:
 def _program_digest(unit: Unit) -> str:
     """Use the entire projected declaration. A changed literal must break a match."""
     name = canonical(unit.name)
-    parts = [(t.kind, t.value) for t in unit.tokens]
-    slot = bisect_left(unit.tokens, unit.keyword.start, key=lambda t: t.start) + 1
-    if slot < len(parts) and parts[slot][0] == "ident":
-        # Qualifying the declaration instead of using a namespace is immaterial.
-        parts[slot] = ("ident", name)
+    parts = [(t.kind, name if t == unit.name_token else t.value) for t in unit.tokens]
     return digest(["projected-declaration-v1", name, unit.kind, unit.public, parts])
 
 
@@ -119,9 +115,24 @@ class Emitter:
         }
         fingerprint = digest([key, self.counts[key]])
         finding = observation(code, place, detail, fingerprint, compiler=compiler)
-        if unit and not unit.name.startswith("<"):
+        if unit and self._linkable(unit, code, line):
             finding["move_key"] = self._move_key(unit, offset, finding)
         self.findings.append(finding)
+
+    def _linkable(self, unit: Unit, code: str, line: int) -> bool:
+        # Assertions, anonymous instances and examples have no declaration name.
+        if unit.name_token is None:
+            return False
+        # Lean can locate a missing expression in whitespace after the declaration.
+        # Keep the diagnostic, but a link needs a point inside its recorded lines.
+        if line > self.program.source.at(unit.tokens[-1].end - 1)[0]:
+            return False
+        if code not in {"FMT002", "FMT003", "SEC006"}:
+            return True
+        # Whole-line checks use the final owner for the original fingerprint.
+        # Earlier declarations on the same physical line can cause the warning.
+        tokens = self.by_line[line]
+        return tokens[0].start >= unit.tokens[0].start and tokens[-1].end <= unit.tokens[-1].end
 
     def _move_key(self, unit: Unit, offset: int, finding: dict) -> str:
         start = unit.keyword.start

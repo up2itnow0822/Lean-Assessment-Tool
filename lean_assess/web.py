@@ -11,6 +11,7 @@ from io import BytesIO
 from pathlib import Path
 
 from . import __version__
+from .comparison import EditorSummary
 from .engine import SCHEMA, assess
 from .evidence import MAX_FILE_FINDINGS, visible
 from .inputs import SKIP
@@ -109,14 +110,14 @@ def _previous(previous: dict, files: dict[str, str]) -> dict:
         if not isinstance(rows, list) or len(rows) > MAX_FILE_FINDINGS:
             raise ValueError("Malformed revision summary")
         findings.extend(_prior_item(name, row) for row in rows)
-    return {
-        "schema": SCHEMA,
-        "mode": "source",
-        "policy": Policy().describe(),
-        "score": {"overall": previous["overall"]},
-        "files": [{"path": name} for name in files],
-        "findings": findings,
-    }
+    return EditorSummary(
+        schema=SCHEMA,
+        mode="source",
+        policy=Policy().describe(),
+        score={"overall": previous["overall"]},
+        files=[{"path": name} for name in files],
+        findings=findings,
+    )
 
 
 def _review(payload: dict) -> dict:

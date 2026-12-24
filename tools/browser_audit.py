@@ -114,6 +114,46 @@ class AuditReview(BrowserSession):
         expect(self.p.get_by_role("alert")).to_contain_text("disagree")
         expect(self.p.locator(".picker")).to_be_focused()
 
+    def test_move_targets_need_named_program_locations(self):
+        source = """@[export bill]
+def price : Fin 4 := by
+  have : True := by
+    trivial
+  exact sorry
+theorem p : True := by
+  have h : True := by trivial
+  exact h"""
+        self.report = assess({DESTINATION: source}, baseline=assess({EARLIER: source}))
+        file = self.report["files"][0]
+        self.assertEqual(file["declarations"][0]["prefix_line"], 1)
+        self.assertEqual(file["embedded_ranges"], [[3, 3, 4, 12]])
+        self.assertEqual(file["proof_ranges"], [[6, 8]])
+        self.assertEqual(len(self.report["comparison"]["possible_moves"]), 3)
+        self.open_json()
+        self.press("Open report")
+        for patch in (
+            {"line": 3},
+            {"line": 4},
+            {"line": 6},
+            {"line": 999},
+            {"declaration": "absent"},
+            {"declaration": "<example>"},
+        ):
+            variant = deepcopy(self.report)
+            variant["findings"][0].update(patch)
+            self.reject(variant)
+        for field, value in (("prefix_line", 2), ("end_line", 1), ("kind", "#guard")):
+            variant = deepcopy(self.report)
+            variant["files"][0]["declarations"][0][field] = value
+            self.reject(variant)
+        inside = deepcopy(self.report)
+        inside["files"][0]["declarations"][0]["end_line"] = 9
+        inside["findings"][0]["line"] = 7
+        self.reject(inside)
+        self.p.keyboard.press("Escape")
+        self.assertEqual(self.download("JSON report").encode(), encoded(self.report))
+        self.assertFalse(self.requests)
+
     def test_inconsistent_earlier_locations_are_rejected(self):
         self.open_json()
         self.press("Open report")

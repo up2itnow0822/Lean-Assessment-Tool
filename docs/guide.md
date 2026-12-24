@@ -473,7 +473,16 @@ and visibility, projected tokens, location among those tokens, rule,
 message and evidence source. It preserves string contents, including
 spaces. It handles ordinary quoting and moving a declaration between a
 namespace block and its qualified spelling. It skips multiple candidates,
-file-level issues and records lacking a `move_key`. Changes to code or
+file-level issues, anonymous commands and records lacking a `move_key`.
+A declaration's optional `prefix_line` locates earlier attributes or
+modifiers. The saved JSON viewer and `--baseline` reader check each key
+against a matching named program and its line span, including this
+prefix. They reject positions inside
+recorded embedded proofs. Standalone proof ranges lack columns, so a
+shared boundary line can still contain a program. These checks cannot
+authenticate the source or recover a missing old file. The live editor
+has just the prior score and compact observation records. It cannot
+recheck the previous declaration spans. Changes to code or
 diagnostics may suppress a hint. Differences in indentation, scope or
 outside dependencies can still warrant a closer look.
 

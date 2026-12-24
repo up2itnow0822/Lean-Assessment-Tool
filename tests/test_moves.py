@@ -152,10 +152,95 @@ class MoveContracts(unittest.TestCase):
         r = assess({"B.lean": SOURCE}, HOLES, old)
         self.assertNotIn("possible_moves", r["comparison"])
 
+    def test_previous_keys_need_a_named_program_at_the_location(self):
+        text = """@[export bill]
+def price : Fin 4 := by
+  have : True := by
+    trivial
+  exact sorry
+theorem p : True := by
+  have h : True := by trivial
+  exact h"""
+        before = assess({"A.lean": text}, HOLES)
+        source = {"B.lean": text}
+        correct = assess(source, HOLES, before)
+        self.assertEqual(len(correct["comparison"]["possible_moves"]), 2)
+        for field, value in (
+            ("line", 3),
+            ("line", 4),
+            ("line", 7),
+            ("line", 8),
+            ("line", 2**53),
+            ("column", False),
+            ("declaration", "missing"),
+            ("declaration", "<example>"),
+        ):
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                bad = copy.deepcopy(before)
+                bad["findings"][0][field] = value
+                assess(source, HOLES, bad)
+        for field, value in (
+            ("proof_ranges", 5),
+            ("proof_ranges", [[7, 5]]),
+            ("embedded_ranges", ["1234"]),
+            ("declarations", [{"line": 1}]),
+            ("declarations", [None]),
+        ):
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                bad = copy.deepcopy(before)
+                bad["files"][0][field] = value
+                assess(source, HOLES, bad)
+        bad = copy.deepcopy(before)
+        bad["files"][0]["declarations"][0]["end_line"] = 9
+        bad["findings"][0]["line"] = 7
+        with self.assertRaises(ValueError):
+            assess(source, HOLES, bad)
+
     def test_no_anonymous_or_module_hints(self):
         report = assess({"Test.lean": "example : Nat := sorry\n#guard False"})
         self.assertTrue(report["findings"])
         self.assertTrue(all("move_key" not in f for f in report["findings"]))
+
+    def test_no_line_links_owned_by_an_unrelated_declaration(self):
+        for code, first, second in (
+            ("FMT002", "def item\t: Nat := 1", "def cost\t: Nat := 5"),
+            (
+                "FMT003",
+                'def item : String := "' + "a" * 110 + '"',
+                'def cost : String := "' + "b" * 110 + '"',
+            ),
+            ("SEC006", 'def item : String := "A\u202e"', 'def cost : String := "B\u202e"'),
+        ):
+            suffix = " def always : Nat := 7"
+            old = assess({"Old.lean": first + suffix}, HOLES)
+            current = assess({"New.lean": second + suffix}, HOLES, old)
+            self.assertEqual([x["rule"] for x in current["findings"]], [code])
+            self.assertNotIn("possible_moves", current["comparison"])
+
+    def test_instance_priority_and_qualified_names(self):
+        for annotation in ("90", "(low + 1)"):
+            prefix = f"instance (priority := {annotation}) "
+            body = " : Inhabited Nat where\n  default := sorry"
+            old = "namespace Billing\n" + prefix + "«sampler»" + body + "\nend Billing"
+            now = prefix + "Billing.sampler" + body
+            before = assess({"Old.lean": old}, HOLES)
+            current = assess({"New.lean": now}, HOLES, before)
+            hints = current["comparison"]["possible_moves"]
+            self.assertEqual([h["previous"]["rule"] for h in hints], ["COR001"])
+            changed = prefix.replace(annotation, "95") + "Billing.sampler" + body
+            other = assess({"New.lean": changed}, HOLES, before)
+            self.assertNotIn("possible_moves", other["comparison"])
+
+    @unittest.skipUnless(shutil.which("lean"), "Lean is optional")
+    def test_repeated_failing_guard_is_not_a_named_definition(self):
+        old = Source("Old.lean", "def shipped : Bool := false\n#guard shipped\n")
+        new = Source("New.lean", "def paid : Bool := false\n#guard paid\n")
+        before = assess_programs([project(old, elaborate(old))], HOLES)
+        after = assess_programs([project(new, elaborate(new))], HOLES, before)
+        self.assertEqual([d["rule"] for d in after["findings"]], ["COR011"])
+        self.assertNotIn("move_key", after["findings"][0])
+        self.assertNotIn("possible_moves", after["comparison"])
+        self.assertFalse(gate(after, fail_on="error")["passed"])
 
     def test_one_digest_per_projected_declaration(self):
         source = "def lengths (n : Nat) :=\n" + "  let x:=n  \n" * 500 + "  x"

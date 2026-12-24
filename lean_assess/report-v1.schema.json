@@ -481,6 +481,9 @@
         "line": {
           "$ref": "#/$defs/position"
         },
+        "prefix_line": {
+          "$ref": "#/$defs/position"
+        },
         "end_line": {
           "$ref": "#/$defs/position"
         },
