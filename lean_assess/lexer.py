@@ -52,6 +52,8 @@ CHAR = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^'\\\n])'")
 # Match Init's bitwise operators before their shorter prefixes. In
 # particular the last bar of '|||' is never a match arm or a let fallback.
 OPERATORS = re.compile(
+    # Init.Data.List.Basic uses colons inside all three list relations.
+    r"<:\+:|<:\+|<\+:|"
     r"\|\|\||&&&|\^\^\^|<<<|>>>|::=|:=|::|=>|->|<-|==|!=|<=|>=|&&|\|\||<;>|\.\.|\|>|<\||\+\+|==>|--"
 )
 # Lean permits braces within names. Only a leading '{' starts an attribute splice.

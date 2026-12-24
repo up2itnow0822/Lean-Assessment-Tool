@@ -9,7 +9,8 @@ from .model import Token
 from .syntax import FUN_ARROWS
 from .type_terms import group_indices, matching_pairs, ungroup
 
-RELATIONS = {
+LIST_RELATIONS = {"<+:", "<:+", "<:+:"}
+RELATIONS = LIST_RELATIONS | {
     "<=",
     ">=",
     "=",
@@ -116,6 +117,7 @@ def binding(
 # A local definition is considered first, including for symbols like "=".
 RELATION = Binding(50, 51, 51)
 BUILTIN = {
+    **dict.fromkeys(LIST_RELATIONS, Binding(50, 50, 51)),
     "∈": Binding(50, 50, 50),
     "∉": Binding(50, 50, 50),
     "∧": Binding(35, 36, 35),
