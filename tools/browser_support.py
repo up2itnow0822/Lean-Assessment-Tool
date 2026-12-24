@@ -19,9 +19,12 @@ class BrowserSession(unittest.TestCase):
         cls.worker = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.worker.start()
         cls.pw = sync_playwright().start()
-        cls.browser = cls.pw.chromium.launch(
-            executable_path=shutil.which("chromium"), headless=True
-        )
+        # CI installs the browser paired with the locked Playwright version.
+        bundled = os.environ.get("ASSESS_PLAYWRIGHT_CHROMIUM") == "1"
+        executable = None if bundled else shutil.which("chromium")
+        cls.browser = cls.pw.chromium.launch(executable_path=executable, headless=True)
+        provider = "system" if executable else "Playwright"
+        print(f"{cls.__name__}: {provider} Chromium {cls.browser.version}", flush=True)
 
     @classmethod
     def tearDownClass(cls):

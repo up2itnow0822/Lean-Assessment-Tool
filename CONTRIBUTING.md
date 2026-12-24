@@ -20,8 +20,13 @@ python -m pip install --require-hashes --only-binary :all: -r tools/ci-linux-py3
 python -m playwright install chromium
 curl -fsSL -o .venv/sarif.json https://json.schemastore.org/sarif-2.1.0.json
 echo 'c96eb2d311c37b0a38cbd18c52d79a68f778bbd2d831abed7412d9850740f785  .venv/sarif.json' | sha256sum -c -
-SARIF_SCHEMA="$PWD/.venv/sarif.json" bash tools/verify.sh
+LC_ALL=C.UTF-8 ASSESS_PLAYWRIGHT_CHROMIUM=1 SARIF_SCHEMA="$PWD/.venv/sarif.json" bash tools/verify.sh
 ```
+
+CI selects the Chromium build installed by Playwright and a UTF-8 locale so
+directory uploads exercise the full Unicode filenames. Each browser suite prints
+its browser provider and version. For a second compatibility check, unset
+`ASSESS_PLAYWRIGHT_CHROMIUM` to prefer a system `chromium` on PATH.
 
 Review tool versions in `tools/ci.in` when refreshing the CI lock. Resolve the
 wheels for the stated target, verify their origins and recompute hashes. A plain

@@ -18,6 +18,6 @@ lean --run tools/PublicNames.lean | diff -u lean_assess/public-names.txt -
 lean --run tools/ExportKeywords.lean | diff -u lean_assess/keywords.txt -
 python3 -m tools.literal_study > /dev/null
 echo 'Literal comparison passed.'
+python3 -m unittest tools.browser_projects tools.browser_test tools.browser_layout tools.browser_saved tools.browser_print -v
 python3 -m unittest discover -v
-python3 -m unittest tools.browser_test tools.browser_layout tools.browser_saved tools.browser_print tools.browser_projects -v
 python3 -m tools.smoke --compiler
