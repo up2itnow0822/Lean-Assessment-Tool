@@ -136,6 +136,13 @@ def stepped (x : Meter) := x.raise 3 |>.lower 1 |>.value
 def folded (x : Meter) := (x.raise 3 |>.lower 1).value
 def viaInput (x : Meter) := x |>.value
 def viaGroup (x : Meter) := ((x.raise 2).lower 1).value
+structure Dial where
+  setting : Nat
+def Dial.value (d : Dial) := d.setting + 10
+def Meter.unit (x : Meter) : Meter := x.raise 1
+def present (x : Meter) : Dial := ⟨x.amount⟩
+def nestedArgument (x : Meter) := (present (x.raise 2).unit).value
+def pipedArgument (x : Meter) := present (x.raise 2).unit |>.value
 def indirect (x : Meter) :=
   let step := x.raise
   step 2 |>.value
@@ -148,6 +155,8 @@ def indirect (x : Meter) :=
 #guard viaInput ⟨5⟩ == 5
 #guard viaGroup ⟨5⟩ == 6
 #guard indirect ⟨5⟩ == 7
+#guard nestedArgument ⟨5⟩ == 18
+#guard pipedArgument ⟨5⟩ == 18
 """
 
 
@@ -226,6 +235,8 @@ class DirectedLinks(unittest.TestCase):
                 "viaInput": "Meter Meter.value",
                 "viaGroup": "Meter Meter.lower Meter.raise Meter.value",
                 "indirect": "Meter Meter.raise Meter.value",
+                "nestedArgument": "Meter Meter.raise Meter.unit present Dial.value",
+                "pipedArgument": "Meter Meter.raise Meter.unit present Dial.value",
             },
         )
 
