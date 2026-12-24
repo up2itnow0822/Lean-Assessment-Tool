@@ -99,10 +99,8 @@ def _after_binders(tokens: list[Token], pairs: dict[int, int], i: int, end: int)
     return end + 1
 
 
-def _ascription(tokens: list[Token], pairs: dict[int, int], left: int, end: int) -> list[Token]:
-    """Recognize a complete (term : type), without treating a binder as an operand."""
-    if not 4 <= end - left <= 512:
-        return []
+def _result_colon(tokens: list[Token], pairs: dict[int, int], left: int, end: int) -> int | None:
+    """Locate the outer colon that survives all branch and binding separators."""
     split = None
     i = left + 1
     while i < end:
@@ -112,16 +110,24 @@ def _ascription(tokens: list[Token], pairs: dict[int, int], left: int, end: int)
             continue
         if word == ":":
             if split is not None or i == left + 1:
-                return []
+                return None
             split = i
         elif word in {",", "▸"}:
-            return []
+            return None
         elif word in {";", ":=", "=>", "↦", "←", "<-", "|", "then", "else", "with"}:
             # A preceding colon belongs to the condition, binder or local
             # declaration. A trailing colon can still ascribe the whole term.
             split = None
         i = pairs.get(i, i) + 1
-    if split is None or i != end:
+    return split if i == end else None
+
+
+def _ascription(tokens: list[Token], pairs: dict[int, int], left: int, end: int) -> list[Token]:
+    """Recognize a complete (term : type), without treating a binder as an operand."""
+    if not 4 <= end - left <= 512:
+        return []
+    split = _result_colon(tokens, pairs, left, end)
+    if split is None:
         return []
     if _binder(tokens, left, split, end):
         return []
