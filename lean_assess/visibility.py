@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from .identifiers import parent_name
+from .library import LIBRARY
 from .names import Declaration, ModuleNames, Namespaces
 
 
@@ -15,13 +16,25 @@ class Visible:
 
     public: int = 0
     internal: int = 0
+    public_library: int = 0
+    internal_library: int = 0
 
     def include(self, source: Visible, public: bool, include_private: bool) -> None:
         # A private import ends a re-export chain. Private declarations remain
         # visible through several modules only along consecutive import-all links.
         self.internal |= source.internal if include_private else source.public
+        self.internal_library |= (
+            source.internal_library if include_private else source.public_library
+        )
         if public:
             self.public |= source.public
+            self.public_library |= source.public_library
+
+    def library_import(self, module: str, public: bool) -> None:
+        mask = LIBRARY.modules.get(module, 0)
+        self.internal_library |= mask
+        if public:
+            self.public_library |= mask
 
 
 @dataclass

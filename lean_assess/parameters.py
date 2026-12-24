@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass, field, replace
-from pathlib import Path
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from .domain_names import default_names, mentioned
@@ -32,24 +31,6 @@ class ParameterScope(Protocol):
     def binding(self, typ: list[Token], binders: Exports) -> Declaration: ...
 
 
-def _standard() -> Exports:
-    """Argument roles from tools/InputOracle.lean, recorded at package build time."""
-    result = {}
-    for row in Path(__file__).with_name("std-inputs.txt").read_text(encoding="utf-8").splitlines():
-        name, visibility, roles, *labels = row.split()
-        prior = result.get(name, Declaration(False, protected=visibility == "protected"))
-        if roles == "->":
-            result[name] = replace(prior, receiver_type=labels[0])
-            continue
-        inputs = tuple(
-            Parameter(label, role.upper() == "P", role.islower(), role == "R")
-            for label, role in zip(labels, roles, strict=True)
-        )
-        result[name] = replace(prior, inputs=inputs)
-    return result
-
-
-STANDARD_INPUTS = _standard()
 Group = tuple[list[tuple[str, list[Token]]], bool]
 
 

@@ -239,7 +239,7 @@ class PropNames(Resolution):
         name = canonical(scope.name(cmd))
         if sig.inputs:
             decl = replace(decl, inputs=sig.inputs)
-        if cmd.kind in VALUES and "." in name:
+        if cmd.kind in VALUES and ("." in name or decl.arity == Arity(0, 0)):
             decl = _receiver(decl, typ, self)
         if _standard_bool(cmd, name, body):
             decl = replace(decl, builtin_bool=True)

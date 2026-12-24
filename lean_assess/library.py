@@ -1,0 +1,66 @@
+"""Look up recorded function inputs through the toolchain's public import graph."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+
+from .identifiers import parent_name
+from .names import Declaration, Exports, Parameter
+
+
+@dataclass(slots=True)
+class Library:
+    declarations: Exports = field(default_factory=dict)
+    providers: dict[str, int] = field(default_factory=dict)
+    receivers: dict[str, int] = field(default_factory=dict)
+    modules: dict[str, int] = field(default_factory=dict)
+
+    def find(self, name: str, visible: int) -> Declaration | None:
+        provider = self.providers.get(name)
+        if provider is None or (provider and not provider & visible):
+            return None
+        return self.declarations[name]
+
+    def receiver(self, name: str, visible: int) -> bool:
+        provider = self.receivers.get(name)
+        return provider is not None and (not provider or bool(provider & visible))
+
+    def _signature(self, provider: int, name: str, columns: list[str]) -> None:
+        visibility, roles, *labels = columns
+        prior = self.declarations.get(name, Declaration(False, protected=visibility == "protected"))
+        self.providers[name] = provider
+        if roles == "->":
+            self.declarations[name] = replace(prior, receiver_type=labels[0])
+            return
+        if "R" in roles:
+            owner = parent_name(name)
+            mask = self.receivers.get(owner, provider)
+            # Any Init method makes this type known without further imports.
+            self.receivers[owner] = mask | provider if mask and provider else 0
+        inputs = tuple(
+            Parameter(label, role.upper() == "P", role.islower(), role == "R")
+            for label, role in zip(labels, roles, strict=True)
+        )
+        self.declarations[name] = replace(prior, inputs=inputs)
+
+    @classmethod
+    def read(cls) -> Library:
+        """Only modules providing extra signatures need their own bit."""
+        result = cls()
+        path = Path(__file__).with_name("std-inputs.txt")
+        rows = [line.split() for line in path.read_text(encoding="utf-8").splitlines()]
+        providers = sorted({row[0] for row in rows} - {"Init", "module"})
+        bits = {name: 1 << i for i, name in enumerate(providers)}
+        for kind, name, *columns in rows:
+            if kind != "module":
+                result._signature(0 if kind == "Init" else bits[kind], name, columns)
+                continue
+            mask = bits.get(name, 0)
+            for dep in columns:
+                mask |= result.modules[dep.replace(".", "/")]
+            result.modules[name.replace(".", "/")] = mask
+        return result
+
+
+LIBRARY = Library.read()

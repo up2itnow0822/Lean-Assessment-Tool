@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .identifiers import KEYWORDS, canonical, first_component, parent_name
 from .lexer import BOOL_LITERALS
+from .library import LIBRARY
 from .names import (
     Arity,
     Declaration,
@@ -21,7 +22,6 @@ from .names import (
     TypeParameter,
     Variable,
 )
-from .parameters import STANDARD_INPUTS
 from .syntax import Command
 from .visibility import ImportIndex, Visible
 
@@ -113,9 +113,11 @@ PRIMITIVES = {
     for name, n in DATA_INPUTS.items()
 }
 STANDARD_SPACES = Namespaces()
-for _name in STANDARD | STANDARD_INPUTS.keys():
+for _name in STANDARD | LIBRARY.declarations.keys():
     STANDARD_SPACES.add(parent_name(_name))
-INPUT_NAMES = {label.rpartition(".")[2] for label, decl in STANDARD_INPUTS.items() if decl.inputs}
+INPUT_NAMES = {
+    label.rpartition(".")[2] for label, decl in LIBRARY.declarations.items() if decl.inputs
+}
 
 
 def _select(possible: set[Declaration], supplied: int | None) -> Declaration:
@@ -143,6 +145,12 @@ class Resolution:
     def import_module(self, module: str, public: bool, include_private: bool) -> None:
         if source := self.index.modules.get(module):
             self.imported.include(source, public, include_private)
+        else:
+            self.imported.library_import(module, public)
+
+    @property
+    def _library(self) -> int:
+        return self.imported.public_library if self.exporting else self.imported.internal_library
 
     def _namespace_exists(self, name: str) -> bool:
         return (
@@ -199,7 +207,10 @@ class Resolution:
             return Declaration(False, parameter=target)
         if label == "id":
             return Declaration(False, parameter=TypeParameter("α", None, ()))
-        return STANDARD_INPUTS.get(label)
+        return LIBRARY.find(label, self._library)
+
+    def _known_type(self, name: str) -> bool:
+        return bool(self._visible(name)) or LIBRARY.receiver(name, self._library)
 
     def nominal(self, name: str) -> str:
         """Keep an unambiguously declared receiver type in its defining scope."""
@@ -208,12 +219,12 @@ class Resolution:
         prefix = canonical(self.namespace.removesuffix("."))
         while prefix:
             relative = prefix + "." + name
-            if self._visible(relative):
+            if self._known_type(relative):
                 return "_root_." + relative
             prefix = parent_name(prefix)
-        if self._visible(name) or name in PRIMITIVES:
+        if self._known_type(name) or name in PRIMITIVES:
             return "_root_." + name
-        opened = {n for n, _ in self.opened.candidates(name) if self._visible(n)}
+        opened = {n for n, _ in self.opened.candidates(name) if self._known_type(n)}
         return "_root_." + opened.pop() if len(opened) == 1 else name
 
     def auto_type(self, name: str) -> bool:
@@ -263,7 +274,14 @@ class Resolution:
         if not receiver and first in self.variables:
             receiver = self.variables[first][-1].declaration
         if receiver is None:
-            return self._resolve(name).inputs
+            if decl := self._find(name, None):
+                return decl.inputs
+            # A named, explicitly typed value may supply the receiver.
+            # A function returning that type still needs its own inputs.
+            owner = parent_name(name)
+            if owner and (value := self._find(owner, None)) and value.arity == Arity(0, 0):
+                return self.method(value, name[len(owner) + 1 :])
+            return ()
         if not receiver.receiver_type or first == name:
             return ()
         return self.method(receiver, name[len(first) + 1 :])

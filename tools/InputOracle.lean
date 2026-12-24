@@ -1,7 +1,8 @@
 /-
-Derive public Init definition and constructor roles from the pinned toolchain.
+Derive public Init and Std definition and constructor roles from the pinned toolchain.
 Regenerate only in a clean toolchain directory, without a project LEAN_PATH.
-The second column is visibility. P marks a proof, R the first parameter
+Module rows list public imports in dependency order. The first three columns
+of a signature are module, declaration and visibility. P marks a proof, R the first parameter
 with the enclosing namespace's type, and D an ordinary value. Lowercase
 marks inferred arguments which @ makes positional. An underscore means
 Lean did not give the parameter a usable source name. A row with an arrow
@@ -38,12 +39,17 @@ private def collect : MetaM Unit := do
   let mut rows := #[]
   let mut owners : Std.HashSet Name := {}
   let mut projections := #[]
+  let mut modules : Std.HashSet Name := {}
   for (name, info) in env.constants do
     match info with
     | .defnInfo _ | .ctorInfo _ => pure ()
     | _ => continue
     if !readable name || isPrivateName name || isAuxRecursor env name || isNoConfusion env name then
       continue
+    let some idx := env.getModuleIdxFor? name | continue
+    let origin := env.header.moduleNames[idx]!
+    unless (`Init).isPrefixOf origin || (`Std).isPrefixOf origin do continue
+    let provider := if (`Init).isPrefixOf origin then `Init else origin
     if !info.type.isForall || (← Meta.isProp info.type) then continue
     let some range ← findDeclarationRanges? name | continue
     let pos := range.selectionRange
@@ -54,18 +60,30 @@ private def collect : MetaM Unit := do
     let visibility := if isProtected env name then "protected" else "open"
     if sig.roles.contains 'P' || sig.roles.contains 'p' then
       let labels := String.intercalate " " sig.labels.toList
-      rows := rows.push s!"{name} {visibility} {sig.roles} {labels}"
+      rows := rows.push s!"{provider} {name} {visibility} {sig.roles} {labels}"
+      modules := modules.insert provider
       if sig.roles.contains 'R' then owners := owners.insert name.getPrefix
     if sig.roles.contains 'R' && !sig.roles.contains 'D' && !sig.roles.contains 'P' then
       if let some target := sig.result then
-        projections := projections.push (target, s!"{name} {visibility} -> {target}")
-  for (target, row) in projections do
-    if owners.contains target then rows := rows.push row
+        projections := projections.push (target, provider, s!"{provider} {name} {visibility} -> {target}")
+  for (target, provider, row) in projections do
+    if owners.contains target then
+      rows := rows.push row
+      modules := modules.insert provider
+  -- Init is the implicit default. Record just the portion of the public
+  -- import graph that can supply one of the additional Std declarations.
+  modules := modules.erase `Init
+  for m in env.header.moduleNames, data in env.header.moduleData do
+    let deps := data.imports.filterMap fun dep =>
+      if dep.isExported && modules.contains dep.module then some dep.module.toString else none
+    if modules.contains m || !deps.isEmpty then
+      modules := modules.insert m
+      IO.println (String.intercalate " " ("module" :: m.toString :: deps.toList))
   for row in rows.qsort (· < ·) do IO.println row
 
 unsafe def main : IO Unit := do
-  Lean.initSearchPath (← Lean.findSysroot)
+  Lean.searchPathRef.set (← Lean.getBuiltinSearchPath (← Lean.findSysroot))
   Lean.enableInitializersExecution
-  let env ← importModules #[{module := `Init}] {} (loadExts := true)
+  let env ← importModules #[{module := `Init}, {module := `Std}, {module := `Lean}] {} (loadExts := true)
   let _ ← Core.CoreM.toIO (Meta.MetaM.run' collect)
-    { fileName := "Init arguments", fileMap := default, maxHeartbeats := 0 } { env := env }
+    { fileName := "Library arguments", fileMap := default, maxHeartbeats := 0 } { env := env }

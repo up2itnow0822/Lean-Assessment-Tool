@@ -40,10 +40,18 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   `List.head`. The remaining argument proves the list is nonempty. In
   `xs.head!`, the partial operation itself merits review.
   The receiver type can come from a parameter, a typed local binding
-  or an ascription such as `([4, 5] : List Nat).head sorry`.
-* Some method signatures come from the pinned Lean `Init` library.
+  or an ascription such as `([4, 5] : List Nat).head sorry`. A value
+  declared with an explicit type, such as `def ids : Std.TreeSet Nat := ∅`,
+  can also supply the receiver.
+* Some method signatures come from the pinned Lean `Init` and `Std` libraries.
   [The extractor](../tools/InputOracle.lean) records input roles and
-  selected projection result types. [Verification](../tools/verify.sh)
+  selected projection result types. For example, the third explicit
+  argument to `Std.HashMap.get stock key h` proves membership. With
+  `import Std.Data.HashMap.Basic`, changing `h` does not change the
+  grade. The key is still assessed, including when written `stock.get key h`.
+  Source review follows recorded public import links and uses visible
+  project definitions first. It does not assume every module imports `Std`.
+  [Verification](../tools/verify.sh)
   regenerates the table and compares the bytes. Source review reads
   the packaged table without loading a compiler or a project.
 * `@` exposes inputs that Lean normally infers. Parentheses matter.

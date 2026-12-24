@@ -90,5 +90,7 @@ class Catalog:
             target = self.aliases.get(edge.target)
             if target and target not in group:
                 view.include(self.index.modules[edge.target], edge.public, edge.include_private)
+            elif not target:
+                view.library_import(edge.target, edge.public)
         for key in self.keys[path]:
             self.index.modules[key] = view
