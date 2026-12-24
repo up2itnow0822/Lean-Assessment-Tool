@@ -7,10 +7,40 @@ import json
 import tempfile
 from pathlib import Path
 
+from tests.test_documents import PAGE
 from tools.acceptance_changes import compare, moves, scope
 from tools.installed_cli import expect, run
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def documents(wd: Path) -> None:
+    args = ["-", "--fail-on", "error"]
+    run(wd, *args, "--bundle", "first", stdin=PAGE, expected=1)
+    folder = wd / "first"
+    files = {p.suffix: p.read_text(encoding="utf-8") for p in folder.iterdir()}
+    expect(len(files) == 5, "Incomplete report bundle")
+    expect(all("PRIVATE_DOCUMENT_BODY" not in f for f in files.values()), "Prose in report")
+    prior = json.loads(files[".json"])
+    expect(prior["files"][0]["unknown_commands"] == [2], "Missing scope marker")
+    expect(prior["summary"]["proofs_excluded"] == 1, "Incorrect proof count")
+    expect(len(prior["findings"]) == 1 and prior["findings"][0]["line"] == 13, "Wrong program line")
+    sarif = json.loads(files[".sarif"])["runs"][0]["results"]
+    expect(len(sarif) == 1 and sarif[0]["ruleId"] == "COR001", "Wrong SARIF finding")
+    baseline = [*args, "--baseline", "first/report.json", "--format", "json"]
+    edit = PAGE.replace("PRIVATE_DOCUMENT_BODY", "/- example\n#guard false")
+    changed = json.loads(run(wd, *baseline, stdin=edit))
+    expect(
+        changed["comparison"]["retained"] == 1 and changed["score"] == prior["score"],
+        "Document edit changed score",
+    )
+    fixed = json.loads(
+        run(wd, *baseline, stdin=edit.replace("minutes : Nat := sorry", "minutes : Nat := 10"))
+    )
+    expect(fixed["comparison"]["resolved"] == 1 and not fixed["findings"], "Repair failed")
+    print(
+        "One program finding after the document. Body edit retained it. Value repair resolved it."
+    )
 
 
 def reports(wd: Path) -> None:
@@ -345,6 +375,7 @@ def visit : Nat := 7"""
 
 
 JOURNEYS = {
+    "documents": documents,
     "moves": moves,
     "headers": headers,
     "records": records,

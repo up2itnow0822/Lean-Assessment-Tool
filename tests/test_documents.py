@@ -3,8 +3,8 @@
 import json
 import unittest
 
-from lean_assess.engine import assess
-from lean_assess.model import Source
+from lean_assess.engine import assess, assess_programs
+from lean_assess.model import Semantic, Source
 from lean_assess.policy import Policy
 from lean_assess.proofs import project
 
@@ -106,6 +106,7 @@ class DocumentTests(unittest.TestCase):
             "def «#doc» : Nat := 1",
             '/- #doc (Manual) "Field" => -/',
             'macro "foo" : term => `(term| #doc (.none) "T" =>)',
+            '#doc (.none "Title" =>',
             '#doc (.none) "No arrow"',
             '#doc "No genre" =>',
             "#doc (.none) =>",
@@ -119,6 +120,37 @@ class DocumentTests(unittest.TestCase):
         r = review('def guide := #doc (.none) "Field" => An example \u202e def bogus := sorry')
         self.assertFalse(any(i["rule"] in {"COR001", "COR005", "SEC006"} for i in r["findings"]))
         self.assertNotIn("bogus", json.dumps(r))
+
+    def test_document_in_a_guard_does_not_hide_the_assertion(self):
+        check = (
+            '#guard (verso (.none) "Field"\n'
+            ':::\nThis is an example document.\n:::).toPart.titleString == "Other"'
+        )
+        msg = {"severity": "error", "kind": "", "data": "PRIVATE_CHECK_MESSAGE"}
+        sem = Semantic(
+            guards={0: len(check)},
+            messages=[
+                dict(msg, pos={"line": 3, "column": 0}),
+                dict(msg, pos={"line": 4, "column": 4}),
+            ],
+        )
+        p = project(Source("F.lean", check + AFTER), sem)
+        r = assess_programs([p], Policy())
+        self.assertEqual([i["line"] for i in r["findings"] if i["rule"] == "COR011"], [1])
+        self.assertNotIn("PRIVATE_CHECK_MESSAGE", json.dumps(r))
+        self.assertEqual(holes(r), ["later"])
+
+    def test_genre_and_closing_line_are_program_code(self):
+        text = (
+            'def page := (verso (show Genre from sorry) "Port"\n'
+            ":::\nexample with sorry\n:::, (sorry : Nat))"
+        )
+        msg = {"severity": "error", "kind": "", "data": "PRIVATE_BODY_MESSAGE"}
+        sem = Semantic(messages=[dict(msg, pos={"line": 3, "column": 0})])
+        p = project(Source("F.lean", text), sem)
+        r = assess_programs([p], Policy())
+        self.assertEqual([i["line"] for i in r["findings"] if i["rule"] == "COR001"], [1, 4])
+        self.assertNotIn("PRIVATE_BODY_MESSAGE", json.dumps(r))
 
     def test_two_bounded_terms_in_one_definition(self):
         src = 'def guides := (\n  verso (.none) "Red"\n  :::\n  A paragraph.\n  :::,\n'
@@ -143,3 +175,59 @@ class DocumentTests(unittest.TestCase):
         self.assertNotIn("CON003", [i["rule"] for i in report["findings"]])
         self.assertTrue(report["findings"])
         self.assertFalse(any("move_key" in i for i in report["findings"]))
+
+    def test_fence_text_is_an_example_in_a_term(self):
+        for ticks in ("```", "````"):
+            for inside in (":::", ":::::", "    :::"):
+                with self.subTest(ticks=ticks, inside=inside):
+                    code = 'def guide := verso (.none) "Guide"\n:::\n'
+                    code += (
+                        ticks + "\n" + inside + "\nThis is an example.\n" + ticks + "\n:::" + AFTER
+                    )
+                    r = review(code)
+                    self.assertEqual(r["summary"]["units"], 2)
+                    self.assertEqual(holes(r), ["later"])
+                    self.assertTrue(all(x["rule"] != "COR005" for x in r["findings"]))
+
+    def test_named_document_closes_before_parsing_blocks(self):
+        # A #docs command searches the raw delimiter, even inside an
+        # unterminated example. Keep following code available for review.
+        code = '#docs (.none) label "Text" :=\n:::::::\n```\n:::::::' + AFTER
+        self.assertEqual(holes(review(code)), ["later"])
+
+    def test_marker_limit_does_not_drop_later_values(self):
+        source = 'def sample := verso "Heading"\n::::::::::::\nText\n::::::::::::' + AFTER
+        self.assertEqual(holes(review(source)), ["later"])
+        # Repeated damaged openers, none with a matching close.
+        source = ('#docs (.none) text "T" :=\n:::::::\n::::::::\n' * 2000) + AFTER
+        self.assertEqual(holes(review(source)), ["later"])
+
+    def test_a_broken_code_fence_does_not_consume_the_next_term(self):
+        for indent in ("", "  "):
+            with self.subTest(indent=indent):
+                first = (
+                    'def one := verso (.none) "Left"\n' + indent + ":::\n```\n" + indent + ":::\n"
+                )
+                second = 'def two := #doc (.none) "Right" =>\n```\nA different example.\n```'
+                r = review(first + AFTER + second)
+                self.assertEqual(holes(r), ["later"])
+                self.assertEqual(r["summary"]["checks"], 1)
+                self.assertEqual(r["summary"]["units"], 3)
+                self.assertEqual(r["summary"]["unknown_commands"], 2)
+
+
+# Deliberately incomplete program used by the installed CLI and browser.
+PAGE = """/-- A travel note. -/
+def itinerary : VersoDoc .none := verso (.none) "Arrival"
+::::
+This is an example document.
+```
+def printed : Nat := sorry
+#guard false
+PRIVATE_DOCUMENT_BODY
+```
+::::
+theorem note : True := by sorry
+/-- Minutes until arrival. -/
+def minutes : Nat := sorry
+"""

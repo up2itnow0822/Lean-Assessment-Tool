@@ -1,5 +1,14 @@
 # Change log
 
+## 1.20.0 — 2026-12-24
+
+- Keep Verso prose and printed code examples out of program assessments.
+  Recognize terminal `#doc` bodies, bounded `#docs` commands and `verso`
+  terms. Show their start lines under **Scope**.
+- Preserve the surrounding Lean expression and resume assessment after
+  the closing delimiter. Avoid duplicate and possible move suggestions
+  based on comparing declarations with omitted document contents.
+
 ## 1.19.0 — 2026-12-24
 
 - Compare matching observations on named programs across files. A possible

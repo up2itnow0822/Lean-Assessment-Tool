@@ -7,9 +7,10 @@ from collections.abc import Collection
 from dataclasses import replace
 from functools import cached_property
 
+from .documents import Documents
 from .headers import header_parts
 from .identifiers import canonical, identifier_continue, identifier_start
-from .model import Lexed, Source, Token
+from .model import DOCUMENT, Lexed, Source, Token
 
 OPEN = {"(": ")", "[": "]", "{": "}", "⟨": "⟩", "⦃": "⦄", "⟪": "⟫"}
 CLOSE = {v: k for k, v in OPEN.items()}
@@ -66,6 +67,8 @@ class Lexer:
         self.source = source
         self.s = source.text
         self.out = Lexed()
+        self.documents = Documents(source)
+        self.parens = 0
 
     def emit(self, i: int, end: int, kind: str = "symbol") -> int:
         if end > i:
@@ -81,6 +84,10 @@ class Lexer:
                 doc = self.out.docs[-1][0]
                 if not self.out.tokens or self.out.tokens[-1].end <= doc:
                     token = replace(token, doc_column=self.source.at(doc)[1])
+            if token.value == "(":
+                self.parens += 1
+            elif token.value == ")" and self.parens:
+                self.parens -= 1
             self.out.tokens.append(token)
         return end
 
@@ -203,6 +210,17 @@ class Lexer:
             return self.hash_token(i)
         if identifier_start(c):
             return self.ident(i)
+        return self.symbol(i, depth)
+
+    def symbol(self, i: int, depth: int) -> int:
+        if self.s.startswith(("=>", ":::"), i) and (
+            region := self.documents.consume(self.out.tokens, i, bool(depth or self.parens))
+        ):
+            end, stop = region
+            self.emit(i, end)
+            self.out.tokens[-1] = replace(self.out.tokens[-1], value=DOCUMENT, kind="literal")
+            self.out.documents.append((end, stop))
+            return stop
         match = OPERATORS.match(self.s, i)
         return self.emit(i, match.end() if match else i + 1)
 

@@ -217,7 +217,7 @@ def _diagnostics(out: Emitter) -> set[int]:
     errors: set[int] = set()
     reported: set[int] = set()
     p = out.program
-    excluded = merge_spans(p.proofs + p.embedded)
+    excluded = merge_spans(p.proofs + p.embedded + p.documents)
     starts = [u.tokens[0].start for u in p.units]
     for msg in p.semantic.messages:
         pos = msg["pos"]

@@ -6,6 +6,7 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
+from .documents import blocks_recovery
 from .headers import header_parts
 from .identifiers import canonical, components, declaration_token
 from .lexer import CLOSE, GUARD_DIRECTIVES, OPEN
@@ -275,6 +276,8 @@ def _command_token(t: Token, help_line: int) -> bool:
     # #help accepts raw keywords, including "def" and "theorem".
     if t.line == help_line and t.kind != "command":
         return False
+    if t.kind in {"doc_command", "doc_term"}:
+        return t.kind == "doc_command"
     return t.value in COMMANDS or (t.column == 1 and len(t.value) > 1 and t.value.startswith("#"))
 
 
@@ -284,10 +287,13 @@ def _command_start(
     t = tokens[i]
     # Fixed command keywords survive parser recovery and indented wrappers.
     # Complete quotations have already been reduced to inert tokens.
-    if t.value in CHECKS:
+    if t.value in CHECKS or t.kind == "doc_command":
         return i
-    if stack and (t.column != 1 or t.value not in NAMED or tokens[stack[0]].value == "("):
-        return None
+    if stack:
+        if t.column != 1 or t.value not in NAMED:
+            return None
+        if blocks_recovery(tokens, stack[0]):
+            return None
     start = _prefix(tokens, i, pairs)
     return start if _candidate(tokens, i, start, after_check) else None
 
@@ -343,10 +349,6 @@ def _command_ranges(tokens: list[Token], guards: dict[int, int]) -> list[tuple[i
                 bounds.append((i, i))
         bounds.append((start, head))
         previous = head
-    # Verso treats the remainder as documentation, including inline prose and illustrative code.
-    doc = next((j for j, (_, i) in enumerate(bounds) if tokens[i].value == "#doc"), None)
-    if doc is not None:
-        bounds = bounds[: doc + 1]
     if tokens and (not bounds or bounds[0][0]):
         bounds.insert(0, (0, 0))
     return bounds

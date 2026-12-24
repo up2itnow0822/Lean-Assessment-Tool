@@ -158,6 +158,8 @@ def _bindings(out: Emitter, u: Unit, body: list[Token]) -> None:
 def _duplicates(out: Emitter, u: Unit, bodies: dict[str, Unit]) -> None:
     if len(u.body) < out.policy.duplicate_tokens or u.kind not in {"def", "abbrev"}:
         return
+    if u.has_document:
+        return  # The omitted text could distinguish otherwise identical expressions.
     key = digest([t.value for t in u.body])
     if key in bodies:
         first = bodies[key]

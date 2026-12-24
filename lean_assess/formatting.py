@@ -40,7 +40,7 @@ def check_layout(out: Emitter) -> None:
     for u in out.program.units:
         _operators(out, u)
         owners.update({t.line: u for t in u.tokens})
-    excluded = merge_spans(out.program.proofs + out.program.embedded)
+    excluded = merge_spans(out.program.proofs + out.program.embedded + out.program.documents)
     for line, tokens in out.by_line.items():
         unit = owners[line]
         raw = src.line(line)

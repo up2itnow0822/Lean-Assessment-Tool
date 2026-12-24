@@ -7,6 +7,9 @@ from dataclasses import dataclass, field
 from functools import cached_property
 
 Span = tuple[int, int]
+# A synthetic token representing a document opener. Its content is never
+# used as executable syntax, a user-authored literal, or proof evidence.
+DOCUMENT = "verso:document"
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +63,7 @@ class Lexed:
     tokens: list[Token] = field(default_factory=list)
     docs: list[Span] = field(default_factory=list)
     comments: list[Span] = field(default_factory=list)
+    documents: list[Span] = field(default_factory=list)
     errors: list[tuple[int, str]] = field(default_factory=list)
 
 
@@ -101,6 +105,10 @@ class Unit:
     literal_overrides: frozenset[str] = frozenset()
     name_token: Token | None = None
 
+    @cached_property
+    def has_document(self) -> bool:
+        return any(token.value == DOCUMENT for token in self.tokens)
+
     @property
     def body(self) -> list[Token]:
         return self.tokens[self.body_index :]
@@ -119,6 +127,7 @@ class Program:
     import_forms: dict[int, str] = field(default_factory=dict)
     proofs: list[Span] = field(default_factory=list)
     embedded: list[Span] = field(default_factory=list)
+    documents: list[Span] = field(default_factory=list)
     errors: list[tuple[int, str]] = field(default_factory=list)
     unknown: list[int] = field(default_factory=list)
     uncertain: int = 0

@@ -8,6 +8,7 @@ from lean_assess.engine import assess
 from lean_assess.policy import Policy
 from lean_assess.scoring import gate
 from lean_assess.web import page
+from tests.test_documents import PAGE
 from tools.browser_support import BrowserSession
 from tools.report_fixtures import encoded, payload
 
@@ -188,3 +189,43 @@ theorem p : True := by
         self.p.keyboard.press("Escape")
         self.assertEqual(self.download("JSON report").encode(), encoded(self.report))
         self.assertFalse(self.requests)
+
+
+class DocumentReview(BrowserSession):
+    def test_edit_only_the_value_after_the_document(self):
+        p = self.p
+        p.set_viewport_size({"width": 320, "height": 790})
+        p.goto(self.url)
+        self.press("New assessment")
+        source = p.get_by_label("Lean source")
+        source.fill(PAGE)
+        self.press("Assess code")
+        expect(p.locator("#items .row")).to_have_count(1)
+        expect(p.locator("#detail")).to_contain_text("Unfinished program")
+        self.assertNotIn("PRIVATE_DOCUMENT_BODY", self.download("Interactive HTML report"))
+        p.get_by_role("button", name="Edit at line 13", exact=True).press("Enter")
+        expect(source).to_be_focused()
+        text = source.evaluate(
+            "t=>[t.value.slice(0,t.selectionStart),t.value.slice(t.selectionStart,t.selectionEnd)]"
+        )
+        self.assertEqual(text, [PAGE.rsplit("sorry", 1)[0], "sorry"])
+        p.keyboard.insert_text("10")
+        self.press("Compare revision")
+        expect(p.locator(".changes")).to_contain_text("1 resolved")
+        self.assertEqual(
+            self.download("Download Lean file"),
+            PAGE.replace("minutes : Nat := sorry", "minutes : Nat := 10"),
+        )
+        self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), 320)
+
+    def test_standalone_document_scope(self):
+        p = self.p
+        p.context.set_offline(True)
+        p.set_content(page(assess({"Guide.lean": PAGE})))
+        self.press("Scope")
+        p.locator("#coverage details summary").first.press("Enter")
+        expect(p.locator("#coverage details")).to_contain_text("document starts: 2")
+        expect(p.locator("#coverage details")).to_contain_text("Excluded proof lines: 11")
+        self.capture("document-scope")
+        self.assertNotIn("PRIVATE_DOCUMENT_BODY", self.download("JSON report"))
+        self.assertEqual(self.requests, [])

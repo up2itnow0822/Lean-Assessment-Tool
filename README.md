@@ -35,6 +35,10 @@ from the Lean expressions inside them. For example, `html%{<p>sorry {(sorry : St
 has one unfinished program value. See [what counts](docs/guide.md#what-counts)
 for proof boundaries and limits on custom syntax.
 
+In a [Verso document](docs/documents.md) an example can contain `sorry`.
+Check **Scope** to see where the document starts. The scanner skips the
+example and still checks the Lean code after the closing fence.
+
 ## Start here
 
 Clone the repository and run the bundled example. If you already have the
