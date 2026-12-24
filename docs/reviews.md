@@ -325,3 +325,38 @@ explainable decisions on program changes. Anvil had no open feedback.
 specific goal served by a tactic and keep cleanup actions executable.
 Use exact arithmetic for new gates. Verify older saved results by the
 rules used to produce them. Open v1.14 and reset the count.
+
+## 18 · Imported arguments and name resolution · 2026-12-24
+
+**Operation.** The [installed v1.14 observations](evidence/v1.14-names.json)
+cover 45 reads of maps and sets. Lean checked every answer with
+both `import Std` and narrower data structure imports. Changing only
+the 45 proof arguments lowered the source grade from 100 to 69 in
+each layout. Later proof edits caused 27 surviving data errors to
+appear new. Three of 14 additional proof arguments in string and
+conversion examples also drew errors. Trusted assessments kept the
+original grades and distinguished all data positions.
+
+**Identification.** Both modes failed the error gate on 78 numeric
+controls. The names of the parameters and local values accounted
+for 122 spurious findings. Six APIs referenced as inert function
+values were checked by definitional equality using ten forms per
+API. Both modes found only 18 of 60 references and flagged six
+other declarations among 24 controls. On nine files from the Lean
+distribution the compiler resolved 14 such references. The tool
+recognized five. No referenced operation was invoked by the examples.
+
+**Market and research.** [Jixia](https://github.com/frenzymath/jixia)
+provides elaborated symbol information. [lean-metrics](https://github.com/AxiomMath/lean-metrics)
+uses module dependencies. Lean's [name lookup](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/ResolveName.lean)
+and [reference tracking](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Server/References.lean)
+show how to separate spellings and declarations. [HashMap](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Std/Data/HashMap/Basic.lean)
+and [TreeMap](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Std/Data/TreeMap/Basic.lean)
+show the argument types. Anvil had no open feedback.
+
+**Decision.** A programmer should be able to open a namespace,
+rename a parameter or finish a membership proof without changing
+the assessment of unrelated code. Use available declarations and
+their scopes, keep the offline path free of project execution and
+check semantic identity where Lean supplies it. Open v1.15 and
+reset the count.

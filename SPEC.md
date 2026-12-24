@@ -1,4 +1,4 @@
-# Lean Code Assesser v1.6 specification
+# Lean Code Assesser specification
 
 ## User-visible requirements
 
@@ -53,6 +53,10 @@
 - REQ-043 When a known constructor leaves data and proof goals for `where finally` or `by refine`, report missing data at its supplying expression. Keep proof steps out of the grade in named and bullet cases. Use actual goal types in trusted scans.
 - REQ-044 An executable `try … finally` cleanup shall retain program diagnostics independently of delayed proof clauses in the same declaration. Verify with distinct data and proof changes.
 - REQ-045 When calculating score deductions and weighted totals, round the exact quantities to the nearest integer with ties to even. Apply the same rule to saved-report verification for the new version. Earlier valid v1 reports shall open with their recorded scores and gates.
+
+- REQ-046 When a recognized imported library operation has explicit proof parameters, exclude those arguments from assessment in qualified, opened and supported method forms. Preserve data coordinates, scores and comparisons across proof edits. Check narrow imports, module scope and local declarations with the same spelling.
+- REQ-047 When an identifier is visibly bound to a local value or nearer project declaration, a matching library spelling alone shall not trigger an operation finding. Keep ordinary placeholder syntax and genuine references in nearby scopes visible.
+- REQ-048 When a supported operation is referenced through a namespace, an open, a renaming or an export, locate the finding at the reference. Check compiler identities in trusted mode and report neither proof references nor duplicate occurrences. Verify the positions in offline reports and SARIF.
 
 ## Architecture and acceptance
 

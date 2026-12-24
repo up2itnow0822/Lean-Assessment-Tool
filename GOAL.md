@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.14
+**Phase:** build
+**Current version:** v1.15
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -203,6 +203,14 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] All 30 [threshold cases](docs/verification-inputs.md#arithmetic-and-prior-reports) matched independent arithmetic in both modes, with 2,418 weighted scores and 154 gates independently checked. The offline viewer preserved 64 prior and current reports on each of two widths.
 - [x] [Independent reviews](docs/evidence/v1.14-reviews.json) cleared the exact revision. The [local release](docs/evidence/v1.14-release.json) passed 374 automated and 43 browser tests, 47 acceptance checks across all 45 requirements and six preflight checks. Verified the clean install, three Python versions, rollback and upgrade.
 
+### v1.15 — Follow library imports and identify the referenced code
+
+- [ ] On 45 checked map and set reads in each of two import layouts and 14 conversion examples, keep proof edits out of both grades and retain all 27 and 8 missing data values respectively. Check locations, comparisons and repairs with the installed CLI.
+- [ ] Exercise standard library visibility, receiver types and project shadowing. Check generated signature metadata against the pinned Lean environment and compare actual corpus changes.
+- [ ] All 78 numeric controls pass the error gate without a warning about the similarly named operation. Cover scoped parameters, local functions, patterns and adjacent real references.
+- [ ] Both modes identify all 60 inert API references and distinguish 24 unrelated declarations. Check the coordinates, exclusions and exported findings against the compiler, including 14 actual references in nine distribution files.
+- [ ] Verify a clean install, browser and command line journeys, previous reports, rollback and upgrade. Pass automated checks, independent review, acceptance and local preflight on the candidate.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -287,6 +295,10 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   reproduced grades for proof arguments in source mode, imprecise
   locations for mixed goals in compiler mode and seven failed score gates
   on exact ties. Opened v1.14 and reset the empty count.
+- 2026-12-24 — [Round 18](docs/reviews.md#18--imported-arguments-and-name-resolution--2026-12-24)
+  found proof arguments charged in both standard library import
+  layouts. Both modes flagged benign local names and missed real
+  references. Opened v1.15 and reset the empty count.
 
 ## Blockers
 
@@ -418,3 +430,7 @@ intermediate candidates, the review findings and the regression studies.
   embedded exclusions in the pinned libraries. Reopened older
   results on desktop and mobile. Recorded remaining source limitations.
   The GitHub creation restriction still applies.
+
+- 2026-12-24 — Verified the [v1.14 name and import results](docs/evidence/v1.14-names.json)
+  against new Lean-checked examples. Located the incorrect decisions
+  at input classification and spelling-based occurrence checks.
