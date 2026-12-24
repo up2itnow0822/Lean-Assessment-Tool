@@ -6,9 +6,10 @@ import threading
 import unittest
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 from lean_assess.web import Handler, ReviewServer
+from tools.report_fixtures import payload
 
 
 class BrowserSession(unittest.TestCase):
@@ -49,6 +50,17 @@ class BrowserSession(unittest.TestCase):
 
     def press(self, text):
         self.p.get_by_role("button", name=text, exact=True).click()
+
+    def open_saved_offline(self, raw):
+        p = self.p
+        p.goto(self.url)
+        p.context.set_offline(True)
+        self.requests.clear()
+        self.press("Open report")
+        with p.expect_file_chooser() as chooser:
+            self.press("Choose JSON report")
+        chooser.value.set_files(payload(raw.encode()))
+        expect(p.locator("#saved")).to_be_visible()
 
     def capture(self, name):
         if directory := os.environ.get("ASSESS_SCREENSHOTS"):

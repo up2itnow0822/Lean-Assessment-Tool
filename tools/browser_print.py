@@ -8,7 +8,6 @@ from lean_assess.engine import assess
 from lean_assess.scoring import gate
 from lean_assess.web import page
 from tools.browser_support import BrowserSession
-from tools.report_fixtures import payload
 
 
 def ledgers(value):
@@ -50,14 +49,7 @@ class PrintedReviewTests(BrowserSession):
         report = assess(ledgers("sorry"), baseline=previous)
         report["gate"] = gate(report, fail_on="error")
         raw = json.dumps(report, indent=1)
-        p.goto(self.url)
-        p.context.set_offline(True)
-        self.requests.clear()
-        self.press("Open report")
-        with p.expect_file_chooser() as chooser:
-            self.press("Choose JSON report")
-        chooser.value.set_files(payload(raw.encode()))
-        expect(p.locator("#saved")).to_be_visible()
+        self.open_saved_offline(raw)
         p.locator("#status").select_option("new")
         p.locator("#next").press("Enter")
         p.locator("#items button").last.press("Enter")

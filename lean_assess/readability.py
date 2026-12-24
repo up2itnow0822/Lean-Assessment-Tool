@@ -72,6 +72,13 @@ def _atomic(t: Token) -> bool:
     return t.kind in {"ident", "number", "literal"} and t.value not in _UNFINISHED
 
 
+def _arm_end(tokens: list[Token], start: int, end: int) -> bool:
+    if end == len(tokens) or tokens[end].value in _ARM_END:
+        return True
+    # A semicolon can continue an effectful branch. Accept a let value only.
+    return tokens[end].value == ";" and start > 0 and tokens[start - 1].value == ":="
+
+
 def _result_width(tokens: list[Token], start: int, then: int) -> int:
     """Find complete single-token or binary arms. Skip dependent and pattern tests."""
     if then <= start + 1 or then + 3 >= len(tokens):
@@ -82,13 +89,7 @@ def _result_width(tokens: list[Token], start: int, then: int) -> int:
     end = then + 2 * width + 2
     if end > len(tokens) or tokens[then + width + 1].value != "else":
         return 0
-    if end == len(tokens) or tokens[end].value in _ARM_END:
-        return width
-    # A semicolon can continue an else arm inside do. In an initializer
-    # it instead ends the term introduced by :=.
-    if tokens[end].value == ";" and start > 0 and tokens[start - 1].value == ":=":
-        return width
-    return 0
+    return width if _arm_end(tokens, start, end) else 0
 
 
 def _plain_branches(
@@ -122,6 +123,13 @@ def _continues(u: Unit, tokens: list[Token], index: int) -> bool:
     return index + 1 == len(tokens) or u.excluded[pos][0] < tokens[index + 1].start
 
 
+def _ordinary_arithmetic(left: Token, op: Token, right: Token) -> bool:
+    # A space before a tight minus can mean application to a negative argument.
+    if op.value == "-" and left.end < op.start and op.end == right.start:
+        return False
+    return left.line == right.line and not left.omits_document and not right.omits_document
+
+
 def _calculation(tokens: list[Token], i: int) -> bool:
     first, second = tokens[i + 1 : i + 4], tokens[i + 5 : i + 8]
     if first[1].value not in {"+", "-", "*", "/", "%", "^"}:
@@ -130,14 +138,7 @@ def _calculation(tokens: list[Token], i: int) -> bool:
         return False
     if any(a.kind != b.kind or a.value != b.value for a, b in zip(first, second, strict=True)):
         return False
-    for left, op, right in (first, second):
-        # Whitespace before a tight minus can change subtraction into
-        # application of a function to a negative argument.
-        if op.value == "-" and left.end < op.start and op.end == right.start:
-            return False
-        if left.line != right.line or left.omits_document or right.omits_document:
-            return False
-    return True
+    return _ordinary_arithmetic(*first) and _ordinary_arithmetic(*second)
 
 
 def _single(yes: Token, no: Token, operations: dict[int, str]) -> tuple[str, str] | None:

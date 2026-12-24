@@ -118,7 +118,7 @@ function programEdges(item, group, title, restore) {
       ),
     );
   } else {
-    const list = pagedRows(title.toLowerCase(), 6, ({ name, target }, index) => {
+    const list = view.pages.pagedRows(title.toLowerCase(), 6, ({ name, target }, index) => {
       const row = el("div", "edge");
       if (!target) {
         row.append(el("p", "mono", `${name} · multiple declarations`));
@@ -189,3 +189,14 @@ function showProgram(item, restore) {
   list.id = "programList";
   side.append(list);
 }
+
+view.programs = {
+  visiblePrograms,
+  programRow,
+  browsePrograms,
+  showProgram,
+  focusDetail,
+  clearTrail() {
+    programTrail.length = 0;
+  },
+};

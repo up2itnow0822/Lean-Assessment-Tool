@@ -105,7 +105,7 @@ function jumpPage() {
 }
 
 function viewPage(page) {
-  programTrail.length = 0;
+  view.programs.clearTrail();
   state.page = page;
   drawList();
   const first = $("items").firstElementChild;
@@ -117,3 +117,5 @@ $("pageNumber").addEventListener("keydown", (event) => {
   if (event.key === "Enter") jumpPage();
 });
 $("goPage").onclick = jumpPage;
+
+view.pages = { pagedRows, filePages, changePaths, showPageNumber, viewPage };

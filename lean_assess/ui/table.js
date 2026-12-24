@@ -65,7 +65,8 @@ function showFile(f) {
     el("span", "label", "Declarations"),
   );
   if (state.files) side.prepend(button("Edit file", () => view.revise(f), "edit file-edit"));
-  if (f.units) side.append(button("Browse all programs", () => browsePrograms(f.path), "browse"));
+  if (f.units)
+    side.append(button("Browse all programs", () => view.programs.browsePrograms(f.path), "browse"));
   const blocks = el("div", "declarations");
   for (const u of f.declarations.slice(0, 100)) {
     const item = el("details", "entry");
@@ -222,7 +223,7 @@ function showScope() {
   );
   if (s.files > 1 || r.policy.source_roots || view.hasModuleNotes(r)) box.append(modulePaths(r));
   box.append(
-    filePages(
+    view.pages.filePages(
       files,
       "scope",
       100,
@@ -259,7 +260,7 @@ function printContext(start, length, matches, search, filters) {
 
 function visibleItems() {
   const q = $("search").value.trim().toLowerCase();
-  if (state.view === "programs") return visiblePrograms(q);
+  if (state.view === "programs") return view.programs.visiblePrograms(q);
   if (state.view === "files") return state.report.files.filter((f) => f.path.toLowerCase().includes(q));
   const level = $("severity").value,
     dim = $("dimension").value,
@@ -281,7 +282,7 @@ function selectRow(i, selected, item, restore = null) {
   state.current = item;
   $("detail").replaceChildren();
   if (state.view === "files") showFile(item);
-  else if (state.view === "programs") showProgram(item, restore);
+  else if (state.view === "programs") view.programs.showProgram(item, restore);
   else showFinding(item);
 }
 
@@ -289,9 +290,10 @@ function row(item, index) {
   const b = button(
     "",
     (event) => {
-      programTrail.length = 0;
+      view.programs.clearTrail();
       selectRow(index, b, item);
-      if (window.innerWidth <= 840 || (state.view === "programs" && event.detail === 0)) focusDetail();
+      if (window.innerWidth <= 840 || (state.view === "programs" && event.detail === 0))
+        view.programs.focusDetail();
     },
     "row",
   );
@@ -307,7 +309,7 @@ function row(item, index) {
       el("span", "dim", count(item.proofs_excluded, "proof")),
     );
   } else if (state.view === "programs") {
-    programRow(b, title, item);
+    view.programs.programRow(b, title, item);
   } else {
     const heading = el("span", "finding-heading");
     heading.append(el("strong", "", item.title));
@@ -348,31 +350,32 @@ function noMatches(filtered) {
   $("items").append(empty);
 }
 
+const columns = {
+  findings: { filters: ["dimension", "severity", "status"], labels: ["Finding", "Severity", "Dimension"] },
+  programs: { filters: ["visibility"], labels: ["Program", "Visibility", "Decisions"] },
+  files: { filters: [], labels: ["File", "Score", "Excluded"] },
+};
+
+function listContext(start, length, matches) {
+  const search = $("search").value.trim();
+  const { filters, labels } = columns[state.view];
+  const controls = filters.map($);
+  const filtered = Boolean(state.path || search || controls.some((x) => x.value));
+  printContext(start, length, matches, search, controls);
+  $("activePath").hidden = !state.path;
+  $("activePath").textContent = state.path ? `File · ${state.path}` : "";
+  $("reset").hidden = !filtered;
+  $("reset").textContent = state.path ? "Clear file filter" : "Clear filters";
+  $("listHead").replaceChildren(...labels.map((label, i) => el("span", i === 2 ? "dim" : "", label)));
+  return filtered;
+}
+
 function drawList(selected = 0, restore = null) {
   if (state.view === "scope") return;
   const all = visibleItems();
   const start = state.page * pageSize;
   const entries = all.slice(start, start + pageSize);
-  const isFiles = state.view === "files";
-  const search = $("search").value.trim();
-  const isPrograms = state.view === "programs";
-  const filters = isFiles
-    ? []
-    : isPrograms
-      ? [$("visibility")]
-      : [$("dimension"), $("severity"), $("status")];
-  const filtered = Boolean(state.path || search || filters.some((x) => x.value));
-  printContext(start, entries.length, all.length, search, filters);
-  $("activePath").hidden = !state.path;
-  $("activePath").textContent = state.path ? `File · ${state.path}` : "";
-  $("reset").hidden = !filtered;
-  $("reset").textContent = state.path ? "Clear file filter" : "Clear filters";
-  const labels = isFiles
-    ? ["File", "Score", "Excluded"]
-    : isPrograms
-      ? ["Program", "Visibility", "Decisions"]
-      : ["Finding", "Severity", "Dimension"];
-  $("listHead").replaceChildren(...labels.map((label, i) => el("span", i === 2 ? "dim" : "", label)));
+  const filtered = listContext(start, entries.length, all.length);
   $("items").replaceChildren(...entries.map(row));
   $("results").classList.toggle("single", !entries.length);
   $("results").classList.toggle(
@@ -385,16 +388,16 @@ function drawList(selected = 0, restore = null) {
     state.current = null;
     noMatches(filtered);
   }
-  showPageNumber(Math.ceil(all.length / pageSize));
+  view.pages.showPageNumber(Math.ceil(all.length / pageSize));
   $("prev").disabled = start === 0;
   $("next").disabled = start + entries.length >= all.length;
   $("showing").textContent = entries.length
-    ? `${start + 1}–${start + entries.length} of ${all.length} ${isFiles ? "files" : isPrograms && all.length === 1 ? "program" : state.view}`
+    ? `${start + 1}–${start + entries.length} of ${all.length} ${state.view === "programs" && all.length === 1 ? "program" : state.view}`
     : "0 results";
 }
 
 function refresh() {
-  programTrail.length = 0;
+  view.programs.clearTrail();
   state.page = 0;
   for (const tile of $("dimensions").children) {
     tile.setAttribute("aria-pressed", String(tile.dataset.dimension === $("dimension").value));

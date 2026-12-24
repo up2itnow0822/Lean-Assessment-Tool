@@ -295,7 +295,7 @@ $("reset").onclick = () => {
   state.path = "";
   refresh();
 };
-$("prev").onclick = () => viewPage(state.page - 1);
-$("next").onclick = () => viewPage(state.page + 1);
+$("prev").onclick = () => view.pages.viewPage(state.page - 1);
+$("next").onclick = () => view.pages.viewPage(state.page + 1);
 view.overview();
 switchTo("findings");

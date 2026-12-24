@@ -8,7 +8,6 @@ from lean_assess.engine import assess
 from lean_assess.web import page
 from tests.test_cli import ROOT
 from tools.browser_support import BrowserSession
-from tools.report_fixtures import payload
 
 
 def plan():
@@ -119,14 +118,7 @@ class ProgramTests(BrowserSession):
         p = self.p
         data = assess({"A.lean": plan(), "B.lean": "def tune := 3\n"})
         raw = json.dumps(data, indent=1, ensure_ascii=False)
-        p.goto(self.url)
-        p.context.set_offline(True)
-        self.requests.clear()
-        self.press("Open report")
-        with p.expect_file_chooser() as chooser:
-            self.press("Choose JSON report")
-        chooser.value.set_files(payload(raw.encode()))
-        expect(p.locator("#saved")).to_be_visible()
+        self.open_saved_offline(raw)
         self.select_tab("programs")
         search = p.locator("#search")
         search.fill("b.LEAN")

@@ -31,7 +31,7 @@ function changeDetail(c) {
     ["missing_files", "Missing files"],
     ["added_files", "Added files"],
   ]) {
-    if (c[key]?.length) changePaths(box, key, text, c[key]);
+    if (c[key]?.length) view.pages.changePaths(box, key, text, c[key]);
   }
   if (c.resolved_findings?.length) showResolved(c, box);
 }
