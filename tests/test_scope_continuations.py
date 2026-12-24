@@ -319,3 +319,15 @@ example (ticks : Nat) : Nat × Nat := by
                         r["files"][0]["declarations"][-1]["end_line"], code.count("\n") + 1
                     )
                     self.assertTrue(gate(r, fail_on="error")["passed"])
+
+    def test_scopes_before_extension_commands_are_separate(self):
+        for wrapper in WRAPS:
+            for payload in (
+                "customMessage",
+                "builtin_dsimproc [simp] read (Char.toUpper _) := known",
+            ):
+                with self.subTest(wrapper=wrapper, payload=payload):
+                    entry = "def seen : Nat := 2\n"
+                    r = report(entry + wrapper + "\n" + payload + "\ndef left := 3")
+                    self.assertEqual(r["files"][0]["declarations"][0]["end_line"], 1)
+                    self.assertEqual(r["summary"]["units"], 2)
