@@ -87,7 +87,12 @@ def decode(source: Source, obj: dict) -> Semantic:
     for span in obj["spans"]:
         start, end = offsets[span["start"]], offsets[span["stop"]]
         kind = span["kind"]
-        if kind.startswith("reference:"):
+        if kind.startswith("fileReference:"):
+            key = (start, end)
+            name = kind.removeprefix("fileReference:")
+            if result.file_references.setdefault(key, name) != name:
+                result.file_references[key] = ""  # Conflicting recovery trees are ambiguous.
+        elif kind.startswith("reference:"):
             _reference(result, kind.removeprefix("reference:"), start, end)
         else:
             _span(result, kind, start, end)

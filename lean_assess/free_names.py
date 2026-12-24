@@ -32,9 +32,14 @@ class Captures(LocalScopes):
     def _parameter(self, start: int, i: int) -> bool:
         # In 'let v : Vector Nat offset := ...' the last word is a
         # reference. A local function can also have typed parameters.
+        if self._word(start - 1) in {".", "`"}:
+            return False
+        quantified = self._word(start) in QUANTIFIERS
         j = start + 1
         while j < i:
-            if self._word(j) == ":" or (self._word(j) == "," and self._word(start) in QUANTIFIERS):
+            if self._word(j) == ":" or (
+                quantified and self._word(j) in {",", "∈", "∉", "⊆", "<", "≤"}
+            ):
                 return False
             close = self.n.pairs.get(j, j)
             j = (close if close < i else j) + 1
@@ -84,6 +89,11 @@ class Captures(LocalScopes):
     def collect(self, names: Collection[str], bindings: RecursiveGroups) -> set[str]:
         return {name for _, name in self.free(names, bindings, first_only=True)}
 
+    def _eligible(self, i: int, local: set[int], positions: Collection[int] | None) -> bool:
+        return (
+            self.t[i].kind == "ident" and i not in local and (positions is None or i in positions)
+        )
+
     def free(
         self,
         names: Collection[str],
@@ -101,11 +111,7 @@ class Captures(LocalScopes):
             token = self.t[i]
             shadowed.advance(i)
             bindings.nested_parameters(i, names, shadowed.active)
-            if (
-                token.kind != "ident"
-                or i in local
-                or (positions is not None and i not in positions)
-            ):
+            if not self._eligible(i, local, positions):
                 continue
             spelling = canonical(token.value)
             name = first_component(spelling)

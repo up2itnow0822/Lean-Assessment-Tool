@@ -8,7 +8,7 @@ from .identifiers import canonical, first_component
 from .lexer import CLOSE
 from .local_scopes import LocalScopes
 from .model import Token
-from .names import Declaration
+from .names import Declaration, Exports
 from .syntax import FUN_ARROWS, outer_indices
 from .type_terms import ARROWS, arrow_domains
 
@@ -90,7 +90,9 @@ class Receivers(LocalScopes):
                 starts.setdefault(first, []).append((name, stop, receiver))
         return starts
 
-    def resolve(self, uses: dict[int, str], typ: list[Token]) -> Iterator[tuple[int, str]]:
+    def contexts(
+        self, uses: dict[int, str], typ: list[Token]
+    ) -> Iterator[tuple[int, str, Exports]]:
         """Take the receiver in scope here, including a different type under a shadow."""
         names = {first_component(name) for name in uses.values()}
         starts = self._bindings(names, typ)
@@ -102,14 +104,16 @@ class Receivers(LocalScopes):
                 continue
             name = uses[i]
             key = first_component(name)
-            if key == name:
-                # A separated projection on an unknown receiver (e.g. xs[i].get!)
-                # is independent of a local helper also named get!.
-                yield i, name
-                continue
             stack = active.get(key)
             while stack and stack[-1][0] <= i:
                 stack.pop()
-            scope = self.n.scope_at(i)
-            local = {key: stack[-1][1]} if stack else self.n.binders
-            yield i, scope.operation(name, local)
+            yield i, name, {key: stack[-1][1]} if stack else self.n.binders
+
+    def resolve(self, uses: dict[int, str], typ: list[Token]) -> Iterator[tuple[int, str]]:
+        for i, name, local in self.contexts(uses, typ):
+            # A separated projection on an unknown receiver (e.g. xs[i].get!)
+            # is independent of a local helper also named get!.
+            if first_component(name) == name:
+                yield i, name
+            else:
+                yield i, self.n.scope_at(i).operation(name, local)

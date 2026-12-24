@@ -93,6 +93,7 @@ class Semantic:
     messages: list[dict] = field(default_factory=list)
     missing: int = 0
     references: dict[Span, str] = field(default_factory=dict)
+    file_references: dict[Span, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -142,6 +143,7 @@ class Program:
     semantic: Semantic = field(default_factory=Semantic)
     operations: dict[int, str] = field(default_factory=dict)
     local_tokens: set[int] = field(default_factory=set)
+    targets: dict[int, tuple[str, ...]] = field(default_factory=dict)
 
 
 def merge_spans(spans: list[Span]) -> list[Span]:

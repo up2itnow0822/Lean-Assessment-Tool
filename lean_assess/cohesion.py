@@ -6,17 +6,24 @@ from collections.abc import Iterator
 
 from .catalog import module_key
 from .evidence import Emitter, digest, observation, visible
+from .file_links import compiler_links
 from .graph import Graph, components
 from .identifiers import KEYWORDS, canonical, first_component, parent_name
 from .layout import ModuleIndex
-from .model import Unit
+from .model import Program, Unit
 from .syntax import outer_indices
 
 
 def _field_positions(unit: Unit) -> set[int]:
+    body = unit.body
+    if unit.kind in {"inductive", "coinductive"}:
+        return {
+            body[i + 1].start
+            for i in outer_indices(body)
+            if body[i].value == "|" and i + 1 < len(body)
+        }
     if unit.kind not in {"class", "structure"}:
         return set()
-    body = unit.body
     return {
         body[i].start
         for i in outer_indices(body)
@@ -56,7 +63,7 @@ def _reference(value: str, names: dict[str, str | None], ns: str) -> str | None:
     return None
 
 
-def _reference_names(unit: Unit, local_tokens: set[int]) -> Iterator[str]:
+def _reference_names(unit: Unit, program: Program) -> Iterator[str]:
     """Field names enter scope for later fields, after their own types."""
     local = _binders(unit)
     fields = _field_positions(unit)
@@ -68,16 +75,20 @@ def _reference_names(unit: Unit, local_tokens: set[int]) -> Iterator[str]:
             if previous_field:
                 local.add(previous_field)
             previous_field = canonical(token.value)
-        elif token.kind != "ident" or token.value in KEYWORDS or token.start in local_tokens:
+        elif token.start in program.targets:
+            yield from program.targets[token.start]
+        elif (
+            token.kind != "ident" or token.value in KEYWORDS or token.start in program.local_tokens
+        ):
             continue
         elif first_component(value := canonical(token.value)) not in local:
             yield value
 
 
-def _references(unit: Unit, names: dict[str, str | None], local_tokens: set[int]) -> set[str]:
+def _references(unit: Unit, names: dict[str, str | None], program: Program) -> set[str]:
     refs = set()
     ns = parent_name(canonical(unit.name))
-    for value in _reference_names(unit, local_tokens):
+    for value in _reference_names(unit, program):
         target = _reference(value, names, ns)
         if target and target != unit.name:
             refs.add(target)
@@ -85,6 +96,7 @@ def _references(unit: Unit, names: dict[str, str | None], local_tokens: set[int]
 
 
 def check_cohesion(out: Emitter, rows: list[dict]) -> dict:
+    compiler_links(out.program)
     named = [u for u in out.program.units if not u.name.startswith("<")]
     lookup: dict[str, str | None] = {}
     for unit in named:
@@ -96,7 +108,7 @@ def check_cohesion(out: Emitter, rows: list[dict]) -> dict:
     graph: Graph = {u.name: set() for u in named}
     links = 0
     for unit, row in zip(out.program.units, rows, strict=True):
-        refs = _references(unit, lookup, out.program.local_tokens)
+        refs = _references(unit, lookup, out.program)
         row["references"] = sorted(refs)
         if unit.name not in graph:
             continue

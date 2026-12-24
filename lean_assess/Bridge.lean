@@ -299,14 +299,28 @@ private def watchNames (keys : List String) : Watch := Id.run do
     result := ⟨result.names.insert name, result.leaves.insert last⟩
   return result
 
-/-- Report an exact identity or a shadow. No unrelated resolved name leaves Lean. -/
-private def reference (watch : Watch) (ti : TermInfo) : Option Span := do
+private def writtenIdentifier (ti : TermInfo) : Option Syntax := do
   let id :=
     if ti.stx.isOfKind `Lean.Parser.Term.dotIdent then ti.stx[1]
     else if ti.stx.isOfKind `Lean.Parser.Term.identProj then ti.stx[0]
     else ti.stx
   guard id.isIdent
   let .original .. := id.getHeadInfo | none
+  return id
+
+/-- Only name constants defined in this file. The caller intersects these
+spans with projected program tokens and uniquely named declarations. -/
+private def fileReference (env : Environment) (ti : TermInfo) : Option Span := do
+  guard (!ti.isBinder)
+  let id ← writtenIdentifier ti
+  let expr := ti.expr.consumeMData
+  let name ← expr.getAppFn.constName?
+  guard (!expr.isSorry && env.constants.map₂.contains name)
+  spanOf ("fileReference:" ++ (privateToUserName name).toString) id
+
+/-- Report an exact watched identity or a shadow. Never expose unrelated imports. -/
+private def reference (watch : Watch) (ti : TermInfo) : Option Span := do
+  let id ← writtenIdentifier ti
   let expr := ti.expr.consumeMData
   let head := expr.getAppFn
   if !ti.isBinder then
@@ -325,6 +339,8 @@ private def accumulate (s : Evidence) (ctx : ContextInfo) (env : Environment) (i
     if let some ref := reference watch ti then
       s := { s with spans := s.spans.push ref }
     if ti.isBinder then return ← binder s ctx ti
+    if let some ref := fileReference env ti then
+      s := { s with spans := s.spans.push ref }
     if (`Lean.Elab.Do).isPrefixOf ti.elaborator then
       if let some pos := ti.stx.getPos? then
         let jump := [``Do.elabDoReturn, ``Do.elabDoBreak, ``Do.elabDoContinue].contains ti.elaborator
