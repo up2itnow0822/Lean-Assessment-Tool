@@ -50,6 +50,9 @@ def proof_value(tokens: list[Token]) -> bool:
 def _receiver(decl: Declaration, typ: list[Token], scope: Resolution) -> Declaration:
     """Remember a nominal return type for a later field or method lookup."""
     if typ and not decl.predicate and (result := codomain(typ)):
+        # The borrow annotation on a parameter changes its calling convention.
+        if result[:2] == ["@", "&"] and len(result) > 2:
+            result = result[2:]
         return replace(decl, receiver_type=scope.nominal(canonical(result[0])))
     return decl
 

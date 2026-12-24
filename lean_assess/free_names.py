@@ -25,7 +25,21 @@ class Captures(LocalScopes):
                 if atom in {"true", "false"}:
                     return self.n.scope_at(i).operation(atom, self.n.binders) != "Bool." + atom
                 return True
-            if word in {"|", ";", ":=", "←", "<-", "return", "let", "by", "do"}:
+            if word in {
+                "|",
+                ";",
+                ":=",
+                "←",
+                "<-",
+                "return",
+                "let",
+                "by",
+                "do",
+                "fun",
+                "λ",
+                "if",
+                "unless",
+            }:
                 break
         return False
 
@@ -37,7 +51,7 @@ class Captures(LocalScopes):
         quantified = self._word(start) in QUANTIFIERS
         j = start + 1
         while j < i:
-            if self._word(j) == ":" or (
+            if self._word(j) in {":", "then", "else", "do", "return"} or (
                 quantified and self._word(j) in {",", "∈", "∉", "⊆", "<", "≤"}
             ):
                 return False

@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from bisect import bisect_left
 
+from .file_methods import MethodLinks
 from .free_names import Captures
 from .identifiers import KEYWORDS, canonical, first_component
 from .model import Program, Span, Token, contains
-from .names import Declaration
-from .receivers import Receivers
 from .records import Projection
 from .recursion import RecursiveGroups
 
@@ -26,62 +25,6 @@ def _selection(n: Projection, i: int, name: str, program: Program) -> None:
             program.targets[n.tokens[i].start] = (resolved,)
         elif len(choices) > 1:
             program.targets[n.tokens[i].start] = ()
-
-
-def _target(program: Program, t: Token, owner: Declaration, path: str) -> None:
-    if owner.receiver_type.startswith("_root_."):
-        program.targets[t.start] = (owner.receiver_type + "." + first_component(path),)
-
-
-def _leading(n: Projection, i: int, typ: list[Token]) -> Declaration | None:
-    """Require an explicit expected type before using an anonymous constructor."""
-    t = n.tokens
-    if i == n.body + 1:
-        expected = typ
-    elif i >= 5 and t[i - 2].value == ":=" and t[i - 4].value == ":":
-        expected = t[i - 3 : i - 2]
-    else:
-        return None
-    if expected and expected[0].kind == "ident":
-        return n.scope_at(i).binding(expected, n.binders)
-    return None
-
-
-def _methods(
-    n: Projection, program: Program, names: dict[int, str], local: set[int], typ: list[Token]
-) -> None:
-    """Allow v.add, (v).add and (v : T).add only with a known receiver."""
-    t = n.tokens
-    receivers = Receivers(n)
-    uses = {i: names[i] for i in local if first_component(names[i]) != names[i]}
-    for _, i, name, receiver in receivers.grouped_receivers(n.body):
-        if i not in names:
-            continue
-        if receiver:
-            _target(program, t[i], receiver, name)
-        else:
-            uses[i] = name
-    if not uses:
-        return
-    for i, path, context in receivers.contexts(uses, typ):
-        key = first_component(path)
-        owner = context.get(key)
-        if owner is None and key in n.props.variables:
-            owner = n.props.variables[key][-1].declaration
-        if owner:
-            _target(program, t[i], owner, path[len(key) + 1 :])
-
-
-def _labels(
-    n: Projection, program: Program, names: dict[int, str], local: set[int], typ: list[Token]
-) -> None:
-    t = n.tokens
-    for i in local:
-        if i >= 2 and t[i - 1].value == t[i - 2].value == "`":
-            # A checked quotation resolves the constant, even below a binder.
-            program.targets[t[i].start] = (names[i],)
-        elif i and t[i - 1].value == "." and (owner := _leading(n, i, typ)):
-            _target(program, t[i], owner, names[i])
 
 
 def _local_positions(
@@ -104,6 +47,15 @@ def _local_positions(
     return local
 
 
+def _checked_names(
+    n: Projection, program: Program, candidates: dict[int, str], local: set[int]
+) -> None:
+    for i in local:
+        if i >= 2 and n.tokens[i - 1].value == n.tokens[i - 2].value == "`":
+            # A checked quotation resolves the constant, even below a binder.
+            program.targets[n.tokens[i].start] = (candidates[i],)
+
+
 def source_links(
     n: Projection, bindings: RecursiveGroups, program: Program, spans: list[Span], typ: list[Token]
 ) -> None:
@@ -120,8 +72,9 @@ def source_links(
         return
     local = _local_positions(n, bindings, candidates, program)
     program.local_tokens.update(n.tokens[i].start for i in local)
-    _labels(n, program, candidates, local, typ)
-    _methods(n, program, candidates, local, typ)
+    _checked_names(n, program, candidates, local)
+    if local:
+        MethodLinks(n, program).record(candidates, local, typ)
 
 
 def compiler_links(program: Program) -> None:
