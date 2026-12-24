@@ -170,6 +170,18 @@ class DirectedLinks(unittest.TestCase):
             },
         )
 
+    def test_duplicate_receivers_cannot_supply_a_method(self):
+        prefix = VALUES.split("def start :", 1)[0]
+        for other in ("start", "«start»"):
+            definitions = ["def start : Counter := ⟨1⟩", f"def {other} : Clock := ⟨2⟩"]
+            for order in (definitions, definitions[::-1]):
+                for body in ("start.read", "(start).read", "let x := start; x.read"):
+                    text = prefix + "\n".join([*order, f"def useBoth := {body}", ""])
+                    with self.subTest(order=order, body=body):
+                        result = assess({"Timing.lean": text})
+                        self.assertIn("COR008", {d["rule"] for d in result["findings"]})
+                        self.assertEqual(result["files"][0]["declarations"][-1]["references"], [])
+
     def test_ordinary_calls(self):
         self.calls(lambda body: assess({"Timing.lean": body}))
 
