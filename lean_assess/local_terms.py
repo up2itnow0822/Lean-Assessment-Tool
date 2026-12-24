@@ -1,0 +1,60 @@
+"""Bound local terms and classify untyped hypothesis initializers."""
+
+from __future__ import annotations
+
+from .lexer import CLOSE, OPEN
+from .model import Token
+from .resolution import DATA
+from .syntax import outer_indices
+
+
+def term_end(tokens: list[Token], i: int, *, local: bool = False) -> int:
+    """Exclusive token boundary of an indented term or local hypothesis."""
+    base = tokens[i]
+    depth = 0
+    indent = base.column
+    if not local and i + 1 < len(tokens) and tokens[i + 1].line > base.line:
+        indent = tokens[i + 1].column - 1
+    for j in range(i + 1, len(tokens)):
+        t = tokens[j]
+        if not depth:
+            if t.value in CLOSE or t.value == "," or (local and t.value == ";"):
+                return j
+            if t.line > base.line and t.column <= indent:
+                return j
+        depth += int(t.value in OPEN) - int(t.value in CLOSE)
+    return len(tokens)
+
+
+def binding_separator(tokens: list[Token], i: int) -> int | None:
+    # Bound header work even for adversarial, unfinished "let" chains.
+    head = tokens[i + 1 : i + 97]
+    # Local recursion can give equations directly after a return type.
+    stops = {":=", "|"} if head and head[0].value == "rec" else {":="}
+    k = next((j for j in outer_indices(head) if head[j].value in stops), None)
+    if k is None or any(t.value in {"let", "have", ";"} for t in head[:k]):
+        return None
+    return i + k + 1
+
+
+def _annotated_data(values: list[Token]) -> bool:
+    for i, t in enumerate(values[:32]):
+        if t.value == ":" and i + 1 < len(values) and values[i + 1].value in DATA:
+            return True
+        if t.kind in {"number", "literal"}:
+            return True
+    return False
+
+
+def uncertain_hypothesis(keyword: str, rhs: list[Token]) -> bool:
+    """Conservatively exclude a possible proof when data evidence is absent."""
+    if keyword == "let" or rhs[0].value not in {"by", "sorry", "admit"}:
+        return False
+    part = rhs[: term_end(rhs, 0)]
+    if _annotated_data(part):
+        return False
+    # A pipeline on a leading placeholder can produce data. Inside
+    # a tactic, rewriting or piping is part of the tactic itself.
+    return part[0].value == "by" or not any(
+        part[k].value in {"|>", "▸"} for k in outer_indices(part)
+    )

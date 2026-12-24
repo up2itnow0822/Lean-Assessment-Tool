@@ -12,8 +12,9 @@ from .callbacks import Callbacks, DefaultScope
 from .delayed import Delayed
 from .domain_names import default_values
 from .free_names import Captures
-from .lexer import CLOSE, OPEN
+from .lexer import CLOSE
 from .local_scopes import LocalScopes
+from .local_terms import binding_separator, term_end, uncertain_hypothesis
 from .model import Program, Semantic, Span, Token, contains, merge_spans
 from .names import Exports, Record
 from .pair_fields import result_pair
@@ -31,24 +32,6 @@ HTML_DATA = DATA | {"Html", "Lean.Html"}
 HINTS = {"decreasing_by", "termination_by", "termination_by?", "monotonicity_by"}
 
 
-def _end(tokens: list[Token], i: int, *, local: bool = False) -> int:
-    """Exclusive token boundary of an indented term or local hypothesis."""
-    base = tokens[i]
-    depth = 0
-    indent = base.column
-    if not local and i + 1 < len(tokens) and tokens[i + 1].line > base.line:
-        indent = tokens[i + 1].column - 1
-    for j in range(i + 1, len(tokens)):
-        t = tokens[j]
-        if not depth:
-            if t.value in CLOSE or t.value == "," or (local and t.value == ";"):
-                return j
-            if t.line > base.line and t.column <= indent:
-                return j
-        depth += int(t.value in OPEN) - int(t.value in CLOSE)
-    return len(tokens)
-
-
 def _within(spans: list[Span], tokens: list[Token]) -> list[Span]:
     first, end = tokens[0].start, tokens[-1].end
     a = bisect_right(spans, first, key=lambda span: span[1])
@@ -61,28 +44,8 @@ def _hint_end(tokens: list[Token], i: int) -> int:
         if tokens[j].line > tokens[i].line and tokens[j].column <= tokens[i].column:
             return j
         if tokens[j].value in CLOSE and tokens[j].line == tokens[i].line:
-            return _end(tokens, i)
+            return term_end(tokens, i)
     return len(tokens)
-
-
-def _binding_separator(tokens: list[Token], i: int) -> int | None:
-    # Bound header work even for adversarial, unfinished "let" chains.
-    head = tokens[i + 1 : i + 97]
-    # Local recursion can give equations directly after a return type.
-    stops = {":=", "|"} if head and head[0].value == "rec" else {":="}
-    k = next((j for j in outer_indices(head) if head[j].value in stops), None)
-    if k is None or any(t.value in {"let", "have", ";"} for t in head[:k]):
-        return None
-    return i + k + 1
-
-
-def _annotated_data(values: list[Token]) -> bool:
-    for i, t in enumerate(values[:32]):
-        if t.value == ":" and i + 1 < len(values) and values[i + 1].value in DATA:
-            return True
-        if t.kind in {"number", "literal"}:
-            return True
-    return False
 
 
 @dataclass
@@ -190,7 +153,7 @@ class Nested:
 
     def _hypothesis(self, i: int, bindings: RecursiveGroups) -> int:
         tokens = self.tokens
-        assign = _binding_separator(tokens, i)
+        assign = binding_separator(tokens, i)
         if (
             assign is None
             or assign + 1 >= len(tokens)
@@ -224,8 +187,8 @@ class Nested:
             if end is not None:
                 return end
         if t[rhs].value == "by" and rhs + 1 < len(t) and t[rhs + 1].value != "{":
-            return _end(t, rhs)
-        return _end(t, start, local=True)
+            return term_end(t, rhs)
+        return term_end(t, start, local=True)
 
     def _binding_is_proof(self, i: int, assign: int) -> bool:
         head = self.tokens[i + 1 : assign]
@@ -244,14 +207,7 @@ class Nested:
         if proof_head(rhs) is not None or rhs[0].value == "show":
             term = self.tokens[assign + 1 : self._proof_end(i, assign + 1)]
             return proof_value(term) or shown_proof(term, self.scope_at(i), self.binders)
-        if self.tokens[i].value == "let" or rhs[0].value not in {"by", "sorry", "admit"}:
-            return False
-        part = rhs[: _end(rhs, 0)]
-        if _annotated_data(part):
-            return False
-        # A pipeline on a leading placeholder can produce data. Inside
-        # a tactic, rewriting or piping is part of the tactic itself.
-        if part[0].value != "by" and any(part[k].value in {"|>", "▸"} for k in outer_indices(part)):
+        if not uncertain_hypothesis(self.tokens[i].value, rhs):
             return False
         self.program.uncertain += 1
         return True
@@ -269,13 +225,13 @@ class Nested:
             return
         start = next((k + 1 for k in outer_indices(head[:j]) if head[k].value == ":"), 0)
         if self.scope_at(i).proposition(head[start:j], self.binders):
-            end = _end(t, i, local=True)
+            end = term_end(t, i, local=True)
             self.hide(end, len(t))
 
     def _continuation(self, i: int, bindings: RecursiveGroups, scopes: LocalScopes) -> int | None:
         if group := bindings.groups.get(i):
             return group[-1].end
-        if (sep := _binding_separator(self.tokens, i)) is not None:
+        if (sep := binding_separator(self.tokens, i)) is not None:
             return scopes.body_end(i, sep)
         return None
 
@@ -340,7 +296,7 @@ class Nested:
             if not self.semantic.version and self._ascribed_value(i):
                 return i + 1
             self.program.uncertain += 1
-            return _end(self.tokens, i)
+            return term_end(self.tokens, i)
         return i + 1
 
     def _callbacks(self, bindings: RecursiveGroups, typ: list[Token]) -> None:
@@ -370,14 +326,14 @@ class Nested:
         for i in range(self.body, len(self.tokens)):
             word = self.tokens[i].value
             if word in {"let", "have"} and i not in bindings.groups:
-                args.scopes.local(i, _binding_separator(self.tokens, i))
+                args.scopes.local(i, binding_separator(self.tokens, i))
             elif word in {"finally", "refine", "refine'"}:
                 args.scopes.subgoals(i)
 
     def _arguments(
         self, typ: list[Token], tail: list[str], bindings: RecursiveGroups, delayed: bool
     ) -> dict[int, int]:
-        args = Arguments(self, _end)
+        args = Arguments(self, term_end)
         if delayed:
             self._delayed_scopes(args, bindings)
         result = args.scopes.result(typ, tail, len(self.tokens))
