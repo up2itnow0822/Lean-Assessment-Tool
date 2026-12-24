@@ -194,6 +194,13 @@ when a later tactic supplies the bound. Inspect the excluded
 ranges when the result type is inferred, hidden behind an alias
 or constructed by a longer series of tactics.
 
+In `Fin 8 × Fin 9`, both second fields are bounds. In
+`Fin 8 × (Nat × Nat)`, the second component is an ordinary
+pair. If a single tactic supplies both components, a missing
+value in the ordinary pair still counts. A pipeline such as
+`(left, right) |> convert` supplies input to `convert`. Its
+output type alone cannot tell you which inputs are proofs.
+
 A declaration such as `def count : Nat := false` produces **COR010** at
 `false`. The example correction illustrates the type. Choose the actual
 count from the program's requirements. The rule checks a single literal,

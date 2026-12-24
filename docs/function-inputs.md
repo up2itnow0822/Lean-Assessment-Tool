@@ -43,6 +43,17 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   or an ascription such as `([4, 5] : List Nat).head sorry`. A value
   declared with an explicit type, such as `def ids : Std.TreeSet Nat := ∅`,
   can also supply the receiver.
+* The expected type of a returned function can identify its parameter.
+  In `def widen : Fin 9 → Fin 10 := fun i ↦ i.castLE sorry`, the
+  scanner reads `i` as a `Fin 9`. The argument to `castLE` proves
+  a bound. A method with the same name on a different type can take a
+  program value. The scanner can also follow a fully supplied recursive
+  `@f` call in a definition with all inputs after the colon, including
+  a direct `Option.casesOn` on its result.
+* A callback can be returned from either side of a branch. Equation
+  patterns consume inputs before the remaining function is applied.
+  A simple `let g := f` can carry the signature of a known callback
+  into its local scope. A later binding of `g` can change that signature.
 * Some method signatures come from the pinned Lean `Init` and `Std` libraries.
   [The extractor](../tools/InputOracle.lean) records input roles and
   selected projection result types. For example, the third explicit

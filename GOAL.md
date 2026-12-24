@@ -536,3 +536,15 @@ intermediate candidates, the review findings and the regression studies.
   hidden in an equation. Extended the tests to cover proof steps
   after a local assignment, both sides of a branch and data arguments
   whose types differ from the calling function's result.
+- 2026-12-24 — Candidate 3 cleared the previous four findings.
+  The next independent review caught a wrapped pipeline, the second
+  goal of a pair constructor and functions returned by a branch.
+  Reproduced the errors with Lean. Added checks for reordered fields,
+  a tactic shared between proof and data, shadowed names and callbacks
+  returned after a local assignment or equation pattern.
+- 2026-12-24 — Investigated changed source ranges. In Lean's
+  `Fin.find` fixture, both arguments of `i.castLT` are bounds
+  proofs. Added a recursive example and a custom `Shelf.castLT`
+  method that takes an ordinary number. The scanner uses the declared
+  receiver type. A termination hint now ends the returned expression,
+  so the preceding branch keeps its bound separate from its value.

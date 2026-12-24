@@ -95,7 +95,54 @@ class Boundary:
         )
 
 
-class Delayed:
+class Steps:
+    """Share the same tactic boundaries for constructors and their deferred arguments."""
+
+    def __init__(self, projection: Projection):
+        self.n = projection
+        self.t = projection.tokens
+        self.remaining = 8 * len(self.t) + 96
+
+    def _word(self, i: int) -> str:
+        return self.t[i].value if 0 <= i < len(self.t) else ""
+
+    def _indent(self, start: int, sequence: bool) -> int:
+        first = self.t[start]
+        # An inline "where finally all_goals" can continue on the next
+        # line relative to the declaration, well left of "all_goals".
+        if sequence and self._word(start - 1) == "finally" and self.t[start - 1].line == first.line:
+            line = bisect_left(self.t, first.line, hi=start, key=lambda t: t.line)
+            return self.t[line].column + 1
+        return first.column + int(not sequence)
+
+    def _through(self, start: int, stop: int, *, sequence: bool = False) -> int:
+        """Respect the enclosing group and the indentation of adjacent branches."""
+        first = self.t[start]
+        boundary = Boundary(not sequence and first.value not in FOCUS)
+        indent = self._indent(start, sequence)
+        i = start
+        while i < stop:
+            self.remaining -= 1
+            if self.remaining < 0:
+                return start
+            t = self.t[i]
+            if boundary.ends(t, self._word(i - 1)):
+                break
+            if t.line > first.line and t.column < indent:
+                break
+            i = self.n.pairs.get(i, i) + 1
+        return min(i, stop)
+
+    def _steps(self, i: int, stop: int) -> Iterator[tuple[int, int]]:
+        while i < stop:
+            end = self._through(i, stop)
+            if end <= i:
+                return
+            yield i, end
+            i = end + int(self._word(end) in SEPARATORS)
+
+
+class Delayed(Steps):
     """Use already classified proof spans to select only their delayed steps."""
 
     def __init__(
@@ -106,17 +153,12 @@ class Delayed:
         permutations: list[list[tuple[int, int]]],
         previous: dict[int, int],
     ):
-        self.n = projection
-        self.t = projection.tokens
+        super().__init__(projection)
         self.initial = initial
         self.data = data
         self.order = _order(self.t, permutations)
         self.previous = previous
         self.refined: set[int] = set()
-        self.remaining = 8 * len(self.t) + 96
-
-    def _word(self, i: int) -> str:
-        return self.t[i].value if 0 <= i < len(self.t) else ""
 
     def _role(self, i: int) -> bool | None:
         if contains(self.initial, self.t[i].start):
@@ -157,41 +199,6 @@ class Delayed:
         if self.order:
             return [holes[i] for i in sorted(holes, key=lambda i: self.order.get(i, i))]
         return list(holes.values())
-
-    def _indent(self, start: int, sequence: bool) -> int:
-        first = self.t[start]
-        # An inline "where finally all_goals" can continue on the next
-        # line relative to the declaration, well left of "all_goals".
-        if sequence and self._word(start - 1) == "finally" and self.t[start - 1].line == first.line:
-            line = bisect_left(self.t, first.line, hi=start, key=lambda t: t.line)
-            return self.t[line].column + 1
-        return first.column + int(not sequence)
-
-    def _through(self, start: int, stop: int, *, sequence: bool = False) -> int:
-        """Respect the enclosing group and the indentation of adjacent branches."""
-        first = self.t[start]
-        boundary = Boundary(not sequence and first.value not in FOCUS)
-        indent = self._indent(start, sequence)
-        i = start
-        while i < stop:
-            self.remaining -= 1
-            if self.remaining < 0:
-                return start
-            t = self.t[i]
-            if boundary.ends(t, self._word(i - 1)):
-                break
-            if t.line > first.line and t.column < indent:
-                break
-            i = self.n.pairs.get(i, i) + 1
-        return min(i, stop)
-
-    def _steps(self, i: int, stop: int) -> Iterator[tuple[int, int]]:
-        while i < stop:
-            end = self._through(i, stop)
-            if end <= i:
-                return
-            yield i, end
-            i = end + int(self._word(end) in SEPARATORS)
 
     def _value(self, start: int, end: int) -> None:
         """An exact term can itself be a tactic producing data."""

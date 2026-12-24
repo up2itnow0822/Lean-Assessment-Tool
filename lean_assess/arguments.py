@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from .applications import Supplied
 from .atoms import atom_end, vector_suffix
 from .delayed import Boundary
-from .identifiers import canonical
+from .identifiers import KEYWORDS, canonical
 from .lexer import CLOSE
 from .local_scopes import LocalScopes
 from .model import Token
@@ -166,6 +166,8 @@ class Arguments:
         self.pairs = nested.pairs
         self.scopes = ResultScopes(nested)
         self.end = term_end
+        self.pair_results = False
+        self.argument_end = 0
 
     def _word(self, i: int) -> str:
         return self.t[i].value if 0 <= i < len(self.t) else ""
@@ -199,6 +201,8 @@ class Arguments:
         if i not in self.pairs:
             return
         end = self.pairs[i]
+        if self._converted(i):
+            return
         starts = [i + 1]
         for j in outer_indices(self.t, i + 1):
             if j >= end:
@@ -263,7 +267,12 @@ class Arguments:
         self.n.argument(i, self._limit(i), False)
         return i
 
-    def _expected(self, i: int, shape: Shape | None, wrapper: str) -> None:
+    def _converted(self, i: int) -> bool:
+        return i in self.pairs and self._word(self.pairs[i] + 1) in {"|>", ".", "<|"}
+
+    def _expected(self, i: int, shape: Shape | None, wrapper: str, *, direct: bool = True) -> None:
+        if self._converted(i):
+            return
         if wrapper:
             payload = self._payload(i, wrapper)
             if payload is None:
@@ -271,22 +280,39 @@ class Arguments:
             i = payload
         if not shape:
             return
-        while self._word(i) == "(":
-            i += 1
+        i = _ungroup(self.t, i)
         if self._word(i) == "?":
             self.n.argument(i, self._limit(i), False)
-        elif self._word(i) == "⟨":
+        elif self._word(i) == "⟨" and direct:
             self._tuple(i, shape)
         elif self._word(i) == "{" and i in self.pairs:
             self._record(i + 1, self.pairs[i], shape)
         elif self._word(i) == "." and canonical(self._word(i + 1)) == shape.constructor:
             self._apply(i + 2, shape, False)
 
+    def _application(self, i: int) -> None:
+        """Do not give a method argument the return type of the whole declaration."""
+        if i < self.argument_end or self._word(i) != "(" or i <= self.n.body:
+            return
+        previous = self.t[i - 1]
+        if previous.kind == "ident" and previous.value not in KEYWORDS:
+            self.argument_end = self.pairs.get(i, i)
+
+    def _branch(self, i: int, active: Result, root: Result) -> None:
+        # ResultBodies visited the actual returned pairs. A conditional
+        # inside an argument can have an unrelated type.
+        inferred = self.pair_results and active is root
+        direct = not inferred or (
+            i >= self.argument_end and self._word(i - 1) not in {"then", "else"}
+        )
+        self._expected(i, active.shape, active.wrapper, direct=direct)
+
     def classify(self, root: Result, result_start: int) -> None:
         if root.shape and self._word(self.n.body - 1) == "where":
             self._record(self.n.body, len(self.t), root.shape)
         stack = [root]
         for i, t in enumerate(self.t):
+            self._application(i)
             self._known(i, t.value)
             while i >= stack[-1].end:
                 stack.pop()
@@ -298,4 +324,4 @@ class Arguments:
                     self.n.argument(i, active.end, False)
                 self._expected(i, active.shape, active.wrapper)
             elif i > self.n.body and self._word(i - 1) in BRANCH:
-                self._expected(i, active.shape, active.wrapper)
+                self._branch(i, active, root)

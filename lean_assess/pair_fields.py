@@ -49,13 +49,15 @@ def _pair(t: list[Token], props: PropNames, depth: int) -> Pair | None:
     return None
 
 
-def nested_pair(typ: list[Token], props: PropNames) -> Pair | None:
-    """Restrict the extra analysis to visible, unambiguous nested fields."""
-    if len(typ) > 256 or not any(t.value in {"×", "{"} for t in typ):
+def result_pair(typ: list[Token], props: PropNames) -> Pair | None:
+    """Require visible, unambiguous fields and bounds."""
+    if len(typ) > 256 or not any(
+        t.value.removeprefix("_root_.") in {"×", "{", "Fin", "Subtype"} for t in typ
+    ):
         return None
     layouts = {_pair(section, props, 0) for section, _ in result_forms(typ)}
     layout = layouts.pop() if len(layouts) == 1 else None
-    return layout if layout and (layout.first or layout.second) else None
+    return layout if layout and (layout.property or layout.first or layout.second) else None
 
 
 def _separator(n: Projection, first: int, end: int) -> int | None:

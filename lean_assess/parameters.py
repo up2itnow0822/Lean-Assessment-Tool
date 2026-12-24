@@ -106,13 +106,13 @@ def lambda_binders(head: list[Token]) -> list[tuple[str, list[Token]]]:
     return result
 
 
-def domains(typ: list[Token]) -> list[tuple[str, list[Token]]]:
-    """Only explicit callback inputs have a known positional order."""
+def domains(typ: list[Token], *, include_implicit: bool = False) -> list[tuple[str, list[Token]]]:
+    """Implicit inputs only have a known position in an explicit @ application."""
     if len(typ) > 96:
         return []
     result = []
     for fields, implicit in _arrows(typ):
-        if implicit or not fields:
+        if (implicit and not include_implicit) or not fields:
             return []
         result.extend(fields)
     return result

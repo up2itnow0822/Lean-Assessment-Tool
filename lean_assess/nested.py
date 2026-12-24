@@ -16,7 +16,7 @@ from .lexer import CLOSE, OPEN
 from .local_scopes import LocalScopes
 from .model import Program, Semantic, Span, Token, contains, merge_spans
 from .names import Exports, Record
-from .pair_fields import nested_pair
+from .pair_fields import result_pair
 from .prop_types import (
     PropNames,
     proof_head,
@@ -386,17 +386,18 @@ class Nested:
         known = bool(tail and tail[0] in DATA) or bool(result.shape)
         product = "×" in tail or tail[:1] == ["Prod"]
         if known or product:
-            self._paths(typ, bindings, product)
+            args.pair_results = self._paths(typ, bindings, product)
         start = self._result_start(bindings) if known else self.body
         args.classify(result, start)
         return args.scopes.previous
 
-    def _paths(self, typ: list[Token], bindings: RecursiveGroups, product: bool) -> None:
-        layout = nested_pair(typ, self.props)
+    def _paths(self, typ: list[Token], bindings: RecursiveGroups, product: bool) -> bool:
+        layout = result_pair(typ, self.props)
         if layout or any(t.value == "by" for t in self.tokens[self.body :]):
             scopes = LocalScopes(self)
             paths = ResultBodies(self, lambda i: self._continuation(i, bindings, scopes))
             paths.project(self.body, bindings.where or len(self.tokens), product, layout)
+        return layout is not None
 
     def _finish(self, bindings: RecursiveGroups) -> list[Span]:
         """Process local bindings and tactics outside already known proof spans."""

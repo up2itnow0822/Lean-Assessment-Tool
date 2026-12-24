@@ -197,8 +197,13 @@ class LocalScopes:
         indent = self._indent(binder)
         statement = kind in INTRODUCTIONS or kind == "rcases"
         own_line = statement and self.t[binder].column == indent
+        minimum = indent + int(not local and not own_line)
+        if kind in {"fun", "λ"} and self._word(i) in FUN_ARROWS and i + 1 < end:
+            # The last argument can begin after other arguments on a
+            # continuation line. Its body can align with that line.
+            minimum = min(minimum, self.t[i + 1].column)
         scope = Scope(
-            indent + int(not local and not own_line),
+            minimum,
             pending=int(local),
             block=statement,
             pattern=kind in {"|", "for"},
