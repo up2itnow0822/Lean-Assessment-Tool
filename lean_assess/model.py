@@ -141,6 +141,7 @@ class Program:
     uncertain: int = 0
     semantic: Semantic = field(default_factory=Semantic)
     operations: dict[int, str] = field(default_factory=dict)
+    local_tokens: set[int] = field(default_factory=set)
 
 
 def merge_spans(spans: list[Span]) -> list[Span]:

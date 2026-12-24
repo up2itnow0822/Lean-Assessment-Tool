@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from .free_names import Captures
-from .identifiers import canonical, first_component
+from .identifiers import KEYWORDS, canonical, first_component
 from .model import Program, Span, Token, contains
 from .names import Record
 from .operations import LEAVES, PARTIAL
@@ -116,6 +116,31 @@ def _body(
             program.operations[n.tokens[i].start] = operation
 
 
+def _local_tokens(
+    n: Projection, bindings: RecursiveGroups, program: Program, spans: list[Span]
+) -> None:
+    """Keep local functions, arguments and pattern binders out of the file graph."""
+    candidates = {
+        i: first_component(canonical(t.value))
+        for i, t in enumerate(n.tokens)
+        if i >= n.body
+        and t.kind == "ident"
+        and t.value not in KEYWORDS
+        and not contains(spans, t.start)
+    }
+    if not candidates:
+        return
+    # Analyze the binder and its uses together. Restrict both to program
+    # positions so a proof-only binding cannot mask a subsequent use.
+    names = set(candidates.values())
+    free = Captures(n).free(names, bindings, positions=candidates)
+    local = set(candidates)
+    for i, name in free:
+        if name not in n.binders and name not in n.props.variables and i not in n.open_labels:
+            local.discard(i)
+    program.local_tokens.update(n.tokens[i].start for i in local)
+
+
 def record_operations(
     n: Projection,
     bindings: RecursiveGroups,
@@ -124,6 +149,7 @@ def record_operations(
     record: Record,
     typ: list[Token],
 ) -> None:
+    _local_tokens(n, bindings, program, spans)
     candidates = _candidates(n, program, spans, record)
     if not candidates:
         return

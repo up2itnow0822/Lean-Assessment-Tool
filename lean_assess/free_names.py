@@ -81,7 +81,12 @@ class Captures(LocalScopes):
         return {name for _, name in self.free(names, bindings, first_only=True)}
 
     def free(
-        self, names: Collection[str], bindings: RecursiveGroups, *, first_only: bool = False
+        self,
+        names: Collection[str],
+        bindings: RecursiveGroups,
+        *,
+        first_only: bool = False,
+        positions: Collection[int] | None = None,
     ) -> Iterator[tuple[int, str]]:
         """Report uses outside of local scopes. A binder never counts as a use."""
         found: set[str] = set()
@@ -92,7 +97,11 @@ class Captures(LocalScopes):
             token = self.t[i]
             shadowed.advance(i)
             bindings.nested_parameters(i, names, shadowed.active)
-            if token.kind != "ident" or i in local:
+            if (
+                token.kind != "ident"
+                or i in local
+                or (positions is not None and i not in positions)
+            ):
                 continue
             spelling = canonical(token.value)
             name = first_component(spelling)

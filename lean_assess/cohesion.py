@@ -56,12 +56,11 @@ def _reference(value: str, names: dict[str, str | None], ns: str) -> str | None:
     return None
 
 
-def _reference_names(unit: Unit) -> Iterator[str]:
+def _reference_names(unit: Unit, local_tokens: set[int]) -> Iterator[str]:
     """Field names enter scope for later fields, after their own types."""
     local = _binders(unit)
     fields = _field_positions(unit)
     previous_field = ""
-    binding = False
     for token in unit.tokens:
         if token.start <= unit.keyword.start or token == unit.name_token:
             continue
@@ -69,21 +68,16 @@ def _reference_names(unit: Unit) -> Iterator[str]:
             if previous_field:
                 local.add(previous_field)
             previous_field = canonical(token.value)
-            binding = False
-        elif token.value in {"fun", "let", "have", "for"}:
-            binding = True
-        elif token.kind != "ident" or token.value in KEYWORDS:
-            binding = binding and token.value == "mut"
-        elif binding:
-            local.add(canonical(token.value))
+        elif token.kind != "ident" or token.value in KEYWORDS or token.start in local_tokens:
+            continue
         elif first_component(value := canonical(token.value)) not in local:
             yield value
 
 
-def _references(unit: Unit, names: dict[str, str | None]) -> set[str]:
+def _references(unit: Unit, names: dict[str, str | None], local_tokens: set[int]) -> set[str]:
     refs = set()
     ns = parent_name(canonical(unit.name))
-    for value in _reference_names(unit):
+    for value in _reference_names(unit, local_tokens):
         target = _reference(value, names, ns)
         if target and target != unit.name:
             refs.add(target)
@@ -102,7 +96,7 @@ def check_cohesion(out: Emitter, rows: list[dict]) -> dict:
     graph: Graph = {u.name: set() for u in named}
     links = 0
     for unit, row in zip(out.program.units, rows, strict=True):
-        refs = _references(unit, lookup)
+        refs = _references(unit, lookup, out.program.local_tokens)
         row["references"] = sorted(refs)
         if unit.name not in graph:
             continue
