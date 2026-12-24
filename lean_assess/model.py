@@ -68,6 +68,7 @@ class Semantic:
     version: str = ""
     declarations: list[tuple[int, bool]] = field(default_factory=list)
     terms: list[Span] = field(default_factory=list)
+    skipped_actions: list[Span] = field(default_factory=list)
     data_tactics: set[int] = field(default_factory=set)
     unused_data_binders: set[int] = field(default_factory=set)
     program_holes: set[int] = field(default_factory=set)

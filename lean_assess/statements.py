@@ -129,10 +129,10 @@ class Sequence:
             return self.opening == "then" and self.action != "if"
         return self.opening == "try" and t.value in {"catch", "finally"}
 
-    def observe(self, t: Token, prev: Token, new: bool, newline: bool) -> tuple[bool, bool]:
+    def observe(self, tokens: list[Token], i: int, new: bool, newline: bool) -> tuple[bool, bool]:
         """Distinguish a sibling statement from the right side of a bind."""
-        previous = prev.value
-        split = newline and term_break(prev, t)
+        previous, t = tokens[i - 1].value, tokens[i]
+        split = newline and term_break(tokens, i)
         aligned = split and t.column == self.column
         first = new or aligned or self.terms.separator(t, previous, split)
         if first:
@@ -164,6 +164,6 @@ def statements(
         opens = False
         if blocks and depth == blocks[-1].depth:
             block = blocks[-1]
-            start, opens = block.observe(t, tokens[i - 1], new, newline)
+            start, opens = block.observe(tokens, i, new, newline)
             yield i, block.column, start
         depth += int(i in pairs)

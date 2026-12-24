@@ -390,3 +390,10 @@ eleven candidates, the review findings and the regression studies.
   and excluded each proof. Recognizing bitwise operators as single
   tokens also removed nine spurious complexity warnings in Lean's
   library. All 86,277 selected declaration roles still matched Lean.
+- 2026-12-24 — Held `a6b2627`. Independent review found five missed
+  program holes after prefix notation such as `↑x`. Checked all 165
+  leading and 89 trailing entries in [Lean’s standard term grammar](tools/TermSymbols.lean).
+  The [expanded study](tests/test_term_boundaries.py) found 52 missed
+  values in 304 calls. The update found every value in both modes.
+  Verified 19 more program holes around early returns. Lean kept all
+  seven unreachable-code warnings, including on braced sequences.

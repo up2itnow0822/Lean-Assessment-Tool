@@ -9,7 +9,7 @@ from textwrap import indent
 
 from .callback_families import choices, families, resumed
 from .callback_sequences import actions, continuations, expressions, fallbacks, nested_terms
-from .callback_wrapping import wrapped
+from .callback_wrapping import starters, wrapped
 
 
 def _statements() -> Iterator[tuple[str, str]]:
@@ -278,6 +278,7 @@ def _inline() -> Iterator[tuple[str, str]]:
 
 
 CASES = {
+    "starters": starters,
     "wrapped": wrapped,
     "families": families,
     "choices": choices,

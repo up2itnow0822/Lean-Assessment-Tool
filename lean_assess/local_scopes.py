@@ -65,7 +65,7 @@ class LocalScopes:
             self.remaining -= 1
             if self.remaining < 0:
                 return None
-            if body.ended(self.t[i], self.t[i - 1], self._word(i + 1)):
+            if body.ended(self.t, i):
                 break
             i = self.n.pairs.get(i, i) + 1
         return i

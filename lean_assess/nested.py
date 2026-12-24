@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
+from copy import copy
 from dataclasses import dataclass, field
 
 from .arguments import Arguments, lambda_value
 from .callbacks import Callbacks
 from .lexer import CLOSE, OPEN
 from .local_scopes import LocalScopes
-from .model import Program, Semantic, Span, Token, contains, merge_spans
+from .model import Program, Span, Token, contains, merge_spans
 from .prop_types import (
     PropNames,
     proof_head,
@@ -42,11 +43,11 @@ def _end(tokens: list[Token], i: int, *, local: bool = False) -> int:
     return len(tokens)
 
 
-def _semantic_terms(sem: Semantic, tokens: list[Token]) -> list[Span]:
+def _within(spans: list[Span], tokens: list[Token]) -> list[Span]:
     first, end = tokens[0].start, tokens[-1].end
-    a = bisect_right(sem.terms, first, key=lambda span: span[1])
-    b = bisect_left(sem.terms, end, key=lambda span: span[0])
-    return [(s, e) for s, e in sem.terms[a:b] if first <= s and e <= end]
+    a = bisect_right(spans, first, key=lambda span: span[1])
+    b = bisect_left(spans, end, key=lambda span: span[0])
+    return [(s, e) for s, e in spans[a:b] if first <= s and e <= end]
 
 
 def _hint_end(tokens: list[Token], i: int) -> int:
@@ -91,7 +92,7 @@ class Nested:
     def __post_init__(self):
         self.pairs = matching_pairs(self.tokens)
         self.recursive: set[int] = set()
-        self.native = _semantic_terms(self.program.semantic, self.tokens)
+        self.native = _within(self.program.semantic.terms, self.tokens)
         self.spans.extend(self.native)
         self.binders = self.props.binders(self.tokens[: self.body])
 
@@ -290,6 +291,25 @@ class Nested:
             return _end(self.tokens, i)
         return i + 1
 
+    def _callbacks(self, bindings: RecursiveGroups) -> None:
+        semantic = self.program.semantic
+        if not semantic.version:
+            Callbacks(self, bindings).project()
+            return
+        skipped = _within(semantic.skipped_actions, self.tokens)
+        if not skipped:
+            return
+        # Lean did not type-check these actions. Retain the diagnostic and
+        # restrict source inference to arguments entirely inside one skipped sequence.
+        local = copy(self)
+        local.spans, local.data = [], set()
+        Callbacks(local, bindings).project()
+        for a, b in local.spans:
+            i = bisect_right(skipped, a, key=lambda span: span[0]) - 1
+            if i >= 0 and b <= skipped[i][1]:
+                self.spans.append((a, b))
+        self.data.update(i for i in local.data if contains(skipped, self.tokens[i].start))
+
     def regions(self, typ: list[Token]) -> list[Span]:
         self.defaults()
         tail = codomain(typ)
@@ -306,8 +326,7 @@ class Nested:
             Arguments(self, _end).classify(typ, tail)
         bindings = RecursiveGroups(self, self.program.semantic)
         self.recursive = bindings.project()
-        if not self.program.semantic.version:
-            Callbacks(self, bindings).project()
+        self._callbacks(bindings)
         self.initial = merge_spans(self.spans)
         i = 0
         while i < len(self.tokens):

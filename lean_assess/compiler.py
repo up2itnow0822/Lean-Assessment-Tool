@@ -51,6 +51,8 @@ def _span(result: Semantic, kind: str, start: int, end: int) -> None:
             result.guards[start] = end
             if kind == "incompleteGuard":
                 result.incomplete_guards.add(start)
+        case "skippedAction":
+            result.skipped_actions.append((start, end))
         case "dataTactic":
             result.data_tactics.add(start)
         case "program" | "proof":
@@ -68,6 +70,7 @@ def decode(source: Source, obj: dict) -> Semantic:
         _span(result, span["kind"], start, end)
     result.declarations.sort()
     result.terms = merge_spans(result.terms)
+    result.skipped_actions = merge_spans(result.skipped_actions)
     return result
 
 

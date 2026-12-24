@@ -74,3 +74,72 @@ def wrapped() -> Iterator[tuple[str, str]]:
                     "  return n"
                 )
                 yield name, code
+
+
+# Source of the local value, its initial content, the continuation and
+# the result type. Keep all hand-labeled data holes after the check.
+STARTERS = [
+    ("UInt8", "1", "~~~x", "UInt8"),
+    ("Nat", "1", ".some x", "Option Nat"),
+    ("Nat", "1", "↑x", "Int"),
+    ("Fin 4", "1", "↑x", "Nat"),
+    ("Nat", "1", "some x", "Option Nat"),
+    ("Nat", "1", "Int.ofNat x", "Int"),
+    ("Bool", "true", "!x", "Bool"),
+    ("Nat", "1", "#[x]", "Array Nat"),
+    ("Nat", "1", "⟨x, x⟩", "Nat × Nat"),
+    ("Nat", "1", "[x]", "List Nat"),
+    ("Nat", "1", "(x + 1)", "Nat"),
+    ("Nat", "1", "@id Nat x", "Nat"),
+    ("Nat", "1", "Id.run do return x", "Nat"),
+    ("Nat", "1", "x :: []", "List Nat"),
+    ("Option Nat", "none", ".none", "Option Nat"),
+    ("Nat", "1", "%[x]", "List Nat"),
+    ("Nat", "1", "*...<x", "Std.Rio Nat"),
+    ("Nat", "1", "*...x", "Std.Rio Nat"),
+    ("Nat", "1", "*...=x", "Std.Ric Nat"),
+    ("Nat", "1", "*...*", "Std.Rii Nat"),
+    ("Fin 5", "1", "‹Fin 5›", "Fin 5"),
+    ("Nat", "1", "if x == 0 then 1 else 2", "Nat"),
+    ("Nat", "1", "match x with | 0 => 0 | _ => 42", "Nat"),
+    ("Nat", "1", "show Nat from x", "Nat"),
+    ("Nat", "1", "let a := x; a+1", "Nat"),
+    ("Nat", "1", "⟨0, Nat.zero_lt_succ x⟩", "Fin 2"),
+    ("Nat", "1", "{ val := 0, isLt := Nat.zero_lt_succ x }", "Fin 2"),
+    ("Nat", "1", "fun y => x+y", "Nat → Nat"),
+    ("Nat", "1", "∅", "List Nat"),
+    ("Nat", "1", "(· + x)", "Nat → Nat"),
+    ("Nat", "1", ".ok x", "Except Nat Nat"),
+    ("Nat", "1", "λ y => x+y", "Nat → Nat"),
+    ("Option Nat", "some 1", "x.getD 0", "Nat"),
+    ("Nat", "1", "List.range x", "List Nat"),
+    ("Unit", "()", "()", "Unit"),
+    ("Nat", "1", "⟨x⟩", "ULift Nat"),
+    ("Nat", "1", "↑(x + 1)", "Int"),
+    ("Nat", "1", "(by exact x)", "Nat"),
+]
+
+
+def starters() -> Iterator[tuple[str, str]]:
+    """Follow each valid inner continuation with a separate action."""
+    calls = ["check @proof", "check <| cert @proof", "check $ cert @proof", "cert @proof |> check"]
+    for i, (typ, initial, term, result) in enumerate(STARTERS):
+        start = "    " + term + "; if yes then "
+        pad = " " * len(start)
+        tails = [
+            "return @slot",
+            f"let replacement : {result} := @slot\n{pad}return replacement",
+        ]
+        for j, call in enumerate(calls):
+            for k, tail in enumerate(tails):
+                name = f"start{i}With{j}Then{k}"
+                yield (
+                    name,
+                    (
+                        f"/-- Read a checked value. -/\ndef {name} (check : True → IO Unit) (yes : Bool)\n"
+                        f"    (cert : Nat → True) (_item : {result}) : IO ({result}) := do\n"
+                        f"  let n : {result} :=\n"
+                        f"    let x : {typ} := {initial}\n"
+                        f"{start}{call}\n{pad}{tail}\n  return n"
+                    ),
+                )

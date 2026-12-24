@@ -32,22 +32,33 @@ NEEDS_TERM = LOCAL_BINDINGS | {
     "for",
     "where",
 }
-TRAILING = {"else", "then", "with", "from", "in", "catch", "finally"}
-END_SYMBOLS = set(CLOSE) | {"?", "!", "∅", "⊤", "⊥"}
-BEGIN_SYMBOLS = set(OPEN) | {"@", "!", "¬", "∅", "⊤", "⊥", "·"}
+TRAILING = {"else", "then", "with", "from", "in", "catch", "finally", "matches"}
+END_SYMBOLS = set(CLOSE) | {"?", "!", "∅", "⊤", "⊥", "›", "¹", "⋯"}
+# The first lexical token of a leading term parser can be shorter
+# than its notation. For example, the scanner emits three '~' tokens
+# for '~~~'. Check against Std's Pratt tables in tools/TermSymbols.lean.
+BEGIN_SYMBOLS = set(OPEN) | set("@!?¬∅⊤⊥·.~`‹↑↥⇑∀∃⋯←") | {"<-"}
+# Distinguish list literals and ranges from remainder and multiplication,
+# and explicit universe levels and equivalence from .field and <-.
+JOINED = {("%", "["): True, ("*", ".."): True, (".", "{"): False, ("<-", ">"): False}
 
 
-def term_break(previous: Token, t: Token) -> bool:
+def term_break(tokens: list[Token], i: int) -> bool:
     """A newline can separate two terms only at a complete expression.
 
     Lean's argument parser requires indentation, but a trailing operator
     can wrap in either direction. In 'let x := 1 +\n2; body' the 2 still
     belongs to the initializer, regardless of the operator's precedence.
     """
+    previous, t = tokens[i - 1], tokens[i]
     if previous.value in NEEDS_TERM or t.value in TRAILING:
         return False
     if previous.kind == "symbol" and previous.value not in END_SYMBOLS:
         return False
+    if i + 1 < len(tokens) and t.end == tokens[i + 1].start:
+        role = JOINED.get((t.value, tokens[i + 1].value))
+        if role is not None:
+            return role
     return t.kind != "symbol" or t.value in BEGIN_SYMBOLS
 
 
@@ -61,7 +72,8 @@ class Body:
     tactic: Scope | None = None
     pending: int = 0
 
-    def line_ends(self, t: Token, previous: Token) -> bool:
+    def line_ends(self, tokens: list[Token], i: int) -> bool:
+        previous, t = tokens[i - 1], tokens[i]
         if t.line <= self.first.line or t.line == previous.line:
             return False
         # Branches and incomplete terms continue across a line break, even
@@ -69,7 +81,7 @@ class Body:
         if t.value in {"|", "termination_by", "decreasing_by"}:
             self.column = min(self.column, t.column)
             return False
-        if not term_break(previous, t):
+        if not term_break(tokens, i):
             return False
         if self.pending and t.column <= previous.column:
             self.pending -= 1
@@ -102,11 +114,13 @@ class Body:
             self.pending -= 1
         return v == "," and not self.pattern and not self.pending
 
-    def ended(self, t: Token, previous: Token, following: str) -> bool:
-        if t.value in CLOSE or self.line_ends(t, previous):
+    def ended(self, tokens: list[Token], i: int) -> bool:
+        previous, t = tokens[i - 1], tokens[i]
+        if t.value in CLOSE or self.line_ends(tokens, i):
             return True
         if self._in_tactic(t, previous):
             return False
+        following = tokens[i + 1].value if i + 1 < len(tokens) else ""
         return self._term_ends(t.value, previous.value, following)
 
 

@@ -252,6 +252,7 @@ the `if` expression. The call to `step` takes a proof as its second
 argument. The only program placeholder here is in `return`.
 
 ```lean
+/-- Select a count using an external check. -/
 def selectCount (step : Nat → True → Nat) (ok : Bool) : Nat := Id.run do
   let n := let v := 1 +
     2; if ok then step v
@@ -262,6 +263,29 @@ def selectCount (step : Nat → True → Nat) (ok : Bool) : Nat := Id.run do
 The parser also distinguishes the bitwise operations `|||` and `&&&`
 from the short-circuit Boolean operations `||` and `&&`. Only the latter
 two affect the branch count.
+
+A new line can also start with `.some`, `↑` or `~~~`. Here the inner
+`let` ends with the cast to `Int`. The semicolon starts a separate
+action. The check takes a proof, and the indented `return` still
+needs a program value.
+
+```lean
+/-- Confirm a signed value before returning it. -/
+def selectValue (check : True → IO Unit) (ok : Bool) : IO Int := do
+  let n : Int :=
+    let x : Nat := 1
+    ↑x; if ok then check sorry
+                   return sorry
+  return n
+```
+
+An early `return` can make later actions unreachable. Lean sometimes
+skips type-checking all remaining actions in that sequence. In trusted
+mode, look for `COR007` on the first action Lean skipped. The scanner
+uses the parser’s sequence boundaries and explicit callback types there.
+A missing value in unreachable code still counts as unfinished program
+code. Remove dead actions or move them before the return, then reassess
+to see the compiler’s diagnosis of code it can reach.
 
 A predicate such as `def Ready (n : Nat) : Prop := n = 0` needs an
 argument before it can serve as a proposition. A callback expecting
