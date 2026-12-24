@@ -77,8 +77,9 @@ def mark_expression_scopes(
         for start, end in scopes:
             # Preserve the lexical kind used in saved move comparisons.
             tokens[start] = replace(tokens[start], continues_expression=True)
-            # A genuine command after a missing operand remains independent.
-            if not command:
+            # In a result type, `lemma n :=` can be a call followed by
+            # the enclosing definition's assignment. Preserve that call.
+            if not command or tokens[i - 1].value in {":", "→", "->"}:
                 tokens[end] = replace(tokens[end], continues_expression=True)
 
 
@@ -101,25 +102,34 @@ def _in_tactic(tokens: list[Token], index: int) -> bool:
     # nearby tactic block before interpreting '*' as a tactic suffix.
     for pos in range(index - 1, max(index - 257, -1), -1):
         word = tokens[pos].value
-        if word in {"by", ":=", "def", "theorem", "do", "return", "exact"}:
+        if word == ":=" and (pos == index - 1 or tokens[pos].line == tokens[index].line):
+            return False
+        if word in {"by", "def", "theorem", "do", "return", "exact"}:
             return word == "by"
     return False
 
 
-def _needs_operand(tokens: list[Token], first: int) -> bool:
+def _postfix(tokens: list[Token], first: int, command: bool) -> bool:
+    """Recognize suffixes without changing saved token identities."""
+    if first < 2:
+        return False
+    name, op = tokens[first - 2], tokens[first - 1]
+    if op.index_bang(name.value):
+        return True
+    # Lean.Parser.Term.declName is a single keyword.
+    if name.value == "decl_name" and op.value == "%":
+        return name.end == op.start
+    # Init.Tactics.solveByElim accepts a separate optional star.
+    if name.value == "solve_by_elim" and op.value == "*":
+        return command or _in_tactic(tokens, first - 2)
+    return False
+
+
+def _needs_operand(tokens: list[Token], first: int, *, command: bool = False) -> bool:
     """Is the token just before this scope a prefix or infix operator?"""
-    if not first:
+    if not first or _postfix(tokens, first, command):
         return False
     previous = tokens[first - 1]
-    # Lean.Parser.Term.declName has a single keyword. By contrast
-    # Init.Tactics.solveByElim accepts a separate optional star.
-    # Preserve the original tokens for saved comparison identities.
-    if first >= 2:
-        name = tokens[first - 2]
-        if name.value == "decl_name" and previous.value == "%" and name.end == previous.start:
-            return False
-        if name.value == "solve_by_elim" and previous.value == "*":
-            return not _in_tactic(tokens, first - 2)
     if previous.value == "exact":
         return _in_tactic(tokens, first - 1)
     if previous.value == "return" and previous.line < tokens[first].line:
@@ -132,7 +142,7 @@ def _expression_scope(tokens: list[Token], start: int, command: bool) -> bool:
         return not _terminal_command(tokens, start)
     # A known command wins over a completed value on the same line,
     # including a bare return. An unfinished prefix still needs a value.
-    return _needs_operand(tokens, start) and tokens[start - 1].value != "return"
+    return _needs_operand(tokens, start, command=True) and tokens[start - 1].value != "return"
 
 
 def command_scopes(tokens: list[Token], start: int, previous: int) -> list[int]:

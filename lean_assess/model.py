@@ -26,6 +26,10 @@ class Token:
     omits_document: bool = False
     continues_expression: bool = False
 
+    def index_bang(self, previous: str) -> bool:
+        """Distinguish the partial indexing suffix xs[i]! from boolean negation."""
+        return self.value == "!" and previous == "]"
+
     @property
     def layout_column(self) -> int:
         return self.doc_column or self.column

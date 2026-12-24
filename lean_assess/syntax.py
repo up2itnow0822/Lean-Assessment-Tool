@@ -232,6 +232,8 @@ def _after_operand(tokens: list[Token], i: int, start: int, check: Token) -> boo
     # interrupt a check with a word that is also a legal Lean name.
     if tokens[i].value not in PROOF_KINDS or not start:
         return False
+    if tokens[start - 1].value == "in" and command_scopes(tokens, start, -1):
+        return _has_signature(tokens, i)
     if tokens[start].line <= tokens[start - 1].line or tokens[start].column > check.column:
         return False
     if tokens[start - 1].value == "#guard":

@@ -104,7 +104,7 @@ def _plain_branches(tokens: list[Token], operations: dict[int, str]) -> Iterator
         elif conditions and (
             t.value in _KEEP_TEST
             or operations.get(t.start, "") in OPERATIONS
-            or (t.value == "!" and tokens[i - 1].value == "]")
+            or t.index_bang(tokens[i - 1].value)
         ):
             # A nested action, failure or trace may be observable even if the
             # arms agree. Mark all enclosing tests without rescanning them.

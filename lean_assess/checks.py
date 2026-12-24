@@ -67,7 +67,7 @@ def _occurrence(out: Emitter, u: Unit, t: Token, prev: str, where: str) -> None:
         return
     operation = out.program.operations.get(t.start, "")
     code = SYNTAX.get(t.value) or OPERATIONS.get(operation)
-    if t.value == "!" and prev == "]":
+    if t.index_bang(prev):
         code = "COR003"
     if code is None:
         return
