@@ -360,3 +360,43 @@ the assessment of unrelated code. Use available declarations and
 their scopes, keep the offline path free of project execution and
 check semantic identity where Lean supplies it. Open v1.15 and
 reset the count.
+
+## 19 · Classroom review and simplification · 2026-12-24
+
+**Operation.** A separate author read the public rubric and prepared
+five versions of a print kiosk assignment and an answer key before any
+assessment. The [installed v1.15 results](evidence/v1.15-campus.json)
+matched all scores and counts. Clean, proof-only and repaired work
+scored 100. Six faults across the six dimensions produced 98 in source
+mode. Trusted mode caught a failed discount check and scored 69.
+Changing two proofs left both results unchanged. Both faulty
+implementations charged 1,856 cents for an order costing 1,721.
+Of 256 extra cases per submission, each faulty version failed all
+64 cases at the threshold. Every other answer matched. The key left
+the declaration for the assertion blank. The report identifies
+`#guard` itself, which also avoids blaming another definition.
+
+**Advice.** Four coordinates fell on `then` where the instructor
+targeted `if`. The rubric accepts either on the same line. In six
+follow-up cases the editor selected `then`, twice with only
+`then …` visible in the report. Both modes missed two nested
+branches and incorrectly suggested simplifying three calls to
+functions named `id` and four conditions involving shadowed values.
+Lean confirmed their results. Removing a test with a nested action
+also kept a fee of nine but lost a counter increment. Even in pure
+code, [Nat.eager](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Init/WF.lean#L560-L565)
+uses identical branches to control reduction.
+
+**Market and research.** [Lean autograder](https://github.com/robertylewis/lean4-autograder-main)
+compares Lean definitions. [LeanTest](https://github.com/tim-br/LeanTest)
+organizes test suites. [Lean evaluates assertions](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/Tactic/Guard.lean#L155-L167)
+and distinguishes [constructor-like variable names](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Linter/ConstructorAsVariable.lean).
+Its [nested action elaborator](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/Do/NestedActions.lean)
+shows why the test can have an effect. [HLint](https://github.com/ndmitchell/hlint)
+documents cases where rebound syntax changes a suggestion's meaning.
+Anvil had no open feedback.
+
+**Decision.** Point to the expression the reader can change. Use name
+resolution and visible evaluation effects to avoid harmful suggestions.
+Keep the limits explicit. Preserve existing assertion attribution.
+Open v1.16 and reset the count.

@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.15
+**Phase:** build
+**Current version:** v1.16
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -211,6 +211,14 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] Both modes found exactly 60 inert references among 84 definitions and all 14 selected sites from nine real files. Compared locations in JSON, HTML and SARIF and checked all 180 exercise exports.
 - [x] [Independent reviews](docs/evidence/v1.15-reviews.json) cleared the exact build after ten corrections. [Local verification](docs/evidence/v1.15-release.json) passed 411 automated and 43 browser tests, 49 acceptance checks covering all 48 requirements and six preflight checks. Verified the clean install, upgrade, rollback and 106 views of historical and new reports.
 
+### v1.16 — Give accurate simplification advice at the right expression
+
+- [ ] Check five independently prepared submissions against the frozen key. Repeat both modes, proof edits, repairs, comparisons, all five exports and the 1,280 pricing checks.
+- [ ] Locate the start of each selected conditional, including nested conditions and arms. Verify the editor selection, report excerpts and SARIF ranges. Preserve the identity of previously recognized findings when only their location changes.
+- [ ] Distinguish the identity function and Boolean constructors from local names. Test with Lean-checked values, qualified names and overrides. Avoid suggesting removal of a state update or a dependent case.
+- [ ] Compare the results with the previous release on the four source collections. Investigate changed findings and check proof and program counts.
+- [ ] Verify the installed wheel, offline reports, rollback, automated checks, independent reviews and acceptance flows on the release revision.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -299,6 +307,11 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
   found proof arguments charged in both standard library import
   layouts. Both modes flagged benign local names and missed real
   references. Opened v1.15 and reset the empty count.
+
+- 2026-12-24 — [Round 19](docs/reviews.md#19--classroom-review-and-simplification--2026-12-24)
+  confirmed the grades and exposed advice that would change computed
+  values. The editor highlighted the middle of the expression and two
+  nested branches were missed. Opened v1.16 and reset the empty count.
 
 ## Blockers
 
@@ -491,3 +504,7 @@ intermediate candidates, the review findings and the regression studies.
   the [first review](CONTRIBUTING.md#first-review-in-an-empty-private-repository)
   offline with the exact branch tip and its documentation-only root.
   No GitHub runner was started.
+- 2026-12-24 — Preserved the [classroom assessment](docs/evidence/v1.15-campus.json)
+  and the original answer key digest. Checked the program results with
+  Lean before examining each suggestion. Keep assertion labels separate
+  from nearby declarations. Revise the three conciseness rules.

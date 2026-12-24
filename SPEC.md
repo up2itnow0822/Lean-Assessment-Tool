@@ -58,6 +58,9 @@
 - REQ-047 When an identifier is visibly bound to a local value or nearer project declaration, a matching library spelling alone shall not trigger an operation finding. Keep ordinary placeholder syntax and genuine references in nearby scopes visible.
 - REQ-048 When a supported operation is referenced through a namespace, an open, a renaming or an export, locate the finding at the reference. Check compiler identities in trusted mode and report neither proof references nor duplicate occurrences. Verify the positions in offline reports and SARIF.
 
+- REQ-049 When an ordinary conditional has redundant Boolean arms or identical atomic arms, identify the matching `if` in reports and the editor, including nested cases. Preserve earlier finding identities across a location-only change and test with proof edits.
+- REQ-050 When giving simplification advice, distinguish the identity function and Boolean constructors from names bound to other values. Skip conditional rewrites that would discard a visible nested action or a dependency on a branch binder. Check actual Lean results before and after representative edits.
+
 ## Architecture and acceptance
 
 Parse first, project to program regions, apply declaration and graph rules, aggregate once

@@ -1,0 +1,429 @@
+{
+  "date": "2026-12-24",
+  "method": "Original classroom exercise. The instructor key was fixed before the first assessment. Two modes, five submissions, five baseline comparisons per mode. Exclusive end columns. Identifiers in proof terms are excluded.",
+  "version": "1.15.0",
+  "revision": "57c44a796128635a7fb1e4c339b0e349bad58aaf",
+  "wheel_sha256": "a804af81cfa9fe7cdd21444a15052ddeefb47ce064b722357cb8b341671bb37e",
+  "answer_key_sha256": "0032a6b719c1d2893132320fc250522935229e109ee73bed361f32964c1064d0",
+  "fixture_sha256": "9c7ff37d4c7bfb440856422066ff70cd090d5ffd4d05211c262ee0a8e5e68e3d",
+  "exports": 100,
+  "export_check_sha256": "c982fd612ad99ef33d5bb191451e00ee3f95879ebec5f4fd67193b4f3e0d37ef",
+  "submission_sha256": {
+    "clean": "8bb4b19af9eb49f365b773c8bca0b8fb7d4709b9512cdd3ba4e7a117745b2d0f",
+    "proof": "034517cac747d5e32e9a69f65acb547548e23ddbf7de793f37cca16ca8967a4f",
+    "faulty": "c52901701015d124c25e283945f4ce0196033dbed475ec3d218d438d27d62551",
+    "faulty-proof": "2f864e361e65990d65f4897c66601cf3d2790869b9b222d7b84f79ae7579bea5",
+    "repaired": "11b0400434f5f5d44db53700aaf64c4f7f047f520c5a8baa62d4fe36cacf570d"
+  },
+  "modes": [
+    "source",
+    "trusted"
+  ],
+  "scores": [
+    {
+      "name": "clean",
+      "mode": "source",
+      "exit": 0,
+      "score": 100,
+      "findings": 0
+    },
+    {
+      "name": "proof",
+      "mode": "source",
+      "exit": 0,
+      "score": 100,
+      "findings": 0
+    },
+    {
+      "name": "faulty",
+      "mode": "source",
+      "exit": 1,
+      "score": 98,
+      "findings": 6
+    },
+    {
+      "name": "faulty-proof",
+      "mode": "source",
+      "exit": 1,
+      "score": 98,
+      "findings": 6
+    },
+    {
+      "name": "repaired",
+      "mode": "source",
+      "exit": 0,
+      "score": 100,
+      "findings": 0
+    },
+    {
+      "name": "clean",
+      "mode": "trusted",
+      "exit": 0,
+      "score": 100,
+      "findings": 0
+    },
+    {
+      "name": "proof",
+      "mode": "trusted",
+      "exit": 0,
+      "score": 100,
+      "findings": 0
+    },
+    {
+      "name": "faulty",
+      "mode": "trusted",
+      "exit": 1,
+      "score": 69,
+      "findings": 7
+    },
+    {
+      "name": "faulty-proof",
+      "mode": "trusted",
+      "exit": 1,
+      "score": 69,
+      "findings": 7
+    },
+    {
+      "name": "repaired",
+      "mode": "trusted",
+      "exit": 0,
+      "score": 100,
+      "findings": 0
+    }
+  ],
+  "comparisons": [
+    {
+      "before": "clean",
+      "name": "proof",
+      "mode": "source",
+      "exit": 0,
+      "new": 0,
+      "retained": 0,
+      "resolved": 0,
+      "out_of_scope": 0
+    },
+    {
+      "before": "clean",
+      "name": "faulty",
+      "mode": "source",
+      "exit": 1,
+      "new": 6,
+      "retained": 0,
+      "resolved": 0,
+      "out_of_scope": 0
+    },
+    {
+      "before": "proof",
+      "name": "faulty-proof",
+      "mode": "source",
+      "exit": 1,
+      "new": 6,
+      "retained": 0,
+      "resolved": 0,
+      "out_of_scope": 0
+    },
+    {
+      "before": "faulty",
+      "name": "faulty-proof",
+      "mode": "source",
+      "exit": 0,
+      "new": 0,
+      "retained": 6,
+      "resolved": 0,
+      "out_of_scope": 0
+    },
+    {
+      "before": "faulty-proof",
+      "name": "repaired",
+      "mode": "source",
+      "exit": 0,
+      "new": 0,
+      "retained": 0,
+      "resolved": 6,
+      "out_of_scope": 0
+    },
+    {
+      "before": "clean",
+      "name": "proof",
+      "mode": "trusted",
+      "exit": 0,
+      "new": 0,
+      "retained": 0,
+      "resolved": 0,
+      "out_of_scope": 0
+    },
+    {
+      "before": "clean",
+      "name": "faulty",
+      "mode": "trusted",
+      "exit": 1,
+      "new": 7,
+      "retained": 0,
+      "resolved": 0,
+      "out_of_scope": 0
+    },
+    {
+      "before": "proof",
+      "name": "faulty-proof",
+      "mode": "trusted",
+      "exit": 1,
+      "new": 7,
+      "retained": 0,
+      "resolved": 0,
+      "out_of_scope": 0
+    },
+    {
+      "before": "faulty",
+      "name": "faulty-proof",
+      "mode": "trusted",
+      "exit": 0,
+      "new": 0,
+      "retained": 7,
+      "resolved": 0,
+      "out_of_scope": 0
+    },
+    {
+      "before": "faulty-proof",
+      "name": "repaired",
+      "mode": "trusted",
+      "exit": 0,
+      "new": 0,
+      "retained": 0,
+      "resolved": 7,
+      "out_of_scope": 0
+    }
+  ],
+  "differences_from_key": [
+    {
+      "case": "source-faulty",
+      "field": "CON001.column",
+      "actual": 28,
+      "expected": [
+        3,
+        4
+      ]
+    },
+    {
+      "case": "source-faulty-proof",
+      "field": "CON001.column",
+      "actual": 28,
+      "expected": [
+        3,
+        4
+      ]
+    },
+    {
+      "case": "trusted-faulty",
+      "field": "COR011.declaration",
+      "actual": "#guard",
+      "expected": null
+    },
+    {
+      "case": "trusted-faulty",
+      "field": "CON001.column",
+      "actual": 28,
+      "expected": [
+        3,
+        4
+      ]
+    },
+    {
+      "case": "trusted-faulty-proof",
+      "field": "COR011.declaration",
+      "actual": "#guard",
+      "expected": null
+    },
+    {
+      "case": "trusted-faulty-proof",
+      "field": "CON001.column",
+      "actual": 28,
+      "expected": [
+        3,
+        4
+      ]
+    }
+  ],
+  "key_interpretation": "A #guard attribution denotes the assertion itself. The key left its declaration empty. A different keyword in the same construct counts as the same issue, with the coordinate difference retained here.",
+  "grid": {
+    "version": "1.15.0",
+    "key_sha256": "89d4ede85e697c306fd2216749e5525d0409197dc47634160ca26ee5e24ac692",
+    "programs": 5,
+    "per_program": 256,
+    "below": 144,
+    "equal": 64,
+    "above": 48,
+    "guard_evaluations": 1280,
+    "compiler_failures": 128,
+    "source_and_compiler_exports": 50,
+    "mismatches": []
+  },
+  "controls": {
+    "Choice": {
+      "source_sha256": "91214a132eea351b959fec0782068eb662bbf8afe44787c106e6c86cb47c7db8",
+      "checks": 18,
+      "same_in_both_modes": true,
+      "findings": [
+        [
+          "CON001",
+          "limited",
+          4,
+          3
+        ],
+        [
+          "CON005",
+          "shown",
+          10,
+          3
+        ],
+        [
+          "CON001",
+          "waive",
+          17,
+          6
+        ],
+        [
+          "CON001",
+          "flag",
+          25,
+          3
+        ],
+        [
+          "CON001",
+          "fee",
+          29,
+          16
+        ],
+        [
+          "CON005",
+          "fee",
+          30,
+          3
+        ]
+      ]
+    },
+    "Advisor": {
+      "source_sha256": "360f792748f19b46c62b59b73dc55f48e479b1548665599eec797134ab2f5b4d",
+      "checks": 16,
+      "same_in_both_modes": true,
+      "findings": [
+        [
+          "CON006",
+          "unchanged",
+          2,
+          39
+        ],
+        [
+          "CON006",
+          "badge",
+          8,
+          51
+        ],
+        [
+          "CON006",
+          "student",
+          13,
+          36
+        ],
+        [
+          "CON006",
+          "Printer.receipt",
+          20,
+          39
+        ],
+        [
+          "CON005",
+          "counted",
+          42,
+          45
+        ]
+      ]
+    },
+    "Colors": {
+      "source_sha256": "3dcdfa4f766cdb3c30fa08fcd7a9467d1dbf09fd7451e0bfe48f2c37d3285bb2",
+      "checks": 12,
+      "same_in_both_modes": true,
+      "findings": [
+        [
+          "CON001",
+          "rates",
+          3,
+          15
+        ],
+        [
+          "CON001",
+          "caller",
+          7,
+          11
+        ],
+        [
+          "CON001",
+          "other",
+          21,
+          11
+        ],
+        [
+          "CON001",
+          "Tariff.choose",
+          30,
+          9
+        ]
+      ]
+    }
+  },
+  "control_columns": [
+    "rule",
+    "declaration",
+    "line",
+    "column"
+  ],
+  "browser_edits": [
+    {
+      "rule": "CON001",
+      "decl": "limited",
+      "line": 4,
+      "column": 3,
+      "excerpt": "4then …",
+      "selected": "then"
+    },
+    {
+      "rule": "CON005",
+      "decl": "shown",
+      "line": 10,
+      "column": 3,
+      "excerpt": "10then copies",
+      "selected": "then"
+    },
+    {
+      "rule": "CON001",
+      "decl": "waive",
+      "line": 17,
+      "column": 6,
+      "excerpt": "17then …",
+      "selected": "then"
+    },
+    {
+      "rule": "CON001",
+      "decl": "flag",
+      "line": 25,
+      "column": 3,
+      "excerpt": "25then … else …",
+      "selected": "then"
+    },
+    {
+      "rule": "CON001",
+      "decl": "fee",
+      "line": 29,
+      "column": 16,
+      "excerpt": "29if ( if bound then … else … )",
+      "selected": "then"
+    },
+    {
+      "rule": "CON005",
+      "decl": "fee",
+      "line": 30,
+      "column": 3,
+      "excerpt": "30then price",
+      "selected": "then"
+    }
+  ]
+}
