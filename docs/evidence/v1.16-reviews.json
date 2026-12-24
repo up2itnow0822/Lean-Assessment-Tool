@@ -1,0 +1,110 @@
+{
+  "revision": "0a6e0d5445defce6ca848f1067d21a493c236f1c",
+  "tree": "d1818fadee6868cc236583de90990f9002c9adc5",
+  "source_archive_sha256": "6e99f63d91d1e194b48bb8caf1ffec0651a779d019b7edf91651311001415a73",
+  "wheel_sha256": "5f8a5bca6be830ea8d0fd405f51f6d33dd1ee4ff1bfe20bf17df1b1d9bdc1c73",
+  "verified_tracked_files": 319,
+  "verified_package_files": 76,
+  "independent_reviews": [
+    {
+      "revision": "2b22745bc9b878c1f3f0b6d4a8b861a076cc9146",
+      "archive_sha256": "87c973465a545ae103d6fc717278866084d239d27297f458df1d816272cd8878",
+      "code": "changes_requested",
+      "security": "SECURITY PASS",
+      "code_review_sha256": "79b78c4446f82d081f0c7e8b1715d895c038de16aa4de30c96279b45a694a5a4",
+      "security_review_sha256": "9e598f7fec04c38e3e75a1a4eacb9c13c32aea9fe1047671372572273578586c",
+      "changes_requested": [
+        "A nested bif consumes the enclosing if on the stack.",
+        "A semicolon can continue the false arm of a do conditional.",
+        "An unannotated lambda parameter loses the callback signature written in the enclosing declaration.",
+        "The data-result check stops after the first of two nested lambdas."
+      ]
+    },
+    {
+      "revision": "9dc2c22a64c518d114f6236181d39d04b49d2dfa",
+      "archive_sha256": "1f6b0da396a12cfc45f8995cba13de443f876ff217682728c299af1a7b7ccb93",
+      "code": "changes_requested",
+      "security": "SECURITY PASS",
+      "code_review_sha256": "6b448577364ac55789a3149c66761e7930eb293fae26d7e78bdc039dcb24d290",
+      "security_review_sha256": "53b36dd02059efc26c6b9091bb61b19b68a7ed022eaa3175a23a77437c1e7a29",
+      "changes_requested": [
+        "A newline before a pipeline applies the return type's proof layout to a data argument. This regresses from candidate 2.",
+        "Only the first goal after constructor receives the pair component's proof layout.",
+        "The declared callback type is lost if the returned lambda follows an ordinary conditional, match, equation, or local binding."
+      ]
+    },
+    {
+      "revision": "41625db85b4880cdac10a9e60af740ba5cdcf889",
+      "archive_sha256": "2b8a91b22288466f6609eec2c3a93c8e5d5c02809052249bd5389b73dc73f628",
+      "code": "changes_requested",
+      "security": "SECURITY PASS",
+      "code_review_sha256": "42ff75baae97dfbb2216a45b2464f3a3dce516a32e679bb6822658760581c2b5",
+      "security_review_sha256": "17859aec9bbfc3c113783f04b7ae5364a867d90afba2a30d783d574b6ad980a8",
+      "changes_requested": [
+        "Match arms in piped arguments are still assigned the return type's proof positions.",
+        "An unbulleted refine in the first goal stops classification of the remaining pair constructor goals.",
+        "A callback application looks like an immediate let return after a trailing proof argument is projected away."
+      ]
+    },
+    {
+      "revision": "e57a5d4040ecf0becd23fad18367a00ac80faea0",
+      "archive_sha256": "2e8dd23fe7380cb209a120129f2bc17a0cb421c48584d2c9228ad4502720689c",
+      "code": "changes_requested",
+      "security": "SECURITY PASS",
+      "code_review_sha256": "2a9a5ac5df8d74120544f2ff4515fcb8c7b622cba39669e3068b56d037cdceab",
+      "security_review_sha256": "7e16b63f7cec8eaad32125e1a98694d95f13534cafa9f1271f519a3677277b4b",
+      "changes_requested": [
+        "The extra hypothesis binder on each dite branch consumes the first returned function input, reversing the proof and data classifications for two callbacks.",
+        "An explicit type ascription around a returned bounded value prevents recognition of the proof field in equations and match arms."
+      ]
+    },
+    {
+      "revision": "0a6e0d5445defce6ca848f1067d21a493c236f1c",
+      "archive_sha256": "6e99f63d91d1e194b48bb8caf1ffec0651a779d019b7edf91651311001415a73",
+      "code": "LGTM",
+      "security": "SECURITY PASS",
+      "code_review_sha256": "a7d1b8fdd6854202c8a52df86d7265d7709c6f9e7d8664acc7594a1f538a1011",
+      "security_review_sha256": "c0655988316d3c4697688504a14a649cdbf0f972c8ccee75dfd7b6309ddc5769",
+      "changes_requested": []
+    }
+  ],
+  "code_recheck": {
+    "earlier_fixtures": 35,
+    "changes_to_earlier_scores": {
+      "Ascribed": [
+        69,
+        100
+      ],
+      "TwoProofs": [
+        100,
+        69
+      ],
+      "Typed": [
+        67,
+        69
+      ]
+    },
+    "new_samples": {
+      "Confirmation": "535916daaa0eac86406d7135602bd039c8885e41ec509f566d08a37f4c895fd6",
+      "Extra": "274548eab1b59d7a50867dec4f896d0fcab5b482ea02c3001adaa7a162c09554"
+    },
+    "value_locations": 13,
+    "guards": 8,
+    "check_sha256": "a24661ee18c3385627631499f1cbc28182257b6513d27d156b5a0fa474c5ff74",
+    "previous_observations_sha256": "343c90e3cc84a0b84bb211c6ebf4f3b8f47bcbe7e1b6e003b628bc3beb2c872c",
+    "observations_sha256": "193be1cdba90bb21ce6c37509a268ac3fd7a629e7ca6aa2c82eb8fc03d0c913e"
+  },
+  "defensive_recheck": {
+    "targeted_tests": 21,
+    "identity_forms": 3,
+    "modes": [
+      "source",
+      "trusted"
+    ],
+    "outputs": 30,
+    "score": 99,
+    "proof_marker_matches": 0
+  },
+  "installation_verified_locally": true,
+  "remote_clearance": false
+}

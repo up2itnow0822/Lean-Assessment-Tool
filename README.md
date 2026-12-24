@@ -165,6 +165,8 @@ security. Inspect errors and important warnings before comparing scores.
   missing values, proof arguments and grade thresholds in both modes.
   The [reference study](docs/verification-references.md) checks
   imported calls, local names and operation warnings in both modes.
+  The [classroom study](docs/verification-branches.md) traces two
+  pricing faults, 25 simplifications and 119 missing program values.
 - [Source review](docs/sources.md) records source provenance and research.
 - [Security policy](SECURITY.md) describes the trust boundaries.
 - [Developer guide](CONTRIBUTING.md) covers verification and the merge gate.

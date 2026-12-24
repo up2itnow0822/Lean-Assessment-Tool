@@ -1,0 +1,1103 @@
+{
+  "revision": "0a6e0d5445defce6ca848f1067d21a493c236f1c",
+  "wheel_sha256": "5f8a5bca6be830ea8d0fd405f51f6d33dd1ee4ff1bfe20bf17df1b1d9bdc1c73",
+  "version": "1.16.0",
+  "classroom_and_controls_export_count": 390,
+  "additional_advice": {
+    "version": "1.16.0",
+    "records": {
+      "Choice-source": {
+        "source_sha256": "91214a132eea351b959fec0782068eb662bbf8afe44787c106e6c86cb47c7db8",
+        "sha256": "99114c2bead8b2dc89969162499295dbbb2f89cc34b7e0f6ec0f6a255ad8568e",
+        "mode": "source",
+        "checks": 18,
+        "expected": [
+          [
+            "CON001",
+            3,
+            3,
+            5,
+            "if"
+          ],
+          [
+            "CON001",
+            16,
+            6,
+            8,
+            "if"
+          ],
+          [
+            "CON001",
+            23,
+            3,
+            5,
+            "if"
+          ],
+          [
+            "CON001",
+            29,
+            7,
+            9,
+            "if"
+          ],
+          [
+            "CON005",
+            9,
+            3,
+            5,
+            "if"
+          ],
+          [
+            "CON005",
+            29,
+            3,
+            5,
+            "if"
+          ]
+        ],
+        "score": 98,
+        "errors": [],
+        "unchanged_identifiers": 7,
+        "cleared": 0,
+        "unused": []
+      },
+      "Choice-trusted": {
+        "source_sha256": "91214a132eea351b959fec0782068eb662bbf8afe44787c106e6c86cb47c7db8",
+        "sha256": "dd9c5cc852858908f9a2dd552bebac41c9b80a9fca4376060d1abeccd796a4b9",
+        "mode": "trusted",
+        "checks": 18,
+        "expected": [
+          [
+            "CON001",
+            3,
+            3,
+            5,
+            "if"
+          ],
+          [
+            "CON001",
+            16,
+            6,
+            8,
+            "if"
+          ],
+          [
+            "CON001",
+            23,
+            3,
+            5,
+            "if"
+          ],
+          [
+            "CON001",
+            29,
+            7,
+            9,
+            "if"
+          ],
+          [
+            "CON005",
+            9,
+            3,
+            5,
+            "if"
+          ],
+          [
+            "CON005",
+            29,
+            3,
+            5,
+            "if"
+          ]
+        ],
+        "score": 98,
+        "errors": [],
+        "unchanged_identifiers": 7,
+        "cleared": 0,
+        "unused": []
+      },
+      "short-Choice-source": {
+        "source_sha256": "7c6a84e4d782092218ef4021f8d90d4c5a336ef4761d5da6a49bdfdfd87aa8a2",
+        "sha256": "7523d6922f8401314e082953fa4c6c9788e0f2b7b17f3335f40591f44112251f",
+        "mode": "source",
+        "checks": 18,
+        "expected": [],
+        "score": 100,
+        "errors": [],
+        "unchanged_identifiers": 1,
+        "cleared": 6,
+        "unused": []
+      },
+      "short-Choice-trusted": {
+        "source_sha256": "7c6a84e4d782092218ef4021f8d90d4c5a336ef4761d5da6a49bdfdfd87aa8a2",
+        "sha256": "45490828e9072d7c5d09c5dd06c7c6cc6a90dab6e763a838a3eed20bed7bbed3",
+        "mode": "trusted",
+        "checks": 18,
+        "expected": [],
+        "score": 99,
+        "errors": [],
+        "unchanged_identifiers": 1,
+        "cleared": 6,
+        "unused": [
+          "shown",
+          "fee"
+        ]
+      },
+      "Advisor-source": {
+        "source_sha256": "360f792748f19b46c62b59b73dc55f48e479b1548665599eec797134ab2f5b4d",
+        "sha256": "6fe43299a7cdcd615d2a168a3548c9665256242f2595f4686fdcae3bce8f43ae",
+        "mode": "source",
+        "checks": 16,
+        "expected": [
+          [
+            "CON001",
+            28,
+            5,
+            7,
+            "if"
+          ],
+          [
+            "CON005",
+            34,
+            5,
+            7,
+            "if"
+          ],
+          [
+            "CON006",
+            2,
+            39,
+            41,
+            "id"
+          ],
+          [
+            "CON006",
+            5,
+            36,
+            45,
+            "_root_.id"
+          ],
+          [
+            "CON006",
+            22,
+            35,
+            44,
+            "_root_.id"
+          ]
+        ],
+        "score": 99,
+        "errors": [],
+        "unchanged_identifiers": null,
+        "cleared": null,
+        "unused": []
+      },
+      "Advisor-trusted": {
+        "source_sha256": "360f792748f19b46c62b59b73dc55f48e479b1548665599eec797134ab2f5b4d",
+        "sha256": "1e8e1b6c5619416ce9aaf147342cc06456a6d331d34129809703ff186b335d99",
+        "mode": "trusted",
+        "checks": 16,
+        "expected": [
+          [
+            "CON001",
+            28,
+            5,
+            7,
+            "if"
+          ],
+          [
+            "CON005",
+            34,
+            5,
+            7,
+            "if"
+          ],
+          [
+            "CON006",
+            2,
+            39,
+            41,
+            "id"
+          ],
+          [
+            "CON006",
+            5,
+            36,
+            45,
+            "_root_.id"
+          ],
+          [
+            "CON006",
+            22,
+            35,
+            44,
+            "_root_.id"
+          ]
+        ],
+        "score": 99,
+        "errors": [],
+        "unchanged_identifiers": null,
+        "cleared": null,
+        "unused": []
+      },
+      "short-Advisor-source": {
+        "source_sha256": "fb91b320ccc31fcd85768ba9ebeb10f1a6a35e2d2ccc3c437851a164d7f884c4",
+        "sha256": "d7455a7d448e8787450e2b053a5a908db39c8cc61aab82c9fb6def9693cf3600",
+        "mode": "source",
+        "checks": 16,
+        "expected": [],
+        "score": 100,
+        "errors": [],
+        "unchanged_identifiers": 1,
+        "cleared": 5,
+        "unused": []
+      },
+      "short-Advisor-trusted": {
+        "source_sha256": "fb91b320ccc31fcd85768ba9ebeb10f1a6a35e2d2ccc3c437851a164d7f884c4",
+        "sha256": "cad7e2d70b1f300221b40e809a8a9cb0e859413bfd938c92979d6164b82dfbea",
+        "mode": "trusted",
+        "checks": 16,
+        "expected": [],
+        "score": 100,
+        "errors": [],
+        "unchanged_identifiers": 1,
+        "cleared": 5,
+        "unused": [
+          "due"
+        ]
+      },
+      "Colors-source": {
+        "source_sha256": "3dcdfa4f766cdb3c30fa08fcd7a9467d1dbf09fd7451e0bfe48f2c37d3285bb2",
+        "sha256": "911d304ad97b14dbb372892995cabc2d4b8fc759e5e30c83353522fb7ce6e904",
+        "mode": "source",
+        "checks": 12,
+        "expected": [
+          [
+            "CON001",
+            11,
+            3,
+            5,
+            "if"
+          ],
+          [
+            "CON001",
+            15,
+            3,
+            5,
+            "if"
+          ]
+        ],
+        "score": 99,
+        "errors": [],
+        "unchanged_identifiers": null,
+        "cleared": null,
+        "unused": []
+      },
+      "Colors-trusted": {
+        "source_sha256": "3dcdfa4f766cdb3c30fa08fcd7a9467d1dbf09fd7451e0bfe48f2c37d3285bb2",
+        "sha256": "e3ce702529530e468217c27e2288319f75ccc1d2b46f18ad77a5b6fd6d9e8bb5",
+        "mode": "trusted",
+        "checks": 12,
+        "expected": [
+          [
+            "CON001",
+            11,
+            3,
+            5,
+            "if"
+          ],
+          [
+            "CON001",
+            15,
+            3,
+            5,
+            "if"
+          ]
+        ],
+        "score": 95,
+        "errors": [],
+        "unchanged_identifiers": null,
+        "cleared": null,
+        "unused": []
+      },
+      "short-Colors-source": {
+        "source_sha256": "b4e70c13defa50573268f26da40e5ed6bd819f878b67dd998b6ebf3187a7d55b",
+        "sha256": "7521af6e279201a0c6ad39ad3eb853311ee7683f9280f3bc7e63dd1da62e188d",
+        "mode": "source",
+        "checks": 12,
+        "expected": [],
+        "score": 100,
+        "errors": [],
+        "unchanged_identifiers": 1,
+        "cleared": 2,
+        "unused": []
+      },
+      "short-Colors-trusted": {
+        "source_sha256": "b4e70c13defa50573268f26da40e5ed6bd819f878b67dd998b6ebf3187a7d55b",
+        "sha256": "3310e1750cf6f25b2dbdced4faf367709b7dea23fc5bea7bbf1c8c983e262d2c",
+        "mode": "trusted",
+        "checks": 12,
+        "expected": [],
+        "score": 95,
+        "errors": [],
+        "unchanged_identifiers": 3,
+        "cleared": 2,
+        "unused": []
+      },
+      "Scope-source": {
+        "source_sha256": "c6e56fb4004d383a0c8ae425ed333bb0f578720d8ee59fa25ad83575545e230d",
+        "sha256": "8297778f7f48ae5babe94aff7ae049041fe2a21d75b24ce8c64636c3f96a053b",
+        "mode": "source",
+        "checks": 28,
+        "expected": [
+          [
+            "CON001",
+            4,
+            3,
+            5,
+            "if"
+          ],
+          [
+            "CON001",
+            11,
+            3,
+            5,
+            "if"
+          ],
+          [
+            "CON001",
+            15,
+            7,
+            9,
+            "if"
+          ],
+          [
+            "CON001",
+            16,
+            5,
+            7,
+            "if"
+          ],
+          [
+            "CON001",
+            47,
+            4,
+            6,
+            "if"
+          ],
+          [
+            "CON001",
+            54,
+            40,
+            42,
+            "if"
+          ],
+          [
+            "CON001",
+            62,
+            31,
+            33,
+            "if"
+          ],
+          [
+            "CON005",
+            47,
+            31,
+            33,
+            "if"
+          ],
+          [
+            "CON006",
+            37,
+            55,
+            64,
+            "_root_.id"
+          ],
+          [
+            "CON006",
+            65,
+            34,
+            38,
+            "«id»"
+          ]
+        ],
+        "score": 98,
+        "errors": [],
+        "unchanged_identifiers": null,
+        "cleared": null,
+        "unused": []
+      },
+      "Scope-trusted": {
+        "source_sha256": "c6e56fb4004d383a0c8ae425ed333bb0f578720d8ee59fa25ad83575545e230d",
+        "sha256": "06819fa039a95d3ee33e7f3adba2e47ef67c5b1706139091a9e878adfce201cb",
+        "mode": "trusted",
+        "checks": 28,
+        "expected": [
+          [
+            "CON001",
+            4,
+            3,
+            5,
+            "if"
+          ],
+          [
+            "CON001",
+            11,
+            3,
+            5,
+            "if"
+          ],
+          [
+            "CON001",
+            15,
+            7,
+            9,
+            "if"
+          ],
+          [
+            "CON001",
+            16,
+            5,
+            7,
+            "if"
+          ],
+          [
+            "CON001",
+            47,
+            4,
+            6,
+            "if"
+          ],
+          [
+            "CON001",
+            54,
+            40,
+            42,
+            "if"
+          ],
+          [
+            "CON001",
+            62,
+            31,
+            33,
+            "if"
+          ],
+          [
+            "CON005",
+            47,
+            31,
+            33,
+            "if"
+          ],
+          [
+            "CON006",
+            37,
+            55,
+            64,
+            "_root_.id"
+          ],
+          [
+            "CON006",
+            65,
+            34,
+            38,
+            "«id»"
+          ]
+        ],
+        "score": 98,
+        "errors": [],
+        "unchanged_identifiers": null,
+        "cleared": null,
+        "unused": [
+          "Exercise.declared"
+        ]
+      },
+      "Arrows-source": {
+        "source_sha256": "8457d829b4d6cbccd93e5ccbba5c4e77d2127eabf51fcb52c225b06a5f2daeaf",
+        "sha256": "170a6815635e5eab68479b5303331c09591589a1217d9175d8dd32c1694ab9f3",
+        "mode": "source",
+        "checks": 6,
+        "expected": [
+          [
+            "CON001",
+            6,
+            11,
+            13,
+            "if"
+          ]
+        ],
+        "score": 69,
+        "errors": [
+          [
+            "COR001",
+            14
+          ]
+        ],
+        "unchanged_identifiers": null,
+        "cleared": null,
+        "unused": []
+      },
+      "Arrows-trusted": {
+        "source_sha256": "8457d829b4d6cbccd93e5ccbba5c4e77d2127eabf51fcb52c225b06a5f2daeaf",
+        "sha256": "d2d995f5934ec7bc14df4e696039e9cd0a7c1691f3d3844b7478c774f22dfc46",
+        "mode": "trusted",
+        "checks": 6,
+        "expected": [
+          [
+            "CON001",
+            6,
+            11,
+            13,
+            "if"
+          ]
+        ],
+        "score": 69,
+        "errors": [
+          [
+            "COR001",
+            14
+          ]
+        ],
+        "unchanged_identifiers": null,
+        "cleared": null,
+        "unused": []
+      },
+      "Plain-source": {
+        "source_sha256": "ed7d7167ed34af25a02005bc726051fb46fdf00b524fc858cd79b3ea245800b3",
+        "sha256": "5aad8a60be4b297b4d768b6b6d4575ebb228d9763731c3d3c5c6efaf9dbcad97",
+        "mode": "source",
+        "checks": 6,
+        "expected": [
+          [
+            "CON001",
+            6,
+            12,
+            14,
+            "if"
+          ]
+        ],
+        "score": 69,
+        "errors": [
+          [
+            "COR001",
+            14
+          ]
+        ],
+        "unchanged_identifiers": null,
+        "cleared": null,
+        "unused": []
+      },
+      "Plain-trusted": {
+        "source_sha256": "ed7d7167ed34af25a02005bc726051fb46fdf00b524fc858cd79b3ea245800b3",
+        "sha256": "a0979f53fd33fb5c4913dbcb93d26a26a35560bcf9f12369beda39013333749d",
+        "mode": "trusted",
+        "checks": 6,
+        "expected": [
+          [
+            "CON001",
+            6,
+            12,
+            14,
+            "if"
+          ]
+        ],
+        "score": 69,
+        "errors": [
+          [
+            "COR001",
+            14
+          ]
+        ],
+        "unchanged_identifiers": null,
+        "cleared": null,
+        "unused": []
+      }
+    },
+    "formats_checked": 5,
+    "export_count": 90,
+    "direct_guard_pairs": 46,
+    "original_checks": 86,
+    "target_count": 25,
+    "additional_errors": 0,
+    "unmatched_suggestions": 0
+  },
+  "branches": {
+    "version": "1.16.0",
+    "commit": "0a6e0d5445defce6ca848f1067d21a493c236f1c",
+    "wheel_sha256": "5f8a5bca6be830ea8d0fd405f51f6d33dd1ee4ff1bfe20bf17df1b1d9bdc1c73",
+    "source_families": 5,
+    "initial_value_sites": 119,
+    "export_count": 150,
+    "reports": [
+      {
+        "case": "typed",
+        "mode": "source",
+        "phase": "initial",
+        "checks": 23,
+        "exit": 1,
+        "program_errors": 32,
+        "score": 67,
+        "exclusions": 60,
+        "uncertain": 0,
+        "source_sha256": "170699bf72aae5eb3fd66133d7c4089f573c81a8f2ec4c9f378854bedee5df13",
+        "exports_sha256": "41c77852ea81347cf6fbbf49dae93c7a6ca69fe381fc15cf127298e1ad5c6e15"
+      },
+      {
+        "case": "typed",
+        "mode": "source",
+        "phase": "proof",
+        "checks": 23,
+        "exit": 0,
+        "program_errors": 32,
+        "score": 67,
+        "exclusions": 60,
+        "uncertain": 0,
+        "source_sha256": "1c8c2f4303e77e8e1b476f1e9db6caf81edc351c36ebb2aab8814336d3b879ce",
+        "exports_sha256": "aecf87cba3cb4af3c1d6845d1821e08eb4287fd1a4c5a8c3a214c485d64263c5"
+      },
+      {
+        "case": "typed",
+        "mode": "source",
+        "phase": "fixed",
+        "checks": 55,
+        "exit": 0,
+        "program_errors": 0,
+        "score": 97,
+        "exclusions": 60,
+        "uncertain": 0,
+        "source_sha256": "0627b4449f50b2b08428ab40456d07f3f072238e8bf35808b6eb04958e5e4b17",
+        "exports_sha256": "2ac62a3423b8df323f19aeeec83b10b1af094e9c2f65fc9793b66bdae99819bf"
+      },
+      {
+        "case": "typed",
+        "mode": "trusted",
+        "phase": "initial",
+        "checks": 23,
+        "exit": 1,
+        "program_errors": 32,
+        "score": 67,
+        "exclusions": 60,
+        "uncertain": 0,
+        "source_sha256": "170699bf72aae5eb3fd66133d7c4089f573c81a8f2ec4c9f378854bedee5df13",
+        "exports_sha256": "ce71e5642d35c2451c983a64e33ebc93f11780690bdb2218480ab423bca3c50b"
+      },
+      {
+        "case": "typed",
+        "mode": "trusted",
+        "phase": "proof",
+        "checks": 23,
+        "exit": 0,
+        "program_errors": 32,
+        "score": 67,
+        "exclusions": 60,
+        "uncertain": 0,
+        "source_sha256": "1c8c2f4303e77e8e1b476f1e9db6caf81edc351c36ebb2aab8814336d3b879ce",
+        "exports_sha256": "ba6fb743756481d14f04c0aa208bb198b5a9d6b6c142a75728f9aec2b1ae66cf"
+      },
+      {
+        "case": "typed",
+        "mode": "trusted",
+        "phase": "fixed",
+        "checks": 55,
+        "exit": 0,
+        "program_errors": 0,
+        "score": 97,
+        "exclusions": 60,
+        "uncertain": 0,
+        "source_sha256": "0627b4449f50b2b08428ab40456d07f3f072238e8bf35808b6eb04958e5e4b17",
+        "exports_sha256": "9ccf94f667fe7434c1a33804c422d4b3054eac5c63e3d38796d24a9d2a87ed11"
+      },
+      {
+        "case": "inputs",
+        "mode": "source",
+        "phase": "initial",
+        "checks": 23,
+        "exit": 1,
+        "program_errors": 29,
+        "score": 67,
+        "exclusions": 48,
+        "uncertain": 0,
+        "source_sha256": "c865da1ec0a0bddd498f2d820dac2bf9b00992ca51e529d5fa4e4e77db33d69f",
+        "exports_sha256": "953103f00930398e50b863767f7662e9f4920522ea409840214eb39207a33a6f"
+      },
+      {
+        "case": "inputs",
+        "mode": "source",
+        "phase": "proof",
+        "checks": 23,
+        "exit": 0,
+        "program_errors": 29,
+        "score": 67,
+        "exclusions": 48,
+        "uncertain": 0,
+        "source_sha256": "886f91274a7cf78e5d5ef98db2d34be7c4c3fe4cc906babec3dc5a4f161dcf16",
+        "exports_sha256": "e130c69b9af0f550975f9a7122f060e235f8ab5668c276b0c00db1a52d077451"
+      },
+      {
+        "case": "inputs",
+        "mode": "source",
+        "phase": "fixed",
+        "checks": 52,
+        "exit": 0,
+        "program_errors": 0,
+        "score": 97,
+        "exclusions": 48,
+        "uncertain": 0,
+        "source_sha256": "2d7912cd85293fe117533683f15052b8c9c23f99cd12adf7a8e35a9194718e54",
+        "exports_sha256": "bf82fc38ced2eeb7839379976b38e0990dea17c0c80eb03df20aaae197ea478d"
+      },
+      {
+        "case": "inputs",
+        "mode": "trusted",
+        "phase": "initial",
+        "checks": 23,
+        "exit": 1,
+        "program_errors": 29,
+        "score": 67,
+        "exclusions": 50,
+        "uncertain": 0,
+        "source_sha256": "c865da1ec0a0bddd498f2d820dac2bf9b00992ca51e529d5fa4e4e77db33d69f",
+        "exports_sha256": "86c331498d6498b4878408e4dc5268b40e7e937fd8e14371cd097538a7ed8ca7"
+      },
+      {
+        "case": "inputs",
+        "mode": "trusted",
+        "phase": "proof",
+        "checks": 23,
+        "exit": 0,
+        "program_errors": 29,
+        "score": 67,
+        "exclusions": 50,
+        "uncertain": 0,
+        "source_sha256": "886f91274a7cf78e5d5ef98db2d34be7c4c3fe4cc906babec3dc5a4f161dcf16",
+        "exports_sha256": "3ad9e4ca1277bca7e294687bf9927842ca22139c3b677b6903ad7863e12a5f16"
+      },
+      {
+        "case": "inputs",
+        "mode": "trusted",
+        "phase": "fixed",
+        "checks": 52,
+        "exit": 0,
+        "program_errors": 0,
+        "score": 97,
+        "exclusions": 51,
+        "uncertain": 0,
+        "source_sha256": "2d7912cd85293fe117533683f15052b8c9c23f99cd12adf7a8e35a9194718e54",
+        "exports_sha256": "ac698df3273a6112e130690486a0c24786180b1baae736b92e286676822b3fb6"
+      },
+      {
+        "case": "return",
+        "mode": "source",
+        "phase": "initial",
+        "checks": 9,
+        "exit": 1,
+        "program_errors": 19,
+        "score": 69,
+        "exclusions": 17,
+        "uncertain": 0,
+        "source_sha256": "2856e7a672e18198948fec71cb6ab612baa935a44a5452c6daf82fc3b2b2ac7a",
+        "exports_sha256": "7617a4643ca16b21e0c973d3ceb26ebc2cf3e66053c5d932f502f4679b8b0a1a"
+      },
+      {
+        "case": "return",
+        "mode": "source",
+        "phase": "proof",
+        "checks": 9,
+        "exit": 0,
+        "program_errors": 19,
+        "score": 69,
+        "exclusions": 17,
+        "uncertain": 0,
+        "source_sha256": "5dc91f91d2701ea00a7e6f6ae2a917a99ff73386d28706b87f2a19ba532f2c57",
+        "exports_sha256": "97a46bce6c3cee880e3dc496f01b24425ad0710ebc34c8498acc0a0b243921c2"
+      },
+      {
+        "case": "return",
+        "mode": "source",
+        "phase": "fixed",
+        "checks": 9,
+        "exit": 0,
+        "program_errors": 0,
+        "score": 100,
+        "exclusions": 17,
+        "uncertain": 0,
+        "source_sha256": "7550cc7cd710b23bc1d21f5d8de271cfabb6ea649dee3a2d2a12faf1fe2cebbf",
+        "exports_sha256": "00455ab3dd6c2a9199c5aa2e13bce3003c1af59f360e23deeedf608dcb003832"
+      },
+      {
+        "case": "return",
+        "mode": "trusted",
+        "phase": "initial",
+        "checks": 9,
+        "exit": 1,
+        "program_errors": 19,
+        "score": 69,
+        "exclusions": 17,
+        "uncertain": 0,
+        "source_sha256": "2856e7a672e18198948fec71cb6ab612baa935a44a5452c6daf82fc3b2b2ac7a",
+        "exports_sha256": "bdecf90475b2ceba7303f92e3840d85fc04addee6085d8ddf4efd5a3e5a17c7d"
+      },
+      {
+        "case": "return",
+        "mode": "trusted",
+        "phase": "proof",
+        "checks": 9,
+        "exit": 0,
+        "program_errors": 19,
+        "score": 69,
+        "exclusions": 17,
+        "uncertain": 0,
+        "source_sha256": "5dc91f91d2701ea00a7e6f6ae2a917a99ff73386d28706b87f2a19ba532f2c57",
+        "exports_sha256": "623f470aadb0e9191ef5b08f9d69b6755cb75521d9635ad14f3ed6df111fed35"
+      },
+      {
+        "case": "return",
+        "mode": "trusted",
+        "phase": "fixed",
+        "checks": 9,
+        "exit": 0,
+        "program_errors": 0,
+        "score": 100,
+        "exclusions": 17,
+        "uncertain": 0,
+        "source_sha256": "7550cc7cd710b23bc1d21f5d8de271cfabb6ea649dee3a2d2a12faf1fe2cebbf",
+        "exports_sha256": "4196671f1aecca153c29a67f487edf32ca68802f343bbdcbf4140c60f91d3d92"
+      },
+      {
+        "case": "pairs",
+        "mode": "source",
+        "phase": "initial",
+        "checks": 6,
+        "exit": 1,
+        "program_errors": 13,
+        "score": 69,
+        "exclusions": 44,
+        "uncertain": 0,
+        "source_sha256": "6bb4fb2298cddde370916d7ff87dac3519cb00616310095734672ac62df904cb",
+        "exports_sha256": "9f96e80fdea199c677c537146f52489e244ced581df6342d6a1529042d6b2ea1"
+      },
+      {
+        "case": "pairs",
+        "mode": "source",
+        "phase": "proof",
+        "checks": 6,
+        "exit": 0,
+        "program_errors": 13,
+        "score": 69,
+        "exclusions": 44,
+        "uncertain": 0,
+        "source_sha256": "af06cb34c4568db56b3ac72f37ce5b64e4074bb52ba54a97e344a78cbe8cf908",
+        "exports_sha256": "b81b69d9472617de17f3a9eade20f290a4ec8ea2e1d13904cf2314f01c0f66c6"
+      },
+      {
+        "case": "pairs",
+        "mode": "source",
+        "phase": "fixed",
+        "checks": 18,
+        "exit": 0,
+        "program_errors": 0,
+        "score": 100,
+        "exclusions": 45,
+        "uncertain": 0,
+        "source_sha256": "f57751ecca0112d9e24d0437ba6df04cc4e747e025bed1a44301f15d79d67bf7",
+        "exports_sha256": "77fc0a4239ed39928b4db602986822c5beaf6a1ca56c007d95263bafde76fbd6"
+      },
+      {
+        "case": "pairs",
+        "mode": "trusted",
+        "phase": "initial",
+        "checks": 6,
+        "exit": 1,
+        "program_errors": 13,
+        "score": 69,
+        "exclusions": 51,
+        "uncertain": 0,
+        "source_sha256": "6bb4fb2298cddde370916d7ff87dac3519cb00616310095734672ac62df904cb",
+        "exports_sha256": "7db271ed8a575ab2039957b261cdf88b35f8f63887838b237871f38a0b14af32"
+      },
+      {
+        "case": "pairs",
+        "mode": "trusted",
+        "phase": "proof",
+        "checks": 6,
+        "exit": 0,
+        "program_errors": 13,
+        "score": 69,
+        "exclusions": 49,
+        "uncertain": 0,
+        "source_sha256": "af06cb34c4568db56b3ac72f37ce5b64e4074bb52ba54a97e344a78cbe8cf908",
+        "exports_sha256": "7b7e8566f2bc3c94d3a203c86d350fc104bb41342abb748d33ab560d8209612f"
+      },
+      {
+        "case": "pairs",
+        "mode": "trusted",
+        "phase": "fixed",
+        "checks": 18,
+        "exit": 0,
+        "program_errors": 0,
+        "score": 99,
+        "exclusions": 52,
+        "uncertain": 0,
+        "source_sha256": "f57751ecca0112d9e24d0437ba6df04cc4e747e025bed1a44301f15d79d67bf7",
+        "exports_sha256": "16013ed16b440ab5f007f1a786a954e076486148ce9d7ed6924f717f77a6af77"
+      },
+      {
+        "case": "methods",
+        "mode": "source",
+        "phase": "initial",
+        "checks": 21,
+        "exit": 1,
+        "program_errors": 26,
+        "score": 67,
+        "exclusions": 53,
+        "uncertain": 0,
+        "source_sha256": "f0c4905016d668f5115d868b28f92ef2c95b2a20b6d7edaf44d7859eec972357",
+        "exports_sha256": "19f7a1389117ad662c624993609938ea173ed0542e5487fd5453598588f6daee"
+      },
+      {
+        "case": "methods",
+        "mode": "source",
+        "phase": "proof",
+        "checks": 21,
+        "exit": 0,
+        "program_errors": 26,
+        "score": 67,
+        "exclusions": 53,
+        "uncertain": 0,
+        "source_sha256": "449a317378c8913c6bb9b09991fcd4e2e8a9ea299ee4d6c7326fb3692093dfba",
+        "exports_sha256": "c38e214c2ed5a8ab34560141cc4fbe1b94f4fd3d9a2444051673195818c2f3a1"
+      },
+      {
+        "case": "methods",
+        "mode": "source",
+        "phase": "fixed",
+        "checks": 43,
+        "exit": 0,
+        "program_errors": 0,
+        "score": 97,
+        "exclusions": 53,
+        "uncertain": 0,
+        "source_sha256": "2f2a5f7e4b1ff87060fd886509aeba5bc9e0f1b136e220aaf061ca1df1ea1c4e",
+        "exports_sha256": "dcad3789ac4d906ce3de9ae8357c1bd9d4ff462babea7e80f22f5e7b1717a391"
+      },
+      {
+        "case": "methods",
+        "mode": "trusted",
+        "phase": "initial",
+        "checks": 21,
+        "exit": 1,
+        "program_errors": 26,
+        "score": 67,
+        "exclusions": 54,
+        "uncertain": 0,
+        "source_sha256": "f0c4905016d668f5115d868b28f92ef2c95b2a20b6d7edaf44d7859eec972357",
+        "exports_sha256": "7710e201ef4230ab1b65f9db57fa5dea5529e4a19d77427a76b22ae7e93b8775"
+      },
+      {
+        "case": "methods",
+        "mode": "trusted",
+        "phase": "proof",
+        "checks": 21,
+        "exit": 0,
+        "program_errors": 26,
+        "score": 67,
+        "exclusions": 54,
+        "uncertain": 0,
+        "source_sha256": "449a317378c8913c6bb9b09991fcd4e2e8a9ea299ee4d6c7326fb3692093dfba",
+        "exports_sha256": "666b09386608575d54d5330c109f8615917cad1ad825a3c29427cd86a3145944"
+      },
+      {
+        "case": "methods",
+        "mode": "trusted",
+        "phase": "fixed",
+        "checks": 43,
+        "exit": 0,
+        "program_errors": 0,
+        "score": 97,
+        "exclusions": 57,
+        "uncertain": 0,
+        "source_sha256": "2f2a5f7e4b1ff87060fd886509aeba5bc9e0f1b136e220aaf061ca1df1ea1c4e",
+        "exports_sha256": "69eab64f387d68f82226f6f0a5be0e9a8428a6e4f1fc01a478680943a9cc9312"
+      }
+    ]
+  },
+  "scope": "Installed package. An initial error gate sees all findings. An explicit baseline checks newly introduced findings. The value locations were checked separately in every revision.",
+  "executed_assertions_by_phase": {
+    "initial": 82,
+    "proof": 82,
+    "fixed": 177
+  },
+  "additional_compiler_diagnostics": {
+    "pairs-fixed": [
+      [
+        "CLR006",
+        78,
+        15,
+        "folded"
+      ]
+    ],
+    "short-choice": [
+      [
+        "CLR006",
+        6,
+        12,
+        "shown"
+      ],
+      [
+        "CLR006",
+        20,
+        10,
+        "fee"
+      ]
+    ],
+    "short-advisor": [
+      [
+        "CLR006",
+        32,
+        19,
+        "due"
+      ]
+    ],
+    "colors": [
+      [
+        "COR007",
+        6,
+        13,
+        "caller"
+      ],
+      [
+        "COR007",
+        6,
+        18,
+        "caller"
+      ]
+    ],
+    "short-colors": [
+      [
+        "COR007",
+        6,
+        13,
+        "caller"
+      ],
+      [
+        "COR007",
+        6,
+        18,
+        "caller"
+      ]
+    ],
+    "scope": [
+      [
+        "CLR006",
+        37,
+        15,
+        "Exercise.declared"
+      ]
+    ]
+  },
+  "diagnostic_columns": [
+    "rule",
+    "line",
+    "column",
+    "declaration"
+  ]
+}

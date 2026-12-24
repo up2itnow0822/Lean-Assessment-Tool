@@ -1,0 +1,1316 @@
+{
+  "version": "1.16.0",
+  "revision": "0a6e0d5445defce6ca848f1067d21a493c236f1c",
+  "wheel_sha256": "5f8a5bca6be830ea8d0fd405f51f6d33dd1ee4ff1bfe20bf17df1b1d9bdc1c73",
+  "typed_declarations": {
+    "compared": 86277,
+    "records": 122136,
+    "counts": {
+      "other_spellings_or_generated": 35859,
+      "programs": 38005,
+      "proofs": 48272
+    },
+    "mismatches": []
+  },
+  "combined_project": {
+    "summary": {
+      "files": 2701,
+      "scored_files": 2090,
+      "findings": 32612,
+      "unknown_commands": 0,
+      "units": 40104,
+      "program_lines": 257768,
+      "proofs_excluded": 48381,
+      "embedded_excluded": 4153,
+      "uncertain_regions": 980
+    },
+    "previous_delta": {
+      "findings": 5,
+      "embedded_excluded": -1,
+      "uncertain_regions": -9
+    },
+    "scanned": "Init, Std and Lean together, including all three root modules",
+    "header_check": {
+      "files": 2701,
+      "program_files": 2090,
+      "qualifiers_collapsed_to_names": true,
+      "official_explicit_imports": 11973,
+      "observed_explicit_imports": 11973,
+      "files_with_different_headers": 0,
+      "missing_references": 0,
+      "extra_references": 0,
+      "expected_program_edges": 7077,
+      "actual_program_edges": 7077,
+      "missing_edges": 0,
+      "additional_edges": 0
+    },
+    "hash_seed": 621,
+    "reports": [
+      "810f75609066c16a441304115066101e5a63121833bd8cb92e8713ae595077d3",
+      "f6f48bb930e7745759815e474eccf5db7ccb5fb33d18c7b658b1ff676e8a61fb"
+    ],
+    "retained_identifiers": 32607,
+    "new_findings": [
+      {
+        "path": "Init/Grind/Ring/CommSemiringAdapter.lean",
+        "rule": "CLR003",
+        "declaration": "Lean.Grind.CommRing.Expr.toPolyS",
+        "line": 77,
+        "column": 1
+      },
+      {
+        "path": "Init/Grind/Ring/CommSemiringAdapter.lean",
+        "rule": "CLR003",
+        "declaration": "Lean.Grind.CommRing.Expr.toPolyS_nc",
+        "line": 92,
+        "column": 1
+      },
+      {
+        "path": "Init/Grind/Ring/CommSolver.lean",
+        "rule": "CLR003",
+        "declaration": "Lean.Grind.CommRing.Expr.toPolyC",
+        "line": 974,
+        "column": 1
+      },
+      {
+        "path": "Init/Grind/Ring/CommSolver.lean",
+        "rule": "CLR003",
+        "declaration": "Lean.Grind.CommRing.Expr.toPolyC_nc",
+        "line": 994,
+        "column": 1
+      },
+      {
+        "path": "Lean/Compiler/NameMangling.lean",
+        "rule": "CON001",
+        "declaration": "Lean.checkDisambiguation",
+        "line": 109,
+        "column": 10
+      }
+    ],
+    "resolved_findings": 0,
+    "repositioned": [
+      {
+        "path": "Init/WF.lean",
+        "rule": "CON005",
+        "line": 563,
+        "column": 3,
+        "prior_column": 25,
+        "fingerprint": "c0f696e6bedfca6433786097e50132cd"
+      },
+      {
+        "path": "Lean/Meta/DiscrTree/Main.lean",
+        "rule": "CON001",
+        "line": 139,
+        "column": 12,
+        "prior_column": 59,
+        "fingerprint": "b6abc5c0d595f07818de75fb1e580726"
+      },
+      {
+        "path": "Lean/Meta/LazyDiscrTree.lean",
+        "rule": "CON001",
+        "line": 114,
+        "column": 12,
+        "prior_column": 59,
+        "fingerprint": "1106c0e63456edfa701f297fd4021acc"
+      },
+      {
+        "path": "Lean/Server/Completion/SyntheticCompletion.lean",
+        "rule": "CON005",
+        "line": 73,
+        "column": 10,
+        "prior_column": 29,
+        "fingerprint": "270c6e3b3b3fc7c7c87bd04dc20d438b"
+      }
+    ],
+    "embedded_changes": {
+      "added": [
+        [
+          "Std/Internal/Sat/AIG/CNF.lean",
+          [
+            816,
+            17,
+            816,
+            91
+          ]
+        ]
+      ],
+      "removed": [
+        [
+          "Std/Internal/Sat/AIG/CNF.lean",
+          [
+            816,
+            63,
+            816,
+            71
+          ]
+        ],
+        [
+          "Std/Time/Internal/Bounded.lean",
+          [
+            205,
+            22,
+            205,
+            38
+          ]
+        ]
+      ]
+    },
+    "elapsed_seconds": 116.466,
+    "peak_rss_kib": 454296
+  },
+  "standalone_files": {
+    "counts": {
+      "cslib-4.38.0-rc2": 401,
+      "reference-manual-release-2025-03-28": 158,
+      "lean4-4.38.0-rc2": 8687,
+      "extra-fp-lean": 145
+    },
+    "summary": {
+      "cslib-4.38.0-rc2": {
+        "files": 401,
+        "scored_files": 337,
+        "findings": 450,
+        "unknown_commands": 0,
+        "units": 2379,
+        "program_lines": 7488,
+        "proofs_excluded": 4653,
+        "embedded_excluded": 333,
+        "uncertain_regions": 245,
+        "checks": 8
+      },
+      "reference-manual-release-2025-03-28": {
+        "files": 158,
+        "scored_files": 37,
+        "findings": 999,
+        "unknown_commands": 123,
+        "units": 602,
+        "program_lines": 6021,
+        "proofs_excluded": 1,
+        "embedded_excluded": 5,
+        "uncertain_regions": 0
+      },
+      "lean4-4.38.0-rc2": {
+        "files": 8687,
+        "scored_files": 6737,
+        "findings": 112463,
+        "unknown_commands": 82,
+        "units": 98849,
+        "program_lines": 420682,
+        "proofs_excluded": 94980,
+        "embedded_excluded": 6666,
+        "uncertain_regions": 1435,
+        "checks": 1660
+      },
+      "extra-fp-lean": {
+        "files": 145,
+        "scored_files": 65,
+        "findings": 1513,
+        "unknown_commands": 71,
+        "units": 1963,
+        "program_lines": 6559,
+        "proofs_excluded": 364,
+        "embedded_excluded": 64,
+        "uncertain_regions": 25,
+        "checks": 14
+      }
+    },
+    "changed": {
+      "changed": 41,
+      "summary": 41,
+      "reports": 4,
+      "graph": 2,
+      "names": 2
+    },
+    "summary_delta": {
+      "embedded_excluded": 25,
+      "uncertain_regions": -43,
+      "program_lines": 28,
+      "findings": 5
+    },
+    "files_affected": {
+      "embedded_excluded": 27,
+      "uncertain_regions": 27,
+      "program_lines": 9,
+      "findings": 3
+    },
+    "added": [
+      [
+        "lean4-4.38.0-rc2/src/Init/Grind/Ring/CommSemiringAdapter.lean",
+        "CLR003",
+        "Lean.Grind.CommRing.Expr.toPolyS",
+        77
+      ],
+      [
+        "lean4-4.38.0-rc2/src/Init/Grind/Ring/CommSemiringAdapter.lean",
+        "CLR003",
+        "Lean.Grind.CommRing.Expr.toPolyS_nc",
+        92
+      ],
+      [
+        "lean4-4.38.0-rc2/src/Init/Grind/Ring/CommSolver.lean",
+        "CLR003",
+        "Lean.Grind.CommRing.Expr.toPolyC",
+        974
+      ],
+      [
+        "lean4-4.38.0-rc2/src/Init/Grind/Ring/CommSolver.lean",
+        "CLR003",
+        "Lean.Grind.CommRing.Expr.toPolyC_nc",
+        994
+      ],
+      [
+        "lean4-4.38.0-rc2/src/Lean/Compiler/NameMangling.lean",
+        "CON001",
+        "Lean.checkDisambiguation",
+        109
+      ]
+    ],
+    "removed": [],
+    "changed_exclusions": {
+      "cslib": {
+        "files": 3,
+        "added": 4,
+        "removed": 0
+      },
+      "library": {
+        "files": 7,
+        "added": 15,
+        "removed": 4
+      },
+      "fixtures": {
+        "files": 20,
+        "added": 26,
+        "removed": 16
+      }
+    },
+    "range_changes": [
+      {
+        "path": "cslib-4.38.0-rc2/Cslib/Computability/Distributed/FLP/Impossibility.lean",
+        "source_sha256": "3223e0e2a2628fb4db98a3f874408fb614b828e1393d5d858eb1c44f43f8b540",
+        "added": [
+          [
+            97,
+            30,
+            97,
+            83
+          ]
+        ],
+        "removed": []
+      },
+      {
+        "path": "cslib-4.38.0-rc2/Cslib/Computability/Machines/Turing/MultiTape/Combinators/TransduceOutput.lean",
+        "source_sha256": "11b9d2d1e831933885635372745c50e7746f7bc9dbc99a15dbd1c248d476a9b5",
+        "added": [
+          [
+            76,
+            18,
+            76,
+            37
+          ]
+        ],
+        "removed": []
+      },
+      {
+        "path": "cslib-4.38.0-rc2/Cslib/Computability/Machines/Turing/MultiTape/Nondeterministic.lean",
+        "source_sha256": "3b51f78eeb9aa4e49957b21d64d119ec90aad8270fc57960212e10e4aeece483",
+        "added": [
+          [
+            301,
+            34,
+            301,
+            44
+          ],
+          [
+            301,
+            45,
+            301,
+            54
+          ]
+        ],
+        "removed": []
+      },
+      {
+        "path": "lean4-4.38.0-rc2/src/Init/Classical.lean",
+        "source_sha256": "9217cf075cac15875b6fb5073ce5d150037953623fbfacac8a181214d42edd0b",
+        "added": [
+          [
+            105,
+            16,
+            105,
+            36
+          ]
+        ],
+        "removed": []
+      },
+      {
+        "path": "lean4-4.38.0-rc2/src/Init/Data/Int/Gcd.lean",
+        "source_sha256": "b0ff98e0d337270d2c8703771b4ba639b80696fc3ab39512126877231836170f",
+        "added": [
+          [
+            353,
+            22,
+            353,
+            56
+          ],
+          [
+            354,
+            22,
+            354,
+            56
+          ],
+          [
+            358,
+            22,
+            358,
+            56
+          ]
+        ],
+        "removed": []
+      },
+      {
+        "path": "lean4-4.38.0-rc2/src/Init/Data/Nat/Gcd.lean",
+        "source_sha256": "672c96102205b59a47742be74c959ed780ba319713baaa8a2eeede2cdc46cbea",
+        "added": [
+          [
+            375,
+            11,
+            375,
+            59
+          ],
+          [
+            376,
+            11,
+            376,
+            25
+          ],
+          [
+            379,
+            5,
+            379,
+            84
+          ],
+          [
+            380,
+            24,
+            380,
+            41
+          ],
+          [
+            380,
+            58,
+            380,
+            60
+          ],
+          [
+            380,
+            64,
+            380,
+            71
+          ],
+          [
+            381,
+            5,
+            383,
+            48
+          ]
+        ],
+        "removed": [
+          [
+            378,
+            8,
+            383,
+            48
+          ]
+        ]
+      },
+      {
+        "path": "lean4-4.38.0-rc2/src/Std/Data/DTreeMap/Internal/Operations.lean",
+        "source_sha256": "8c635c967a0a6c0784fc944ae2140094c38a7fb475a839c0b3c8aa59b8a8f8fa",
+        "added": [
+          [
+            814,
+            88,
+            814,
+            92
+          ]
+        ],
+        "removed": []
+      },
+      {
+        "path": "lean4-4.38.0-rc2/src/Std/Internal/Sat/AIG/CNF.lean",
+        "source_sha256": "01c21f896a93523a35c316c713052d2ca4b8399217c53256eb6ac857a96a8289",
+        "added": [
+          [
+            816,
+            17,
+            816,
+            91
+          ]
+        ],
+        "removed": [
+          [
+            816,
+            63,
+            816,
+            71
+          ]
+        ]
+      },
+      {
+        "path": "lean4-4.38.0-rc2/src/Std/Time/Format/Basic.lean",
+        "source_sha256": "82c51ccf4babeca2c0f121ff7222e8040519a80b98a5f4dc8991a2849790b8bc",
+        "added": [
+          [
+            439,
+            65,
+            439,
+            66
+          ]
+        ],
+        "removed": []
+      },
+      {
+        "path": "lean4-4.38.0-rc2/src/Std/Time/Internal/Bounded.lean",
+        "source_sha256": "11cab845b2e435d5da24b2476534c90067ee9592dbcb9590f4332b9378e8ca11",
+        "added": [
+          [
+            222,
+            3,
+            223,
+            31
+          ]
+        ],
+        "removed": [
+          [
+            205,
+            22,
+            205,
+            38
+          ],
+          [
+            222,
+            28,
+            222,
+            36
+          ]
+        ]
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/1074a.lean",
+        "source_sha256": "1fd317596f0dddf1ce6b3592de961e71d9767041aabf7b9db74af7491564336d",
+        "added": [
+          [
+            12,
+            5,
+            13,
+            56
+          ]
+        ],
+        "removed": [
+          [
+            11,
+            21,
+            14,
+            20
+          ]
+        ]
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/2552.lean",
+        "source_sha256": "9c568c8f7a7ad9992501f2c5b3f0a842e365f0333d2a1fea468ce4119d2813a2",
+        "added": [],
+        "removed": [
+          [
+            33,
+            18,
+            39,
+            92
+          ]
+        ]
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/3965_2.lean",
+        "source_sha256": "440a4d16244bfc3ef76c2958ce9e36eb77f4fe31f3ecdac5d8847375d81598f7",
+        "added": [
+          [
+            87,
+            52,
+            87,
+            57
+          ],
+          [
+            89,
+            24,
+            89,
+            29
+          ]
+        ],
+        "removed": [
+          [
+            85,
+            20,
+            89,
+            30
+          ]
+        ]
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/casesOnSameCtor.lean",
+        "source_sha256": "3e0bbd29d7d1cbbb254f6988d70e7ca29918510a8175fa6685c3799e34e09791",
+        "added": [
+          [
+            125,
+            39,
+            125,
+            69
+          ],
+          [
+            126,
+            27,
+            126,
+            75
+          ]
+        ],
+        "removed": [
+          [
+            121,
+            33,
+            126,
+            76
+          ]
+        ]
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/grind_ematch_gen_pattern.lean",
+        "source_sha256": "8bbf1dd805c2039144d9b1c787d89aed43675ef3ddc743d822f52418169de6b6",
+        "added": [],
+        "removed": [
+          [
+            7,
+            13,
+            7,
+            29
+          ]
+        ]
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/grind_match_with_eq.lean",
+        "source_sha256": "5694c62d1c572c5249b5283ada7bbe540acde5e2249c386018d2b780bfef7fee",
+        "added": [],
+        "removed": [
+          [
+            7,
+            12,
+            7,
+            20
+          ]
+        ]
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/heapSort.lean",
+        "source_sha256": "5e680e36f9d845c7a4c93bd3bd75d726aabc8575eb288cce9a36d32ab5a57ea1",
+        "added": [
+          [
+            36,
+            10,
+            36,
+            30
+          ],
+          [
+            52,
+            10,
+            52,
+            23
+          ],
+          [
+            68,
+            10,
+            68,
+            32
+          ]
+        ],
+        "removed": []
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/inductionLetIssue.lean",
+        "source_sha256": "baf3506493a3b9536ffc2409dc1a01e83d12d001690cfaa6bb0922033bf4d902",
+        "added": [
+          [
+            17,
+            14,
+            17,
+            27
+          ]
+        ],
+        "removed": []
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/injectionBug.lean",
+        "source_sha256": "dc6a32e7c48be06f1fd30acd713062dde42932f71c39101da13cbee0fa89c149",
+        "added": [],
+        "removed": [
+          [
+            11,
+            35,
+            18,
+            47
+          ]
+        ]
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/issue10195.lean",
+        "source_sha256": "a189aef4f36fadc2bde33114b8e4904df89524abdc2f0f7ce780b0df08ff5bd0",
+        "added": [
+          [
+            18,
+            39,
+            18,
+            69
+          ],
+          [
+            19,
+            27,
+            19,
+            75
+          ]
+        ],
+        "removed": [
+          [
+            14,
+            33,
+            19,
+            76
+          ]
+        ]
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/issue5903.lean",
+        "source_sha256": "4db3edfd6e25b50886b9282e6c2b9a0cf26a6716723bffc696e50b845603545e",
+        "added": [
+          [
+            8,
+            21,
+            8,
+            28
+          ]
+        ],
+        "removed": []
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/issue7550.lean",
+        "source_sha256": "3483d1bf12a5c35b67db75a9c06d49d719ef090e016bdb984ed490677c9c3212",
+        "added": [],
+        "removed": [
+          [
+            10,
+            10,
+            10,
+            26
+          ]
+        ]
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/issue8103.lean",
+        "source_sha256": "055da9931e4f1e26e48ca82b2d38379491e4a021040f3e6c69b28901c863d1da",
+        "added": [],
+        "removed": [
+          [
+            4,
+            10,
+            4,
+            26
+          ],
+          [
+            41,
+            12,
+            41,
+            28
+          ],
+          [
+            71,
+            10,
+            71,
+            26
+          ]
+        ]
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/letRecCapturedProof.lean",
+        "source_sha256": "138476769d2b02bda8d0501381f2761a6958ec2e9d549a523f160486a87e70aa",
+        "added": [
+          [
+            12,
+            25,
+            12,
+            45
+          ],
+          [
+            18,
+            25,
+            18,
+            45
+          ],
+          [
+            25,
+            25,
+            25,
+            45
+          ],
+          [
+            35,
+            29,
+            35,
+            49
+          ],
+          [
+            44,
+            25,
+            44,
+            45
+          ],
+          [
+            47,
+            29,
+            47,
+            49
+          ]
+        ],
+        "removed": []
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/simproc_panic.lean",
+        "source_sha256": "6fa53e9b31fe7f2bdcbac9894291f051c1e0df6c007b1c1b2081b7ec9dfc86f5",
+        "added": [
+          [
+            22,
+            60,
+            22,
+            75
+          ],
+          [
+            23,
+            5,
+            25,
+            50
+          ]
+        ],
+        "removed": [
+          [
+            20,
+            12,
+            23,
+            12
+          ]
+        ]
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/structWithAlgTCSynth.lean",
+        "source_sha256": "7e514627bd87decfc33461f3752feae4799e94aef3d11f2b2bf8510644545b4b",
+        "added": [
+          [
+            49,
+            38,
+            49,
+            44
+          ],
+          [
+            50,
+            64,
+            50,
+            77
+          ]
+        ],
+        "removed": []
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/sym_liftlet.lean",
+        "source_sha256": "75719a6c4bc2e8dc7aefeb7c921ff2c61e1cc67f1960df74e056d169387c903c",
+        "added": [
+          [
+            155,
+            61,
+            155,
+            72
+          ]
+        ],
+        "removed": []
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab_fail/1074b.lean",
+        "source_sha256": "a032593b4812f8a8fe22fc2854b56db2a22de5bc66f670ef9a04da12b102d84e",
+        "added": [
+          [
+            10,
+            5,
+            11,
+            56
+          ]
+        ],
+        "removed": [
+          [
+            9,
+            18,
+            12,
+            20
+          ]
+        ]
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab_fail/letrec1.lean",
+        "source_sha256": "d5e2cf357ca75ea3d2b2ee7ca43019d7dcc9b2e3cd5e494ae9b706438462c252",
+        "added": [
+          [
+            19,
+            15,
+            19,
+            17
+          ],
+          [
+            20,
+            15,
+            20,
+            17
+          ]
+        ],
+        "removed": []
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab_fail/matchLeftovers.lean",
+        "source_sha256": "d435f18360c0ce04b21f09a1177e204c498d96e7ba0e8cddd0ddf7bb7a96ccc9",
+        "added": [],
+        "removed": [
+          [
+            5,
+            15,
+            5,
+            22
+          ],
+          [
+            16,
+            15,
+            16,
+            22
+          ]
+        ]
+      }
+    ],
+    "rechecked_both_versions": 1128,
+    "method": "Compared every readable file and rechecked the precise ranges on all changed files and all files with at least one embedded exclusion in either release.",
+    "new_identifier_at_same_location": [
+      [
+        "lean4-4.38.0-rc2/tests/elab/letRecCapturedProof.lean",
+        "CON003",
+        "mStructural",
+        16
+      ],
+      [
+        "lean4-4.38.0-rc2/tests/elab/letRecCapturedProof.lean",
+        "CON003",
+        "mWF",
+        23
+      ]
+    ]
+  },
+  "offline_browser": {
+    "widths": [
+      1366,
+      320
+    ],
+    "reports_per_width": 126,
+    "distinct_reports": 122,
+    "versions": [
+      "1.0.0",
+      "1.1.0",
+      "1.2.0",
+      "1.3.0",
+      "1.4.0",
+      "1.5.0",
+      "1.6.0",
+      "1.7.0",
+      "1.8.0",
+      "1.9.0",
+      "1.10.0",
+      "1.11.0",
+      "1.12.0",
+      "1.13.0",
+      "1.14.0",
+      "1.15.0",
+      "1.16.0"
+    ],
+    "trusted": 54,
+    "failed_gates": 32,
+    "maximum_report_bytes": 46867975,
+    "opened": 252,
+    "identical_downloads": 252,
+    "score_or_gate_differences": 0,
+    "unexpected_requests": 0,
+    "page_errors": 0,
+    "horizontal_overflow": 0
+  },
+  "reviewed_library_ranges": {
+    "files": 7,
+    "counts": {
+      "native_proof": 12,
+      "excluded_steps": 3,
+      "data_tactic": 2,
+      "inside_wider_proof": 2
+    },
+    "checked": 19,
+    "native": [
+      {
+        "changes": [
+          {
+            "data_tactic": false,
+            "location": [
+              105,
+              16,
+              105,
+              36
+            ],
+            "native_term": true,
+            "projected": true,
+            "retained_inside_larger": false,
+            "sign": "added",
+            "visible_tokens": 0
+          }
+        ],
+        "errors": 0,
+        "missing": 0,
+        "path": "Init/Classical.lean",
+        "sha256": "9217cf075cac15875b6fb5073ce5d150037953623fbfacac8a181214d42edd0b"
+      },
+      {
+        "changes": [
+          {
+            "data_tactic": false,
+            "location": [
+              353,
+              22,
+              353,
+              56
+            ],
+            "native_term": true,
+            "projected": true,
+            "retained_inside_larger": false,
+            "sign": "added",
+            "visible_tokens": 0
+          },
+          {
+            "data_tactic": false,
+            "location": [
+              354,
+              22,
+              354,
+              56
+            ],
+            "native_term": true,
+            "projected": true,
+            "retained_inside_larger": false,
+            "sign": "added",
+            "visible_tokens": 0
+          },
+          {
+            "data_tactic": false,
+            "location": [
+              358,
+              22,
+              358,
+              56
+            ],
+            "native_term": true,
+            "projected": true,
+            "retained_inside_larger": false,
+            "sign": "added",
+            "visible_tokens": 0
+          }
+        ],
+        "errors": 0,
+        "missing": 0,
+        "path": "Init/Data/Int/Gcd.lean",
+        "sha256": "b0ff98e0d337270d2c8703771b4ba639b80696fc3ab39512126877231836170f"
+      },
+      {
+        "changes": [
+          {
+            "data_tactic": false,
+            "location": [
+              375,
+              11,
+              375,
+              59
+            ],
+            "native_term": true,
+            "projected": true,
+            "retained_inside_larger": false,
+            "sign": "added",
+            "visible_tokens": 0
+          },
+          {
+            "data_tactic": false,
+            "location": [
+              376,
+              11,
+              376,
+              25
+            ],
+            "native_term": true,
+            "projected": true,
+            "retained_inside_larger": false,
+            "sign": "added",
+            "visible_tokens": 0
+          },
+          {
+            "data_tactic": false,
+            "location": [
+              379,
+              5,
+              379,
+              84
+            ],
+            "native_term": false,
+            "projected": true,
+            "retained_inside_larger": false,
+            "sign": "added",
+            "visible_tokens": 0
+          },
+          {
+            "data_tactic": false,
+            "location": [
+              380,
+              24,
+              380,
+              41
+            ],
+            "native_term": true,
+            "projected": true,
+            "retained_inside_larger": false,
+            "sign": "added",
+            "visible_tokens": 0
+          },
+          {
+            "data_tactic": false,
+            "location": [
+              380,
+              58,
+              380,
+              60
+            ],
+            "native_term": true,
+            "projected": true,
+            "retained_inside_larger": false,
+            "sign": "added",
+            "visible_tokens": 0
+          },
+          {
+            "data_tactic": false,
+            "location": [
+              380,
+              64,
+              380,
+              71
+            ],
+            "native_term": true,
+            "projected": true,
+            "retained_inside_larger": false,
+            "sign": "added",
+            "visible_tokens": 0
+          },
+          {
+            "data_tactic": false,
+            "location": [
+              381,
+              5,
+              383,
+              48
+            ],
+            "native_term": false,
+            "projected": false,
+            "retained_inside_larger": false,
+            "sign": "added",
+            "visible_tokens": 0
+          },
+          {
+            "data_tactic": true,
+            "location": [
+              378,
+              8,
+              383,
+              48
+            ],
+            "native_term": false,
+            "projected": false,
+            "retained_inside_larger": false,
+            "sign": "removed",
+            "visible_tokens": 22
+          }
+        ],
+        "errors": 0,
+        "missing": 0,
+        "path": "Init/Data/Nat/Gcd.lean",
+        "sha256": "672c96102205b59a47742be74c959ed780ba319713baaa8a2eeede2cdc46cbea"
+      },
+      {
+        "changes": [
+          {
+            "data_tactic": false,
+            "location": [
+              814,
+              88,
+              814,
+              92
+            ],
+            "native_term": true,
+            "projected": true,
+            "retained_inside_larger": false,
+            "sign": "added",
+            "visible_tokens": 0
+          }
+        ],
+        "errors": 0,
+        "missing": 0,
+        "path": "Std/Data/DTreeMap/Internal/Operations.lean",
+        "sha256": "8c635c967a0a6c0784fc944ae2140094c38a7fb475a839c0b3c8aa59b8a8f8fa"
+      },
+      {
+        "changes": [
+          {
+            "data_tactic": false,
+            "location": [
+              816,
+              17,
+              816,
+              91
+            ],
+            "native_term": true,
+            "projected": true,
+            "retained_inside_larger": false,
+            "sign": "added",
+            "visible_tokens": 0
+          },
+          {
+            "data_tactic": false,
+            "location": [
+              816,
+              63,
+              816,
+              71
+            ],
+            "native_term": true,
+            "projected": true,
+            "retained_inside_larger": true,
+            "sign": "removed",
+            "visible_tokens": 0
+          }
+        ],
+        "errors": 0,
+        "missing": 0,
+        "path": "Std/Internal/Sat/AIG/CNF.lean",
+        "sha256": "01c21f896a93523a35c316c713052d2ca4b8399217c53256eb6ac857a96a8289"
+      },
+      {
+        "changes": [
+          {
+            "data_tactic": false,
+            "location": [
+              439,
+              65,
+              439,
+              66
+            ],
+            "native_term": true,
+            "projected": true,
+            "retained_inside_larger": false,
+            "sign": "added",
+            "visible_tokens": 0
+          }
+        ],
+        "errors": 0,
+        "missing": 0,
+        "path": "Std/Time/Format/Basic.lean",
+        "sha256": "82c51ccf4babeca2c0f121ff7222e8040519a80b98a5f4dc8991a2849790b8bc"
+      },
+      {
+        "changes": [
+          {
+            "data_tactic": false,
+            "location": [
+              222,
+              3,
+              223,
+              31
+            ],
+            "native_term": false,
+            "projected": false,
+            "retained_inside_larger": false,
+            "sign": "added",
+            "visible_tokens": 0
+          },
+          {
+            "data_tactic": true,
+            "location": [
+              205,
+              22,
+              205,
+              38
+            ],
+            "native_term": false,
+            "projected": false,
+            "retained_inside_larger": false,
+            "sign": "removed",
+            "visible_tokens": 2
+          },
+          {
+            "data_tactic": false,
+            "location": [
+              222,
+              28,
+              222,
+              36
+            ],
+            "native_term": true,
+            "projected": true,
+            "retained_inside_larger": true,
+            "sign": "removed",
+            "visible_tokens": 0
+          }
+        ],
+        "errors": 0,
+        "missing": 0,
+        "path": "Std/Time/Internal/Bounded.lean",
+        "sha256": "11cab845b2e435d5da24b2476534c90067ee9592dbcb9590f4332b9378e8ca11"
+      }
+    ]
+  },
+  "lambda_spelling": {
+    "counts": {
+      "glyph_files": 240,
+      "files": 145,
+      "lambdas": 477,
+      "programs": 2307,
+      "excluded": 5673,
+      "embedded": 453
+    },
+    "comparison": "Replace the recognized single-character lambda arrows with their two-character spelling in memory. Adjust locations by the resulting column shifts. The two line-length notices stay at the configured column on both versions.",
+    "different_adjusted_locations": [
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/3807.lean",
+        "line": 167,
+        "rule": "FMT003"
+      },
+      {
+        "path": "lean4-4.38.0-rc2/tests/elab/4203.lean",
+        "line": 23,
+        "rule": "FMT003"
+      }
+    ]
+  },
+  "sha256_checks": {
+    "compiler_ranges": "24c2872f9603f88135404edfccd9b70257e0a3d3dddfade0eb16fc85432031d0",
+    "compiler_bridge": "b64cc7a339cc00efa6e7d2b2fc2e6179023de9af48002d52ab92ee9c523c8471",
+    "typed_oracle_results": "613a43a4f70b093fd4e7f4ed0ee97ba92169921b1f878935f609f764195acd73",
+    "standalone_changes": "d65612330e9d52216ea3e24059f88dd812c3fc91487419bdcc1f370ddfe2cd9e",
+    "isolated_ranges": "1e99bebc616f25781855db790793368f30558567b13e2164e1c3ead0efba5e64",
+    "saved_report_comparison": "3471803a2ecd0bfbdfdbf2a29f6ad7c56fe5ba72fec84b2dfd24896c47876007",
+    "arrow_study": "3456126351f1b8cc27ba1c2003ee39e0c29fcff9ef5deb570299c5d203a709df"
+  }
+}

@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.16
 **Empty review rounds:** 0
 **Next review:** none
@@ -211,15 +211,15 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] Both modes found exactly 60 inert references among 84 definitions and all 14 selected sites from nine real files. Compared locations in JSON, HTML and SARIF and checked all 180 exercise exports.
 - [x] [Independent reviews](docs/evidence/v1.15-reviews.json) cleared the exact build after ten corrections. [Local verification](docs/evidence/v1.15-release.json) passed 411 automated and 43 browser tests, 49 acceptance checks covering all 48 requirements and six preflight checks. Verified the clean install, upgrade, rollback and 106 views of historical and new reports.
 
-### v1.16 — Give accurate simplification advice at the right expression
+### v1.16 — Give accurate simplification advice at the right expression (live: 2026-12-24, local)
 
-- [ ] Check five independently prepared submissions against the frozen key. Repeat both modes, proof edits, repairs, comparisons, all five exports and the 1,280 pricing checks.
-- [ ] Locate the start of each selected conditional, including nested conditions and arms. Verify the editor selection, report excerpts and SARIF ranges. Preserve the identity of previously recognized findings when only their location changes.
-- [ ] Distinguish the identity function and Boolean constructors from local names. Test with Lean-checked values, qualified names and overrides. Avoid suggesting removal of a state update or a dependent case.
-- [ ] Distinguish executable lambda bodies from proof inputs with both `=>` and `↦`. Confirm the same targets in both modes and preserve the written spelling in excerpts.
-- [ ] Separate proof work from returned data across nested functions, bounded pairs, conditionals and equations. Check adjacent branches and unrelated arguments with Lean. Keep the score stable through proof edits and clear the corresponding errors after repairs.
-- [ ] Compare the results with the previous release on the four source collections. Investigate changed findings and check proof and program counts.
-- [ ] Verify the installed wheel, offline reports, rollback, automated checks, independent reviews and acceptance flows on the release revision.
+- [x] All ten [classroom reports](docs/evidence/v1.16-campus.json) matched the expected scores and locations. Both faulty programs failed exactly 64 price checks each at the threshold. The other 1,152 checks passed. The verification note records the declaration label difference.
+- [x] All six [editor selections](docs/verification-branches.md#following-the-suggested-change) landed on `if`. Verified excerpts, SARIF and stable identifiers. Four moved findings in the combined library retained their identities.
+- [x] Source and trusted review found the expected 25 simplifications. Lean confirmed all 46 answers after the edits. Checked local names, qualified constructors, dependent cases and state updates.
+- [x] Replaced 477 lambda arrows in memory across 145 files. All scores and counts agreed. Checked the original excerpts and proof positions in both modes on trusted examples.
+- [x] Both modes found all [119 missing values](docs/evidence/v1.16-branches.json) through proof edits. All cleared after repairs. Lean then accepted 177 assertions. Checked 390 exports across the exercises.
+- [x] Reviewed all 41 changed results among [9,391 individual files](docs/evidence/v1.16-library.json). Combined review agreed with all 86,277 selected compiler locations, 11,973 explicit imports and 7,077 program links.
+- [x] [Independent reviews](docs/evidence/v1.16-reviews.json) cleared the installed revision. [Verification](docs/evidence/v1.16-release.json) passed 429 automated tests, 44 browser tests, all 54 acceptance checks covering all 52 requirements and six preflight checks. Verified rollback, upgrade and 252 offline report views.
 
 ## Review log
 
@@ -562,3 +562,9 @@ intermediate candidates, the review findings and the regression studies.
   55 Lean checks. The full regression run on the fourth candidate
   also caught a `where finally` clause being read as part of the
   last value. The original deferred-input test now passes.
+- 2026-12-24 — Installed and verified `0a6e0d5` as v1.16. Repeated
+  the [classroom and library checks](docs/verification-branches.md)
+  on the release package. The two threshold faults still require a
+  behavioral test. Scores, proof exclusions and file positions now
+  agree with the reviewed examples. All local gates passed. The
+  GitHub creation restriction remains open.
