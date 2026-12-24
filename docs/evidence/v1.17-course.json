@@ -1,0 +1,1216 @@
+{
+  "version": "1.17.0",
+  "revision": "95723fdfc3b1cc23c43b82970d65d75c3914949b",
+  "wheel_sha256": "85c6bfba06489185e59650008794cf7718c3f09e3bc0ebc267edcb41abc404b1",
+  "key": "7032a8d1c6b43dac599feb93c088b9d34867229482479d150ef3935679c67483",
+  "sample": "c3547c8f87c81e7060069d846e79ae2fca358129",
+  "modes": [
+    "source"
+  ],
+  "runs": [
+    {
+      "name": "original",
+      "exports": {
+        "report.html": "8201de7143aefe6acdf5e1aec4f6f7f6dc8070521fa96e967d8a6560f31daed3",
+        "report.json": "501532f5ea5a318074c1f821647881a3359011cd2c645474fefb23621fe67a5c",
+        "report.md": "521cc3778e53dd28359ec381478d9aed84252c8b16882517814853c0feae2ccf",
+        "report.sarif": "0f184c658db88528ff5387b5aa2d9d3d9911b2c27fd36359f4780b575228a5fa",
+        "report.txt": "62b62db655093d290ce803318d91f6c8a159f91d7edd5e4a31465d7373a00f0c"
+      },
+      "score": 69,
+      "breakdown": {
+        "correctness": 55,
+        "conciseness": 100,
+        "formatting": 93,
+        "security": 91,
+        "clarity": 82,
+        "cohesion": 100
+      },
+      "summary": {
+        "files": 25,
+        "scored_files": 23,
+        "findings": 608,
+        "unknown_commands": 0,
+        "units": 415,
+        "program_lines": 936,
+        "proofs_excluded": 349,
+        "embedded_excluded": 0,
+        "uncertain_regions": 0
+      },
+      "holes": 11,
+      "expected": 10,
+      "exit": 1,
+      "errors": {
+        "COR001": 11
+      }
+    },
+    {
+      "name": "repeat",
+      "exports": {
+        "report.html": "8201de7143aefe6acdf5e1aec4f6f7f6dc8070521fa96e967d8a6560f31daed3",
+        "report.json": "501532f5ea5a318074c1f821647881a3359011cd2c645474fefb23621fe67a5c",
+        "report.md": "521cc3778e53dd28359ec381478d9aed84252c8b16882517814853c0feae2ccf",
+        "report.sarif": "0f184c658db88528ff5387b5aa2d9d3d9911b2c27fd36359f4780b575228a5fa",
+        "report.txt": "62b62db655093d290ce803318d91f6c8a159f91d7edd5e4a31465d7373a00f0c"
+      },
+      "score": 69,
+      "breakdown": {
+        "correctness": 55,
+        "conciseness": 100,
+        "formatting": 93,
+        "security": 91,
+        "clarity": 82,
+        "cohesion": 100
+      },
+      "summary": {
+        "files": 25,
+        "scored_files": 23,
+        "findings": 608,
+        "unknown_commands": 0,
+        "units": 415,
+        "program_lines": 936,
+        "proofs_excluded": 349,
+        "embedded_excluded": 0,
+        "uncertain_regions": 0
+      },
+      "holes": 11,
+      "expected": 10,
+      "exit": 1,
+      "errors": {
+        "COR001": 11
+      }
+    },
+    {
+      "name": "proof",
+      "exports": {
+        "report.html": "d598e92ee3b51189159e84f631aa392310977af365967a10fd4f360ff9499ff3",
+        "report.json": "5d8c0f728f8adecd1b9a9d3c5c1e272ff12a7607fe24752860fa48b1261236e5",
+        "report.md": "3142390ab3eb8e5c33099c052bd897a9cfb99bac96a445506aaec084f4a5f6e1",
+        "report.sarif": "f2de10af036eddda58a933c58532f9165463dc1e7baf90906ba687208dd3afc7",
+        "report.txt": "c066d28071be9acaeb156773b53f1340c0aaeb07c2d282b44d36c8de4b108f07"
+      },
+      "score": 69,
+      "breakdown": {
+        "correctness": 55,
+        "conciseness": 100,
+        "formatting": 93,
+        "security": 91,
+        "clarity": 82,
+        "cohesion": 100
+      },
+      "summary": {
+        "files": 25,
+        "scored_files": 23,
+        "findings": 608,
+        "unknown_commands": 0,
+        "units": 415,
+        "program_lines": 936,
+        "proofs_excluded": 349,
+        "embedded_excluded": 0,
+        "uncertain_regions": 0
+      },
+      "holes": 11,
+      "expected": 10,
+      "exit": 1,
+      "errors": {
+        "COR001": 11
+      },
+      "change": {
+        "new": 1,
+        "resolved": 1,
+        "retained": 607,
+        "out_of_scope": 0,
+        "score_delta": 0
+      }
+    },
+    {
+      "name": "tactic",
+      "exports": {
+        "report.html": "02e6d448b6365af625cf78ca1ec8c6e9cb47657ca3099326e14b51ed1655c8f0",
+        "report.json": "1e637f3b90da12c82ed60d985159b00cc0e7ecdb74158dbd009d319fb7163294",
+        "report.md": "1ebd48eb6b0e095e174f608c2d1491357a80ca5435e97ba6bc58a3682e1991e8",
+        "report.sarif": "d8aa1018ec18578101dd58b47b06b098089c235ecf0defbcc019bf3ccb1e8508",
+        "report.txt": "95935f5f4f9925d749e1c9e1832a51f47678c2470d59132a9d7017174e54e2aa"
+      },
+      "score": 69,
+      "breakdown": {
+        "correctness": 55,
+        "conciseness": 100,
+        "formatting": 93,
+        "security": 91,
+        "clarity": 82,
+        "cohesion": 100
+      },
+      "summary": {
+        "files": 25,
+        "scored_files": 23,
+        "findings": 608,
+        "unknown_commands": 0,
+        "units": 415,
+        "program_lines": 936,
+        "proofs_excluded": 349,
+        "embedded_excluded": 0,
+        "uncertain_regions": 0
+      },
+      "holes": 11,
+      "expected": 10,
+      "exit": 1,
+      "errors": {
+        "COR001": 11
+      },
+      "change": {
+        "new": 10,
+        "resolved": 10,
+        "retained": 598,
+        "out_of_scope": 0,
+        "score_delta": 0
+      }
+    },
+    {
+      "name": "concrete",
+      "exports": {
+        "report.html": "1d84682e4a154b2722b38772eb02fb324463e5e2ed3b6c8cdaceb322add89d94",
+        "report.json": "e4401d5a1c22877fb5b16ea4f2a9609b8306287c2b9a9e4728f7f084f6259e33",
+        "report.md": "e6b14c3cbab60d732cb31253594f313658acbaff9122745895c77b6213c9cd08",
+        "report.sarif": "eed1e7f8a2bf92c206d7270ce0283f2200f2369f7bdb5a7659fe4fbeff14bac7",
+        "report.txt": "8c260231b84b4b4cb11525a8874d2e181f9434263caa4367e30e1cfba606e65b"
+      },
+      "score": 69,
+      "breakdown": {
+        "correctness": 55,
+        "conciseness": 100,
+        "formatting": 93,
+        "security": 91,
+        "clarity": 82,
+        "cohesion": 100
+      },
+      "summary": {
+        "files": 25,
+        "scored_files": 23,
+        "findings": 598,
+        "unknown_commands": 0,
+        "units": 415,
+        "program_lines": 936,
+        "proofs_excluded": 349,
+        "embedded_excluded": 0,
+        "uncertain_regions": 0
+      },
+      "holes": 1,
+      "expected": 0,
+      "exit": 0,
+      "errors": {
+        "COR001": 1
+      },
+      "change": {
+        "new": 0,
+        "resolved": 10,
+        "retained": 598,
+        "out_of_scope": 0,
+        "score_delta": 0
+      }
+    },
+    {
+      "name": "restore",
+      "exports": {
+        "report.html": "82698364c3940488b115473c58996b51b4f6d82c2ed25349958744e2a0b39316",
+        "report.json": "eb2e1eb1f60a55b5b9a8f6c6f3c7b9b397f0b182e73619d800663dffcc3baa8f",
+        "report.md": "49ccbbc0663f78315335b1e7ce34e423411a72f0f040fec10fcd1fab1e3cf561",
+        "report.sarif": "3866ed76d60769f1824e8e10baaa748bf1977ebeed1425e79e424b0a25c9a89d",
+        "report.txt": "6131f8982674e0dd9ac8e2c23e5c79789834cac1d7c432952fb28c707a2871c0"
+      },
+      "score": 69,
+      "breakdown": {
+        "correctness": 55,
+        "conciseness": 100,
+        "formatting": 93,
+        "security": 91,
+        "clarity": 82,
+        "cohesion": 100
+      },
+      "summary": {
+        "files": 25,
+        "scored_files": 23,
+        "findings": 608,
+        "unknown_commands": 0,
+        "units": 415,
+        "program_lines": 936,
+        "proofs_excluded": 349,
+        "embedded_excluded": 0,
+        "uncertain_regions": 0
+      },
+      "holes": 11,
+      "expected": 10,
+      "exit": 1,
+      "errors": {
+        "COR001": 11
+      },
+      "change": {
+        "new": 11,
+        "resolved": 1,
+        "retained": 597,
+        "out_of_scope": 0,
+        "score_delta": 0
+      }
+    }
+  ],
+  "differences": [
+    {
+      "study": "original",
+      "field": "program_holes",
+      "actual": [
+        [
+          "Cse230wi25/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          219,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          220,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          221,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          222,
+          27
+        ],
+        [
+          "Cse230wi25/full/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          138,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          139,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          140,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          141,
+          27
+        ],
+        [
+          "Cse230wi25/full/L10Types.lean",
+          481,
+          3
+        ]
+      ],
+      "expected": [
+        [
+          "Cse230wi25/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          219,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          220,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          221,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          222,
+          27
+        ],
+        [
+          "Cse230wi25/full/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          138,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          139,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          140,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          141,
+          27
+        ]
+      ]
+    },
+    {
+      "study": "repeat",
+      "field": "program_holes",
+      "actual": [
+        [
+          "Cse230wi25/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          219,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          220,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          221,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          222,
+          27
+        ],
+        [
+          "Cse230wi25/full/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          138,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          139,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          140,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          141,
+          27
+        ],
+        [
+          "Cse230wi25/full/L10Types.lean",
+          481,
+          3
+        ]
+      ],
+      "expected": [
+        [
+          "Cse230wi25/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          219,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          220,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          221,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          222,
+          27
+        ],
+        [
+          "Cse230wi25/full/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          138,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          139,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          140,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          141,
+          27
+        ]
+      ]
+    },
+    {
+      "study": "proof",
+      "field": "program_holes",
+      "actual": [
+        [
+          "Cse230wi25/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          219,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          220,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          221,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          222,
+          27
+        ],
+        [
+          "Cse230wi25/full/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          138,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          139,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          140,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          141,
+          27
+        ],
+        [
+          "Cse230wi25/full/L10Types.lean",
+          481,
+          3
+        ]
+      ],
+      "expected": [
+        [
+          "Cse230wi25/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          219,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          220,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          221,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          222,
+          27
+        ],
+        [
+          "Cse230wi25/full/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          138,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          139,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          140,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          141,
+          27
+        ]
+      ]
+    },
+    {
+      "study": "proof",
+      "field": "fingerprints",
+      "actual": false,
+      "expected": true
+    },
+    {
+      "study": "proof",
+      "field": "unchanged",
+      "actual": {
+        "new": 1,
+        "resolved": 1,
+        "retained": 607,
+        "out_of_scope": 0,
+        "score_delta": 0
+      },
+      "expected": {
+        "retained": 608,
+        "resolved": 0,
+        "new": 0,
+        "score_delta": 0,
+        "out_of_scope": 0
+      }
+    },
+    {
+      "study": "tactic",
+      "field": "program_holes",
+      "actual": [
+        [
+          "Cse230wi25/L02Datatypes.lean",
+          261,
+          41
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          219,
+          36
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          220,
+          36
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          221,
+          36
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          222,
+          36
+        ],
+        [
+          "Cse230wi25/full/L02Datatypes.lean",
+          261,
+          41
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          138,
+          36
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          139,
+          36
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          140,
+          36
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          141,
+          36
+        ],
+        [
+          "Cse230wi25/full/L10Types.lean",
+          481,
+          3
+        ]
+      ],
+      "expected": [
+        [
+          "Cse230wi25/L02Datatypes.lean",
+          261,
+          41
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          219,
+          36
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          220,
+          36
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          221,
+          36
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          222,
+          36
+        ],
+        [
+          "Cse230wi25/full/L02Datatypes.lean",
+          261,
+          41
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          138,
+          36
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          139,
+          36
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          140,
+          36
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          141,
+          36
+        ]
+      ]
+    },
+    {
+      "study": "concrete",
+      "field": "program_holes",
+      "actual": [
+        [
+          "Cse230wi25/full/L10Types.lean",
+          481,
+          3
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "study": "restore",
+      "field": "program_holes",
+      "actual": [
+        [
+          "Cse230wi25/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          219,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          220,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          221,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          222,
+          27
+        ],
+        [
+          "Cse230wi25/full/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          138,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          139,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          140,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          141,
+          27
+        ],
+        [
+          "Cse230wi25/full/L10Types.lean",
+          481,
+          3
+        ]
+      ],
+      "expected": [
+        [
+          "Cse230wi25/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          219,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          220,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          221,
+          27
+        ],
+        [
+          "Cse230wi25/L09SmallStep.lean",
+          222,
+          27
+        ],
+        [
+          "Cse230wi25/full/L02Datatypes.lean",
+          261,
+          32
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          138,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          139,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          140,
+          27
+        ],
+        [
+          "Cse230wi25/full/L09SmallStep.lean",
+          141,
+          27
+        ]
+      ]
+    }
+  ],
+  "date": "2026-12-24",
+  "scope": "Selected course files reviewed only as UTF-8 text. No coursework compiled or run. Positions are one-based. The concrete expressions control whether a hole remains and carry no claim to solve the exercises.",
+  "repository": "ucsd-cse230/wi25",
+  "sample_files": 25,
+  "manifest": "b138379ef2f5059b407c1f797d658a622aacf6fd37b334a97ebd6da75e832d3f",
+  "toolchain": "leanprover/lean4:stable",
+  "source_lines": 10220,
+  "markers": {
+    "comment": 5,
+    "proof": 82,
+    "value": 10
+  },
+  "coordinates": {
+    "Cse230wi25.lean": {
+      "sha256": "7cb3bdd764d3edc8f764eb3889ffb3818730b5d5561d119a5f296c569e31bf9b",
+      "locations": []
+    },
+    "Cse230wi25/Arith.lean": {
+      "sha256": "ed0783eb1aeb108e8b9a731a7aa18d20c28bb44cc7e9d04d6e58f7c9cd5ac769",
+      "locations": []
+    },
+    "Cse230wi25/BigStep.lean": {
+      "sha256": "6e4e0b41b88a91aa46cfb1fd90d929fdf58562405b43841da81adf22b4a0d6a8",
+      "locations": []
+    },
+    "Cse230wi25/Expressions.lean": {
+      "sha256": "8fe18f7f9254b4141c3298923d0bf2093644421dc94b8777e40eb3339df90c43",
+      "locations": []
+    },
+    "Cse230wi25/IMP.lean": {
+      "sha256": "794a777c0c3db556b15bb7e3b3e8dd02bc1a2a88bf058d5eec9f1ac6f95d8b62",
+      "locations": []
+    },
+    "Cse230wi25/L00Hello.lean": {
+      "sha256": "d99c39ad770bb468b77d048f79d3764d3f4625433fd4f6f0ae117f229d79a206",
+      "locations": []
+    },
+    "Cse230wi25/L01Expressions.lean": {
+      "sha256": "564559b22d2cb874bca60fa8c65c8e34b06275057e7449d557d9223f20678426",
+      "locations": []
+    },
+    "Cse230wi25/L02Datatypes.lean": {
+      "sha256": "105181e8b7c18d66f887115892ac52d325902aa7951446a45d5e1e78c7717439",
+      "locations": [
+        "73:30 comment",
+        "100:49 comment",
+        "157:3 proof",
+        "237:3 proof",
+        "251:3 proof",
+        "261:32 value",
+        "271:3 proof",
+        "365:3 proof",
+        "590:3 proof",
+        "601:3 proof"
+      ]
+    },
+    "Cse230wi25/L03Induction.lean": {
+      "sha256": "50893f87c0c073dd6b11470ce378c53323487522e3ab212b17f970f455eb9208",
+      "locations": [
+        "50:3 proof",
+        "120:5 proof",
+        "191:2 proof",
+        "236:2 proof",
+        "364:3 proof",
+        "436:3 proof",
+        "488:3 proof",
+        "491:42 proof",
+        "656:7 proof"
+      ]
+    },
+    "Cse230wi25/L04Arith.lean": {
+      "sha256": "66517bd625714ed9404c93ae784a1a1b774aca80ad01bbbc654608cd776a85a0",
+      "locations": [
+        "120:3 proof",
+        "131:3 proof",
+        "198:3 proof",
+        "215:57 proof",
+        "236:3 proof",
+        "335:3 proof",
+        "362:3 proof",
+        "477:65 proof",
+        "490:3 proof"
+      ]
+    },
+    "Cse230wi25/L05Evidence.lean": {
+      "sha256": "4f7bc162b0316dcb3c7b7fbb104333c6a075f9b7fcd13ce439871d5a7db55f5e",
+      "locations": [
+        "240:3 proof",
+        "476:3 proof",
+        "479:3 proof",
+        "482:3 proof"
+      ]
+    },
+    "Cse230wi25/L07Axiomatic.lean": {
+      "sha256": "ec57bd9d359f04e19473ec1633b624fc5348e90c0fe5ae203c6ab6379951ab33",
+      "locations": [
+        "94:3 proof",
+        "200:3 proof",
+        "213:8 comment",
+        "984:3 proof"
+      ]
+    },
+    "Cse230wi25/L09SmallStep.lean": {
+      "sha256": "a00f3f2b0bdc75f5fa14637b4b299b33aa1e03b5ca93a2c84a3f136ed0c40ff7",
+      "locations": [
+        "219:27 value",
+        "220:27 value",
+        "221:27 value",
+        "222:27 value",
+        "386:3 proof",
+        "452:20 proof",
+        "453:21 proof",
+        "454:19 proof",
+        "522:7 proof",
+        "637:5 proof",
+        "639:5 proof",
+        "641:5 proof",
+        "643:5 proof",
+        "645:5 proof",
+        "647:5 proof",
+        "649:5 proof"
+      ]
+    },
+    "Cse230wi25/States.lean": {
+      "sha256": "d7223b6afbf84742e5aa95361bcd9f4a5985e7523c915d6de23c5acd26fee0bd",
+      "locations": []
+    },
+    "Cse230wi25/cut/L05Evidence.lean": {
+      "sha256": "5bbab4754f48074b8bec45c424765932467e40389db7b1bedf321655293172fb",
+      "locations": [
+        "240:3 proof",
+        "343:3 proof",
+        "356:3 proof",
+        "428:3 proof",
+        "494:3 proof",
+        "497:3 proof"
+      ]
+    },
+    "Cse230wi25/full/L02Datatypes.lean": {
+      "sha256": "5d4d145bf98995e943f74c85f23601deefff099bb8638ad6a66e981e87aa42a6",
+      "locations": [
+        "73:30 comment",
+        "100:49 comment",
+        "157:3 proof",
+        "237:3 proof",
+        "251:3 proof",
+        "261:32 value",
+        "271:3 proof",
+        "365:3 proof",
+        "590:3 proof",
+        "601:3 proof"
+      ]
+    },
+    "Cse230wi25/full/L03Induction.lean": {
+      "sha256": "4f7a2d7cbcbf5db5059de7b9aeb837aca7a5bb4f7a144e2b6f2cdb16ccf66ede",
+      "locations": [
+        "357:3 proof"
+      ]
+    },
+    "Cse230wi25/full/L04Arith.lean": {
+      "sha256": "39381dd23aac1b35604a15069c6e421a8b17a482acad735d8d93a7e654956007",
+      "locations": [
+        "189:3 proof",
+        "206:57 proof",
+        "333:55 proof",
+        "482:65 proof"
+      ]
+    },
+    "Cse230wi25/full/L05Evidence.lean": {
+      "sha256": "68027e7313ab365cba697a49a41f6a62a75b4715b96bcf4febd8a45679fed1bf",
+      "locations": [
+        "240:3 proof"
+      ]
+    },
+    "Cse230wi25/full/L06BigStep.lean": {
+      "sha256": "da774c6e62b3d70c7deecacb6ab7aad53fd2b399750c1ee52707c1ec6dcea251",
+      "locations": [
+        "301:5 proof",
+        "446:9 proof",
+        "459:3 proof",
+        "478:5 proof"
+      ]
+    },
+    "Cse230wi25/full/L08VerificationConditions.lean": {
+      "sha256": "9d808afa615c709e55f196c426dbec5bb1757531f92471a99a2fbfc0ca8c343b",
+      "locations": [
+        "165:20 proof",
+        "166:20 proof",
+        "167:20 proof"
+      ]
+    },
+    "Cse230wi25/full/L09SmallStep.lean": {
+      "sha256": "e295363c6950e1ee22f36e4b840169cd984c18fa951f21ec641423919e5d012e",
+      "locations": [
+        "138:27 value",
+        "139:27 value",
+        "140:27 value",
+        "141:27 value",
+        "398:7 proof",
+        "505:5 proof",
+        "507:5 proof",
+        "509:5 proof",
+        "511:5 proof",
+        "513:5 proof",
+        "515:5 proof",
+        "517:5 proof"
+      ]
+    },
+    "Cse230wi25/full/L10Types.lean": {
+      "sha256": "8504ee6f8cc3fedae11f9847247e8e79d080c5ef6fff8f10405621020f7537d7",
+      "locations": [
+        "420:3 proof",
+        "481:3 proof",
+        "695:21 proof",
+        "696:21 proof"
+      ]
+    },
+    "Main.lean": {
+      "sha256": "3382a0afd51972f23681d14152bbe7cd3321fb2103779f18725cdabb35ab7a0b",
+      "locations": []
+    },
+    "lakefile.lean": {
+      "sha256": "970cf04a12c9aec18d25cb03ada4289997a776d5c11da0b50151f807d595f5fb",
+      "locations": []
+    }
+  },
+  "browser": {
+    "version": "1.17.0",
+    "cli_log_sha256": "2faa22d5bbe8f85a8954071067fcdc3eeabd92d409c6bd268e647b4e9d8796d2",
+    "chromium": "156.0.8078.79",
+    "views": [
+      {
+        "stage": "original",
+        "width": 1366,
+        "edits": 0,
+        "score": 69,
+        "findings": 608,
+        "report_differences": [],
+        "proof_marker_in_report": false,
+        "json": "d3369fa230e4bab13b16f0a1b340c7f40e67b353df449e8764489c8ea3bfdd8c",
+        "html": "77acc6dc55459f18a37a62a015bfa646ccbceb1050f6c0bc61a8d3f930d0fc71",
+        "zip": "290e2b916159af46746178d745508af8db9c02bb2a320d498282d78f2bca90d5"
+      },
+      {
+        "stage": "proof",
+        "width": 1366,
+        "edits": 15,
+        "score": 69,
+        "findings": 608,
+        "report_differences": [],
+        "proof_marker_in_report": false,
+        "json": "d5f55ebf65989668d24839a8722eff007b52a27d3c5a183de26b79cb64042e67",
+        "html": "cff79f6b3212291bfa9666a0b3aabe8a9fd5ed1ee5b5c1ed9098a825584d6f2e",
+        "zip": "3d5d029fd668159218300c044662e3c939e5951019ec045222137014637a8b5c"
+      },
+      {
+        "stage": "tactic",
+        "width": 1366,
+        "edits": 4,
+        "score": 69,
+        "findings": 608,
+        "report_differences": [],
+        "proof_marker_in_report": false,
+        "json": "4ae72b179cab1cbea1ec9925177cd3914995fd63809d6e4cae699c7193b82efa",
+        "html": "6d48d6e78b770dddae7b6a30ca66f70a816134e9369155ead4b0a644bec4bbe7",
+        "zip": "818be91e7bf1cfdd9dc4bdaddaeeec7aff73abf4ac0bae006a70f671074ecf4d"
+      },
+      {
+        "stage": "concrete",
+        "width": 1366,
+        "edits": 4,
+        "score": 69,
+        "findings": 598,
+        "report_differences": [],
+        "proof_marker_in_report": false,
+        "json": "da123d5e82c25395d7aac66caed1020ab211c5d05707a78c3e06af89ffd66de2",
+        "html": "4637f01639e63d292c5c13cf82049bea1def691ab8db6e4e2361fc72721c0a68",
+        "zip": "1353f9a20ef89e600fab01229fd7d5a8c0707c5b0d25d94a2490fc2e2640cd77"
+      },
+      {
+        "stage": "restore",
+        "width": 1366,
+        "edits": 15,
+        "score": 69,
+        "findings": 608,
+        "report_differences": [],
+        "proof_marker_in_report": false,
+        "json": "84da7582f558e149f43c52009644907d21c2bf9b8174c444dc4c551cf732b256",
+        "html": "e0cd9a4a607155ad4bc0f5e4949a050f4e90fad689ebaf3be135c258473e6dcb",
+        "zip": "290e2b916159af46746178d745508af8db9c02bb2a320d498282d78f2bca90d5"
+      },
+      {
+        "stage": "original",
+        "width": 320,
+        "edits": 0,
+        "score": 69,
+        "findings": 608,
+        "report_differences": [],
+        "proof_marker_in_report": false,
+        "json": "d3369fa230e4bab13b16f0a1b340c7f40e67b353df449e8764489c8ea3bfdd8c",
+        "html": "77acc6dc55459f18a37a62a015bfa646ccbceb1050f6c0bc61a8d3f930d0fc71",
+        "zip": "290e2b916159af46746178d745508af8db9c02bb2a320d498282d78f2bca90d5"
+      },
+      {
+        "stage": "proof",
+        "width": 320,
+        "edits": 15,
+        "score": 69,
+        "findings": 608,
+        "report_differences": [],
+        "proof_marker_in_report": false,
+        "json": "d5f55ebf65989668d24839a8722eff007b52a27d3c5a183de26b79cb64042e67",
+        "html": "cff79f6b3212291bfa9666a0b3aabe8a9fd5ed1ee5b5c1ed9098a825584d6f2e",
+        "zip": "3d5d029fd668159218300c044662e3c939e5951019ec045222137014637a8b5c"
+      },
+      {
+        "stage": "tactic",
+        "width": 320,
+        "edits": 4,
+        "score": 69,
+        "findings": 608,
+        "report_differences": [],
+        "proof_marker_in_report": false,
+        "json": "4ae72b179cab1cbea1ec9925177cd3914995fd63809d6e4cae699c7193b82efa",
+        "html": "6d48d6e78b770dddae7b6a30ca66f70a816134e9369155ead4b0a644bec4bbe7",
+        "zip": "818be91e7bf1cfdd9dc4bdaddaeeec7aff73abf4ac0bae006a70f671074ecf4d"
+      },
+      {
+        "stage": "concrete",
+        "width": 320,
+        "edits": 4,
+        "score": 69,
+        "findings": 598,
+        "report_differences": [],
+        "proof_marker_in_report": false,
+        "json": "da123d5e82c25395d7aac66caed1020ab211c5d05707a78c3e06af89ffd66de2",
+        "html": "4637f01639e63d292c5c13cf82049bea1def691ab8db6e4e2361fc72721c0a68",
+        "zip": "1353f9a20ef89e600fab01229fd7d5a8c0707c5b0d25d94a2490fc2e2640cd77"
+      },
+      {
+        "stage": "restore",
+        "width": 320,
+        "edits": 15,
+        "score": 69,
+        "findings": 608,
+        "report_differences": [],
+        "proof_marker_in_report": false,
+        "json": "84da7582f558e149f43c52009644907d21c2bf9b8174c444dc4c551cf732b256",
+        "html": "e0cd9a4a607155ad4bc0f5e4949a050f4e90fad689ebaf3be135c258473e6dcb",
+        "zip": "290e2b916159af46746178d745508af8db9c02bb2a320d498282d78f2bca90d5"
+      }
+    ],
+    "offline_reexports": 10,
+    "offline_requests": 0,
+    "page_errors": 0
+  },
+  "browser_log_sha256": "9e865630dc12e48ea7a9e6411f16f24a9bab98d9d4adccbbd062292009737a0a"
+}

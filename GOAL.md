@@ -2,8 +2,8 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** operating
-**Current version:** v1.17
+**Phase:** build
+**Current version:** v1.18
 **Empty review rounds:** 0
 **Next review:** none
 **Schedule reviews:** no
@@ -231,6 +231,13 @@ Verified `95723fd`. See the [folder review study](docs/verification-folders.md).
 - [x] Rejected unsafe and ambiguous ZIP names. Checked Greek aliases, character support, mixed line endings, flat inputs and one nested file. Reopened 146 distinct reports twice and [re-exported all 292 byte for byte](docs/evidence/v1.17-browsers.json).
 - [x] Both [independent reviewers](docs/evidence/v1.17-reviews.json) cleared the installed revision. [Verification](docs/evidence/v1.17-release.json) passed 438 automated tests, 52 browser tests, all 57 acceptance checks for all 55 requirements and six preflight checks. Rollback and reinstall passed.
 
+### v1.18 — Distinguish nested judgments from program types
+
+- [ ] Recheck all 97 occurrences labelled before review in 25 UC San Diego course files. Report only the ten program holes. Preserve all six scores and finding identities on proof edits, pass a fresh error gate after replacing the ten holes and repeat the project review in the editor at both widths.
+- [ ] Exclude the six misclassified examples, including completed proofs. Test adjacent data declarations under nested operators, shared symbols, a fixed predicate argument and simple predicate type aliases. Compare trusted Lean with source mode on original examples and an independent labelled sample.
+- [ ] Respect visible scopes, precedence and matching operator boundaries. Keep ambiguous data in review. Test shadowing, limits and incomplete input. Recheck findings on the source corpus without running any of it.
+- [ ] Verify the installed wheel, rollback, prior reports, independent reviews, acceptance requirements and release checks.
+
 ## Review log
 
 - 2026-12-23 — [Round 1](docs/rounds.md) found false proof findings, missed data
@@ -329,6 +336,10 @@ Verified `95723fd`. See the [folder review study](docs/verification-folders.md).
   found a different module graph after selecting the same files in
   the browser. A project with repeated names could not be opened.
   Opened v1.17 and reset the empty count.
+
+- 2026-12-24 — [Round 21](docs/reviews.md#21--course-exercises-with-local-notation--2026-12-24)
+  identified six proofs counted as code and two missed data holes in
+  the accompanying control. Opened v1.18 and reset the empty count.
 
 ## Blockers
 
@@ -612,3 +623,7 @@ intermediate candidates, the review findings and the regression studies.
   revised source. A full rerun completed the previously timed-out
   analyzer. Cross-browser replays, rollback and all local gates passed.
   The GitHub integration still lacks repository creation access.
+- 2026-12-24 — Reproduced one false error in the course project, then
+  checked the other examples in the same files. Editing six proofs
+  produced twelve new findings. A trusted original program confirmed
+  errors in both directions. Planned fixes for the observed forms.

@@ -441,3 +441,43 @@ saving the working copy. Use ordinary file selection and pasted text
 for independent inputs. Retain the 100-file limit and the 2 MiB request
 limit. Larger reviews already have the CLI and offline report viewer.
 Open v1.17 and reset the count.
+
+## 21 · Course exercises with local notation · 2026-12-24
+
+**Operation.** Before running v1.17, we classified all 97 occurrences
+of `sorry` in 25 files from [UC San Diego CSE 230](https://github.com/ucsd-cse230/wi25/tree/c3547c8f87c81e7060069d846e79ae2fca358129/code).
+The [course review](evidence/v1.17-course.json) covers 10,220 lines,
+six CLI runs, all 30 exports and ten browser submissions at two widths.
+All course code stayed inert. Five occurrences were in comments, 82
+were in proofs and ten were in program bodies. The scanner reported
+eleven errors. It included a [typing judgment](https://github.com/ucsd-cse230/wi25/blob/c3547c8f87c81e7060069d846e79ae2fca358129/code/Cse230wi25/full/L10Types.lean#L471-L481)
+containing a second operator. Replacing the ten program holes left a
+failing fresh error gate. The comparison gate passed because the
+remaining error already existed. Editing the proof alone had changed
+its identity and failed the comparison gate.
+
+**Further checks.** We inspected the six anonymous examples that were
+scored as programs. All six were proofs, including five with complete
+bodies. [Changing those bodies](evidence/v1.17-judgments.json)
+introduced twelve findings. A separate original program with eleven
+placeholders let us check the converse with Lean 4.38. The trusted
+assessment reported the four data holes. Source review missed two of
+them and reported seven proofs. The two missed types each passed a
+relation as a parameter to a data type.
+
+**Market and research.** The [Gradescope autograder](https://github.com/robertylewis/lean4-autograder-main)
+checks declarations including functions and theorems. [Lean Game](https://github.com/leanprover-community/lean4game/blob/main/doc/game/writing_exercises.md)
+supports proof exercises. Here the same submission contains both kinds
+of work and the instructor wants a separate view of programming.
+[Lean's notation reference](https://github.com/leanprover/reference-manual/blob/release-2025-03-28/Manual/NotationsMacros/Notations.lean#L69-L79)
+distinguishes the precedence of a form from that of each operand.
+[Operator expansion](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Elab/Mixfix.lean#L19-L31)
+specifies the left and right limits. For unannotated operands the
+[target parser](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Parser/Basic.lean#L1811)
+accepts precedence zero. We compiled an example containing an operator
+below the named `min` of ten. Anvil had no open feedback.
+
+**Decision.** Use the enclosing result to classify a declaration.
+Follow direct local expansions, arguments and predicate aliases where
+the evidence determines the result. Keep uncertain data visible.
+Proof grading and executing course files are outside scope. Open v1.18.

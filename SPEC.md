@@ -66,6 +66,9 @@
 - REQ-054 When the reviewer selects a folder, skip hidden, generated and unrelated entries before reading source text. Show the selected scope before submission. Keep the previous editor contents after cancellation or a rejected selection. Preserve paste and individual file review when directory selection is unavailable.
 - REQ-055 When the reviewer edits and compares folder sources, track changes by relative path. On a working-copy request preserve the assessed labels and text in a ZIP even for a single nested file. Reject nonportable paths and collisions. Keep source text separate from assessment exports.
 
+- REQ-056 When a visible judgment includes other operators, the scanner shall use the applicable local declarations, operand precedence and token boundaries to determine the outer result. Test proof edits, data with relation-valued inputs, operators with shared prefixes and indistinguishable overloads.
+- REQ-057 When a notation directly applies a known predicate using a fixed argument, or uses a predicate inferred through an earlier simple type alias, exclude its proofs. Preserve data with similar notation, local shadowing and unfinished implementations. Verify with Lean and previously labelled course files.
+
 ## Architecture and acceptance
 
 Parse first, project to program regions, apply declaration and graph rules, aggregate once

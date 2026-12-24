@@ -1,0 +1,204 @@
+{
+  "revision": "95723fdfc3b1cc23c43b82970d65d75c3914949b",
+  "sample": "c3547c8f87c81e7060069d846e79ae2fca358129",
+  "version": "1.17.0",
+  "examples": [
+    [
+      "Cse230wi25/L07Axiomatic.lean",
+      336,
+      343
+    ],
+    [
+      "Cse230wi25/L07Axiomatic.lean",
+      749,
+      751
+    ],
+    [
+      "Cse230wi25/L09SmallStep.lean",
+      415,
+      420
+    ],
+    [
+      "Cse230wi25/full/L09SmallStep.lean",
+      294,
+      304
+    ],
+    [
+      "Cse230wi25/full/L10Types.lean",
+      480,
+      481
+    ],
+    [
+      "Cse230wi25/full/L10Types.lean",
+      561,
+      562
+    ]
+  ],
+  "missed": [
+    [
+      "Cse230wi25/L07Axiomatic.lean",
+      336,
+      343
+    ],
+    [
+      "Cse230wi25/L07Axiomatic.lean",
+      749,
+      751
+    ],
+    [
+      "Cse230wi25/L09SmallStep.lean",
+      415,
+      420
+    ],
+    [
+      "Cse230wi25/full/L09SmallStep.lean",
+      294,
+      304
+    ],
+    [
+      "Cse230wi25/full/L10Types.lean",
+      480,
+      481
+    ],
+    [
+      "Cse230wi25/full/L10Types.lean",
+      561,
+      562
+    ]
+  ],
+  "edited": {
+    "digest": "042b75772c5a2054c83267119356c590ebecfb912dd7094637d70fa2720e84b7",
+    "exit": 1,
+    "holes": [
+      [
+        "Cse230wi25/L02Datatypes.lean",
+        261,
+        32
+      ],
+      [
+        "Cse230wi25/L07Axiomatic.lean",
+        340,
+        9
+      ],
+      [
+        "Cse230wi25/L07Axiomatic.lean",
+        748,
+        9
+      ],
+      [
+        "Cse230wi25/L09SmallStep.lean",
+        219,
+        27
+      ],
+      [
+        "Cse230wi25/L09SmallStep.lean",
+        220,
+        27
+      ],
+      [
+        "Cse230wi25/L09SmallStep.lean",
+        221,
+        27
+      ],
+      [
+        "Cse230wi25/L09SmallStep.lean",
+        222,
+        27
+      ],
+      [
+        "Cse230wi25/L09SmallStep.lean",
+        418,
+        9
+      ],
+      [
+        "Cse230wi25/full/L02Datatypes.lean",
+        261,
+        32
+      ],
+      [
+        "Cse230wi25/full/L09SmallStep.lean",
+        138,
+        27
+      ],
+      [
+        "Cse230wi25/full/L09SmallStep.lean",
+        139,
+        27
+      ],
+      [
+        "Cse230wi25/full/L09SmallStep.lean",
+        140,
+        27
+      ],
+      [
+        "Cse230wi25/full/L09SmallStep.lean",
+        141,
+        27
+      ],
+      [
+        "Cse230wi25/full/L09SmallStep.lean",
+        297,
+        9
+      ],
+      [
+        "Cse230wi25/full/L10Types.lean",
+        482,
+        9
+      ],
+      [
+        "Cse230wi25/full/L10Types.lean",
+        564,
+        9
+      ]
+    ],
+    "summary": {
+      "files": 25,
+      "scored_files": 23,
+      "findings": 619,
+      "unknown_commands": 0,
+      "units": 415,
+      "program_lines": 927,
+      "proofs_excluded": 349,
+      "embedded_excluded": 0,
+      "uncertain_regions": 0
+    },
+    "gate": false,
+    "changes": {
+      "new": 12,
+      "retained": 607,
+      "resolved": 1,
+      "out_of_scope": 0,
+      "score_delta": 0
+    },
+    "marker": true,
+    "score_agreement": false,
+    "identities": false
+  },
+  "repaired": {
+    "digest": "dc65c3c2cb1e982b18cf69a5583aaea51a862275cac2deb29ce8d279323f95b2",
+    "exit": 1,
+    "holes": [
+      [
+        "Cse230wi25/full/L10Types.lean",
+        481,
+        3
+      ]
+    ],
+    "summary": {
+      "files": 25,
+      "scored_files": 23,
+      "findings": 598,
+      "unknown_commands": 0,
+      "units": 415,
+      "program_lines": 936,
+      "proofs_excluded": 349,
+      "embedded_excluded": 0,
+      "uncertain_regions": 0
+    },
+    "gate": false,
+    "changes": {},
+    "marker": false,
+    "score_agreement": false,
+    "identities": false
+  }
+}
