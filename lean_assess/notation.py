@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from itertools import islice
 from typing import NamedTuple
 
@@ -10,7 +11,15 @@ from .identifiers import canonical, parent_name
 from .lexer import lex
 from .model import Source, Token, Unit
 from .names import Declaration, OpenNames
-from .notation_forms import PUNCTUATION, Form, Pattern, covered_operators, replaces_binder
+from .notation_forms import (
+    MAX_FORMS,
+    PUNCTUATION,
+    Form,
+    Pattern,
+    atomic_argument,
+    binder_operators,
+    covered_operators,
+)
 from .precedence import LEVELS, Binding, Operator, Product, binding, classify_chain, level
 from .syntax import EXISTENTIALS, Command, Scope
 from .type_terms import existential, group_indices, matching_pairs
@@ -263,16 +272,21 @@ class Judgments:
                 for namespace in self.active:
                     yield from names.get(namespace, ())
 
-    def binder_operators(self, tokens: list[Token]) -> frozenset[int]:
+    def binder_operators(self, tokens: list[Token]) -> frozenset[int] | None:
         """Check visible lexical atoms before an existential can consume the rest of a type."""
         if not (EXISTENTIALS.intersection(self.forms) or EXISTENTIALS.intersection(self.scoped)):
             return frozenset()
-        forms = {name: list(islice(self._visible([name]), 9)) for name in EXISTENTIALS}
-        return frozenset(
-            token.start
-            for i, token in enumerate(tokens)
-            if token.value in forms and replaces_binder(tokens, i, forms[token.value])
-        )
+        forms = {name: self._candidates([name]) for name in EXISTENTIALS}
+        return binder_operators(tokens, forms)
+
+    def _candidates(self, words: list[str]) -> list[Form]:
+        # One extra entry distinguishes an exact fit from a truncated lookup.
+        return list(islice(self._visible(words), MAX_FORMS + 1))
+
+    def argument(self, tokens: list[Token]) -> bool:
+        """Only a complete leading form can occupy this argument slot."""
+        forms = self._candidates([tokens[0].value])
+        return len(forms) <= MAX_FORMS and sum(atomic_argument(f, tokens) for f in forms) == 1
 
     def _tight_prefix(self, word: str) -> bool:
         forms = list(islice(self._visible([word]), 2))
@@ -303,10 +317,10 @@ class Judgments:
             return None
         # The marker must be at top level. Only inspect a bounded number
         # of candidate grammars, even for many declarations of one symbol.
-        visible = list(islice(self._visible(tail), 9))
+        visible = self._candidates(tail)
         if not visible and not compound:
             return None
-        if len(visible) > 8:
+        if len(visible) > MAX_FORMS:
             return False
         return _classify(tokens, len(tail), visible, relations)
 
@@ -317,6 +331,12 @@ def _classify(
     pairs = matching_pairs(tokens)
     operators = [f.operator for f in visible if f.operator.symbol]
     top = group_indices(tokens, pairs, 0, len(tokens))[:outer_count]
+    last = top[-1]
+    if tokens[last].value in EXISTENTIALS and last + 1 < len(tokens):
+        # The type walker ended at this builtin binder. Its entire body is
+        # a single operand for the outer expression, like a grouped term.
+        operand = replace(tokens[last], value="", end=tokens[-1].end, kind="group")
+        tokens = [*tokens[:last], operand]
     covered = covered_operators(visible, tokens, pairs, top)
     if covered is None:
         return False

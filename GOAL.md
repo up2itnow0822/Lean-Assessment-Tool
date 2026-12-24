@@ -663,3 +663,11 @@ intermediate candidates, the review findings and the regression studies.
   combinations. All 13 missing values and 17 proofs in that group
   agreed with Lean. Across the three source archives, inspected the
   newly included executable functions and newly excluded proofs.
+- 2026-12-24 — The fifth review found that a shared first token could
+  hide a genuine existential binder. The security review found repeated
+  scans over the same names. Required a complete leading form and indexed
+  typed binders once per expression. Covered all 102 expressions across
+  six notation styles, including six typed lambdas previously missed.
+  Two more programs distinguish 20 proofs from 11 missing values. At
+  the search limit, keep an ambiguous declaration visible even when
+  its notation was declared after eight others with the same marker.

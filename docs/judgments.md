@@ -59,11 +59,22 @@ as `∃ₜ Nat, Bool` can instead name a data type. The scanner checks the
 declared form first. A bare typed binder like `p : Nat × Nat` cannot
 fill a simple term slot before the comma. The spelling matters too.
 Declaring a single symbol `∃n` leaves `∃ n, n = 2` as a proof.
+An infix `∃` or a leading form that requires a missing keyword
+also leaves the ordinary binder intact. The scanner indexes typed
+binders once per expression.
 When two custom expressions are compared, the outer equality can
 still make the entire declaration a proof.
 
+For a single explicit lambda parameter, the type of the result
+matters. Applied to `(1 fitsIn 4)`, the function `(fun b : Prop => b)`
+returns a proposition. The function `(fun b : Prop => Decidable b)`
+returns a type whose value is a decision. The scanner also accepts a
+complete tightly binding notation such as `fitsIn[1, 4]` in that slot.
+
 The scanner limits a search to eight candidate forms and a chain to 64
-operators. Recursive type recognition stops past depth 16. For example,
+operators. If too many forms share a marker like `∃`, even an ordinary
+existential with that marker can stay in review. Recursive type
+recognition stops past depth 16. For example,
 a more deeply nested product of propositions can remain in review.
 The scanner keeps ambiguous terms in review. It checks at most 256
 field or constructor labels when inferring section inputs. Imported

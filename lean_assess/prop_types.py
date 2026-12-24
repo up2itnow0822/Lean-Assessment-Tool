@@ -7,14 +7,7 @@ from dataclasses import dataclass, field, replace
 from .domain_names import shadows_type
 from .identifiers import canonical, first_component
 from .model import Token
-from .names import (
-    Arity,
-    Declaration,
-    Exports,
-    Parameters,
-    Record,
-    Shape,
-)
+from .names import Arity, Declaration, Exports, Parameters, Record, Shape
 from .notation import Judgments
 from .parameters import declared_inputs, parameters, register_variables, type_section
 from .precedence import Product, relations_in
@@ -322,15 +315,20 @@ class PropNames(Resolution):
     ) -> bool:
         if not tokens or depth > 16:
             return False
+        operators = self.notation.binder_operators(tokens)
+        if operators is None:
+            return False
         return all(
             self._proposition_result(section, tail, binders, depth)
-            for section, tail in result_forms(
-                tokens, operators=self.notation.binder_operators(tokens)
-            )
+            for section, tail in result_forms(tokens, operators=operators)
         )
 
     def _local(self, section: list[Token], binders: Exports | None, depth: int) -> bool:
-        parts = applied_lambda(section) if section[0].value == "(" else let_parts(section)
+        parts = (
+            applied_lambda(section, self.notation.argument)
+            if section[0].value == "("
+            else let_parts(section)
+        )
         if parts is None:
             return False
         name, header, typ, value, body = parts

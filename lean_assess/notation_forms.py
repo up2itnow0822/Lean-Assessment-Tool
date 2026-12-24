@@ -6,10 +6,12 @@ from typing import NamedTuple
 
 from .lexer import CLOSE, OPEN
 from .model import Token
-from .precedence import MAX_CHAIN, Covered, Operator, Product, spells
+from .precedence import LEVELS, MAX_CHAIN, Covered, Operator, Product, spells
 from .syntax import EXISTENTIALS
+from .type_terms import matching_pairs
 
 PUNCTUATION = set(OPEN) | set(CLOSE) | {",", ";"}
+MAX_FORMS = 8
 Pattern = tuple[str | None, ...]
 
 
@@ -31,6 +33,20 @@ def _slot_end(tokens: list[Token], pairs: dict[int, int], index: int, stop: str 
     return index
 
 
+def _operand_end(
+    tokens: list[Token], pairs: dict[int, int], start: int, pattern: Pattern, position: int
+) -> int:
+    if position + 1 == len(pattern):
+        return len(tokens)
+    stop = pattern[position + 1]
+    if position == 1 and pattern[0] in EXISTENTIALS and stop != ",":
+        # A required keyword in the body cannot match across a binder comma.
+        comma = _slot_end(tokens, pairs, start, ",")
+        end = _slot_end(tokens, pairs, start, stop)
+        return start if comma < end else end
+    return _slot_end(tokens, pairs, start, stop)
+
+
 def _match(form: Form, tokens: list[Token], pairs: dict[int, int], start_at: int) -> Covered | None:
     """Keep interior operands inside the form, leaving both outer slots to the parser."""
     pattern = form.pattern
@@ -42,11 +58,7 @@ def _match(form: Form, tokens: list[Token], pairs: dict[int, int], start_at: int
             return None
         if atom is None:
             start = i
-            i = (
-                len(tokens)
-                if j + 1 == len(pattern)
-                else _slot_end(tokens, pairs, i, pattern[j + 1])
-            )
+            i = _operand_end(tokens, pairs, i, pattern, j)
             if i == start:
                 return None
             spans.append((tokens[start].start, tokens[i - 1].end))
@@ -63,22 +75,36 @@ def _match(form: Form, tokens: list[Token], pairs: dict[int, int], start_at: int
     return Covered(fixed[0].start, fixed[-1].end, op)
 
 
-def _binder_syntax(tokens: list[Token], start: int) -> bool:
-    """A bare typed binder cannot fill the term slot in a comma notation."""
-    i = start + 1
-    while i < len(tokens) and tokens[i].kind == "ident" and tokens[i].value not in {"fun", "let"}:
-        i += 1
-    return start + 1 < i < len(tokens) and tokens[i].value == ":"
+def atomic_argument(form: Form, tokens: list[Token]) -> bool:
+    """Does one tight literal or prefix application cover the entire value?"""
+    binding = form.operator.binding
+    if binding is None or binding.left is not None or binding.precedence < LEVELS["arg"]:
+        return False
+    pairs = matching_pairs(tokens)
+    span = _match(form, tokens, pairs, 0)
+    if span is None:
+        return False
+    if binding.right is None:
+        return span.end == tokens[-1].end
+    first = len(form.pattern) - 1
+    return bool(form.operator.symbol) and pairs.get(first, first) == len(tokens) - 1
+
+
+def _typed_binders(tokens: list[Token]) -> set[int]:
+    """Index bare typed binders in one reverse pass, including shared domains."""
+    typed: set[int] = set()
+    end = len(tokens)
+    for i in reversed(range(len(tokens))):
+        token = tokens[i]
+        if token.value in EXISTENTIALS and i + 1 < end < len(tokens) and tokens[end].value == ":":
+            typed.add(i)
+        if token.kind != "ident" or token.value in {"fun", "let"}:
+            end = i
+    return typed
 
 
 def _starts(form: Form, tokens: list[Token], i: int) -> bool:
     """All pieces of a quoted atom must touch in the submitted source."""
-    if (
-        form.pattern[0] in EXISTENTIALS
-        and form.pattern[1:3] == (None, ",")
-        and _binder_syntax(tokens, i)
-    ):
-        return False
     if form.operator.symbol:
         return spells(tokens, i, form.operator.symbol)
     pos = int(form.pattern[0] is None)
@@ -95,9 +121,32 @@ def _starts(form: Form, tokens: list[Token], i: int) -> bool:
     return True
 
 
-def replaces_binder(tokens: list[Token], index: int, forms: list[Form]) -> bool:
-    """Only a visible, correctly spelled notation can displace a built-in binder."""
-    return any(_starts(form, tokens, index) for form in forms)
+def _leading_match(
+    form: Form, tokens: list[Token], pairs: dict[int, int], index: int, typed: set[int]
+) -> bool:
+    """An infix occurrence or a shared first token does not own an existential."""
+    if form.pattern[0] != tokens[index].value or not _starts(form, tokens, index):
+        return False
+    if form.pattern[1:2] == (None,) and index in typed and form.pattern[2:3] != (":",):
+        return False
+    return _match(form, tokens, pairs, index) is not None
+
+
+def binder_operators(tokens: list[Token], forms: dict[str, list[Form]]) -> frozenset[int] | None:
+    """Use a full, bounded pattern match before changing any binder boundaries."""
+    pairs = matching_pairs(tokens)
+    typed = _typed_binders(tokens)
+    result: set[int] = set()
+    attempts = 0
+    for i, token in enumerate(tokens):
+        if not (visible := forms.get(token.value)):
+            continue
+        attempts += 1
+        if attempts > MAX_CHAIN or len(visible) > MAX_FORMS:
+            return None
+        if any(_leading_match(form, tokens, pairs, i, typed) for form in visible):
+            result.add(token.start)
+    return frozenset(result)
 
 
 def covered_operators(
