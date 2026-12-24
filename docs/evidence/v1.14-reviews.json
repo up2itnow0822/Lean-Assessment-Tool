@@ -1,0 +1,186 @@
+{
+  "source_archive_sha256": "f0572ac6f9177edd4a56764c75a603a636e3221f18feef735b1c2beddd340e58",
+  "verified_tracked_files": 282,
+  "revision": "0056626c85b9bbf2ba4322c82a9677e601aad56a",
+  "tree": "4efeeef32707afb9f3d943fccb2fab1e7cc6fb3c",
+  "independent_code_review": {
+    "decision": "LGTM",
+    "audit_sha256": "fcf12cffa5775e5c93043c5179861f78a51755f6f3e047495b626ee3f70c704f",
+    "controlled_programs": 42,
+    "locations_per_mode": 291,
+    "modes": [
+      "source",
+      "trusted"
+    ],
+    "mismatches": 0,
+    "case_locations": {
+      "Single": 1,
+      "Named": 3,
+      "Shared": 4,
+      "Separated": 1,
+      "SeparatedPlain": 1,
+      "NestedGoal": 2,
+      "Receivers": 0,
+      "Locals": 0,
+      "Flush": 8,
+      "Calls": 14,
+      "MethodScope": 8,
+      "ProofClean": 1,
+      "Sequential8": 0,
+      "SequentialDone": 0,
+      "ProofLocal": 1,
+      "ProofNested": 4,
+      "Sequential12": 0,
+      "Interleaved": 6,
+      "BranchScope": 6,
+      "Mixed24Proof": 24,
+      "Mixed24Edit": 24,
+      "Mixed64Proof": 64,
+      "Mixed64Edit": 64,
+      "WordInputs": 18,
+      "Offset": 1,
+      "SectionProof": 1,
+      "SectionLabels": 2,
+      "SectionInputs": 4,
+      "GoalOther": 1,
+      "QuantifiedOther": 1,
+      "ProofMarkerOther": 0,
+      "GoalName": 1,
+      "Quantified": 1,
+      "ProofMarker": 0,
+      "NameControls": 6,
+      "RangeOther": 1,
+      "DoubleScope": 6,
+      "RangeLocal": 1,
+      "ReturnArrow": 5,
+      "Dependent": 3,
+      "DependentPlain": 3,
+      "DependentRepaired": 0
+    },
+    "notes": [
+      "Lean 4.38.0-rc2 accepted all listed programs and #guards.",
+      "The original 39 programs and three dependent-return controls matched independently expected positions in both modes. All six scores and weighted totals reproduced independently.",
+      "The corrected return binder scope preserves both signatures and findings under a rename. Editing only proof terms in the additional controls preserved the score. Repairing three data terms restored correctness to 100 and the error gate passed with unfinished proofs.",
+      "No proof-only marker in 30 exported reports."
+    ],
+    "reviewed_exports": 30,
+    "marker_occurrences": 0
+  },
+  "independent_security_review": {
+    "decision": "SECURITY PASS",
+    "summary_sha256": "5ea974ef417fae8e05d0002caa28b695493fc3a3c737e5a4b45da6bbae575e5b",
+    "marker_occurrences": 0,
+    "reviewed_exports": 95,
+    "source_only": {
+      "Arrow": {
+        "errors": 5,
+        "gate": false,
+        "locations": [
+          [
+            9,
+            31
+          ],
+          [
+            10,
+            32
+          ],
+          [
+            11,
+            22
+          ],
+          [
+            13,
+            23
+          ],
+          [
+            14,
+            21
+          ]
+        ]
+      }
+    },
+    "paired_programs": 9,
+    "observed": {
+      "BinderFresh": {
+        "errors": 1,
+        "gate": false,
+        "source_score": 69,
+        "trusted_score": 69
+      },
+      "BinderName": {
+        "errors": 1,
+        "gate": false,
+        "source_score": 69,
+        "trusted_score": 69
+      },
+      "BinderProof": {
+        "errors": 0,
+        "gate": true,
+        "source_score": 100,
+        "trusted_score": 100
+      },
+      "FreshLabel": {
+        "errors": 1,
+        "gate": false,
+        "source_score": 69,
+        "trusted_score": 69
+      },
+      "LabelMarker": {
+        "errors": 0,
+        "gate": true,
+        "source_score": 100,
+        "trusted_score": 100
+      },
+      "ProofLabel": {
+        "errors": 1,
+        "gate": false,
+        "source_score": 69,
+        "trusted_score": 69
+      },
+      "base": {
+        "errors": 5,
+        "gate": false,
+        "source_score": 69,
+        "trusted_score": 69
+      },
+      "proof": {
+        "errors": 5,
+        "gate": true,
+        "source_score": 69,
+        "trusted_score": 69,
+        "source_change": {
+          "new": 0,
+          "retained": 6,
+          "resolved": 0,
+          "score_delta": 0
+        },
+        "trusted_change": {
+          "new": 0,
+          "retained": 6,
+          "resolved": 0,
+          "score_delta": 0
+        }
+      },
+      "repair": {
+        "errors": 0,
+        "gate": true,
+        "source_score": 100,
+        "trusted_score": 100,
+        "source_change": {
+          "new": 0,
+          "retained": 1,
+          "resolved": 5,
+          "score_delta": 31
+        },
+        "trusted_change": {
+          "new": 0,
+          "retained": 1,
+          "resolved": 5,
+          "score_delta": 31
+        }
+      }
+    }
+  },
+  "verified_package_files": 66,
+  "wheel_sha256": "40e7498c50c53b953df80e0c6a5c3c753597b95a97e13264b948edd032a8b369"
+}

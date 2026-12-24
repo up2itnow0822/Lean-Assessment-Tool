@@ -2,7 +2,7 @@
 # Goal: Assess the quality of Lean programs without grading proofs
 
 **Status:** active
-**Phase:** build
+**Phase:** operating
 **Current version:** v1.14
 **Empty review rounds:** 0
 **Next review:** none
@@ -194,14 +194,14 @@ pairs per mode. Scope checks passed for all 146 independent assertions.
 - [x] The [callback study](docs/evidence/v1.13-callbacks.json) covered all 30 proof and value signatures and 9,017 program locations in the 17 boundary groups. [Separate reviews](docs/evidence/v1.13-reviews.json) confirmed the fixes, including suppressed warnings and proof-only comparisons.
 - [x] [Release audit](docs/evidence/v1.13-release.json) passed 323 automated tests, 42 browser tests, 38 acceptance checks across 40 requirements and six preflight checks. Verified the clean install, five formats on three Python versions, rollback and upgrade.
 
-### v1.14 — Keep program inputs, delayed values and grade thresholds precise
+### v1.14 — Keep program inputs, delayed values and grade thresholds precise (live: 2026-12-24, local)
 
-- [ ] Recheck all four warehouse layouts, including imports, five stages and 24 independent answers. Proof edits preserve the score. Each fault produces six errors. Repair clears all six while leaving proofs unfinished.
-- [ ] Compare both modes with Lean for all 30 direct function signatures and ten calling patterns, including reordered named inputs and shadowed calls. Keep all 752 program locations and exclude 392 proof arguments. Verify 16 standard operations and 32 executed examples separately.
-- [ ] Verify both modes on 144 functions using `where finally` or `by refine`, all field orders up to three and 196 computed values. Keep the correct location for each missing value even when a proof is first. Verify data and proof edits in reports, comparisons and gates.
-- [ ] Compare with Lean's parsed cleanup and delayed clauses across 109 library files. Separate cleanup actions from deferred proofs, show what can be resolved without compilation and document any gaps. Verify nested helpers and mixed actions independently.
-- [ ] Check the documented rounding at ten exact half deductions, their neighbours and weighted totals. Reopen earlier saved reports with their original results. Verify the current gate, saved-report validation and offline exports against independent arithmetic.
-- [ ] Pass independent review, automation, clean install, rollback and upgrade, Anvil acceptance for all requirements and local release checks.
+- [x] Lean accepted the 24 [warehouse answers](docs/verification-inputs.md#warehouse-operations). The 40 reviews covered four layouts. Each faulty version triggered six errors and each repair cleared them with proofs unfinished.
+- [x] [Both modes](docs/evidence/v1.14-inputs.json) kept all 752 data locations and excluded all 392 proof arguments across 300 calls. Lean checked 32 examples using 16 library operations. Both modes found all 34 missing values and charged no proof argument.
+- [x] Checked [144 definitions](docs/verification-inputs.md#arguments-and-delayed-goals) and 196 values in all field orders up to three. Both modes matched the exact data coordinates. The [mixed controls](docs/evidence/v1.14-cross-checks.json) retained cleanup work through proof edits.
+- [x] [Library comparison](docs/evidence/v1.14-library.json) preserved 123 cleanup actions in 109 selected files. Trusted review excluded all 20 deferred proof clauses. Source review excluded 16. The four remaining clauses and the limits of synthetic input tests are documented.
+- [x] All 30 [threshold cases](docs/verification-inputs.md#arithmetic-and-prior-reports) matched independent arithmetic in both modes, with 2,418 weighted scores and 154 gates independently checked. The offline viewer preserved 64 prior and current reports on each of two widths.
+- [x] [Independent reviews](docs/evidence/v1.14-reviews.json) cleared the exact revision. The [local release](docs/evidence/v1.14-release.json) passed 374 automated and 43 browser tests, 47 acceptance checks across all 45 requirements and six preflight checks. Verified the clean install, three Python versions, rollback and upgrade.
 
 ## Review log
 
@@ -411,3 +411,10 @@ intermediate candidates, the review findings and the regression studies.
   that suppressed an outer argument in the body. Kept those scopes
   separate and checked [132 additional functions](docs/input-development.md#independent-review-of-deddb14).
   The new pass matched all 427 data positions in both proof variants.
+
+- 2026-12-24 — Installed `0056626` as v1.14 after two independent
+  reviewers cleared the archive. Rechecked the [release and input
+  studies](docs/verification-inputs.md), including all 1,846 new
+  embedded exclusions in the pinned libraries. Reopened older
+  results on desktop and mobile. Recorded remaining source limitations.
+  The GitHub creation restriction still applies.

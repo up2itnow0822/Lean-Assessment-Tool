@@ -1,0 +1,322 @@
+{
+  "version": "1.14.0",
+  "revision": "0056626c85b9bbf2ba4322c82a9677e601aad56a",
+  "wheel_sha256": "40e7498c50c53b953df80e0c6a5c3c753597b95a97e13264b948edd032a8b369",
+  "additional_controls": [
+    {
+      "input": "Reverse.lean",
+      "selection": "all",
+      "positions": [
+        [
+          10,
+          23
+        ],
+        [
+          15,
+          23
+        ],
+        [
+          22,
+          23
+        ],
+        [
+          27,
+          23
+        ]
+      ],
+      "source": true,
+      "trusted": true
+    },
+    {
+      "input": "Reverse.lean",
+      "selection": "data",
+      "positions": [
+        [
+          10,
+          23
+        ],
+        [
+          15,
+          23
+        ],
+        [
+          22,
+          23
+        ],
+        [
+          27,
+          23
+        ]
+      ],
+      "source": true,
+      "trusted": true
+    },
+    {
+      "input": "Reverse.lean",
+      "selection": "proof",
+      "positions": [],
+      "source": true,
+      "trusted": true
+    },
+    {
+      "input": "Reverse.lean",
+      "selection": "typed",
+      "positions": [
+        [
+          10,
+          23
+        ],
+        [
+          15,
+          23
+        ],
+        [
+          22,
+          23
+        ],
+        [
+          27,
+          23
+        ]
+      ],
+      "source": true,
+      "trusted": true
+    },
+    {
+      "input": "Cleanup.lean",
+      "selection": "all",
+      "positions": [
+        [
+          6,
+          13
+        ],
+        [
+          13,
+          13
+        ],
+        [
+          22,
+          13
+        ],
+        [
+          25,
+          25
+        ],
+        [
+          40,
+          25
+        ]
+      ],
+      "source": true,
+      "trusted": true
+    },
+    {
+      "input": "Cleanup.lean",
+      "selection": "data",
+      "positions": [
+        [
+          6,
+          13
+        ],
+        [
+          13,
+          13
+        ],
+        [
+          22,
+          13
+        ],
+        [
+          25,
+          25
+        ],
+        [
+          40,
+          25
+        ]
+      ],
+      "source": true,
+      "trusted": true
+    },
+    {
+      "input": "Cleanup.lean",
+      "selection": "proof",
+      "positions": [],
+      "source": true,
+      "trusted": true
+    },
+    {
+      "input": "Cleanup.lean",
+      "selection": "typed",
+      "positions": [
+        [
+          6,
+          13
+        ],
+        [
+          13,
+          13
+        ],
+        [
+          22,
+          13
+        ],
+        [
+          25,
+          25
+        ],
+        [
+          40,
+          25
+        ]
+      ],
+      "source": true,
+      "trusted": true
+    }
+  ],
+  "scoring": {
+    "method": "Independent Decimal calculation with ROUND_HALF_EVEN",
+    "observed": {
+      "reports": 154,
+      "findings": 38326,
+      "files": 2875,
+      "source": 78,
+      "comparisons": 60,
+      "ungraded": 611,
+      "scored": 2418,
+      "dimension_scores": 14508,
+      "weighted_scores": 2418,
+      "exact_half_deductions": 161,
+      "exact_half_totals": 38,
+      "gates": 154,
+      "gate_failures": 28,
+      "standalone_html": 153,
+      "trusted": 76
+    },
+    "ordered_input_digests_sha256": "eeed544a15a998b5ffad3cc342e45639c7dae95beb0b076ae93f2598ce86d601",
+    "differences": 0
+  },
+  "compared_with_1_13": {
+    "project": {
+      "added": {
+        "locations": 4,
+        "occurrences": 4,
+        "rules": {
+          "CON003": 4
+        },
+        "severities": {
+          "warning": 4
+        }
+      },
+      "removed": {
+        "locations": 79,
+        "occurrences": 79,
+        "rules": {
+          "CON003": 1,
+          "FMT003": 78
+        },
+        "severities": {
+          "info": 78,
+          "warning": 1
+        }
+      },
+      "key": [
+        "path",
+        "rule",
+        "line",
+        "column",
+        "severity"
+      ],
+      "reports_sha256": [
+        "5d36b70fe40de162a2241512914f55487c329ea951397929987c3d86355d217e",
+        "f5f420a5d517ddd6c652b124c8c6cf40f65a49f15f87cc4220dc15804eda0877"
+      ]
+    },
+    "standalone": {
+      "examined": 9391,
+      "changed": {
+        "changed": 404,
+        "summary": 391,
+        "graph": 7,
+        "names": 11,
+        "reports": 79
+      },
+      "summary_delta": {
+        "embedded_excluded": 1555,
+        "program_lines": -441,
+        "uncertain_regions": -549,
+        "findings": -205,
+        "units": -25,
+        "proofs_excluded": 25,
+        "scored_files": -1
+      },
+      "added": {
+        "count": 0,
+        "by_rule": {}
+      },
+      "removed": {
+        "count": 205,
+        "by_rule": {
+          "CLR005": 7,
+          "CON003": 41,
+          "COR001": 32,
+          "FMT003": 120,
+          "FMT004": 4,
+          "FMT005": 1
+        }
+      },
+      "key": [
+        "path",
+        "rule",
+        "declaration",
+        "line"
+      ],
+      "reports_sha256": [
+        "881d65d18b547a7d5bab3ff5306bc106a4718cbea80444182cec372654748863",
+        "7fcfbf4e91f6efcf2bf050aa1484b03bbbd50d300b122b1f5b1b8963d8975191"
+      ],
+      "confirmed_by_lean": {
+        "files": 22,
+        "proof_declarations": 25,
+        "proof_placeholders": 32,
+        "unconfirmed": 0
+      },
+      "compiler_recheck": {
+        "file": "lean4-4.38.0-rc2/tests/elab/lazyListRotateUnfoldProof.lean",
+        "line": 25,
+        "column": 72,
+        "reason": "The synchronous run changed warning order in a message assertion. The default compiler exited 0. Both runs agreed on the proof role.",
+        "async_errors": 0,
+        "sha256": "78840d3856dc34f221f7c511a8a06ad2ce1356a23dc0f080a937682af25d7edb"
+      }
+    }
+  },
+  "saved_reports": {
+    "files": 64,
+    "versions": 15,
+    "widths": [
+      1366,
+      320
+    ],
+    "views": 128,
+    "byte_identical_downloads": 128,
+    "visible_score_differences": 0,
+    "visible_gate_differences": 0,
+    "offline_requests": 0,
+    "browser_exceptions": 0,
+    "horizontal_page_overflows": 0,
+    "largest_bytes": 46858816,
+    "tie_reports_per_version": 20,
+    "earlier_failed_gates_preserved": 14,
+    "current_failed_gates": 0,
+    "results_sha256": "437baaeba09ecfc83239131b1f16ec65ef2b14fbcb042fb3b16fd2658c16a723"
+  },
+  "measurements_sha256": {
+    "evidence.json": "2c0979711f6b92c38d869cabe6d883a55dd2a87a87d0610a326979b3d0f84dd5",
+    "analysis.json": "f8f29bf9c91f5a39a858e208f0b030cfe3aff60ede5a3e9ba1c1e97d102d279b",
+    "scoring-114h.json": "9b7ef3545a4d7f1584a2b0b35155d338fa8c3cc21aa55f6eaa069f8a9a819999",
+    "deltas-114h.json": "1fd2573eca7c8732a871f765631aee749bb5150567c38c3a4a427f2ddfac1765",
+    "Inspect.lean": "8e80196b0f87ad20185eaf48f7c33421ef99686b1cdde145ca70ee4a2730975d",
+    "InspectAsync.lean": "ce52ddca2b5244af1a4f4a8ed35b76b13d5eaeb941eeb5339a381059ab34889f"
+  }
+}

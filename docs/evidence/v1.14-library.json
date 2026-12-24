@@ -1,0 +1,325 @@
+{
+  "version": "1.14.0",
+  "revision": "0056626c85b9bbf2ba4322c82a9677e601aad56a",
+  "wheel_sha256": "40e7498c50c53b953df80e0c6a5c3c753597b95a97e13264b948edd032a8b369",
+  "cli": {
+    "source": "leanprover/lean4 v4.38.0-rc2",
+    "roots": [
+      "Init",
+      "Std",
+      "Lean",
+      "Init.lean",
+      "Std.lean",
+      "Lean.lean"
+    ],
+    "sha256": "f5f420a5d517ddd6c652b124c8c6cf40f65a49f15f87cc4220dc15804eda0877",
+    "summary": {
+      "files": 2701,
+      "scored_files": 2090,
+      "findings": 32603,
+      "unknown_commands": 0,
+      "units": 40104,
+      "program_lines": 257768,
+      "proofs_excluded": 48381,
+      "embedded_excluded": 4145,
+      "uncertain_regions": 994
+    },
+    "rule_counts": {
+      "SEC003": 1495,
+      "SEC001": 358,
+      "SEC002": 96,
+      "COR003": 2434,
+      "COR002": 839,
+      "CLR003": 966,
+      "COR004": 1763,
+      "CON003": 86,
+      "SEC005": 869,
+      "COR009": 13,
+      "SEC008": 5,
+      "SEC004": 5,
+      "SEC007": 1,
+      "FMT003": 8229,
+      "CLR001": 11902,
+      "COH002": 217,
+      "CLR002": 1653,
+      "FMT004": 406,
+      "COH004": 149,
+      "CLR005": 264,
+      "CLR004": 405,
+      "CLR007": 15,
+      "CON005": 2,
+      "COH003": 130,
+      "FMT005": 293,
+      "CON004": 4,
+      "CON001": 2,
+      "FMT001": 2
+    },
+    "severity": {
+      "error": 0,
+      "warning": 8930,
+      "info": 23673
+    }
+  },
+  "modules": {
+    "files": 2701,
+    "program_files": 2090,
+    "qualifiers_collapsed_to_names": true,
+    "official_explicit_imports": 11973,
+    "observed_explicit_imports": 11973,
+    "files_with_different_headers": 0,
+    "missing_references": 0,
+    "extra_references": 0,
+    "expected_program_edges": 7077,
+    "actual_program_edges": 7077,
+    "missing_edges": 0,
+    "additional_edges": 0
+  },
+  "typed_declarations": {
+    "compared": 86277,
+    "counts": {
+      "other_spellings_or_generated": 35859,
+      "programs": 38005,
+      "proofs": 48272
+    },
+    "keywords": {
+      "abbrev": 1539,
+      "axiom": 16,
+      "class": 412,
+      "def": 28879,
+      "inductive": 709,
+      "instance": 5369,
+      "opaque": 710,
+      "structure": 2268,
+      "theorem": 46375
+    },
+    "records": 122136,
+    "mismatches": []
+  },
+  "implicit_and_explicit_probe": {
+    "version": "1.14.0",
+    "reference": 52641,
+    "source_files": 1744,
+    "selection": {
+      "selected": 23948,
+      "other_position_or_spelling": 28681,
+      "invalid_range": 12
+    },
+    "forms": {
+      "ordinary": {
+        "calls": 23948,
+        "program_inputs": 46209,
+        "program_inputs_hidden": 0,
+        "proof_inputs_visible": 17,
+        "proof_inputs": 868,
+        "proof_inputs_excluded": 851,
+        "affected_signatures": 16
+      },
+      "direct": {
+        "calls": 23948,
+        "program_inputs": 65519,
+        "program_inputs_hidden": 0,
+        "proof_inputs_visible": 149,
+        "proof_inputs": 1662,
+        "proof_inputs_excluded": 1513,
+        "affected_signatures": 90
+      },
+      "wrapped": {
+        "calls": 23948,
+        "program_inputs": 53545,
+        "program_inputs_hidden": 0,
+        "proof_inputs_visible": 27,
+        "proof_inputs": 868,
+        "proof_inputs_excluded": 841,
+        "affected_signatures": 23
+      },
+      "specialized": {
+        "calls": 23948,
+        "program_inputs": 59780,
+        "program_inputs_hidden": 0,
+        "proof_inputs_visible": 149,
+        "proof_inputs": 1662,
+        "proof_inputs_excluded": 1513,
+        "affected_signatures": 90
+      }
+    }
+  },
+  "delayed_goals": {
+    "before": {
+      "version": "1.13.0",
+      "summary": [
+        {
+          "role": "cleanup",
+          "in_project": true,
+          "in_file": false,
+          "count": 3
+        },
+        {
+          "role": "cleanup",
+          "in_project": true,
+          "in_file": true,
+          "count": 123
+        },
+        {
+          "role": "proof",
+          "in_project": true,
+          "in_file": true,
+          "count": 20
+        },
+        {
+          "role": "unclassified",
+          "in_project": true,
+          "in_file": false,
+          "count": 1
+        }
+      ],
+      "typed_clauses": {
+        "goals": 33,
+        "retained_tokens": 673,
+        "retained_lines": 127,
+        "retained_masks": 5
+      }
+    },
+    "current": {
+      "version": "1.14.0",
+      "summary": [
+        {
+          "role": "cleanup",
+          "in_project": true,
+          "in_file": false,
+          "count": 3
+        },
+        {
+          "role": "cleanup",
+          "in_project": true,
+          "in_file": true,
+          "count": 123
+        },
+        {
+          "role": "proof",
+          "in_project": false,
+          "in_file": false,
+          "count": 16
+        },
+        {
+          "role": "proof",
+          "in_project": true,
+          "in_file": true,
+          "count": 4
+        },
+        {
+          "role": "unclassified",
+          "in_project": true,
+          "in_file": false,
+          "count": 1
+        }
+      ],
+      "typed_clauses": {
+        "goals": 33,
+        "retained_tokens": 172,
+        "retained_lines": 37,
+        "retained_masks": 0
+      },
+      "inputs": 109,
+      "excluded": [],
+      "elaborated": 109
+    },
+    "current_proof_clauses_left_visible": [
+      [
+        "Init/Data/Iterators/Combinators/Monadic/ULift.lean",
+        95,
+        9
+      ],
+      [
+        "Init/Data/Range/Polymorphic/RangeIterator.lean",
+        469,
+        3
+      ],
+      [
+        "Init/Data/Range/Polymorphic/RangeIterator.lean",
+        1050,
+        3
+      ],
+      [
+        "Init/Data/Range/Polymorphic/RangeIterator.lean",
+        1528,
+        3
+      ]
+    ]
+  },
+  "compiler_comparison": {
+    "checked_files": 349,
+    "new_range_files": 257,
+    "new_ranges": 1846,
+    "evidence": {
+      "inside_compiler_term": 1831,
+      "where_keyword_plus_compiler_term": 15,
+      "also_within_local_proof": 4
+    },
+    "unmatched_count": 0,
+    "unmatched": [],
+    "compiler_errors": 0,
+    "unclassified_commands": [
+      [
+        "Init/WF.lean",
+        1
+      ],
+      [
+        "Lean/DocString/Parser.lean",
+        2
+      ],
+      [
+        "Lean/Fmt/Core/Formatter.lean",
+        1
+      ],
+      [
+        "Lean/Meta/DiscrTree/Basic.lean",
+        1
+      ],
+      [
+        "Lean/Meta/Tactic/BVDecide/Reflect/Basic.lean",
+        1
+      ],
+      [
+        "Lean/Syntax.lean",
+        1
+      ]
+    ],
+    "typed_clauses": {
+      "proof_clauses_excluded": 20,
+      "proof_goals": 33,
+      "executable_cleanup_preserved": 123
+    },
+    "unexecuted_syntax": [
+      [
+        "Lean/Elab/BuiltinDo/TryCatch.lean",
+        46,
+        49,
+        "doFinally"
+      ],
+      [
+        "Lean/Elab/Do/InferControlInfo.lean",
+        244,
+        48,
+        "doFinally"
+      ],
+      [
+        "Lean/Fmt/Formatters/Lean/Parser/Do.lean",
+        457,
+        32,
+        "doFinally"
+      ],
+      [
+        "Lean/Fmt/Formatters/Lean/Parser/Term.lean",
+        1024,
+        7,
+        "whereFinally"
+      ]
+    ]
+  },
+  "measurements_sha256": {
+    "native": "4cf95f777fc4ead03d7023e3342fb92f8c1d8c129c5b7efc38d2cb5001523c1f",
+    "bindings": "95afcfa223f52d1443b2f4c70c1cae8455d3566ba50d01e2980f84ecab7a52e6",
+    "bridge": "5d9a635eb9649af1b737da050ab2e0632f8528885f5563e1cbecb4e10bd8e316",
+    "syntax_inventory": "b98bf519d33374438bd62548e61179786b5e625f9cbdf537ed9a476d331d892c"
+  }
+}

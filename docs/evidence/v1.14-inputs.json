@@ -1,0 +1,168 @@
+{
+  "version": "1.14.0",
+  "revision": "0056626c85b9bbf2ba4322c82a9677e601aad56a",
+  "wheel_sha256": "40e7498c50c53b953df80e0c6a5c3c753597b95a97e13264b948edd032a8b369",
+  "lean": "Lean (version 4.38.0-rc2, x86_64-unknown-linux-gnu, commit f0762daa887268d43a6198ba4c4eed7f8e3ad59b, Release)",
+  "studies_sha256": {
+    "orders-114h": "e250add162d5bce4f20d73b18eee2fb7d64f41ddc1059e2d1295574a861da7a2",
+    "named-114h": "0b55b82f652c5387571a624e09d91449391d5b403241624f2ee8786d2a273272",
+    "mixed-114h": "5b535260873767ceccc7894415f41673f3fe0c3482a03f3f1e1a619b9bc62234",
+    "ties-114h": "bf77999fe2e6ac5d63fde89929be54ecb742f03569eaec383d46b2e42651d7eb",
+    "standard-114h": "37bab66dabce2f5c2804118b0bc685268cd4db44aedd47f57bd6a17e85e7b431",
+    "slots-114h": "039053fef93f9b5d8758b8a9bebad7a0da538e82e7744639efde1d0495b03a3a"
+  },
+  "warehouse": {
+    "independent_results_checked": 24,
+    "native_files": 30,
+    "successful_native_versions": 20,
+    "reviews": 40,
+    "exports": 200,
+    "source_path_empty": true,
+    "by_stage": {
+      "complete": {"layouts": 4, "expected_errors_per_layout": 0, "source": [[100, 0, 0, 0, 0]], "trusted": [[100, 0, 0, 0, 0]]},
+      "proof": {"layouts": 4, "expected_errors_per_layout": 0, "source": [[100, 0, 0, 0, 0]], "trusted": [[100, 0, 0, 0, 0]]},
+      "tactic": {"layouts": 4, "expected_errors_per_layout": 0, "source": [[100, 0, 0, 0, 0]], "trusted": [[100, 0, 0, 0, 0]]},
+      "fault": {"layouts": 4, "expected_errors_per_layout": 6, "source": [[69, 1, 6, 0, 0]], "trusted": [[69, 1, 6, 0, 0]]},
+      "repair": {"layouts": 4, "expected_errors_per_layout": 0, "source": [[100, 0, 0, 0, 0]], "trusted": [[100, 0, 0, 0, 0]]}
+    },
+    "columns": ["score", "exit", "errors", "proof_errors", "missing_errors"],
+    "layouts": ["file-open", "file-qualified", "modules-open", "modules-qualified"]
+  },
+  "calls": {
+    "signatures": 30,
+    "forms_per_signature": 10,
+    "arguments": [1, 2, 3, 4],
+    "functions": 300,
+    "proof_sites": 392,
+    "answers_checked": 300,
+    "valid": {
+      "expected_locations": 0,
+      "source": {"score": 100, "exit": 0, "errors": 0, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true},
+      "trusted": {"score": 100, "exit": 0, "errors": 0, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true}
+    },
+    "proof": {
+      "expected_locations": 0,
+      "source": {"score": 100, "exit": 0, "errors": 0, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true},
+      "trusted": {"score": 100, "exit": 0, "errors": 0, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true}
+    },
+    "fault": {
+      "expected_locations": 752,
+      "source": {"score": 69, "exit": 1, "errors": 752, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true},
+      "trusted": {"score": 69, "exit": 1, "errors": 752, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true}
+    },
+    "edit": {
+      "expected_locations": 752,
+      "source": {"score": 69, "exit": 0, "errors": 752, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true},
+      "trusted": {"score": 69, "exit": 0, "errors": 752, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true}
+    },
+    "repair": {
+      "expected_locations": 0,
+      "source": {"score": 100, "exit": 0, "errors": 0, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true},
+      "trusted": {"score": 100, "exit": 0, "errors": 0, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true}
+    }
+  },
+  "deferred": {
+    "forms": ["where finally", "by refine"],
+    "arguments": [1, 2, 3],
+    "all_orders": true,
+    "functions": 144,
+    "proof_sites": 196,
+    "answers_checked": 196,
+    "complete": {
+      "expected_locations": 0,
+      "source": {"score": 99, "exit": 0, "errors": 0, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true},
+      "trusted": {"score": 99, "exit": 0, "errors": 0, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true}
+    },
+    "faults": {
+      "expected_locations": 196,
+      "source": {"score": 69, "exit": 1, "errors": 196, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true},
+      "trusted": {"score": 69, "exit": 1, "errors": 196, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true}
+    },
+    "proof": {
+      "expected_locations": 196,
+      "source": {"score": 69, "exit": 0, "errors": 196, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true},
+      "trusted": {"score": 69, "exit": 0, "errors": 196, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true}
+    },
+    "repair": {
+      "expected_locations": 0,
+      "source": {"score": 99, "exit": 0, "errors": 0, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true},
+      "trusted": {"score": 99, "exit": 0, "errors": 0, "proofs_charged": 0, "data_lost": 0, "other_errors": 0, "matched": true}
+    }
+  },
+  "standard": {
+    "layouts": ["qualified", "receiver"],
+    "api_names": 16,
+    "executable_cases": 32,
+    "assessments": 10,
+    "exports": 50,
+    "complete": {
+      "expected": 0,
+      "proofs": 34,
+      "source": {"score": 100, "exit": 0, "missed": 0, "proofs_charged": 0, "other": 0},
+      "trusted": {"score": 100, "exit": 0, "missed": 0, "proofs_charged": 0, "other": 0}
+    },
+    "proof": {
+      "expected": 0,
+      "proofs": 34,
+      "source": {"score": 100, "exit": 0, "missed": 0, "proofs_charged": 0, "other": 0},
+      "trusted": {"score": 100, "exit": 0, "missed": 0, "proofs_charged": 0, "other": 0}
+    },
+    "fault": {
+      "expected": 34,
+      "proofs": 34,
+      "source": {"score": 69, "exit": 1, "missed": 0, "proofs_charged": 0, "other": 0},
+      "trusted": {"score": 69, "exit": 1, "missed": 0, "proofs_charged": 0, "other": 0}
+    },
+    "edited": {
+      "expected": 34,
+      "proofs": 34,
+      "source": {"score": 69, "exit": 0, "missed": 0, "proofs_charged": 0, "other": 0},
+      "trusted": {"score": 69, "exit": 0, "missed": 0, "proofs_charged": 0, "other": 0}
+    },
+    "repair": {
+      "expected": 0,
+      "proofs": 34,
+      "source": {"score": 100, "exit": 0, "missed": 0, "proofs_charged": 0, "other": 0},
+      "trusted": {"score": 100, "exit": 0, "missed": 0, "proofs_charged": 0, "other": 0}
+    }
+  },
+  "slots": {
+    "proof-only-before": {
+      "expected": 0,
+      "source": {"locations_match": true, "errors": 0, "exit": 0},
+      "trusted": {"locations_match": true, "errors": 0, "exit": 0}
+    },
+    "faults": {
+      "expected": 2,
+      "source": {"locations_match": true, "errors": 2, "exit": 1},
+      "trusted": {"locations_match": true, "errors": 2, "exit": 1}
+    },
+    "proof-only": {
+      "expected": 2,
+      "source": {"locations_match": true, "errors": 2, "exit": 0},
+      "trusted": {"locations_match": true, "errors": 2, "exit": 0}
+    },
+    "repaired": {
+      "expected": 0,
+      "source": {"locations_match": true, "errors": 0, "exit": 0},
+      "trusted": {"locations_match": true, "errors": 0, "exit": 0}
+    }
+  },
+  "ties": {
+    "selection": "Ten exact half deductions for partial accesses and both neighboring sizes. Inputs elaborated in Lean 4.38.0-rc2. Independent expected scores calculated with rational arithmetic.",
+    "columns": ["units", "warnings", "expected", "source", "source_exit", "trusted", "trusted_exit"],
+    "rows": [
+      [96, 1, 100, 100, 0, 100, 0],
+      [96, 5, 98, 98, 0, 98, 0],
+      [32, 7, 90, 90, 0, 90, 0],
+      [32, 11, 84, 84, 0, 84, 0],
+      [64, 14, 90, 90, 0, 90, 0],
+      [32, 15, 78, 78, 0, 78, 0],
+      [96, 33, 84, 84, 0, 84, 0],
+      [160, 35, 90, 90, 0, 90, 0],
+      [96, 41, 80, 80, 0, 80, 0],
+      [96, 49, 76, 76, 0, 76, 0]
+    ],
+    "neighbours": {"source": {"tested": 20, "matched": 20}, "trusted": {"tested": 20, "matched": 20}}
+  }
+}

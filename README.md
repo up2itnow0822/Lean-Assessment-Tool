@@ -155,6 +155,8 @@ security. Inspect errors and important warnings before comparing scores.
   program execution, proof changes and 86,277 selected compiler locations.
   The [executable check study](docs/verification-assertions.md) compares
   source, compiler and offline results on program checks and callbacks.
+  The [input and scoring study](docs/verification-inputs.md) checks
+  missing values, proof arguments and grade thresholds in both modes.
 - [Source review](docs/sources.md) records source provenance and research.
 - [Security policy](SECURITY.md) describes the trust boundaries.
 - [Developer guide](CONTRIBUTING.md) covers verification and the merge gate.
