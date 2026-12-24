@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .lexer import CLOSE, OPEN
-from .model import Token
+from .model import CLOSE, Token
 from .syntax import LOCAL_BINDINGS
+from .term_starts import starts_term
 
 # In the core library these are alternatives of tactics. Unlike match
 # patterns, their bodies start immediately after the vertical bar.
@@ -32,15 +32,7 @@ NEEDS_TERM = LOCAL_BINDINGS | {
     "for",
     "where",
 }
-TRAILING = {"else", "then", "with", "from", "in", "catch", "finally", "matches"}
 END_SYMBOLS = set(CLOSE) | {"?", "!", "∅", "⊤", "⊥", "›", "¹", "⋯"}
-# The first lexical token of a leading term parser can be shorter
-# than its notation. For example, the scanner emits three '~' tokens
-# for '~~~'. Check against Std's Pratt tables in tools/TermSymbols.lean.
-BEGIN_SYMBOLS = set(OPEN) | set("@!?¬∅⊤⊥·.~`‹↑↥⇑∀∃⋯←") | {"<-"}
-# Distinguish list literals and ranges from remainder and multiplication,
-# and explicit universe levels and equivalence from .field and <-.
-JOINED = {("%", "["): True, ("*", ".."): True, (".", "{"): False, ("<-", ">"): False}
 
 
 def term_break(tokens: list[Token], i: int) -> bool:
@@ -50,16 +42,12 @@ def term_break(tokens: list[Token], i: int) -> bool:
     can wrap in either direction. In 'let x := 1 +\n2; body' the 2 still
     belongs to the initializer, regardless of the operator's precedence.
     """
-    previous, t = tokens[i - 1], tokens[i]
-    if previous.value in NEEDS_TERM or t.value in TRAILING:
+    previous = tokens[i - 1]
+    if previous.value in NEEDS_TERM:
         return False
     if previous.kind == "symbol" and previous.value not in END_SYMBOLS:
         return False
-    if i + 1 < len(tokens) and t.end == tokens[i + 1].start:
-        role = JOINED.get((t.value, tokens[i + 1].value))
-        if role is not None:
-            return role
-    return t.kind != "symbol" or t.value in BEGIN_SYMBOLS
+    return starts_term(tokens, i)
 
 
 @dataclass

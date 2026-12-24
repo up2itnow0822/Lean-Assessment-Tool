@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import replace
 
 from .model import CLOSE, OPEN, Token
+from .term_starts import starts_term
 
 _WRAPPERS = frozenset({"open", "set_option"})
 # Required right operands of standard expressions. Do not infer roles
@@ -170,7 +171,11 @@ def empty_scope(tokens: list[Token]) -> bool:
 
 _DECLARATIONS = {"def", "theorem", "example", "instance", "abbrev", "opaque"}
 _NEEDS_RESULT = (_CONTINUE - {"do"}) | {"in", ";", "("}
-_CONTINUED_LINE = _CONTINUE | {"by", "in", "with", ";", "|"}
+_TERM_HEADS = (
+    _WRAPPERS
+    | _BINDINGS
+    | {"#doc", "if", "bif", "match", "match?", "show", "calc", "by", "nomatch", "suffices"}
+)
 
 
 def _ungrouped(tokens: list[Token]) -> Iterator[int]:
@@ -185,12 +190,18 @@ def _ungrouped(tokens: list[Token]) -> Iterator[int]:
             depth -= 1
 
 
-def _line_separator(token: Token, previous: Token, binding: Token) -> bool:
+def _line_separator(tokens: list[Token], i: int, binding: Token) -> bool:
+    token, previous = tokens[i], tokens[i - 1]
+    # A low-precedence term such as `open Nat in ...` can start a result
+    # even at a deeper indent. Ordinary arguments can continue a call.
+    # Share the prefix check with the command scanner so postfix indexing,
+    # decl_name% and an optional return can finish an initializer.
     return (
         token.line > previous.line
-        and token.column <= binding.column
-        and previous.value not in _CONTINUED_LINE
-        and token.value not in {"then", "else", "with", "|"}
+        and (token.column <= binding.column or token.value in _TERM_HEADS)
+        and starts_term(tokens, i)
+        and previous.value not in {"by", "in", "with", ";", "|"}
+        and not _needs_operand(tokens, i)
     )
 
 
@@ -210,7 +221,7 @@ def _continuation(
         # In a draft, keep the expression after `let x := val in`. An
         # initializer can also use `open ... in`, so do not close it yet.
         return index, i + 1
-    if token.value == ";" or _line_separator(token, tokens[i - 1], tokens[index]):
+    if token.value == ";" or _line_separator(tokens, i, tokens[index]):
         pending.pop()
         return index, i + int(token.value == ";")
     return None
@@ -226,7 +237,36 @@ def _term_result(tokens: list[Token], index: int, first: int, results: set[int])
     )
 
 
-def _binding_results(tokens: list[Token]) -> set[int]:
+def _block_start(tokens: list[Token], i: int, pending: list[tuple[int, bool]]) -> Token | None:
+    if not pending or not pending[-1][1] or tokens[i].value not in {"do", "by"}:
+        return None
+    if i + 1 < len(tokens) and tokens[i + 1].value != "{":
+        return tokens[i + 1]
+    return None
+
+
+def _term_layout(
+    tokens: list[Token], pending: list[tuple[int, bool]], terminal: int | None
+) -> Iterator[int]:
+    """Skip the actions of an unbraced initializer, including internal semicolons."""
+    block: Token | None = None
+    for i in _ungrouped(tokens):
+        token = tokens[i]
+        if block:
+            # A terminal page cannot be a tactic, even if it is aligned
+            # with the last one. Preserve a separator at the block's end.
+            if i != terminal and (token.line == block.line or token.column >= block.column):
+                continue
+            block = None
+            if tokens[i - 1].value == ";":
+                yield i - 1
+        yield i
+        if i == terminal:
+            return
+        block = _block_start(tokens, i, pending)
+
+
+def _binding_results(tokens: list[Token], terminal: int | None = None) -> set[int]:
     """Index local results once, including nested and consecutive bindings.
 
     Lean.Parser.Term.optSemicolon accepts a semicolon or a line break.
@@ -235,7 +275,7 @@ def _binding_results(tokens: list[Token]) -> set[int]:
     """
     results: set[int] = set()
     pending: list[tuple[int, bool]] = []
-    for i in _ungrouped(tokens):
+    for i in _term_layout(tokens, pending, terminal):
         word = tokens[i].value
         if word in _DECLARATIONS or word.startswith("#guard"):
             pending.clear()
@@ -259,7 +299,7 @@ def _terminal_command(tokens: list[Token], first: int, results: set[int] | None 
         return False
     # Only one terminal document can consume the end of a file. For
     # recurring scopes the caller supplies the shared index.
-    return first not in (results if results is not None else _binding_results(tokens))
+    return first not in (results if results is not None else _binding_results(tokens, first))
 
 
 def document_command(tokens: list[Token], head: int) -> bool:
