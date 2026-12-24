@@ -8,7 +8,7 @@ from .domain_names import shadows_type
 from .identifiers import canonical, first_component
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters, Record, Shape
-from .notation import Judgments
+from .notation import SCALAR_TYPES, Judgments, scalar_types
 from .parameters import declared_inputs, parameters, register_variables, type_section
 from .precedence import Product, relations_in
 from .resolution import DATA, Resolution
@@ -142,8 +142,8 @@ class PropNames(Resolution):
         """True for evidence, False for known data, None for an unresolved type."""
         if self.proposition(domain, local):
             return True
-        result = codomain(domain)
-        return False if result and result[0] in DATA else None
+        result = codomain(scalar_types(domain, self._scope_active))
+        return False if result and (result[0] in DATA or result[0] in SCALAR_TYPES) else None
 
     def _function_binders(self, head: list[Token], outer: Exports | None = None) -> Exports:
         """A bare binder in a lambda or inferred definition also shadows outer names."""
@@ -318,6 +318,7 @@ class PropNames(Resolution):
     ) -> bool:
         if not tokens or depth > 16:
             return False
+        tokens = scalar_types(tokens, self._scope_active)
         operators = self.notation.binder_operators(tokens)
         if operators is None:
             return False

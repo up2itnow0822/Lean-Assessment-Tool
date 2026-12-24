@@ -27,6 +27,40 @@ from .type_terms import existential, group_indices, matching_pairs
 ATOMS = {"num", "ident", "str", "char"}
 
 
+SCALAR_TYPES = {"ℝ≥0": "NNReal.", "ℝ≥0∞": "ENNReal.", "ℚ≥0": "NNRat."}
+
+
+def _scalar(tokens: list[Token], i: int, active: Callable[[str], bool]) -> tuple[Token, int] | None:
+    """Mathlib's nonnegative scalar symbols are atomic only in their notation scopes."""
+    if tokens[i].value not in {"ℝ", "ℚ"}:
+        return None
+    for length in (4, 3):
+        part = tokens[i : i + length]
+        value = "".join(t.value for t in part)
+        if value not in SCALAR_TYPES or not active(SCALAR_TYPES[value]):
+            continue
+        if all(a.end == b.start for a, b in zip(part, part[1:], strict=False)):
+            return replace(part[0], value=value, end=part[-1].end, kind="ident"), len(part)
+    return None
+
+
+def scalar_types(tokens: list[Token], active: Callable[[str], bool]) -> list[Token]:
+    """Retain a spaced comparison and every other operand of the original type."""
+    if not any(t.value == "≥" for t in tokens):
+        return tokens
+    result = []
+    i = 0
+    while i < len(tokens):
+        if match := _scalar(tokens, i, active):
+            symbol, width = match
+            result.append(symbol)
+            i += width
+        else:
+            result.append(tokens[i])
+            i += 1
+    return result
+
+
 def _literal(t: Token) -> str:
     if t.value.startswith('literal:"') and t.value.endswith('"'):
         return t.value.removeprefix('literal:"')[:-1].strip()
