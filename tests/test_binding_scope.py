@@ -152,3 +152,53 @@ class DocumentResults(unittest.TestCase):
                 src = "def page :=\n  " + binding + "\n  "
                 self.assertEqual(faults(report(src + TERM)), [("COR001", "page")])
                 self.assertEqual(faults(report(src + "n\n" + TERM)), [])
+
+    def test_do_and_tactic_blocks_own_their_actions(self):
+        for binding in (
+            "let n : Option Unit := do\n  let k := 2",
+            "let n : Option Nat := do\n  pure ()\n  return 1",
+            "let n : Option Nat := do\n  let k ← pure 2\n  return k",
+            "let n : Option Nat := do\n  let k := 2\n  return k",
+            "let n : Option Nat := do\n  let k := 1; return k",
+            "\n  let n : Nat := by\n    let k := 1\n    exact k",
+            "\n  let n : Nat := by\n    have h : Nat := 1\n    exact h",
+        ):
+            with self.subTest(binding=binding):
+                src = "def page := " + binding + "\n"
+                self.assertEqual(faults(report(src + TERM)), [("COR001", "page")])
+                self.assertEqual(faults(report(src + "open Nat in\nsorry")), [("COR001", "page")])
+                self.assertEqual(faults(report(src + "n\n" + TERM)), [])
+
+    def test_newline_before_infix_does_not_complete_the_binding(self):
+        for init in (
+            "1\n  + 2",
+            "1\n  |> Nat.succ",
+            "[1, 2]\n  |>.length",
+            "2\n  * 3",
+            "2\n  % 2",
+            "[1]\n  ++ [2]",
+            "true\n  && false",
+            "let k := 1\n  k + 1",
+        ):
+            with self.subTest(init=init):
+                src = "def page := let n := " + init + "\n"
+                self.assertEqual(faults(report(src + TERM)), [("COR001", "page")])
+                self.assertEqual(faults(report(src + "open Nat in\nsorry")), [("COR001", "page")])
+                self.assertEqual(faults(report(src + "n\n" + TERM)), [])
+
+    def test_low_precedence_results_end_before_the_next_command(self):
+        for result in (
+            "if n > 0 then n else 7",
+            "bif true then n else 7",
+            "match n with | x => x",
+            "show Nat from n",
+            "by exact n",
+            "let k := n\n    k + 1",
+            "have k := n\n    k + 1",
+            "open Nat in n",
+            "set_option pp.all true in n",
+        ):
+            with self.subTest(result=result):
+                src = "def earlier :=\n  let n := 1\n    " + result + "\n"
+                self.assertEqual(faults(report(src + TERM)), [])
+                self.assertEqual(faults(report(src + "open Nat in\n" + TERM)), [])
