@@ -252,12 +252,14 @@ Verified `b8e952b`, merged as `5a50dbe`. See [the refactor study](docs/verificat
 - [x] Reopened 379 reports at two widths. Checked all 623 links in the largest list across four views and exercised keyboard focus, editing, print and invalid inputs.
 - [x] Preserved the existing assessment across 9,246 readable inputs. Verified packaging, upgrades, rollback, both independent reviews, 538 automated tests, 62 acceptance checks and both registered GitHub checks.
 
-### v1.20 — Keep Verso documents separate from the surrounding program
+### v1.20 — Keep Verso documents separate from the surrounding program (live: 2026-12-24, local and GitHub)
 
-- [ ] Keep all 567 labelled document starts visible across 332 files. Compare original, blanked and deliberately difficult bodies. No program, proof, observation or grade may originate in prose.
-- [ ] Check all 30 real unfinished values and 30 checks across 18 new modules accepted by the actual Verso parser. Keep their 18 proofs out of the result. Verify source and trusted Lake reports.
-- [ ] Check quoted markers, invalid headers, mismatched delimiters, boundaries inside terms and executable code after a closing line. Verify saved baselines, exports, scope and keyboard navigation.
-- [ ] Compare the 9,246 readable corpus results with v1.19. Verify the package, rollback, independent reviews and all local and protected GitHub checks.
+[Document and binding study](docs/verification-documents.md) · [Release evidence](docs/evidence/v1.20-release.json)
+
+- [x] Preserved all 567 marked starts in 332 files without scoring prose. Original, blank and stress variants produced the same program evidence.
+- [x] Recovered all 30 program holes and 30 checks while excluding 18 proofs on the initial compiler controls. Located all 193 labelled program holes across the broader 238-file comparison in each mode.
+- [x] Verified quotation, draft and local binding boundaries. Reopened 455 reports at two widths, compared the five exports and completed the Arrival repair by keyboard.
+- [x] Rechecked 9,246 readable files, Python 3.11–3.13, rollback and independent reviews. Passed 606 automated tests, 65 acceptance checks and both GitHub checks. Verified the protected branch after merging.
 
 ### v1.21 — Trace program decisions from a report to the code
 
@@ -771,8 +773,8 @@ intermediate candidates, the review findings and the regression studies.
   Verified the protected tree, all five example exports, 193 program
   locations in 238 files and 910 saved report views. A separate
   [repeat build](https://github.com/up2itnow0822/Lean-Assessment-Tool/actions/runs/51670931989)
-  on the merge commit is running. Keep the release checklist open
-  until this last verification finishes.
+  on the protected merge `90eb2b3` passed all 547 unit and integration
+  tests and 59 browser tests on the same tree.
 
 - 2026-12-24 — Confirmed the limits on 320 and 1,366 pixel screens.
   Checked 2,254 pure comparisons in the branch controls and 216 in
