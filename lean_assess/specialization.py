@@ -18,6 +18,7 @@ from .type_terms import (
     proposition_sort,
     result_forms,
     typed_binders,
+    ungroup,
 )
 
 
@@ -64,6 +65,14 @@ def _domains(typ: list[Token]) -> Iterator[Argument]:
         start = i + 1
 
 
+def requires_argument(header: list[Token], typ: list[Token]) -> bool:
+    """A bare name cannot be the proposition when a visible input is required."""
+    # A default value or tactic can supply an explicit parameter.
+    if any(t.value == ":=" for t in header[:-1]):
+        return False
+    return any(arg.visible for arg in chain(_parameters(header), _domains(ungroup(typ))))
+
+
 def _type_parameter(
     header: list[Token], typ: list[Token], name: str, *, relation: bool = False
 ) -> TypeParameter | None:
@@ -102,7 +111,7 @@ def _proof_sort(words: list[str], builtin_bool: bool) -> bool:
 def _target_universe(domain: list[Token]) -> str | None:
     if not domain or domain[0].value not in {"outParam", "semiOutParam"}:
         return None
-    inner = _ungroup(domain[1:])
+    inner = ungroup(domain[1:])
     if len(inner) >= 4 and inner[-3].value in ARROWS and inner[-2].value == "Sort":
         return inner[-1].value
     return None
@@ -158,16 +167,6 @@ def declared_result(
     return Declaration(all(_proof_sort(t, builtin_bool) for t in tails), protected)
 
 
-def _ungroup(tokens: list[Token]) -> list[Token]:
-    if not tokens or tokens[0].value != "(":
-        return tokens
-    pairs = matching_pairs(tokens)
-    i, end = 0, len(tokens)
-    while i < end and tokens[i].value == "(" and pairs.get(i) == end - 1:
-        i, end = i + 1, end - 1
-    return tokens[i:end]
-
-
 def _arguments(args: list[Token]) -> Iterator[tuple[str, list[Token]]]:
     pairs = matching_pairs(args)
     start = 0
@@ -175,9 +174,9 @@ def _arguments(args: list[Token]) -> Iterator[tuple[str, list[Token]]]:
         start = pairs[1] + 1  # explicit universe levels
     for i in group_indices(args, pairs, start, len(args)):
         end = pairs.get(i, i) + 1
-        arg = _ungroup(args[i:end])
+        arg = ungroup(args[i:end])
         if len(arg) >= 3 and arg[1].value == ":=":
-            yield canonical(arg[0].value), _ungroup(arg[2:])
+            yield canonical(arg[0].value), ungroup(arg[2:])
         else:
             yield "", arg
 

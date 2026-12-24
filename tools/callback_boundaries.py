@@ -7,6 +7,8 @@ import json
 from collections.abc import Iterator
 from textwrap import indent
 
+from .callback_sequences import actions, continuations, expressions
+
 
 def _statements() -> Iterator[tuple[str, str]]:
     """Apply a checked action in 20 different statement contexts."""
@@ -274,6 +276,9 @@ def _inline() -> Iterator[tuple[str, str]]:
 
 
 CASES = {
+    "expression": expressions,
+    "continuation": continuations,
+    "actions": actions,
     "statements": _statements,
     "pipelines": _pipelines,
     "scopes": _scopes,

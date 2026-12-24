@@ -358,3 +358,12 @@ eleven candidates, the review findings and the regression studies.
   in 1,164 [additional functions](tests/test_helper_scopes.py).
   Separate examples check that an equality substitution inside a
   local proof does not turn that proof into a program expression.
+- 2026-12-24 — Held `55ae046` despite 308 automated tests and 42
+  browser checks. A multiline call inside a pure expression could
+  lose a proof boundary. A trailing helper could also miss an earlier
+  binding. Used [1,915 functions](tools/callback_sequences.py) to
+  exercise 2,259 program locations. The source and trusted modes
+  retained every finding on proof edits. Lean accepted all repairs.
+  An upstream benchmark then exposed a predicate and a data type
+  named `Goal`. Source review now keeps the data argument and
+  recognizes the applied predicate, aliases and relations.

@@ -38,6 +38,7 @@ class Declaration:
     receiver_type: str = ""
     shape: Shape | None = None
     witness: bool = False
+    requires_argument: bool = False
 
 
 Exports = dict[str, Declaration]

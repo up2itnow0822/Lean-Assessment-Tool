@@ -14,7 +14,7 @@ from .names import (
 )
 from .notation import Judgments
 from .resolution import Resolution
-from .specialization import declared_result, specialized, type_argument
+from .specialization import declared_result, requires_argument, specialized, type_argument
 from .syntax import LOCAL_BINDINGS, VALUES, Command, Scope, outer_indices
 from .type_terms import (
     applied_lambda,
@@ -26,6 +26,7 @@ from .type_terms import (
     projection_name,
     result_forms,
     typed_binders,
+    ungroup,
 )
 
 RELATIONS = {"<=", ">=", "=", "≠", "≤", "≥", "<", ">", "∈", "∉", "⊆", "∧", "∨", "↔", "∣", "∼", "≃ₚ"}
@@ -142,14 +143,11 @@ class PropNames(Resolution):
             if record.inferred
             else self._declared(typ, header, protected)
         )
-        if not typ and cmd.kind in VALUES and body < len(cmd.tokens):
-            # Only infer a named declaration from an expression that itself
-            # denotes a proposition. A tactic or a proof witness is insufficient.
-            rhs = cmd.tokens[body:]
-            if rhs[0].value not in {"by", "do", "|"} and self.proposition(
-                rhs, self.binders(header)
-            ):
-                decl = Declaration(True, protected)
+        if cmd.kind in VALUES:
+            if not typ and body < len(cmd.tokens):
+                decl = self._inferred(cmd.tokens[body:], self.binders(header), protected)
+            if decl.predicate and requires_argument(header, typ):
+                decl = replace(decl, requires_argument=True)
         name = canonical(scope.name(cmd))
         if cmd.kind in VALUES and "." in name:
             decl = _receiver(decl, typ)
@@ -160,6 +158,26 @@ class PropNames(Resolution):
         if witness:
             decl = replace(decl, witness=True)
         self.names.register(name, decl, record.projections, scope.exposed(cmd))
+
+    def _unapplied(self, tokens: list[Token], local: Exports | None) -> bool:
+        """Aliases and relation arguments may pass the predicate function itself."""
+        arg = ungroup(tokens)
+        if len(arg) != 1 or arg[0].kind != "ident":
+            return False
+        name = canonical(arg[0].value)
+        if local and first_component(name) in local:
+            # A method reference already supplies the receiver.
+            return name in local and local[name].requires_argument
+        return self._resolve(name).requires_argument
+
+    def _inferred(
+        self, rhs: list[Token], local: Exports | None, protected: bool = False, depth: int = 0
+    ) -> Declaration:
+        if not rhs or rhs[0].value in {"by", "do", "|"}:
+            return Declaration(False, protected)
+        if self._unapplied(rhs, local):
+            return Declaration(True, protected, requires_argument=True)
+        return Declaration(self.proposition(rhs, local, depth), protected)
 
     def proof_alias(self, rhs: list[Token], header: list[Token]) -> bool:
         """A direct reference to an earlier proof may have no explicit type."""
@@ -190,7 +208,7 @@ class PropNames(Resolution):
         declaration = (
             self._declared(typ, header, binders=binders)
             if typ
-            else Declaration(self.proposition(value, binders, depth + 1))
+            else self._inferred(value, binders, depth=depth + 1)
         )
         inner = (binders or {}).copy()
         inner[name] = declaration
@@ -265,6 +283,8 @@ class PropNames(Resolution):
     def _target_relation(self, arg: list[Token], binders: Exports | None, depth: int) -> bool:
         if not arg:
             return False
+        if self._unapplied(arg, binders):
+            return True
         for i in outer_indices(arg):
             if arg[i].value == ":":
                 return is_predicate_type(arg[i + 1 :])
@@ -282,6 +302,11 @@ class PropNames(Resolution):
         name = projection_name(section[1:] if tail[0] == "@" and len(tail) > 1 else section)
         decl = self._head(name, binders)
         if decl.parameter is None:
+            # Lean can disambiguate an opened data type from a predicate
+            # with the same spelling by the number of supplied arguments.
+            # A dot call may already have supplied the receiver.
+            if decl.requires_argument and len(section) == 1 and self._unapplied(section, binders):
+                return False
             return decl.predicate
         if decl.parameter.relation:
             arg = type_argument(section, decl.parameter)

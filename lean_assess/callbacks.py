@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from .applications import Applications, Signature
 from .identifiers import canonical
-from .lexer import CLOSE
 from .local_scopes import ASSIGNMENTS, Shadows
 from .model import Token
 from .records import Projection
 from .recursion import RecursiveGroups
 from .resolution import DATA
+from .statements import statements
 from .syntax import LOCAL_BINDINGS, outer_indices
 from .type_terms import ARROWS, codomain, matching_pairs, typed_binders
 
@@ -118,34 +118,13 @@ class Callbacks(Applications):
             elif self._head(first, i):
                 self._apply(first, i, end, shapes[name])
 
-    def _opens_block(self, i: int, nested: bool) -> bool:
-        if self._word(i) == "{":
-            return False
-        previous = self._word(i - 1)
-        return (
-            previous == "do"
-            or nested
-            and previous in {"then", "else", "=>", "try", "finally", "repeat"}
-        )
-
     def _statements(self, base: int) -> None:
-        """Find aligned statements in do blocks, respecting nested delimiters."""
-        blocks: list[tuple[int, int]] = []
-        depth = 0
-        for i in range(base, len(self.t)):
-            t = self.t[i]
-            depth -= int(t.value in CLOSE)
-            newline = i > base and t.line > self.t[i - 1].line
-            while blocks and (depth < blocks[-1][0] or newline and t.column < blocks[-1][1]):
-                blocks.pop()
-            if self._opens_block(i, bool(blocks)):
-                blocks.append((depth, t.column))
+        for i, column, start in statements(self.t, self.n.pairs, base):
+            self.do_indent[i] = column
+            if start:
                 self.continuations.add(i)
-            if blocks:
-                self.do_indent[i] = blocks[-1][1]
-                if newline and blocks[-1] == (depth, t.column):
-                    self.continuations.add(i)
-            depth += int(i in self.n.pairs)
+                if self._word(i - 1) == "|":
+                    self.fallbacks.add(i - 1)
 
     def _lambda(self, start: int) -> None:
         head = self.t[start + 1 : start + 97]
@@ -255,12 +234,13 @@ class Callbacks(Applications):
                 self._lambda(i)
             elif self.t[i].value in LOCAL_BINDINGS:
                 self._helper(i)
-            elif i == self.bindings.where:
-                self._recursive(i)
         if self._word(base - 1) == "where":
             self._fields(base)
         signatures = self._signatures(self.t[:base], base)
         if self.bindings.where is not None:
+            # Trailing helpers scope over the entire body, including
+            # continuations introduced earlier in the source.
+            self._recursive(self.bindings.where)
             for name in self.bindings.local_names[self.bindings.where]:
                 signatures.pop(name, None)
         self._calls(base, len(self.t), signatures)

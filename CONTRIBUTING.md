@@ -68,11 +68,12 @@ For a reproducible test of proof exclusion, run
 Lean source. Add `--answers` to get the expected declaration and
 position of every missing program argument. The boundary study also
 offers `pipelines`, `scopes`, `grouping`, `inline` and `trailing`.
-The last three cover parenthesized functions, inline statements and
-the scope of `where` helpers. Compare the `proof-tactic` and
+Use `expression`, `continuation` and `actions` to exercise multiline
+calls in pure expressions, uses of a `where` helper after a binding,
+and sequences in `do` branches. Compare the `proof-tactic` and
 `repair` revisions to check that a proof edit preserves every program
 finding and a data repair removes the expected errors. Run
-`python3 -m unittest -v tests.test_callback_boundaries tests.test_helper_scopes`
+`python3 -m unittest -v tests.test_callback_boundaries tests.test_helper_scopes tests.test_sequences`
 for both modes.
 
 Run `python3 -m tools.literal_study` to compare COR010 against 19 independent

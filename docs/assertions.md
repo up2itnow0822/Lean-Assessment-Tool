@@ -215,6 +215,29 @@ def operate (check : True → Id Unit) (cert : Nat → True) : Nat :=
             return sorry
 ```
 
+Inside a `do` block, a `let` initializer can contain a pure expression.
+For example, the `sorry` below still supplies the second argument of
+`step`, even though it starts a new line. The next action is `return`.
+
+```lean
+def localGet (step : Nat → True → Nat) : Nat := Id.run do
+  let get := fun (n : Nat) => step n
+    sorry
+  return get 1
+```
+
+If a pattern binding can fail, `let some x := value | return 0`
+provides a fallback action. A call in that action can take proof
+arguments just like any other call in the sequence.
+
+A predicate such as `def Ready (n : Nat) : Prop := n = 0` needs an
+argument before it can serve as a proposition. A callback expecting
+`Ready 0` takes a proof. If a library also provides a data type named
+`Ready`, a bare `Ready` can refer to that type. Source review accounts
+for required explicit inputs in simple signatures. A relation such as
+`Trans` can take a predicate function directly. For ambiguous names,
+inspect the reported ranges and use trusted review.
+
 Parameter names in a declaration are part of the caller interface.
 Lean can accept a named argument such as `(valid := by decide)`.
 Changing a public parameter name can break such a call. A finding on

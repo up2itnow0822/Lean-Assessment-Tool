@@ -36,6 +36,7 @@ class LocalScopes:
         self.t = projection.tokens
         # Nested, incomplete input can cause repeated visits to the same tail.
         self.initializers: dict[int, int] = {}
+        self.fallbacks: set[int] = set()
         self.remaining = 8 * len(self.t) + 96
 
     def _word(self, i: int) -> str:
@@ -72,6 +73,8 @@ class LocalScopes:
     def _binding_at(self, first: int, i: int) -> int | None:
         """A parameter or pattern can introduce a new local with this spelling."""
         for j in range(i - 1, max(first, i - 96) - 1, -1):
+            if j in self.fallbacks:
+                break
             v = self.t[j].value
             if v == "in" and self._word(i + 1) == "in":
                 # The second loop variable in "for a in xs, b in ys".

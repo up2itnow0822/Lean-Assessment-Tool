@@ -23,6 +23,17 @@ def matching_pairs(tokens: list[Token]) -> dict[int, int]:
     return matches
 
 
+def ungroup(tokens: list[Token]) -> list[Token]:
+    """Peel complete outer parentheses without splitting a type or application."""
+    if not tokens or tokens[0].value != "(":
+        return tokens
+    pairs = matching_pairs(tokens)
+    i, end = 0, len(tokens)
+    while i < end and tokens[i].value == "(" and pairs.get(i) == end - 1:
+        i, end = i + 1, end - 1
+    return tokens[i:end]
+
+
 def value_range(
     tokens: list[Token],
     pairs: dict[int, int],
