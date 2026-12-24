@@ -125,6 +125,10 @@ def _branches(out: Emitter, u: Unit, tokens: list[Token]) -> None:
         if _continues(u, tokens, i + 1) or _continues(u, tokens, i + 3):
             continue
         yes, no = tokens[i + 1], tokens[i + 3]
+        # A quotation can contain a complete document. Its projected
+        # token no longer includes the text that distinguishes the arms.
+        if yes.omits_document or no.omits_document:
+            continue
         # v1.15 anchored these diagnostics at 'then'. Preserve that context
         # for comparisons while directing the editor to the expression start.
         if operations.get(yes.start) == "Bool.true" and operations.get(no.start) == "Bool.false":

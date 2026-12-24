@@ -60,15 +60,31 @@ contributes no lines to the previous function. By contrast, in
 `def next := open Nat in succ 1` the local namespace is part of
 the value. Names such as `constant` can be ordinary operands here.
 
+A `let` or `have` expression still needs its result. Put the document
+after a semicolon or a line break. For example, the `sorry` below is in
+the genre expression, so it belongs to `page`. Replacing it with `0`
+clears `COR001`. The word `sorry` in the paragraph has no effect.
+
+```lean
+def page : VersoDoc .none := let _tag := 1
+#doc (let _index : Nat := sorry; Genre.none) "Title" =>
+A page about sorry.
+```
+
+Lean 4.38 expects a semicolon or a line break after the initializer.
+If you type `let n := 1 in #doc …`, the source scanner keeps checking
+the genre while you edit. Lean can still reject the separator.
+
 As with other changes to a declaration boundary, an old report may
 have counted different lines or included the wrapper in a match.
 Review the two locations before acting on a baseline difference.
 
 The scanner retains the enclosing definition, its genre expression and
 the code after a bounded document. It skips duplicate-body and possible
-move suggestions for units with omitted document contents. Comparing the
-remaining tokens alone could mistake two different pages for one. This
-also applies when a Lean syntax quotation contains a document.
+move suggestions for units with omitted document contents. It also skips
+the identical-branches suggestion when either result is a quotation
+containing a document. Two pages can have the same header and different
+text, even when their remaining tokens agree.
 
 ## Limits and trust
 

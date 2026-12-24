@@ -6,8 +6,9 @@
   Recognize terminal `#doc` bodies, bounded `#docs` commands and `verso`
   terms. Show their start lines under **Scope**.
 - Preserve the surrounding Lean expression and resume assessment after
-  the closing delimiter. Avoid duplicate and possible move suggestions
-  based on comparing declarations with omitted document contents.
+  the closing delimiter. Check document genres after local bindings.
+  Avoid comparing omitted contents when reporting identical branches,
+  duplicate bodies or possible moves.
 - Keep an `open … in` or `set_option … in` expression with the definition
   or proof that requires it, even when it starts in the first column.
   Flag a missing value after the final `in`. Keep indented scopes

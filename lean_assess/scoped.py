@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 
-from .model import Token
+from .model import CLOSE, OPEN, Token
 
 _WRAPPERS = frozenset({"open", "set_option"})
 # Required right operands of standard expressions. Do not infer roles
@@ -30,7 +30,9 @@ _CONTINUE = OPERAND_PREFIX | {
     "until",
     "while",
 }
-_BINDINGS = frozenset({"let", "letI", "have", "haveI"})
+_BINDINGS = frozenset(
+    {"let", "letI", "have", "haveI", "let_fun", "let_λ", "let_delayed", "let_tmp"}
+)
 
 
 def _scope_end(tokens: list[Token], start: int) -> int | None:
@@ -65,6 +67,7 @@ def mark_expression_scopes(
     word at command indentation may be the project's own command.
     """
     next_index = 0
+    results: set[int] | None = None
     for i, token in enumerate(tokens):
         if i < next_index or token.value not in _WRAPPERS:
             continue
@@ -72,7 +75,9 @@ def mark_expression_scopes(
             continue
         next_index = scopes[-1][1] + 1
         command = next_index < len(tokens) and starts_command(tokens, next_index)
-        if not _expression_scope(tokens, i, command):
+        if results is None:
+            results = _binding_results(tokens)
+        if not _expression_scope(tokens, i, command, results):
             continue
         for start, end in scopes:
             # Preserve the lexical kind used in saved move comparisons.
@@ -137,9 +142,9 @@ def _needs_operand(tokens: list[Token], first: int, *, command: bool = False) ->
     return previous.value in _CONTINUE
 
 
-def _expression_scope(tokens: list[Token], start: int, command: bool) -> bool:
+def _expression_scope(tokens: list[Token], start: int, command: bool, results: set[int]) -> bool:
     if not command:
-        return not _terminal_command(tokens, start)
+        return not _terminal_command(tokens, start, results)
     # A known command wins over a completed value on the same line,
     # including a bare return. An unfinished prefix still needs a value.
     return _needs_operand(tokens, start, command=True) and tokens[start - 1].value != "return"
@@ -163,27 +168,98 @@ def empty_scope(tokens: list[Token]) -> bool:
     return tokens[-1].value == "in" and bool(_wrappers(tokens, len(tokens)))
 
 
-def _binding_body(tokens: list[Token], first: int) -> bool:
-    # A let or have introduces a subsequent result at the same indentation.
-    column = tokens[first].column
-    for i in range(first - 1, -1, -1):
-        if i and tokens[i].line == tokens[i - 1].line:
-            continue
-        if tokens[i].column <= column:
-            return tokens[i].column == column and tokens[i].value in _BINDINGS
-    return False
+_DECLARATIONS = {"def", "theorem", "example", "instance", "abbrev", "opaque"}
+_NEEDS_RESULT = (_CONTINUE - {"do"}) | {"in", ";", "("}
+_CONTINUED_LINE = _CONTINUE | {"by", "in", "with", ";", "|"}
 
 
-def _terminal_command(tokens: list[Token], first: int) -> bool:
+def _ungrouped(tokens: list[Token]) -> Iterator[int]:
+    """Only the outer layout can introduce a command. Visit a group once."""
+    depth = 0
+    for i, token in enumerate(tokens):
+        if not depth:
+            yield i
+        if token.value in OPEN:
+            depth += 1
+        elif token.value in CLOSE and depth:
+            depth -= 1
+
+
+def _line_separator(token: Token, previous: Token, binding: Token) -> bool:
+    return (
+        token.line > previous.line
+        and token.column <= binding.column
+        and previous.value not in _CONTINUED_LINE
+        and token.value not in {"then", "else", "with", "|"}
+    )
+
+
+def _continuation(
+    tokens: list[Token], i: int, pending: list[tuple[int, bool]]
+) -> tuple[int, int] | None:
+    """Pair a local binding with the first token after its initializer."""
+    index, assigned = pending[-1]
+    token = tokens[i]
+    if not assigned:
+        if token.value == ":=":
+            pending[-1] = index, True
+        elif token.value in {"←", "<-"}:
+            pending.pop()
+        return None
+    if token.value == "in":
+        # In a draft, keep the expression after `let x := val in`. An
+        # initializer can also use `open ... in`, so do not close it yet.
+        return index, i + 1
+    if token.value == ";" or _line_separator(token, tokens[i - 1], tokens[index]):
+        pending.pop()
+        return index, i + int(token.value == ";")
+    return None
+
+
+def _term_result(tokens: list[Token], index: int, first: int, results: set[int]) -> bool:
+    # A sequence of actions can end with a binding. Keep its next action
+    # at the same indentation, but let a following command start outside.
+    return first < len(tokens) and (
+        index in results
+        or tokens[index - 1].value in _NEEDS_RESULT
+        or tokens[first].column == tokens[index].column
+    )
+
+
+def _binding_results(tokens: list[Token]) -> set[int]:
+    """Index local results once, including nested and consecutive bindings.
+
+    Lean.Parser.Term.optSemicolon accepts a semicolon or a line break.
+    The binding can start inline and its result can start at column one.
+    In a do or tactic block, a final binding can instead end the sequence.
+    """
+    results: set[int] = set()
+    pending: list[tuple[int, bool]] = []
+    for i in _ungrouped(tokens):
+        word = tokens[i].value
+        if word in _DECLARATIONS or word.startswith("#guard"):
+            pending.clear()
+        elif pending and (pair := _continuation(tokens, i, pending)):
+            index, first = pair
+            if _term_result(tokens, index, first, results):
+                results.add(first)
+        if word in _BINDINGS and i and tokens[i - 1].value not in {"if", "unless"}:
+            pending.append((i, False))
+    return results
+
+
+def _terminal_command(tokens: list[Token], first: int, results: set[int] | None = None) -> bool:
     """Can the outermost wrapper begin a new command here?"""
     if not first:
         return True
     previous = tokens[first - 1]
-    if previous.value == "in":
-        return True
-    if previous.line == tokens[first].line or _needs_operand(tokens, first):
+    if previous.value != "in" and (
+        previous.line == tokens[first].line or _needs_operand(tokens, first)
+    ):
         return False
-    return not _binding_body(tokens, first)
+    # Only one terminal document can consume the end of a file. For
+    # recurring scopes the caller supplies the shared index.
+    return first not in (results if results is not None else _binding_results(tokens))
 
 
 def document_command(tokens: list[Token], head: int) -> bool:
