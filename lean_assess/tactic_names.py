@@ -45,8 +45,14 @@ def _in_tactics(tokens: list[Token], i: int) -> bool:
     for j in _enclosing(tokens, i):
         word = tokens[j].value
         first = tokens[j + 1]
-        if word in {"by", "finally", "decreasing_by", "do", "<;>", "·"} and (
-            first.line == tokens[i].line or first.column <= column
+        # _enclosing yields a brace only while its group is still open. A
+        # closed braced proof doesn't own a following semicolon or tactic.
+        if word == "{" and j and tokens[j - 1].value in {"by", "do", "decreasing_by"}:
+            return tokens[j - 1].value != "do"
+        if (
+            word in {"by", "finally", "decreasing_by", "do", "<;>", "·"}
+            and first.value != "{"
+            and (first.line == tokens[i].line or first.column <= column)
         ):
             return word != "do"
         if tokens[j].line < first.line:

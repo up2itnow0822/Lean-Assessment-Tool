@@ -31,6 +31,16 @@ def scopedAgain : Nat → Nat := by
   have _ok : True := by trivial
   intro floorRate
   exact next floorRate
+def inlineScope : Nat → Nat := by { have _ok : True := by { trivial }; intro floorRate; exact next floorRate }
+def openScope : Nat → Nat := by {
+  have _ok : True := by { trivial }
+  intro floorRate
+  exact next floorRate
+}
+def enclosing : Nat → Nat := by
+  have _ok : True := by { trivial }
+  intro floorRate
+  exact next floorRate
 def branches (b : Bool) : Nat := by
   cases b
   next => exact 4
@@ -54,6 +64,9 @@ def namedCase (b : Bool) : Nat := by
 #guard asTerm == 10
 #guard scopedIntro 2 == 3
 #guard scopedAgain 2 == 3
+#guard inlineScope 2 == 3
+#guard openScope 2 == 3
+#guard enclosing 2 == 3
 #guard branches false == 4
 #guard casesOf false == 10
 #guard namedCase false == 14
@@ -233,6 +246,9 @@ class DirectedLinks(unittest.TestCase):
                 "asTerm": "floorRate next",
                 "scopedIntro": "next",
                 "scopedAgain": "next",
+                "inlineScope": "next",
+                "openScope": "next",
+                "enclosing": "next",
                 "branches": "",
                 "casesOf": "floorRate next",
                 "namedCase": "case floorRate",
@@ -249,6 +265,10 @@ class DirectedLinks(unittest.TestCase):
             rates("by\n    trivial"),
             rates("\n    by trivial"),
             rates("(by trivial : True)", "; "),
+            rates("by { trivial }", "; "),
+            rates("by {\n    trivial\n  }", "; "),
+            rates("by { trivial }"),
+            rates("by { exact True.intro }", "; ").replace("have _ok", "let _ok"),
         )
         for i, text in enumerate(variants):
             with self.subTest(layout=i):
