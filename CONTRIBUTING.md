@@ -20,8 +20,13 @@ python -m pip install --require-hashes --only-binary :all: -r tools/ci-linux-py3
 python -m playwright install chromium
 curl -fsSL -o .venv/sarif.json https://json.schemastore.org/sarif-2.1.0.json
 echo 'c96eb2d311c37b0a38cbd18c52d79a68f778bbd2d831abed7412d9850740f785  .venv/sarif.json' | sha256sum -c -
-SARIF_SCHEMA="$PWD/.venv/sarif.json" bash tools/verify.sh
+LC_ALL=C.UTF-8 ASSESS_PLAYWRIGHT_CHROMIUM=1 SARIF_SCHEMA="$PWD/.venv/sarif.json" bash tools/verify.sh
 ```
+
+CI selects the Chromium build installed by Playwright and a UTF-8 locale so
+directory uploads exercise the full Unicode filenames. Each browser suite prints
+its browser provider and version. For a second compatibility check, unset
+`ASSESS_PLAYWRIGHT_CHROMIUM` to prefer a system `chromium` on PATH.
 
 Review tool versions in `tools/ci.in` when refreshing the CI lock. Resolve the
 wheels for the stated target, verify their origins and recompute hashes. A plain
@@ -141,8 +146,9 @@ live rules before each merge. Never weaken a rule or use an admin bypass.
   revision. If the base advances, recheck ancestry and rerun the checks as needed.
 - The project additionally requires **every** check to complete successfully.
   Skipped, neutral, cancelled, stale, pending and absent checks all block
-  a merge. Ordinary PR comments and nonempty review text must be explicitly
-  marked resolved. Outdated or minimized for another reason is insufficient.
+  a merge. Resolve every thread. Ordinary PR comments, individual commit
+  comments and nonempty review text must be explicitly marked resolved.
+  Outdated or minimized for another reason is insufficient.
 - The owner pre-authorized merges subject to these checks. No extra approving
   review count is imposed. The operator supplies the reviewed full Git object
   ID. The helper verifies its match against the PR head and last commit. It
@@ -154,12 +160,13 @@ live rules before each merge. Never weaken a rule or use an admin bypass.
   merge and pin the merge to the reviewed head. Never use an admin bypass.
 
 ```sh
-git fetch origin main
-git merge-base --is-ancestor origin/main "$REVIEWED_SHA" &&
+base=$(gh repo view up2itnow0822/Lean-Assessment-Tool --json defaultBranchRef --jq .defaultBranchRef.name) &&
+  git fetch origin "refs/heads/$base" &&
+  git merge-base --is-ancestor FETCH_HEAD "$REVIEWED_SHA" &&
   python3 -m tools.merge_gate "$PR_NUMBER" --head "$REVIEWED_SHA"
 ```
 
-The workflow checks pull requests to `main` and explicit `review/**` tags.
+The workflow checks pull requests and explicit `review/**` tags.
 It also accepts a manual dispatch. The single `build` job checks the head
 commit with a read-only token on a standard Ubuntu runner. It has 60 minutes
 for setup, tests and an isolated wheel installation. A timeout, a skipped
@@ -167,18 +174,21 @@ test or a missing job blocks the merge. There is no automatic merger.
 
 ### First review and history recovery
 
-When initializing an empty repository that already requires `build` on
-branch creation, verify the proposed commit on a review tag first. Confirm
-a successful Actions run and inspect all check and comment records before
-creating `main` at that exact commit. Never replace an existing branch.
-Submit all subsequent changes by pull request.
+The initial upload preserved the original Git history through `c089db4`.
+GitHub rejected creation of `main` without `build`. The tag `review/initial-1`
+alone did not register a workflow. On the first branch push, GitHub made
+`build/lean-code-assesser` the default and applied the ruleset to it.
+The [first build](https://github.com/up2itnow0822/Lean-Assessment-Tool/actions/runs/51642109330)
+was dispatched on the exact uploaded revision. Use the current default
+branch reported by GitHub for subsequent pull requests. The gate checks
+both the branch name and the base commit against the live default.
 
 Keep the original Git history. The separate bundle restores the development
 branch, including its documentation-only root commit. Verify the bundle's
 checksum and inspect the restored repository before connecting it to GitHub.
 
 ```sh
-git clone -b build/lean-code-assesser Lean-Code-Assesser.bundle restored
+git clone Lean-Code-Assesser.bundle restored
 git -C restored fsck --full --strict
 git -C restored rev-list --max-parents=0 HEAD
 git -C restored rev-parse HEAD

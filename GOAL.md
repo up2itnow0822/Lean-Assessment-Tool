@@ -50,8 +50,8 @@ against competing approaches, real programs, mixed proof/code libraries and user
   safety or total correctness. Style conventions and priorities are configurable.
 - Operating evidence means running the installed product on genuine source and dedicated
   test cases in this environment. Record evidence gaps honestly. No scheduled automation.
-- Use GitHub pull requests for changes to main. Check every result and review comment
-  on the exact proposed revision. Never bypass the repository rules.
+- Use GitHub pull requests for changes to the protected default branch. Check every
+  result and review comment on the exact proposed revision. Never bypass the rules.
 
 ## Versions
 
@@ -688,3 +688,11 @@ intermediate candidates, the review findings and the regression studies.
   and the development history. The required `build` check also applies
   to initial branch creation. Verify the license and notice in the wheel
   and validate the proposed commit on GitHub before creating `main`.
+- 2026-12-24 — GitHub rejected the first `main` push because `build`
+  had yet to run. It designated `build/lean-code-assesser` as the
+  protected default branch on the first successful branch push. At
+  `c089db4` a fresh GitHub clone contained all 177 commits. Python
+  3.13 without Lean produced all five original reports byte for byte.
+  The independent review caught an outdated build requirement in the
+  README and a hard-coded branch name. Recheck the default branch
+  and inspect comments on each proposed commit before merging.

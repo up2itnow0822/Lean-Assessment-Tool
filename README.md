@@ -81,8 +81,9 @@ python -m pip install --no-index --no-deps ./lean_code_assesser-*.whl
 lean-assess doctor
 ```
 
-For a source checkout, use `python -m pip install .` in the environment.
-The build requires setuptools 68 or newer. The command works from any directory.
+To install from a source checkout, run `python -m pip install .` at the
+repository root. Building the wheel requires setuptools 77.0.3 or newer.
+Once installed, `lean-assess` works from any directory in that environment.
 
 ## Review a change
 
