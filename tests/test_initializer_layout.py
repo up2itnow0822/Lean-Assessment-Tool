@@ -2,6 +2,7 @@
 
 import shutil
 import unittest
+from itertools import product
 
 from lean_assess.engine import assess
 
@@ -108,6 +109,12 @@ def returned_values():
     return "\n".join(lines) + "\n", target
 
 
+def errors(report):
+    return [
+        (f["line"], f["column"], f["rule"]) for f in report["findings"] if f["severity"] == "error"
+    ]
+
+
 class ReturnedValues(unittest.TestCase):
     def compare(self, reader):
         self.verify(reader, returned_values)
@@ -117,11 +124,7 @@ class ReturnedValues(unittest.TestCase):
         text, target = build_case()
         report = reader(text)
         self.assertFalse(report["summary"].get("unconfirmed_checks"))
-        actual = [
-            (f["line"], f["column"], f["rule"])
-            for f in report["findings"]
-            if f["severity"] == "error"
-        ]
+        actual = errors(report)
         self.assertEqual(actual, target)
         self.assertEqual(report["summary"]["uncertain_regions"], 0)
 
@@ -154,17 +157,16 @@ BODIES = (
 def in_context():
     text = []
     target = []
-    for i, branch in enumerate(CONTEXTS):
-        for j, (expr, data) in enumerate(BODIES):
-            for k, value in enumerate([expr, f"({expr})"]):
-                name = f"case{i}_{j}_{k}"
-                text.append(f"def {name} (b : Bool) : Nat :=")
-                for line in ("  " + branch.replace("VALUE", value)).splitlines():
-                    text.append(line)
-                    if data and "sorry" in line:
-                        target.append((len(text), line.index("sorry") + 1, "COR001"))
-                if not data:
-                    text.append(f"#guard {name} true == {0 if i in (1, 3) else 4}")
+    for (i, branch), (j, (expr, data)) in product(enumerate(CONTEXTS), enumerate(BODIES)):
+        for k, value in enumerate([expr, f"({expr})"]):
+            name = f"case{i}_{j}_{k}"
+            text.append(f"def {name} (b : Bool) : Nat :=")
+            for line in ("  " + branch.replace("VALUE", value)).splitlines():
+                text.append(line)
+                if data and "sorry" in line:
+                    target.append((len(text), line.index("sorry") + 1, "COR001"))
+            if not data:
+                text.append(f"#guard {name} true == {0 if i in (1, 3) else 4}")
     return "\n".join(text) + "\n", target
 
 
@@ -232,19 +234,19 @@ def nested():
     lines = ["def baseFee : Nat := 9"]
     expected = {"baseFee": []}
     target = []
-    for i, form in enumerate(INITIALIZERS):
-        for j, (expr, tail) in enumerate(ROLES):
-            body = form.replace("ANCHOR", expr)
-            for k, lead in enumerate((" ", "\n  ")):
-                for m, sep in enumerate(("; ", "\n  ")):
-                    name = f"tariff{i}_{j}_{k}_{m}"
-                    text = f"def {name} (b : Bool) : Nat :={lead}{body}{sep}{tail}"
-                    lines.extend(text.splitlines())
-                    expected[name] = [] if j else ["baseFee"]
-                    if j == 2:
-                        target.append((len(lines), lines[-1].index("sorry") + 1, "COR001"))
-                    else:
-                        lines.append(f"#guard {name} true == {2 if j else 11}")
+    layouts = product(enumerate((" ", "\n  ")), enumerate(("; ", "\n  ")))
+    for (i, form), (j, (expr, tail)), ((k, lead), (m, sep)) in product(
+        enumerate(INITIALIZERS), enumerate(ROLES), layouts
+    ):
+        body = form.replace("ANCHOR", expr)
+        name = f"tariff{i}_{j}_{k}_{m}"
+        text = f"def {name} (b : Bool) : Nat :={lead}{body}{sep}{tail}"
+        lines.extend(text.splitlines())
+        expected[name] = [] if j else ["baseFee"]
+        if j == 2:
+            target.append((len(lines), lines[-1].index("sorry") + 1, "COR001"))
+        else:
+            lines.append(f"#guard {name} true == {2 if j else 11}")
     return "\n".join(lines) + "\n", expected, target
 
 
@@ -253,11 +255,7 @@ class NestedBoundaries(unittest.TestCase):
         text, expected, target = nested()
         report = reader(text)
         self.assertFalse(report["summary"].get("unconfirmed_checks"))
-        actual = [
-            (f["line"], f["column"], f["rule"])
-            for f in report["findings"]
-            if f["severity"] == "error"
-        ]
+        actual = errors(report)
         self.assertEqual(actual, target)
         self.assertFalse(report["summary"]["uncertain_regions"])
         units = report["files"][0]["declarations"]
