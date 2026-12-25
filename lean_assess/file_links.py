@@ -6,19 +6,44 @@ from bisect import bisect_left
 
 from .file_methods import MethodLinks
 from .free_names import Captures
-from .identifiers import KEYWORDS, canonical, first_component
+from .identifiers import KEYWORDS, canonical, first_component, parent_name
 from .model import Program, Token, contains
 from .records import Projection
 from .recursion import RecursiveGroups
+from .resolution import Resolution
 from .result_terms import ResultTerms
+
+
+def _link_targets(scope: Resolution, name: str) -> set[str]:
+    """A nearer imported name can disprove a same-file match."""
+    if name.startswith("_root_."):
+        return {name[7:]}
+    prefix = canonical(scope.namespace.removesuffix("."))
+    while prefix:
+        target = prefix + "." + name
+        if scope.link_name(target):
+            return {target}
+        prefix = parent_name(prefix)
+    qualified = first_component(name) != name
+    matches = {name} if scope.link_name(name) else set()
+    if qualified and matches:
+        return matches
+    for key, selected in scope.opened.candidates(name):
+        if scope.link_name(key, selected or qualified):
+            matches.add(key)
+    return matches
+
+
+def _in_scope(scope: Resolution) -> bool:
+    return bool(scope.namespace or scope.opened.active or scope.opened.current)
 
 
 def _selection(n: Projection, i: int, name: str, program: Program) -> None:
     """Let type checking decide between competing root and opened names."""
     scope = n.scope_at(i)
-    if not (scope.namespace or scope.opened.active or scope.opened.current):
+    if not _in_scope(scope):
         return
-    choices = scope.link_targets(name)
+    choices = _link_targets(scope, name)
     if choices:
         targets = ("_root_." + choices.pop(),) if len(choices) == 1 else ()
         program.targets[n.tokens[i].start] = targets
@@ -57,9 +82,7 @@ def _checked_names(
 def _opened_types(body: ResultTerms, program: Program) -> None:
     """The enclosing namespace and opens also apply to the signature."""
     n = body.source
-    if not n.parameters_start or not (
-        n.props.namespace or n.props.opened.active or n.props.opened.current
-    ):
+    if not n.parameters_start or not _in_scope(n.props):
         return
     selected = n.props.opened.selections()
     for i in range(n.parameters_start, min(n.body, len(n.tokens))):

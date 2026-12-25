@@ -50,7 +50,7 @@ FORMS = (
 
 
 def families():
-    lines = PREAMBLE.splitlines()
+    lines: list[str] = [*PREAMBLE.splitlines()]
     expected = {}
     holes = []
     types = DATA + PROOFS
