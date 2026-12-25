@@ -18,6 +18,7 @@ from lean_assess.call_groups import Supplied
 from lean_assess.model import Source
 from lean_assess.proofs import project
 from lean_assess.prop_types import PropNames
+from tools import application_cases
 
 HELPERS = """def keep {α : Sort u} (n : α) : α := n
 def choose (n : α) := n
@@ -146,8 +147,8 @@ def cases() -> Iterator[str]:
             yield f"(fun z => {body}) {value}"
 
 
-def declarations(forms: list[str]) -> str:
-    return HELPERS + "".join(
+def declarations(forms: list[str], helpers: str = HELPERS) -> str:
+    return helpers + "".join(
         f"def probe{i} (n : Nat) (k : Nat := n) (fixed : {form}) (proof : True) := n\n"
         for i, form in enumerate(forms)
     )
@@ -180,8 +181,8 @@ def fingerprint(text: str) -> str:
     return hashlib.sha256((PRELUDE + text + QUERY).encode()).hexdigest()
 
 
-def emit(forms: list[str]) -> str:
-    text = declarations(forms)
+def emit(forms: list[str], helpers: str = HELPERS) -> str:
+    text = declarations(forms, helpers)
     return (
         PRELUDE + text + QUERY.replace("SIZE", str(len(forms))).replace("DIGEST", fingerprint(text))
     )
@@ -223,8 +224,8 @@ def differences(text: str, expected: dict[int, bool]) -> Iterator[int]:
             yield i
 
 
-def check(forms: list[str], stream: Iterable[str]) -> bool:
-    text = declarations(forms)
+def check(forms: list[str], stream: Iterable[str], helpers: str = HELPERS) -> bool:
+    text = declarations(forms, helpers)
     key = fingerprint(text)
     expected = answers(stream, key, len(forms))
     missed = list(differences(text, expected))
@@ -245,13 +246,17 @@ def check(forms: list[str], stream: Iterable[str]) -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["emit", "check"])
+    parser.add_argument(
+        "--calls", action="store_true", help="use the named, conditional and local call study"
+    )
     args = parser.parse_args()
-    forms = list(dict.fromkeys(cases()))
+    helpers = HELPERS + application_cases.HELPERS if args.calls else HELPERS
+    forms = list(dict.fromkeys(application_cases.cases() if args.calls else cases()))
     if args.action == "emit":
-        print(emit(forms), end="")
+        print(emit(forms, helpers), end="")
         return
     try:
-        if not check(forms, sys.stdin):
+        if not check(forms, sys.stdin, helpers):
             raise SystemExit(1)
     except (ValueError, KeyError, TypeError) as error:
         parser.error(str(error))

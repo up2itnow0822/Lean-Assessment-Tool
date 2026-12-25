@@ -7,49 +7,11 @@ from itertools import permutations
 from lean_assess.engine import assess
 from lean_assess.render import render
 from lean_assess.scoring import gate
+from tools.application_cases import FIXED, FORMS, HELPERS
 
 from .test_assertions import evaluate
 from .test_signature_order import locations, references
 
-HELPERS = """set_option linter.unusedVariables false
-def relay {α : Sort u} (item : α) : α := item
-def relayAlias := @relay
-def again := @relayAlias
-def identityAlias := @id
-def direct {α : Sort u} : α → α := fun x => x
-def arrow : {α : Sort u} → α → α := fun x => x
-def labelledAmount : {α : Sort u} → (balance : α) → α := fun x => x
-def checked : ∀ {α : Sort u}, α → α := fun x => x
-def paired {α : Sort u} (left : α) : (right : α) → Prop := fun y => left = y
-def pairAlias := @paired
-"""
-FORMS = (
-    "id (a := tally) = tally",
-    "id (a := tally) (α := _) = tally",
-    "_root_.id (a := (tally)) = tally",
-    "(id (a := tally)) = tally",
-    "identityAlias (a := tally) = tally",
-    "direct tally = tally",
-    "arrow tally = tally",
-    "labelledAmount (balance := tally) = tally",
-    "checked tally = tally",
-    "relay (item := tally) = tally",
-    "relayAlias (item := tally) = tally",
-    "again (item := tally) = tally",
-    "paired (right := tally) (left := tally)",
-    "pairAlias (left := tally) (right := tally)",
-)
-FIXED = (
-    "id (a := tally) (α := Nat) = tally",
-    "id (α := Nat) (a := tally) = tally",
-    "identityAlias (a := tally) (α := Nat) = tally",
-    "@direct Nat tally = tally",
-    "arrow (α := Nat) tally = tally",
-    "labelledAmount (balance := tally) (α := Nat) = tally",
-    "checked (α := Nat) tally = tally",
-    "again (item := tally) (α := Nat) = tally",
-    "pairAlias (α := Nat) (right := tally) (left := tally)",
-)
 PRIVATE = "(by let _invoiceMemo := ticketCode; exact sorry)"
 HOLE = "(by exact sorry)"
 

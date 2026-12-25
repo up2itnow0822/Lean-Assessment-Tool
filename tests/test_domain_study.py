@@ -5,7 +5,8 @@ import json
 import unittest
 from contextlib import redirect_stdout
 
-from tools.domain_study import answers, cases, check, declarations, emit, fingerprint
+from tools import application_cases
+from tools.domain_study import HELPERS, answers, cases, check, declarations, emit, fingerprint
 
 FORMS = ["(k) = 7", "@Eq Nat k k", "k + 1 = 8", "keep k = 7"]
 
@@ -27,6 +28,19 @@ class DomainStudy(unittest.TestCase):
         self.assertIn("domain.hasLooseBVar 1", source)
         self.assertIn(fingerprint(declarations(forms)), source)
         self.assertNotIn("ARG", source)
+
+    def test_projected_calls(self):
+        forms = list(dict.fromkeys(application_cases.cases()))
+        self.assertEqual(len(forms), 3792)
+        study = emit(forms, HELPERS + application_cases.HELPERS)
+        self.assertEqual(study.count("def probe"), len(forms))
+        self.assertIn("id (a := k)", study)
+        self.assertIn("let target := paired", study)
+        self.assertIn("if False then 0 else if False then", study)
+        self.assertNotEqual(
+            fingerprint(declarations(forms)),
+            fingerprint(declarations(forms, HELPERS + application_cases.HELPERS)),
+        )
 
     def test_agreement_and_a_disagreement(self):
         rows = ["true", "false", "true", "true"]
