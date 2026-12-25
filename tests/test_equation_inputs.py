@@ -100,6 +100,30 @@ def amount : Quote → Nat
 """
 
 
+ALTERNATIVES = """set_option linter.unusedVariables false
+def extra : Nat := 3
+def bill (_ : True) := 3
+def recordFee (n : Nat) := n
+inductive Plan where
+  | free
+  | paid (run : Nat → Nat)
+  | checked (valid : True → Nat)
+def charge : Plan → Nat
+  | .free => by
+      have _stable : True := by let _receiptTrace := extra; trivial
+      exact 0
+  | .paid bill => bill (by exact sorry)
+  | .checked recordFee => recordFee (by let _receiptTrace := extra; exact sorry)
+def checked (plan : Plan) : Nat :=
+  match plan with
+  | .free =>
+    have _stable : True := by let _receiptTrace := extra; trivial
+    0
+  | .paid (run := bill) => bill (by exact sorry)
+  | .checked (valid := recordFee) => recordFee (by let _receiptTrace := extra; exact sorry)
+"""
+
+
 class EquationInputs(unittest.TestCase):
     def compare(self, reader):
         report = reader(PRICES)
@@ -134,9 +158,28 @@ class EquationInputs(unittest.TestCase):
         self.assertEqual(references(routes)["cost"], ["Route", "Route.fare"])
         self.assertEqual(references(routes)["amount"], ["Quote"])
 
+    def later_arms(self, reader):
+        before = reader(
+            ALTERNATIVES.replace("by let _receiptTrace := extra; trivial", "True.intro")
+        )
+        after = reader(ALTERNATIVES)
+        self.assertEqual(before["findings"], after["findings"])
+        self.assertEqual(before["score"], after["score"])
+        self.assertEqual(references(before), references(after))
+        self.assertEqual(locations(after), [(13, 34), (20, 43)])
+        self.assertEqual(after["summary"]["uncertain_regions"], 0)
+        self.assertNotIn("_receiptTrace", render(after, "json"))
+        for name in ("charge", "checked"):
+            self.assertEqual(references(after)[name], ["Plan"])
+
     def test_source(self):
-        self.compare(lambda code: assess({"Checkout.lean": code}))
+        def scan(code):
+            return assess({"Checkout.lean": code})
+
+        self.compare(scan)
+        self.later_arms(scan)
 
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_lean(self):
         self.compare(evaluate)
+        self.later_arms(evaluate)

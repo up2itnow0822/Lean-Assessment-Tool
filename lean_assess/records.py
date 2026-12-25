@@ -328,7 +328,8 @@ def _constructors(
     cmd: Command, start: int, name: str, record: Record, proof: bool, props: PropNames
 ) -> None:
     """Constructor names introduce labels. Only constructors of a Prop are witnesses."""
-    params = props.binders(cmd.tokens[cmd.head : start])
+    header = cmd.tokens[cmd.head : start]
+    params = None if proof or len(header) > 96 else props.binders(header)
     for i in outer_indices(cmd.tokens, start):
         if cmd.tokens[i].value != "|" or i + 1 >= len(cmd.tokens):
             continue
@@ -344,7 +345,7 @@ def _constructors(
         token = cmd.tokens[pos]
         if len(name) + len(token.value) > 2048:
             raise ValueError("Qualified constructor name exceeds 2,048 characters")
-        fields = () if proof else _pattern_fields(cmd.tokens, pos + 1, props, params, name)
+        fields = () if params is None else _pattern_fields(cmd.tokens, pos + 1, props, params, name)
         record.projections[name + "." + canonical(token.value)] = Declaration(
             False, witness=proof, pattern_fields=fields
         )

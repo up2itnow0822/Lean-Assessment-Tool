@@ -26,13 +26,32 @@ def _subjects(n: Projection, typ: list[Token]) -> list[list[Token]]:
     return [params[subject]] if subject in params else []
 
 
+def _markers(n: Projection) -> Iterator[int]:
+    """A nested term may have its own bars. Resume at the next aligned outer arm."""
+    column = None
+    nested = False
+    for i in outer_indices(n.tokens, n.body):
+        t = n.tokens[i]
+        if t.value == "|":
+            if column is None:
+                column = t.column
+            if t.column == column and t.line > n.tokens[i - 1].line:
+                nested = False
+        if nested:
+            continue
+        if t.value in {"where", "termination_by", "decreasing_by"}:
+            return
+        if i != n.body and t.value in {"match", "match?", "fun", "λ", "do", "by"}:
+            nested = True
+        else:
+            yield i
+
+
 def _patterns(n: Projection) -> Iterator[tuple[int, int, int, int]]:
     """Match commas at the arm's own depth. A nested match has its own subject."""
     starts = []
-    for i in outer_indices(n.tokens, n.body):
+    for i in _markers(n):
         word = n.tokens[i].value
-        if i != n.body and word in {"match", "match?", "fun", "λ", "do", "by", "where"}:
-            break
         if word == "|":
             starts = [i]
         elif word == "," and starts:
@@ -127,7 +146,7 @@ def matched_fields(n: Projection, typ: list[Token]) -> dict[int, tuple[int, Decl
         return {}
     result = {}
     for arm, k, first, stop in _patterns(n):
-        if k >= len(subjects):
+        if k >= len(subjects) or len(subjects[k]) > 96:
             continue
         domain = subjects[k]
         if stop == first + 1 and n.tokens[first].kind == "ident":
