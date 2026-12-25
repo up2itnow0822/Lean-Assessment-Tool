@@ -908,3 +908,23 @@ intermediate candidates, the review findings and the regression studies.
   case. Lean accepted all 96 expected sorts and rejected all 96
   opposites. Both readers located the same 48 unfinished values.
   Repeat the evidence on the installed archive and obtain both reviews.
+- 2026-12-25 — Rejected the ninth archive. A program parameter named
+  `trivial` could hide a missing value. Witness tactics, local defaults
+  and closing notation bars could also change later name resolution.
+  Replayed 28 originals in both modes after correcting these cases.
+  Each located 19 errors and 60 references across 153 declarations.
+  The only overall score difference came from a compiler warning for
+  a parameter used solely as evidence. The gate results agreed.
+- 2026-12-25 — A separate comparison exposed eight inferred proofs left
+  in scope. Followed short result paths and checked 192 additional
+  cases with Lean. Both readers found the same 42 missing program
+  values and excluded all 96 proof variants. A first attempt dropped
+  calls when a trailing helper shadowed a proof function. Indexing the
+  helper names first restored all 564 continuation and 606 trailing
+  call sites. The archive pilot now also excludes a local proof returned
+  by a match in `tests/elab/1026.lean`. Repeat on the installed wheel.
+- 2026-12-25 — This branch exceeded a single page of GitHub commits.
+  The merge check now follows the full list, rejecting missing or repeated
+  identifiers and changed snapshots. Four live pages returned the same
+  31 commits and comment records as a single page on pull request 3.
+  Require fresh independent review and complete checks on the next head.

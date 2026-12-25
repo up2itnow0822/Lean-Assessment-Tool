@@ -140,6 +140,12 @@ VALUES = [
 ]
 
 
+def locations(decl, offset):
+    for i, line in enumerate(decl.splitlines(), offset + 1):
+        for marker in re.finditer("sorry", line):
+            yield i, marker.start() + 1
+
+
 def cases():
     """Label declaration names and placeholder positions before either reader runs."""
     lines = ["def amount (n : Nat) := n", "def cert (ok : True) := ok"]
@@ -154,12 +160,8 @@ def cases():
                 )
                 if is_data:
                     programs.append(name)
-                for line in decl.splitlines():
-                    lines.append(line)
-                    if is_data:
-                        holes.extend(
-                            (len(lines), m.start() + 1) for m in re.finditer("sorry", line)
-                        )
+                    holes.extend(locations(decl, len(lines)))
+                lines.extend(decl.splitlines())
     return "\n".join(lines) + "\n", programs, holes
 
 

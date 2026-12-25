@@ -150,6 +150,26 @@ Only the final `fee` on the first line of the body uses the local value 2.
 The next line uses the file's `fee`, so **Programs** links `total` to that
 definition. A local alias for a proposition follows the same scope rule.
 
+A default argument can contain its own local bindings. In
+`def pickup (n : Nat := let fee := 2; fee) := n`, both occurrences of
+`fee` belong to the default. Changing it to `(n : Nat := fee)` makes
+`pickup` use the file's definition. A trailing `where` helper can also
+take precedence over a parameter throughout the body.
+
+### Names that look like proofs
+
+```lean
+def cost (trivial : Nat) := open Nat in trivial + (sorry : Nat)
+def evidence (ok : True) := open Nat in ok
+def keep (ok : True) := let saved := id ok; saved
+```
+
+The first definition takes a number. The report points to the missing
+number even though `trivial` is a common proof name. Both later definitions
+return evidence for `True`, so neither contributes to a program score.
+A local `open` applies only within its expression. For example, the comma
+after a completed `by exists 3` in a pair can introduce the next component.
+
 When checking a more complex example, look for the type of the entire
 expression. In `(sorry : if b then True else False)` both branches are
 propositions. In `(sorry : if b then Nat else Unit)` both branches require

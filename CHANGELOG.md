@@ -11,6 +11,9 @@
   tokens. Keep explicitly shown evidence and local proof edits out of the
   advice, including whitespace checks. Follow local type aliases across
   `show` and ascribed operands. Recognize scoped nonnegative scalar types.
+- Distinguish names such as `trivial` bound to numbers from proofs returned
+  through short functions, local bindings and branches. Respect the scope
+  of parameter defaults and trailing helpers when tracing a call.
   Trace completed positional calls and distinguish a function named `next`
   from a tactic with the same spelling. Keep a written local predicate
   and its proof arguments separate from executable type families. Show
