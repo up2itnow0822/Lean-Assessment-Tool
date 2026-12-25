@@ -222,7 +222,10 @@ def _after_bar(tokens: list[Token], i: int, start: int) -> bool:
         return False
     if tokens[start - 2].end != bar.start or tokens[start - 2].value == "|":
         return False
-    return tokens[i].value in NAMED | CHECKS
+    # Directives such as "end" and "open" change the meaning of all
+    # subsequent names. They can also be indented inside a namespace.
+    # Only ordinary identifiers could still be the next pattern.
+    return tokens[i].value not in ORDINARY or _wrapped_command(tokens, i)
 
 
 def _candidate(tokens: list[Token], i: int, start: int, after_check: Token | None) -> bool:
@@ -233,6 +236,10 @@ def _candidate(tokens: list[Token], i: int, start: int, after_check: Token | Non
     if not start:
         return True
     prev = tokens[start - 1]
+    if prev.value == "|":
+        # A closing bar in |x| can end a definition. A leading bar before
+        # a constructor, pattern or quotation cannot end a command.
+        return _after_bar(tokens, i, start)
     indented = (
         {"open", "set_option", "module"}
         if after_check
@@ -240,10 +247,6 @@ def _candidate(tokens: list[Token], i: int, start: int, after_check: Token | Non
     )
     if tokens[start].column > 1 and tokens[i].value in indented:
         return False
-    if prev.value == "|":
-        # A closing bar in |x| can end a definition. A leading bar before
-        # a constructor, pattern or quotation cannot end a command.
-        return _after_bar(tokens, i, start)
     if prev.value in {"`", ".", "class", "deriving", "syntax"}:
         return False
     return _fresh_command(tokens, i, start, bool(after_check))
