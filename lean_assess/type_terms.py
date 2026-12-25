@@ -303,7 +303,7 @@ def let_parts(tokens: list[Token]) -> Binding | None:
     if start >= len(tokens) or tokens[start].value not in {":", ":="}:
         return None
     assign = next(
-        (i for i in group_indices(tokens, pairs, start, len(tokens)) if tokens[i].value == ":="),
+        (i for i, word in signature_tokens(tokens, start) if word == ":="),
         None,
     )
     if assign is None or assign + 2 >= len(tokens):

@@ -7,9 +7,15 @@ from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import Protocol
 
-from .domain_names import Earlier, default_names, mentioned, parameter_group
+from .domain_names import Earlier, default_names, mentioned
 from .identifiers import canonical, parent_name
-from .input_roles import local_inputs
+from .input_roles import (
+    Group,
+    InputScope,
+    arrow_groups,
+    binder_fields,
+    function_inputs,
+)
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameter, Parameters, Record, Variable
 from .section_vars import SectionSlots
@@ -18,7 +24,7 @@ from .syntax import NAMED_PROGRAMS, QUANTIFIERS, TYPES, Command, signature_token
 from .type_terms import ARROWS, arrow_domains, matching_pairs, typed_binders, ungroup
 
 
-class ParameterScope(Protocol):
+class ParameterScope(InputScope, Protocol):
     """The visible signatures needed while reading a list of binders."""
 
     variables: dict[str, list[Variable]]
@@ -32,39 +38,13 @@ class ParameterScope(Protocol):
 
     def requirements(self, label: str) -> tuple[tuple[str, int], ...]: ...
 
-    def role(self, domain: list[Token], local: Exports) -> bool | None: ...
-
-    def binding(self, typ: list[Token], binders: Exports) -> Declaration: ...
-
     def infer_proposition(self, domain: list[Token], local: Exports) -> None: ...
-
-
-Group = tuple[list[tuple[str, list[Token]]], bool]
-
-
-def _groups(head: list[Token]) -> Iterator[Group]:
-    pairs = matching_pairs(head)
-    # Universe parameters such as f.{u,v} are not term arguments.
-    levels = len(head) > 1 and head[0].value == "." and head[1].value == "{"
-    i = pairs.get(1, len(head)) + 1 if levels else 0
-    while i < len(head):
-        word = head[i].value
-        if i in pairs and word in {"(", "{", "⦃", "["}:
-            end = pairs[i] + 1
-            yield parameter_group(head[i:end]), word != "("
-            i = end
-        elif head[i].kind == "ident":
-            yield [(word, [])], False
-            i += 1
-        else:
-            yield [], False
-            return
 
 
 def binder_groups(head: list[Token]) -> list[Earlier]:
     """Keep untyped binders and instance constraints in their written order."""
     groups = []
-    for fields, _ in _groups(head):
+    for fields, _ in binder_fields(head):
         if fields:
             names = [canonical(name) for name, _ in fields if name != "_"]
             groups.append(Earlier(names, fields[0][1]))
@@ -75,7 +55,7 @@ def complete_binders(
     props: ParameterScope, head: list[Token], local: Exports, *, shadow: bool = False
 ) -> None:
     """Supply names and simple constraints omitted from ordinary typed binders."""
-    for group, _ in _groups(head):
+    for group, _ in binder_fields(head):
         if not group:
             continue
         domain = group[0][1]
@@ -86,52 +66,6 @@ def complete_binders(
             key = canonical(name)
             if key != "_" and (shadow or key not in local):
                 local[key] = Declaration(False)
-
-
-def _arrows(typ: list[Token]) -> Iterator[Group]:
-    if not any(t.value in ARROWS or t.value in {"∀", "forall"} for t in typ):
-        return
-    for domain in arrow_domains(typ):
-        if domain[0].value in {"∀", "forall"}:
-            if (
-                len(domain) > 1
-                and domain[1].kind == "ident"
-                and (bare := list(typed_binders(domain)))
-            ):
-                yield bare, False
-            else:
-                yield from _groups(domain[1:])
-            continue
-        if (
-            domain[0].value in {"(", "{", "⦃", "["}
-            and matching_pairs(domain).get(0) == len(domain) - 1
-            and (binders := list(typed_binders(domain)))
-        ):
-            yield binders, domain[0].value != "("
-            continue
-        yield [("_", domain)], False
-
-
-def lambda_binders(head: list[Token]) -> list[tuple[str, list[Token]]]:
-    """Keep the declared positions of direct lambda parameters, including wildcards."""
-    result = []
-    for fields, implicit in _groups(head):
-        if implicit or not fields:
-            return []
-        result.extend(fields)
-    return result
-
-
-def domains(typ: list[Token], *, include_implicit: bool = False) -> list[tuple[str, list[Token]]]:
-    """Implicit inputs only have a known position in an explicit @ application."""
-    if len(typ) > 96:
-        return []
-    result = []
-    for fields, implicit in _arrows(typ):
-        if (implicit and not include_implicit) or not fields:
-            return []
-        result.extend(fields)
-    return result
 
 
 def _receiver_type(typ: list[Token], owner: str, scope: ParameterScope) -> bool:
@@ -160,7 +94,7 @@ def class_slots(head: list[Token]) -> tuple[tuple[str, int], ...]:
     positions: dict[str, int] = {}
     required = []
     brackets = _instance_starts(head)
-    for fields, implicit in _groups(head):
+    for fields, implicit in binder_fields(head):
         if not fields:
             break
         if not implicit:
@@ -240,7 +174,7 @@ def _generalize(props: ParameterScope, domain: list[Token], depth: int) -> None:
 def register_variables(props: ParameterScope, tokens: list[Token], depth: int) -> None:
     """Record dependencies on earlier variables, shared by a whole binder group."""
     local: Exports = {}
-    for fields, implicit in _groups(tokens):
+    for fields, implicit in binder_fields(tokens):
         if not fields:
             continue
         if not fields[0][1]:
@@ -251,8 +185,8 @@ def register_variables(props: ParameterScope, tokens: list[Token], depth: int) -
         _generalize(props, domain, depth)
         deps = tuple(k for k in mentioned(domain) if props.section_variable(k))
         decl = props.binding(domain, local)
-        if args := domains(domain):
-            inputs, _ = local_inputs(props, args, local)
+        inputs, _ = function_inputs(props, domain, local)
+        if inputs:
             decl = replace(decl, inputs=inputs)
         item = Variable(depth, decl, implicit, props.role(domain, local), deps, domain[0].start)
         for label, _ in fields:
@@ -312,7 +246,7 @@ def _member_names(tokens: list[Token], bound: set[str]) -> set[str]:
     colon = next((i for i, word in signature_tokens(tokens, 0) if word == ":"), end)
     local = bound.copy()
     used = set()
-    for fields, _ in _groups(tokens[: min(colon, end)]):
+    for fields, _ in binder_fields(tokens[: min(colon, end)]):
         if fields:
             used.update(mentioned(fields[0][1]) - local)
             local.update(canonical(name) for name, _ in fields)
@@ -332,7 +266,7 @@ def type_section(
         captured.update(_member_names(cmd.tokens[start + 1 : stop], bound))
         if cmd.kind in {"structure", "class"}:
             bound.add(canonical(cmd.tokens[start].value))
-    inherited = _section(props, tuple(_groups(head)), typ, [], captured, head)
+    inherited = _section(props, tuple(binder_fields(head)), typ, [], captured, head)
     return tuple(inherited or ())
 
 
@@ -398,6 +332,12 @@ class _Binders:
             if self.scope.auto_type(key):
                 self.inferred[key] = Parameter(key, None, implicit=True, generalized=True)
 
+    def extend(self, typ: list[Token]) -> None:
+        for fields, implicit in arrow_groups(typ, self.scope, self.local):
+            if not fields:
+                break
+            self.add(fields, implicit)
+
     def add(self, fields: list[tuple[str, list[Token]]], implicit: bool) -> None:
         domain = fields[0][1]
         if len(domain) >= 3 and domain[0].value == "@" and domain[1].value == "&":
@@ -431,15 +371,17 @@ def parameters(
         head = head[:-1]
     # A name in the result type belongs to that type. Only parameters
     # before the colon also bind references in the implementation.
-    written = tuple(_groups(head))
+    written = tuple(binder_fields(head))
     section = _section(props, written, typ, body, captured, head)
     if section is None:
         return ()
     binders = _Binders(props, parent_name(name), [])
-    for fields, implicit in (*written, *_arrows(typ)):
+    for fields, implicit in written:
         if not fields:
             break
         binders.add(fields, implicit)
+    else:
+        binders.extend(typ)
     if not any(p.proof is not None for p in (*section, *binders.inputs)):
         return ()
     binders.infer(typ)

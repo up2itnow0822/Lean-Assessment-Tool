@@ -25,6 +25,22 @@ def signature_tokens(tokens: list[Token], start: int) -> Iterator[tuple[int, str
             yield i, word
 
 
+def typed_assignment(head: list[Token], binding: int) -> int | None:
+    """Find the value after a local annotation containing its own binding."""
+    if (
+        binding < 2
+        or head[binding - 1].value not in {":", "→", "->", ","}
+        or not any(head[j].value == ":" for j in outer_indices(head[:binding]))
+    ):
+        return None
+    for j, word in signature_tokens(head, binding):
+        if word in {"←", "<-", "|", "where"}:
+            return None
+        if word == ":=":
+            return j
+    return None
+
+
 def outer_indices(tokens: list[Token], start: int = 0) -> Iterator[int]:
     depth = 0
     for i in range(start, len(tokens)):

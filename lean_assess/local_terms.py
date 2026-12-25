@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .declaration_header import LOCAL_BINDINGS, typed_assignment
 from .identifiers import canonical
 from .lexer import CLOSE, OPEN
 from .model import Token
@@ -66,14 +67,17 @@ def binding_separator(tokens: list[Token], i: int) -> int | None:
     head = tokens[i + 1 : i + 97]
     # Local recursion can give equations directly after a return type.
     stops = {":=", "|"} if head and head[0].value == "rec" else {":="}
-    k = next((j for j in outer_indices(head) if head[j].value in stops), None)
-    # A monadic bind ends its own header. A later assignment or field
-    # in the do block cannot supply the value of this let.
-    if k is None or any(
-        head[j].value in {"let", "have", ";", "←", "<-"} for j in outer_indices(head[:k])
-    ):
-        return None
-    return i + k + 1
+    for j in outer_indices(head):
+        word = head[j].value
+        if word in stops:
+            return i + j + 1
+        if word in LOCAL_BINDINGS:
+            k = typed_assignment(head, j)
+            return None if k is None else i + k + 1
+        # A later assignment cannot supply the value of a monadic bind.
+        if word in {";", "←", "<-"}:
+            break
+    return None
 
 
 def _annotated_data(values: list[Token]) -> bool:

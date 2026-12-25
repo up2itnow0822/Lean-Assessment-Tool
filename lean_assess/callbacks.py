@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from .applications import Signature
+from .declaration_header import typed_assignment
 from .direct_calls import DirectCalls
 from .domain_names import Earlier
 from .identifiers import canonical
-from .input_roles import local_inputs
+from .input_roles import domains, function_inputs, lambda_binders, local_inputs
 from .local_scopes import ASSIGNMENTS, Shadows
 from .model import Token
-from .names import Declaration, Exports
-from .parameters import binder_groups, domains, lambda_binders
+from .names import Declaration, Exports, Parameters
+from .parameters import binder_groups
 from .prop_types import PropNames
 from .recursive_inputs import Inputs, RecursiveInputs
 from .result_bodies import ResultBodies
@@ -27,8 +28,6 @@ def explicit_domains(head: list[Token]) -> list[tuple[str, list[Token]]]:
     pairs = matching_pairs(head)
     i = 0
     while i < len(head):
-        if head[i].value == ":":
-            return fields + domains(head[i + 1 :])
         if head[i].value != "(" or i not in pairs:
             return []
         stop = pairs[i] + 1
@@ -40,12 +39,14 @@ def explicit_domains(head: list[Token]) -> list[tuple[str, list[Token]]]:
     return fields
 
 
-def callback_signature(typ: list[Token], props: PropNames, local: Exports) -> Signature | None:
-    """Keep the argument roles visible when a callback was bound."""
-    args = domains(typ)
-    if not args:
+def callback_signature(
+    typ: list[Token], props: PropNames, local: Exports, prefix: Parameters = ()
+) -> Signature | None:
+    """Resolve the result type after the written parameters of a local helper."""
+    rest, result = function_inputs(props, typ, local)
+    fields = prefix + rest
+    if not fields:
         return None
-    fields, result = local_inputs(props, args, local)
     proves = props.proposition(typ, result)
     if proves or any(p.proof is not None for p in fields):
         return Signature(fields, proves)
@@ -306,16 +307,14 @@ class Callbacks(DirectCalls):
         head = self.t[name + 1 : sep]
         if not head:
             return self._closure(name, sep)
-        fields = explicit_domains(head)
-        if not fields:
+        colon = next((i for i in outer_indices(head) if head[i].value == ":"), len(head))
+        fields = explicit_domains(head[:colon])
+        if colon and not fields:
             return {}
         scope = self.n.scope_at(name)
         slots, local = local_inputs(scope, fields, self.n.visible_types(head, name))
-        start = next((i + 1 for i in outer_indices(head) if head[i].value == ":"), None)
-        proves = start is not None and scope.proposition(head[start:], local)
-        if proves or any(p.proof is not None for p in slots):
-            return {canonical(self.t[name].value): Signature(slots, proves)}
-        return {}
+        sig = callback_signature(head[colon + 1 :], scope, local, slots)
+        return {canonical(self.t[name].value): sig} if sig else {}
 
     def _following(self, start: int, stop: int, helpers: dict[str, Signature]) -> None:
         if helpers:
@@ -326,7 +325,10 @@ class Callbacks(DirectCalls):
         head = self.t[name : name + 96]
         for j in outer_indices(head):
             word = head[j].value
-            if word in LOCAL_BINDINGS or word in FUN_ARROWS or word in {";", "where"}:
+            if word in LOCAL_BINDINGS:
+                k = typed_assignment(head, j)
+                return None if k is None else name + k
+            if word in FUN_ARROWS or word in {";", "where"}:
                 break
             if word in ASSIGNMENTS or word == "|":
                 return name + j

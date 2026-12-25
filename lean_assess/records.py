@@ -7,11 +7,10 @@ from dataclasses import dataclass, replace
 from typing import Protocol
 
 from .identifiers import canonical
-from .input_roles import local_inputs
+from .input_roles import function_inputs, lambda_binders, local_inputs
 from .lexer import CLOSE
 from .model import Token
 from .names import Arity, Declaration, Exports, Record, Shape
-from .parameters import domains, lambda_binders
 from .prop_types import PropNames
 from .specialization import arity
 from .syntax import Command, Scope, outer_indices, signature_tokens
@@ -118,10 +117,10 @@ def _field_type(
         decl = replace(decl, arity=arity(header, []).followed_by(decl.arity or Arity(0, 0)))
     fields = lambda_binders(header)
     if fields or not header:
-        slots = fields + domains(typ)
-        if slots:
-            inputs, _ = local_inputs(props, slots, params)
-            decl = replace(decl, field_inputs=inputs)
+        first, _ = local_inputs(props, fields, params)
+        rest, _ = function_inputs(props, typ, local)
+        if first or rest:
+            decl = replace(decl, field_inputs=first + rest)
     return decl, props.proposition(typ, local)
 
 

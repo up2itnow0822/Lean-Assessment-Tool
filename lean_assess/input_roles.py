@@ -2,11 +2,23 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Protocol
 
+from .domain_names import parameter_group
 from .identifiers import canonical
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters
+from .syntax import LOCAL_BINDINGS
+from .type_terms import (
+    ARROWS,
+    Binding,
+    arrow_domains,
+    local_binding,
+    matching_pairs,
+    typed_binders,
+    ungroup,
+)
 
 
 class InputScope(Protocol):
@@ -14,12 +26,44 @@ class InputScope(Protocol):
 
     def binding(self, typ: list[Token], binders: Exports) -> Declaration: ...
 
+    def binding_result(
+        self, parts: Binding, binders: Exports | None, depth: int
+    ) -> tuple[list[Token], Exports | None]: ...
+
+
+def function_type(
+    scope: InputScope, typ: list[Token], local: Exports
+) -> tuple[list[Token], Exports]:
+    """Read the body of type-level lets before splitting any arrows.
+
+    The body may begin with a quantified binder. An arrow in the
+    initializer, or after a quantifier, cannot stand in for that binder.
+    """
+    if not typ or typ[0].value not in LOCAL_BINDINGS | {"("}:
+        return typ, local
+    for depth in range(16):
+        term = ungroup(typ)
+        if not term or term[0].value not in LOCAL_BINDINGS:
+            return term, local
+        parts = local_binding(term)
+        if not parts:
+            break
+        typ, inner = scope.binding_result(parts, local, depth)
+        local = inner or {}
+    return [], local
+
 
 def local_inputs(
     scope: InputScope, fields: list[tuple[str, list[Token]]], outer: Exports
 ) -> tuple[Parameters, Exports]:
     """A parameter may change the sort of later inputs and the result."""
     local = dict(outer)
+    return _resolve(scope, fields, local), local
+
+
+def _resolve(
+    scope: InputScope, fields: list[tuple[str, list[Token]]], local: Exports
+) -> Parameters:
     inputs = []
     previous = None
     value = Declaration(False)
@@ -33,4 +77,117 @@ def local_inputs(
         inputs.append(Parameter(name, role))
         if name and name != "_":
             local[name] = value
-    return tuple(inputs), local
+    return tuple(inputs)
+
+
+Group = tuple[list[tuple[str, list[Token]]], bool]
+
+
+def binder_fields(head: list[Token]) -> Iterator[Group]:
+    pairs = matching_pairs(head)
+    # Universe parameters such as f.{u,v} are not term arguments.
+    levels = len(head) > 1 and head[0].value == "." and head[1].value == "{"
+    i = pairs.get(1, len(head)) + 1 if levels else 0
+    while i < len(head):
+        word = head[i].value
+        if i in pairs and word in {"(", "{", "⦃", "["}:
+            end = pairs[i] + 1
+            yield parameter_group(head[i:end]), word != "("
+            i = end
+        elif head[i].kind == "ident":
+            yield [(word, [])], False
+            i += 1
+        else:
+            yield [], False
+            return
+
+
+def _domains(
+    typ: list[Token], scope: InputScope | None, local: Exports | None
+) -> Iterator[list[Token]]:
+    # Ordinary signatures need one linear pass. In a short dependent chain
+    # an intervening let sees preceding binders, so consume one input at a
+    # time and introduce its bindings only when we reach its continuation.
+    if (
+        scope is None
+        or local is None
+        or len(typ) > 96
+        or not any(t.value in LOCAL_BINDINGS for t in typ)
+    ):
+        yield from arrow_domains(typ)
+        return
+    while typ:
+        term, visible = function_type(scope, typ, local)
+        if visible is not local:
+            local.update(visible)
+        parts = arrow_domains(term)
+        if not parts:
+            return
+        yield parts[0]
+        typ = term[len(parts[0]) + 1 :]
+
+
+def _quantifier(domain: list[Token]) -> Iterator[Group]:
+    if len(domain) > 1 and domain[1].kind == "ident" and (bare := list(typed_binders(domain))):
+        yield bare, False
+    else:
+        yield from binder_fields(domain[1:])
+
+
+def arrow_groups(
+    typ: list[Token], scope: InputScope | None = None, local: Exports | None = None
+) -> Iterator[Group]:
+    if not any(t.value in ARROWS or t.value in {"∀", "forall"} for t in typ):
+        return
+    for domain in _domains(typ, scope, local):
+        if domain[0].value in LOCAL_BINDINGS:
+            yield [], False
+            return
+        if domain[0].value in {"∀", "forall"}:
+            yield from _quantifier(domain)
+            continue
+        if (
+            domain[0].value in {"(", "{", "⦃", "["}
+            and matching_pairs(domain).get(0) == len(domain) - 1
+            and (binders := list(typed_binders(domain)))
+        ):
+            yield binders, domain[0].value != "("
+            continue
+        yield [("_", domain)], False
+
+
+def lambda_binders(head: list[Token]) -> list[tuple[str, list[Token]]]:
+    """Keep the declared positions of direct lambda parameters, including wildcards."""
+    result = []
+    for fields, implicit in binder_fields(head):
+        if implicit or not fields:
+            return []
+        result.extend(fields)
+    return result
+
+
+def domains(typ: list[Token], *, include_implicit: bool = False) -> list[tuple[str, list[Token]]]:
+    """Implicit inputs only have a known position in an explicit @ application."""
+    if len(typ) > 96:
+        return []
+    result = []
+    for fields, implicit in arrow_groups(typ):
+        if (implicit and not include_implicit) or not fields:
+            return []
+        result.extend(fields)
+    return result
+
+
+def function_inputs(
+    scope: InputScope, typ: list[Token], outer: Exports
+) -> tuple[Parameters, Exports]:
+    """Resolve a function value whose arguments must all be explicit."""
+    if len(typ) > 96:
+        return (), outer
+    local = dict(outer)
+    slots = []
+    for fields, implicit in arrow_groups(typ, scope, local):
+        if implicit or not fields:
+            return (), outer
+        slots.extend(_resolve(scope, fields, local))
+    return tuple(slots), local

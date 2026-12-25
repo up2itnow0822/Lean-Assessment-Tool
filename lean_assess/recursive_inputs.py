@@ -6,9 +6,9 @@ from collections.abc import Iterator
 
 from .atoms import atom_end
 from .identifiers import canonical
+from .input_roles import domains
 from .local_scopes import LocalScopes
 from .model import Span, Token
-from .parameters import domains
 from .type_terms import lambda_arrow, result_forms, ungroup
 
 Inputs = list[tuple[str, list[Token]]]

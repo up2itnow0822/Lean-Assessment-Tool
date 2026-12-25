@@ -143,7 +143,10 @@ def _bindings(
         yield from _quantified(t, pairs, i)
     elif i in pairs:
         yield from _dependent(t, pairs, i)
-    elif domain and word in LOCAL_BINDINGS:
+    elif word in LOCAL_BINDINGS and (domain or (i and t[i - 1].value in ARROWS | {":"})):
+        # Type annotations in a program can contain local type aliases.
+        # A comma inside ∀ belongs to the type, and the following value
+        # starts at its own outer assignment.
         section = t[i : i + LIMIT]
         parts = let_parts(section)
         if parts and parts[0]:

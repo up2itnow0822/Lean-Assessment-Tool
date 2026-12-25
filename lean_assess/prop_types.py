@@ -285,7 +285,7 @@ class PropNames(ValueScope):
                 return replace(decl, inputs=tuple(replace(p, receiver=False) for p in args))
         return decl
 
-    def _continuation(
+    def binding_result(
         self, parts: Binding, binders: Exports | None, depth: int
     ) -> tuple[list[Token], Exports | None]:
         """The final expression sees the local name. Its initializer does not."""
@@ -312,7 +312,7 @@ class PropNames(ValueScope):
                 inputs = inputs.followed_by(result.arity)
             return replace(result, arity=inputs)
         if depth < 16 and (binding := local_binding(rhs)):
-            body, inner = self._continuation(binding, local, depth)
+            body, inner = self.binding_result(binding, local, depth)
             return self.inferred(body, inner, protected, depth + 1)
         inputs, data, receiver = self._alias_inputs(rhs, local)
         predicate = bool(self._unapplied(rhs, local)) or self.proposition(rhs, local, depth)
@@ -350,7 +350,7 @@ class PropNames(ValueScope):
         )
         if parts is None:
             return False
-        body, inner = self._continuation(parts, binders, depth)
+        body, inner = self.binding_result(parts, binders, depth)
         return self.proposition(body, inner, depth + 1)
 
     def _proposition_result(
