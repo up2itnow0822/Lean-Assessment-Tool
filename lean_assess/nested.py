@@ -193,6 +193,9 @@ class Nested:
         # Begin at the assignment. A comma in a quantified hypothesis
         # belongs to its type. The value can have commas of its own,
         # including witness lists, braced tactics and constructor terms.
+        t = self.tokens
+        if t[rhs].value == "by" and rhs + 1 < len(t) and t[rhs + 1].value != "{":
+            return term_end(t, rhs, binding=t[start])
         end = self.hypotheses.body_end(start, rhs - 1)
         return rhs - 1 if end is None else end
 

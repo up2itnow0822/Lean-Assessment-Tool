@@ -35,7 +35,7 @@ NEEDS_TERM = LOCAL_BINDINGS | {
     "for",
     "where",
 }
-END_SYMBOLS = set(CLOSE) | {"?", "!", "∅", "⊤", "⊥", "›", "¹", "⋯"}
+END_SYMBOLS = set(CLOSE) | {"..", "?", "!", "∅", "⊤", "⊥", "›", "¹", "⋯"}
 
 
 def term_break(tokens: list[Token], i: int) -> bool:

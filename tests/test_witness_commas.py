@@ -85,3 +85,61 @@ class WitnessCommas(unittest.TestCase):
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_trusted(self):
         self.verify(evaluate)
+
+
+CONTINUATIONS = """def fee := 7
+def credit : Nat :=
+  have _ok : 2 ≤ 3 := Nat.le_succ ..
+  fee + (sorry : Nat)
+def nextValue : Nat := by
+  have _ok : 2 = 2 := by conv =>
+    lhs
+    rfl
+  exact fee + (sorry : Nat)
+def amount : Nat := Id.run do
+  let value ← pure (sorry : Nat)
+  if h : value = 2 then return fee
+  let mut sum := value
+  sum := sum + fee
+  return sum
+def another : Nat := Id.run do
+  let value : Nat <- pure (sorry : Nat)
+  if h : value = 2 then return fee
+  let mut sum := value
+  sum := sum + fee
+  return sum
+def total : Nat :=
+  have _ok : 2 ≤ 3 := Nat.le_succ ..
+  fee + 1
+#guard total == 8
+"""
+
+
+class ProofContinuations(unittest.TestCase):
+    def check(self, reader):
+        r = reader(CONTINUATIONS)
+        rows = r["files"][0]
+        self.assertEqual(r["summary"]["checks"], 1)
+        self.assertFalse(r["summary"].get("unconfirmed_checks"))
+        self.assertEqual(
+            [
+                (f["line"], f["column"], f["rule"])
+                for f in r["findings"]
+                if f["severity"] == "error"
+            ],
+            [
+                (line, raw.index("sorry") + 1, "COR001")
+                for line, raw in enumerate(CONTINUATIONS.splitlines(), 1)
+                if "sorry" in raw
+            ],
+        )
+        names = {u["name"] for u in rows["declarations"] if u["references"] == ["fee"]}
+        self.assertEqual(names, {"credit", "nextValue", "amount", "another", "total"})
+        self.assertIn([6, 3, 8, 8], rows["embedded_ranges"])
+
+    def test_source(self):
+        self.check(lambda text: assess({"Fares.lean": text}))
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_trusted(self):
+        self.check(evaluate)

@@ -31,20 +31,30 @@ def proof_value(tokens: list[Token], scope: ValueScope, local: Exports) -> bool:
     return not any(tokens[i].value in {"|>", "▸", ","} for i in outer_indices(tokens, start))
 
 
-def term_end(tokens: list[Token], i: int, *, local: bool = False) -> int:
+def _indent(tokens: list[Token], i: int, local: bool, binding: Token | None) -> int:
+    if not local and i + 1 < len(tokens) and tokens[i + 1].line > tokens[i].line:
+        return tokens[i + 1].column - 1
+    return (binding or tokens[i]).column
+
+
+def term_end(
+    tokens: list[Token], i: int, *, local: bool = False, binding: Token | None = None
+) -> int:
     """Exclusive token boundary of an indented term or local hypothesis."""
     base = tokens[i]
     depth = 0
-    indent = base.column
-    if not local and i + 1 < len(tokens) and tokens[i + 1].line > base.line:
-        indent = tokens[i + 1].column - 1
+    # In a local unbraced proof, tactic punctuation belongs to the proof.
+    # A dedent to the binding can resume the surrounding computation.
+    ends = set(CLOSE)
+    if not binding:
+        ends.add(",")
+    if local:
+        ends.add(";")
+    indent = _indent(tokens, i, local, binding)
     for j in range(i + 1, len(tokens)):
         t = tokens[j]
-        if not depth:
-            if t.value in CLOSE or t.value == "," or (local and t.value == ";"):
-                return j
-            if t.line > base.line and t.column <= indent:
-                return j
+        if not depth and (t.value in ends or (t.line > base.line and t.column <= indent)):
+            return j
         depth += int(t.value in OPEN) - int(t.value in CLOSE)
     return len(tokens)
 
@@ -55,7 +65,11 @@ def binding_separator(tokens: list[Token], i: int) -> int | None:
     # Local recursion can give equations directly after a return type.
     stops = {":=", "|"} if head and head[0].value == "rec" else {":="}
     k = next((j for j in outer_indices(head) if head[j].value in stops), None)
-    if k is None or any(t.value in {"let", "have", ";"} for t in head[:k]):
+    # A monadic bind ends its own header. A later assignment or field
+    # in the do block cannot supply the value of this let.
+    if k is None or any(
+        head[j].value in {"let", "have", ";", "←", "<-"} for j in outer_indices(head[:k])
+    ):
         return None
     return i + k + 1
 
