@@ -266,7 +266,7 @@ class PropNames(ValueScope):
             decl = replace(decl, witness=True)
         if not decl.predicate and (cmd.kind in TYPES or decl.receiver_type == "_root_.Type"):
             decl = replace(decl, data_family=True)
-        if cmd.kind == "abbrev" and decl.data_family:
+        if cmd.kind == "abbrev" and not sig.inputs:
             decl = self._family_alias(cmd.tokens[body:], decl)
         self.names.register(name, decl, record.projections, scope.exposed(cmd))
 

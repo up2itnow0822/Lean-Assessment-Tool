@@ -93,17 +93,24 @@ class Declaration:
     element_type: str = ""
 
 
+def member_owners(
+    find: Callable[[str, int | None], Declaration | None], owner: str
+) -> Iterator[str]:
+    """Prefer the written owner and bound the work on cyclic aliases."""
+    for _ in range(12):
+        yield owner
+        decl = find(owner, None)
+        if not decl or not decl.alias_of:
+            break
+        owner = decl.alias_of
+
+
 def projected_member(
     find: Callable[[str, int | None], Declaration | None], owner: str, label: str
 ) -> Declaration | None:
-    """Bound the work even if an unfinished file has cyclic aliases."""
-    for _ in range(12):
-        if direct := find(owner + "." + label, None):
+    for candidate in member_owners(find, owner):
+        if direct := find(candidate + "." + label, None):
             return direct
-        decl = find(owner, None)
-        if not decl or not decl.alias_of:
-            return None
-        owner = decl.alias_of
     return None
 
 

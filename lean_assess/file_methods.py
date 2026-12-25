@@ -10,7 +10,7 @@ from .completed_calls import completed_calls
 from .expected_dot import wrapped_member
 from .identifiers import canonical, components, first_component, parent_name
 from .model import Program, Token
-from .names import Declaration, Exports
+from .names import Declaration, Exports, member_owners
 from .receivers import Receivers
 from .result_terms import ResultTerms
 from .specialization import arity
@@ -53,10 +53,13 @@ class MethodLinks(Receivers):
         typ = owner.receiver_type
         if not typ or first_component(typ) in self.n.binders:
             return ""
-        key = self._lookup(typ + "." + part)
-        if key in self.ambiguous or typ.removeprefix("_root_.") in self.ambiguous:
-            return ""
-        return key
+        for candidate in member_owners(lambda name, _: self.table.get(self._lookup(name)), typ):
+            key = self._lookup(candidate + "." + part)
+            if key in self.ambiguous or self._lookup(candidate) in self.ambiguous:
+                return ""
+            if key:
+                return key
+        return ""
 
     def _target(self, i: int, owner: Declaration, path: str, *, receiver: str = "") -> None:
         names = ["_root_." + receiver] if receiver else []

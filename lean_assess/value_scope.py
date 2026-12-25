@@ -43,15 +43,24 @@ def _positional(tokens: list[Token]) -> int:
     )
 
 
+def _matching_family(alias: Declaration, target: Declaration) -> bool:
+    return (alias.data_family and target.data_family) or (alias.predicate and target.predicate)
+
+
 class ValueScope(OpenScope):
     def _family_alias(self, rhs: list[Token], decl: Declaration) -> Declaration:
-        if len(rhs) > 96:
+        if len(rhs) > 96 or not (decl.data_family or decl.predicate):
             return decl
         term = ungroup(rhs)
-        if len(term) == 1 and term[0].kind == "ident":
-            target = self.nominal(canonical(term[0].value))
-            if target.startswith("_root_.") and self._resolve(target).data_family:
-                return replace(decl, alias_of=target)
+        if len(term) != 1 or term[0].kind != "ident":
+            return decl
+        target = self.nominal(canonical(term[0].value))
+        # A proof can be the receiver of a program that takes
+        # further data arguments. Preserve the written type.
+        if target in {"True", "False"} and not self.section_variable(target):
+            target = "_root_." + target
+        if target.startswith("_root_.") and _matching_family(decl, self._resolve(target)):
+            return replace(decl, alias_of=target)
         return decl
 
     def _collection(

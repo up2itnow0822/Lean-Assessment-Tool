@@ -13,6 +13,22 @@ from .syntax import FUN_ARROWS, outer_indices
 from .type_terms import ARROWS, arrow_domains, group_span
 
 
+def _tactic_ascription(section: list[Token]) -> int:
+    """A final `: Name` belongs to the group, even after named tactics.
+
+    Do not pick an earlier annotation on a local binding, or jump
+    across a comma to another component of a tuple.
+    """
+    if (
+        len(section) >= 5
+        and section[-2].value == ":"
+        and section[-1].kind == "ident"
+        and not any(section[k].value == "," for k in outer_indices(section, 1))
+    ):
+        return len(section) - 2
+    return 1
+
+
 class Receivers(LocalScopes):
     def __init__(self, projection: Projection):
         super().__init__(projection)
@@ -26,10 +42,10 @@ class Receivers(LocalScopes):
         show = self._word(a) == "show"
         # An initial tactic can itself be ascribed a type, as in
         # (by exact start : Counter).read. Nested tactics need their own scope.
-        first = int(self._word(a) == "by")
+        first = _tactic_ascription(section) if self._word(a) == "by" else 0
         for k in outer_indices(section, first):
             word = section[k].value
-            if word in FUN_ARROWS or word in {":=", ";", "let", "have", "fun", "λ", "by"}:
+            if word in FUN_ARROWS or word in {":=", ";", ",", "let", "have", "fun", "λ", "by"}:
                 break
             if word != ("from" if show else ":"):
                 continue
