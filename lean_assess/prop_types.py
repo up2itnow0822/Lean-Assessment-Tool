@@ -96,6 +96,15 @@ class PropNames(ValueScope):
             decl = replace(decl, arity=arity([], typ))
         return _receiver(self._collection(typ, decl, binders), typ, self)
 
+    def typed_value(
+        self, typ: list[Token], local: Exports, header: list[Token] | None = None
+    ) -> Declaration:
+        """A parameter can itself be a proof function, including its argument count."""
+        value = self.binding(typ, local, header)
+        if self.proposition(typ, local):
+            return replace(value, witness=True, arity=arity(header or [], typ))
+        return replace(value, arity=arity(header, typ)) if header else value
+
     def binders(
         self, tokens: list[Token], outer: Exports | None = None, *, evidence: bool = False
     ) -> Exports:
@@ -104,9 +113,7 @@ class PropNames(ValueScope):
         predicate = Declaration(False)
         for name, typ in typed_binders(tokens):
             if typ is not previous:
-                predicate = self.binding(typ, result)
-                if evidence and self.proposition(typ, result):
-                    predicate = replace(predicate, witness=True)
+                predicate = self.typed_value(typ, result) if evidence else self.binding(typ, result)
                 previous = typ
             result[canonical(name)] = predicate
         return result

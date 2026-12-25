@@ -129,11 +129,25 @@ def _nested(
 
 
 def _project_body(
-    program: Program, cmd: Command, scope: Scope, props: PropNames, sig: Registration
+    program: Program,
+    cmd: Command,
+    scope: Scope,
+    props: PropNames,
+    sig: Registration,
+    *,
+    infer: bool,
 ) -> tuple[list[Token], int, list[Span], Registration]:
     """Use the written signature for recursion, then publish the program's inputs."""
     inputs = props.inputs(cmd, scope, sig.typ, sig.body, [], set())
     nested = _nested(program, cmd, sig, scope, props, inputs)
+    if (
+        infer
+        and not sig.typ
+        and cmd.kind in VALUES
+        and sig.body < len(cmd.tokens)
+        and nested.local_types.returned_proof(sig.body, len(cmd.tokens))
+    ):
+        return [], 0, [], replace(sig, witness=True)
     for start, end, evidence in sig.record.defaults:
         nested.argument(start, end, evidence)
     spans = nested.regions(sig.typ, sig.record)
@@ -155,7 +169,10 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
     sig = Registration(typ, body, record, (), witness=proof and cmd.kind not in TYPES)
     projected, projected_body, spans = [], 0, []
     if not excluded:
-        projected, projected_body, spans, sig = _project_body(program, cmd, scope, props, sig)
+        projected, projected_body, spans, sig = _project_body(
+            program, cmd, scope, props, sig, infer=semantic is None
+        )
+        excluded = sig.witness
     # An instance called C.T must not shadow the class T in its own type.
     if cmd.local_name():
         props.register(cmd, scope, sig)

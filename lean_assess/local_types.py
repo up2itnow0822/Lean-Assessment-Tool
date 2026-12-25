@@ -12,7 +12,9 @@ from .model import Token
 from .names import Declaration, Exports
 from .show_terms import ascribed_domain, shown_domain
 from .specialization import arity
-from .type_terms import group_indices, is_predicate_type, matching_pairs, ungroup
+from .syntax import FUN_ARROWS
+from .term_opens import opened_span
+from .type_terms import group_indices, group_span, is_predicate_type, matching_pairs, ungroup
 
 
 class LocalTypes(Captures):
@@ -100,16 +102,14 @@ class LocalTypes(Captures):
             head, typ, assign = signature
             if typ:
                 local = self._context(typ, known)
-                decl = scope.binding(typ, local, head)
-                if scope.proposition(typ, local):
-                    decl = replace(decl, witness=True)
-                return replace(decl, arity=arity(head, typ)) if head else decl
+                return scope.typed_value(typ, local, head)
             end = self.initializers.get(i - 1, i)
             if assign + 1 < end <= assign + 97:
                 rhs = self.t[assign + 1 : end]
                 local = self._context(rhs, known)
                 value = self._inferred(i, rhs, local)
-                if proof_value(rhs, scope, local) or scope.proof_alias(rhs, local):
+                actual, term = scope.opened_value(rhs)
+                if proof_value(term, actual, local) or actual.proof_alias(term, local):
                     value = replace(value, witness=True)
                 if not head:
                     return value
@@ -119,7 +119,7 @@ class LocalTypes(Captures):
                 return replace(value, arity=inputs)
         elif typ := self._annotation(i):
             local = self._context(typ, known)
-            return replace(scope.binding(typ, local), witness=scope.proposition(typ, local))
+            return scope.typed_value(typ, local)
         return Declaration(False)
 
     @cached_property
@@ -147,6 +147,57 @@ class LocalTypes(Captures):
         if head_only:
             return scope.proof_alias([term[index]], local)
         return proof_value(term, scope, local) or scope.proof_alias(term, local)
+
+    def _results(self, start: int, end: int) -> list[tuple[int, int]]:
+        """Only the continuation of a binding determines the sort of the result."""
+        word = self._word(start)
+        if word in {"let", "have"}:
+            stop = self._after_initializer(start, start, end)
+            if start < stop < end:
+                return [(stop + int(self._word(stop) == ";"), end)]
+        elif word in {"fun", "λ"}:
+            for i in group_indices(self.t, self.n.pairs, start + 1, end):
+                if self._word(i) in FUN_ARROWS:
+                    return [(i + 1, end)]
+        elif word == "by" and self._word(start + 1) == "exact":
+            return [(start + 2, end)]
+        elif word in {"if", "bif"}:
+            return self._alternatives(start, end)
+        elif canonical(word) in {"id", "_root_.id"}:
+            local = self.context([self.t[start]])
+            if self.n.pairs.get(start + 1, start + 1) == end - 1 and self._wrapper(
+                start, self.t[start:end], local
+            ):
+                return [(start + 1, end)]
+        return []
+
+    def _alternatives(self, start: int, end: int) -> list[tuple[int, int]]:
+        indices = group_indices(self.t, self.n.pairs, start + 1, end)
+        parts = [i for i in indices if self._word(i) in {"if", "bif", "then", "else"}]
+        if [self._word(i) for i in parts] == ["then", "else"]:
+            left, right = parts
+            return [(left + 1, right), (right + 1, end)]
+        return []
+
+    def returned_proof(self, first: int, end: int) -> bool:
+        """Follow short result paths under their original lexical bindings.
+
+        Each step consumes a prefix or divides into disjoint branches. Never
+        transfer a role from a condition, argument or other operand alone.
+        """
+        if end - first > 96:
+            return False
+        pending = [(first, end)]
+        while pending:
+            start, stop = opened_span(self.n, *pending.pop())
+            start, stop = group_span(self.t, self.n.pairs, start, stop)
+            if start >= stop:
+                return False
+            if parts := self._results(start, stop):
+                pending.extend(parts)
+            elif not self.proof_reference(start, self.t[start:stop]):
+                return False
+        return True
 
     @staticmethod
     def _data_result(term: list[Token], decl: Declaration) -> bool:
