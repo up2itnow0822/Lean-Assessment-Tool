@@ -23,6 +23,13 @@ echo 'c96eb2d311c37b0a38cbd18c52d79a68f778bbd2d831abed7412d9850740f785  .venv/sa
 LC_ALL=C.UTF-8 ASSESS_PLAYWRIGHT_CHROMIUM=1 SARIF_SCHEMA="$PWD/.venv/sarif.json" bash tools/verify.sh
 ```
 
+CI also verifies the [CSLib source archive](docs/sources.md#sha-256-checksums)
+before extraction. To repeat those checks offline, set `CSLIB_SOURCE` to the
+extracted `cslib-4.38.0-rc2` directory before running `tools/verify.sh`.
+It regenerates the public interface and checks the labels in 401 files.
+These checks read source text and never run the library. See the
+[study commands](docs/sources.md#cslib-program-boundaries) for individual runs.
+
 CI selects the Chromium build installed by Playwright and a UTF-8 locale so
 directory uploads exercise the full Unicode filenames. Each browser suite prints
 its browser provider and version. For a second compatibility check, unset

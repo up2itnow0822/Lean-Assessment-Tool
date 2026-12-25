@@ -244,6 +244,11 @@ public report, once per file and once for the complete project. It exits
 unsuccessfully for a missing program, an unexpected example, a duplicate,
 or a proof without an exclusion range. The second independently rebuilds
 the interface and compares every byte. Neither command runs Lean code.
+The GitHub build verifies the archive hash above and runs both checks.
+An outdated interface can hide an unfinished program argument even when
+all public names still match. For example, `ConcreteExecution.history`
+expects an execution followed by evidence that it is well formed. The
+packaged interface must keep those two positions distinct.
 
 A separate reviewer labeled the target sort of every `example` in the
 archive before seeing the assessor's results. The [published labels](../tools/cslib_examples.json)

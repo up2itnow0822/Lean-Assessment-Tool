@@ -11,6 +11,10 @@ python3 -c 'import jsonschema, playwright'
 ruff check lean_assess tests tools
 ruff format --check lean_assess tests tools
 cat lean_assess/ui/{common,policy,pages,programs,table,revision,integrity,report,selection,app}.js | node --check
+if [[ -n "${CSLIB_SOURCE:-}" ]]; then
+  python3 -m tools.export_cslib "$CSLIB_SOURCE" | cmp - lean_assess/cslib-scope.txt
+  python3 -m tools.example_study "$CSLIB_SOURCE"
+fi
 lean lean_assess/Bridge.lean
 lean --run tools/ExportPredicates.lean | diff -u lean_assess/std-predicates.txt -
 lean --run tools/InputOracle.lean | diff -u lean_assess/std-inputs.txt -

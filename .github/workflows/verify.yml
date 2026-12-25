@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           python3 -m pip install --only-binary :all: --require-hashes -r tools/ci-linux-py312.lock
           python3 -m playwright install --with-deps chromium
-      - name: Verify and unpack Lean and the SARIF schema
+      - name: Verify Lean, the CSLib snapshot and the SARIF schema
         working-directory: ${{ runner.temp }}
         run: |
           set -euo pipefail
@@ -34,6 +34,10 @@ jobs:
           curl -fsSL --retry 3 -o sarif.json https://json.schemastore.org/sarif-2.1.0.json
           echo 'c96eb2d311c37b0a38cbd18c52d79a68f778bbd2d831abed7412d9850740f785  sarif.json' | sha256sum -c -
           echo "SARIF_SCHEMA=$RUNNER_TEMP/sarif.json" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 --max-filesize 2000000 -o cslib.zip https://codeload.github.com/leanprover/cslib/zip/refs/tags/v4.38.0-rc2
+          echo 'b413853f03470da9ce0d1b794c1af1397d489dfb7f5de7daf6556d5fc43836ce  cslib.zip' | sha256sum -c -
+          python3 -I -m zipfile -e cslib.zip cslib
+          echo "CSLIB_SOURCE=$RUNNER_TEMP/cslib/cslib-4.38.0-rc2" >> "$GITHUB_ENV"
       - name: Test source, compiler, browser, CLI and installed package
         env:
           ASSESS_PLAYWRIGHT_CHROMIUM: '1'
