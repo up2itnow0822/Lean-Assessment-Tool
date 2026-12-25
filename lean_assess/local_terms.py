@@ -6,6 +6,7 @@ from .identifiers import canonical
 from .lexer import CLOSE, OPEN
 from .model import Token
 from .names import Exports
+from .open_scope import ARITHMETIC
 from .resolution import DATA
 from .syntax import outer_indices
 from .value_scope import ValueScope
@@ -95,3 +96,44 @@ def uncertain_hypothesis(keyword: str, rhs: list[Token]) -> bool:
     return part[0].value == "by" or not any(
         part[k].value in {"|>", "▸"} for k in outer_indices(part)
     )
+
+
+# Both inputs of the standard HAdd, HSub, HMul, HDiv, HMod and HPow
+# classes have sort Type. User notation can take a proof instead.
+OPERAND_START = {":=", "←", "<-", "=>", "↦", "then", "else", "return", "(", "[", "⟨", ","}
+
+
+def _standard(tokens: list[Token], op: int, scope: ValueScope) -> bool:
+    if op <= 0 or op + 1 >= len(tokens):
+        return False
+    t = tokens[op]
+    if t.value not in ARITHMETIC or scope.competing(t.value) or scope.notation.defines(t.value):
+        return False
+    # A tightly joined marker can belong to a longer user token or a
+    # term macro. In particular, html% is not necessarily a remainder.
+    return tokens[op - 1].end < t.start and t.end < tokens[op + 1].start
+
+
+def _arithmetic(tokens: list[Token], start: int, end: int, scope: ValueScope) -> bool:
+    if _standard(tokens, start - 1, scope):
+        return True
+    # In `fee (by ...) + 1` the parenthesized tactic is an argument
+    # of fee. Only use the following operator at an expression boundary.
+    if start and tokens[start - 1].value not in OPERAND_START:
+        return False
+    return _standard(tokens, end + 1, scope)
+
+
+def grouped_value(tokens: list[Token], pairs: dict[int, int], i: int, scope: ValueScope) -> bool:
+    """A data ascription or a complete parenthesized arithmetic operand."""
+    start = i - 1
+    while start >= 0 and tokens[start].value == "(" and start in pairs:
+        end = pairs[start]
+        if end > i + 2 and tokens[end - 2].value == ":" and tokens[end - 1].value in DATA:
+            return True
+        if _arithmetic(tokens, start, end, scope):
+            return True
+        if pairs.get(start - 1) not in {end + 1, end + 3}:
+            break
+        start -= 1
+    return False

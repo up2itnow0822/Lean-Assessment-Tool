@@ -6,9 +6,28 @@ from dataclasses import dataclass, field, replace
 from typing import Self
 
 from .model import Token
-from .notation import Judgments
+from .notation import Judgments, literal_marker
 from .resolution import Resolution
+from .syntax import META, Command, Scope
 from .type_terms import group_span, matching_pairs
+
+ARITHMETIC = frozenset({"+", "-", "*", "/", "%", "^"})
+
+
+def _operators(cmd: Command) -> set[str]:
+    """Check grammar markers and quoted patterns, excluding expansion bodies."""
+    result: set[str] = set()
+    rules = cmd.kind in {"macro_rules", "elab_rules"}
+    tokens = cmd.rest
+    for i, t in enumerate(tokens):
+        if rules:
+            if t.value.startswith("template:") and i and tokens[i - 1].value == "|":
+                result.update(ARITHMETIC.intersection(t.value.split()))
+        elif t.value == "=>":
+            break
+        elif (marker := literal_marker(t)) in ARITHMETIC:
+            result.add(marker)
+    return result
 
 
 def open_separator(
@@ -43,6 +62,29 @@ class OpenScope(Resolution):
     """An expression can make names and syntax visible together."""
 
     notation: Judgments = field(default_factory=Judgments)
+
+    def note_alternative(self, target: str, depth: int) -> None:
+        blocked = self.notation.alternatives
+        blocked[target] = min(depth, blocked.get(target, depth))
+
+    def competing(self, target: str) -> bool:
+        mask = self.imported.public if self.exporting else self.imported.internal
+        return target in self.notation.alternatives or bool(
+            self.index.alternatives.get(target, 0) & mask
+        )
+
+    def record_operators(self, cmd: Command, scope: Scope) -> None:
+        """An operator can be redefined even by syntax we cannot expand."""
+        if cmd.kind not in META or cmd.kind == "unif_hint":
+            return
+        depth = len(scope.stack) if "local" in cmd.modifiers else 0
+        # Even with `module` and no `public section`, non-local
+        # grammar is visible to importers.
+        public = not cmd.modifiers & {"local", "private"}
+        for marker in _operators(cmd):
+            self.note_alternative(marker, depth)
+            if public:
+                self.names.alternatives.add(marker)
 
     def inside_open(self, header: list[Token]) -> Self:
         opened = self.opened.inside(header, self.open_targets)

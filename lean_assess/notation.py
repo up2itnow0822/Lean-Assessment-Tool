@@ -63,7 +63,7 @@ def scalar_types(tokens: list[Token], active: Callable[[str], bool]) -> list[Tok
     return result
 
 
-def _literal(t: Token) -> str:
+def literal_marker(t: Token) -> str:
     if t.value.startswith('literal:"') and t.value.endswith('"'):
         return t.value.removeprefix('literal:"')[:-1].strip()
     return ""
@@ -78,7 +78,7 @@ def _form(tokens: list[Token]) -> list[str] | None:
     for t in tokens[2:-2]:
         if t.value in ATOMS:
             parts.append(t.value)
-        elif (symbol := _literal(t)) in PUNCTUATION:
+        elif (symbol := literal_marker(t)) in PUNCTUATION:
             parts.append(symbol)
         else:
             return None
@@ -109,7 +109,7 @@ class Notation:
         tokens = unit.tokens
         if len(tokens) < 2 or tokens[0].value != "syntax":
             return
-        head = _literal(tokens[1])
+        head = literal_marker(tokens[1])
         if not head.endswith("%") or not head[:-1].isidentifier():
             return
         key = head[:-1]
@@ -190,7 +190,7 @@ def _parts(tokens: list[Token], precedence: int | None) -> Shape | None:
             names.append(t.value)
             operands.append(limit)
             parts.append(None)
-        elif (symbol := _literal(t)) and len(symbol) <= 32:
+        elif (symbol := literal_marker(t)) and len(symbol) <= 32:
             fragment = lex(Source("", symbol))
             if fragment.errors or fragment.comments or not fragment.tokens:
                 return None
@@ -213,7 +213,13 @@ def _pattern(lhs: list[Token]) -> Shape | None:
     while i in pairs and lhs[i].value == "(" and lhs[i + 1].value in {"priority", "name"}:
         i = pairs[i] + 1
     items = lhs[i:]
-    if lhs and lhs[0].value != ":" and items and _literal(items[0]) and _literal(items[-1]):
+    if (
+        lhs
+        and lhs[0].value != ":"
+        and items
+        and literal_marker(items[0])
+        and literal_marker(items[-1])
+    ):
         precedence = LEVELS["max"]
     return _parts(items, precedence)
 
@@ -248,7 +254,7 @@ def _expansion(kind: str, lhs: list[Token], rhs: list[Token], known: Resolve) ->
     # A single declared atom may consist of several lexical tokens. More
     # complex forms need their whole sequence of delimiters to match.
     symbol = ()
-    if parts.count(None) == left + right and sum(bool(_literal(t)) for t in lhs) == 1:
+    if parts.count(None) == left + right and sum(bool(literal_marker(t)) for t in lhs) == 1:
         symbol = tuple(word for word in parts if word is not None)
     return Form(parts, Operator(symbol, limits, predicate), joints)
 

@@ -14,7 +14,13 @@ from .domain_names import default_values
 from .free_names import Captures
 from .lexer import CLOSE
 from .local_scopes import LocalScopes
-from .local_terms import binding_separator, proof_head, term_end, uncertain_hypothesis
+from .local_terms import (
+    binding_separator,
+    grouped_value,
+    proof_head,
+    term_end,
+    uncertain_hypothesis,
+)
 from .local_types import LocalTypes
 from .model import Program, Semantic, Span, Token, contains, merge_spans
 from .names import Declaration, Exports, Record
@@ -292,22 +298,6 @@ class Nested:
             self.data.add(i)
         return i
 
-    def _ascribed_value(self, i: int) -> bool:
-        """A grouped (by … : Nat) can also be an argument to an unknown function."""
-        first = i - 1
-        while first >= 0 and self.tokens[first].value == "(" and first in self.pairs:
-            end = self.pairs[first]
-            if (
-                end > i + 2
-                and self.tokens[end - 2].value == ":"
-                and self.tokens[end - 1].value in DATA
-            ):
-                return True
-            if self.pairs.get(first - 1) not in {end + 1, end + 3}:
-                break
-            first -= 1
-        return False
-
     def _html_term(self, opening: int) -> None:
         """An HTML interpolation requires data. Nested applications can still take proofs."""
         first, end = opening + 1, self.pairs.get(opening, len(self.tokens))
@@ -334,7 +324,9 @@ class Nested:
         elif t.value == "by" and i != self.body and i not in self.data:
             if t.start in self.semantic.data_tactics or contains(self.native, t.start):
                 return i + 1
-            if not self.semantic.version and self._ascribed_value(i):
+            if not self.semantic.version and grouped_value(
+                self.tokens, self.pairs, i, self.scope_at(i)
+            ):
                 return i + 1
             self.program.uncertain += 1
             return term_end(self.tokens, i)

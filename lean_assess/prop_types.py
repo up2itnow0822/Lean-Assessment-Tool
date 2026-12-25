@@ -190,6 +190,7 @@ class PropNames(ValueScope):
         self.section_slots.advance(self.variables, cmd, depth)
         self.opened.update(cmd, depth, self.open_targets)
         self.notation.update(cmd, scope, self.opened, self._resolve)
+        self.record_operators(cmd, scope)
         if cmd.kind == "export":
             self.export(cmd)
         if cmd.kind == "variable":

@@ -162,8 +162,7 @@ def register(
         _numeric(scope, cmd.tokens[body:], test)
         return
     depth = len(ns.stack) if local else 0
-    blocked = scope.notation.alternatives
-    blocked[target] = min(depth, blocked.get(target, depth))
+    scope.note_alternative(target, depth)
 
 
 def _default_target(scope: OpenScope, typ: list[Token]) -> str:
@@ -197,13 +196,6 @@ def _numeric(scope: OpenScope, value: list[Token], test: Callable[[list[Token]],
     scope.notation.numeric_derivation = unique and direct and test(value[4:-1])
 
 
-def _competing(scope: OpenScope, target: str) -> bool:
-    mask = scope.imported.public if scope.exporting else scope.imported.internal
-    return target in scope.notation.alternatives or bool(
-        scope.index.alternatives.get(target, 0) & mask
-    )
-
-
 def _derivation(scope: OpenScope, tokens: list[Token]) -> bool:
     """Only the visible, complete bundled satisfaction judgment has result Prop."""
     if len(tokens) < 2 or not _imported(scope, INFERENCE):
@@ -213,8 +205,8 @@ def _derivation(scope: OpenScope, tokens: list[Token]) -> bool:
         return False
     item = tokens[1]
     if len(tokens) == 2 and item.kind == "number" and item.value.isdecimal():
-        return bool(notation.numeric_derivation) and not _competing(scope, "Nat")
-    if item.value not in MODAL or _competing(scope, "Judgement"):
+        return bool(notation.numeric_derivation) and not scope.competing("Nat")
+    if item.value not in MODAL or scope.competing("Judgement"):
         return False
     module, namespace = MODAL[item.value]
     if not _imported(scope, module) or not notation.exclusive(item.value, namespace):
