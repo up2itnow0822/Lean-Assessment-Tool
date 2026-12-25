@@ -299,6 +299,29 @@ to a locally opened operator has no bearing on whether the left side is
 a proof. Outside the open expression, an ordinary type annotation still
 follows the usual spacing rules.
 
+### Which input does the pipeline supply?
+
+Try this file and change just the type of the parameter to `Nat`.
+
+```lean
+def amount : Nat :=
+  let process := fun (_ : True) => 8
+  3 + ((by exact sorry) |> process)
+#guard amount == 11
+```
+
+Both versions return 11. With `True`, the pipeline supplies a proof.
+With `Nat`, it supplies a missing number. In the second report, `COR001`
+points to line 3, column 18 even though `process` ignores its input.
+Replace `by exact sorry` with `5` to clear that error. The guard alone
+cannot tell you that the program has an unfinished input.
+
+The same distinction matters for a record field, a section variable or
+a function returned by a partial call. Check the type at the point where
+each parameter is introduced. A `let` inside that type can change the
+meaning of a name for just the remaining parameters. If the reader cannot
+resolve an argument, check the coverage note and the original source.
+
 ### When imports change the answer
 
 If a field or a symbol could return either a proposition or data, check

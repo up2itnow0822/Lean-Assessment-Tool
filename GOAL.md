@@ -976,3 +976,13 @@ intermediate candidates, the review findings and the regression studies.
   imports. Three additional examples with typed receivers and aliases
   match Lean at ten program errors and five executable checks. Repeat
   independent review and verification against the installed revision.
+- 2026-12-25 — Held the fourteenth archive after both independent
+  reviews found a proof passed through a pipeline reaching exported
+  findings. It lowered the score from 99 to 69 and failed the error gate.
+  Require a colon before treating a group as a type annotation. Check
+  arithmetic on both sides of a call, including inside branches and
+  local bindings. Match the compiler at 54 missing values in the review
+  cases. Check imported scoped notation in both file orders. Four more
+  examples exercise fields and functions with type-level bindings. Both
+  readers agree on the 22 missing values and seven executable guards.
+  Repeat both reviews, the installed comparisons and the full test suite.

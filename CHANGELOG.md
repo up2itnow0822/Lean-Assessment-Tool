@@ -22,6 +22,10 @@
   Read the result of a typed branch, match, helper or lambda even when
   the type has quantified binders. Keep method links and Boolean advice
   stable when a local proof precedes a result.
+- Read both sides of arithmetic inside branches and bindings. Distinguish
+  a proof passed through a pipeline from a missing input to the same
+  calculation. Follow explicit parameters in record fields, section
+  variables and short function types with local definitions.
 - Follow scoped notation across explicit imports. Keep visible program
   values when a field, alias or type family shares the spelling of a
   predicate. Read common CSLib interfaces offline, even when assessing an
