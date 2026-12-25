@@ -190,6 +190,33 @@ and the missing amount appears in **Correctness**. Replace `sorry` with
 **Scope**. Changing the order of these two helpers leaves the result
 unchanged.
 
+### Which argument is missing?
+
+Both calls to `cost` below contain `sorry`. To decide which one changes
+the assessment, read the parameters of each `compute` from left to right.
+The local `p` replaces the outer one.
+
+```lean
+def charge (p : Prop) : Nat :=
+  compute Nat 3 (fun n => n + 6)
+where
+  compute (p : Type) (qty : p) (cost : p → Nat) : Nat := cost (by sorry)
+
+def fixedCharge (p : Type) : Nat :=
+  compute True True.intro (fun _ => 9)
+where
+  compute (p : Prop) (paid : p) (cost : p → Nat) : Nat := cost (by sorry)
+```
+
+In `charge`, `cost` takes a value of type `p`. **Correctness** points
+to line 4. Replace `by sorry` with `qty`, since the number 3 was supplied
+by the caller. Inside the generic helper, `p` could be any type.
+
+In `fixedCharge`, `cost` takes evidence for a proposition. That hole
+does not affect the program score. Replace the second `by sorry` with
+`paid` to finish the Lean file. Check both totals with `#guard charge True == 9`
+and `#guard fixedCharge Nat == 9` in trusted mode.
+
 When checking a more complex example, look for the type of the entire
 expression. In `(sorry : if b then True else False)` both branches are
 propositions. In `(sorry : if b then Nat else Unit)` both branches require

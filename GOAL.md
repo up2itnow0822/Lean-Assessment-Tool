@@ -945,3 +945,14 @@ intermediate candidates, the review findings and the regression studies.
   from 69 to 97 with a verified total of 9. Swapping two proof helpers
   preserved the score, links and gate. Repeat from an installed archive,
   compare all source files and obtain fresh independent reviews.
+- 2026-12-25 — Rejected the eleventh archive. Reusing a type parameter
+  could hide a missing number, grade a proof or expose a proof-local
+  name in a report. Resolve each callback where its type was written.
+  Both readers located 143 errors and 68 links in 20 files and kept
+  the proof-only marker out of all five export formats. In a separate
+  192-case test, both matched all 100 error sites, 100 proof terms
+  and 192 references. Lean accepted all 96 executable checks. The
+  new guide example reports only line 4. Both repaired totals equal 9.
+  Across 9,246 files the sole change from the last attempt concerns
+  six proof arguments in Lean's range iterators. Confirm with the
+  installed wheel, rerun the full checks and repeat independent review.
