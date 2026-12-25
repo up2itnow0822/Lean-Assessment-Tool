@@ -8,7 +8,8 @@ from .domain_names import shadows_type
 from .identifiers import canonical, first_component
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters, Record, Shape
-from .notation import SCALAR_TYPES, Judgments, scalar_types
+from .notation import SCALAR_TYPES, scalar_types
+from .open_scope import OpenScope
 from .parameters import declared_inputs, parameters, register_variables, type_section
 from .precedence import Product, relations_in
 from .resolution import DATA, Resolution
@@ -63,8 +64,7 @@ class Registration:
 
 
 @dataclass
-class PropNames(Resolution):
-    notation: Judgments = field(default_factory=Judgments)
+class PropNames(OpenScope):
     section_slots: SectionSlots = field(default_factory=SectionSlots)
 
     def bool_visible(self, binders: Exports | None = None) -> bool:
@@ -320,6 +320,9 @@ class PropNames(Resolution):
         )
 
     def _local(self, section: list[Token], binders: Exports | None, depth: int) -> bool:
+        if section[0].value == "open":
+            scope, value = self.opened_value(section)
+            return scope is not self and scope.proposition(value, binders, depth + 1)
         parts = (
             applied_lambda(section, self.notation.argument)
             if section[0].value == "("
@@ -346,7 +349,7 @@ class PropNames(Resolution):
             return False
         if hoare_triple(section):
             return True
-        if tail[0] in LOCAL_BINDINGS:
+        if tail[0] in LOCAL_BINDINGS | {"open"}:
             return self._local(section, binders, depth)
         relations = relations_in(tail)
         decision = self.notation.classify(section, tail, relations)

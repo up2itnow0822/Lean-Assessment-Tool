@@ -140,7 +140,7 @@ class LocalTypes(Captures):
 
     def role(self, i: int, domain: list[Token]) -> bool | None:
         local = self.context(domain)
-        scope = self.n.scope_at(i)
+        scope, domain = self.n.scope_at(i).opened_value(domain)
         result = scope.role(domain, local)
         if result is None and (term := ungroup(domain)) and term[0].kind == "ident":
             name = canonical(term[0].value)

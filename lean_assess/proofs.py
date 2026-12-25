@@ -54,7 +54,7 @@ def _is_proof(cmd: Command, typ: list[Token], body: int, props: PropNames) -> bo
     if props.proposition(typ, local):
         return True
     if not typ and body < len(cmd.tokens):
-        rhs = cmd.tokens[body:]
+        props, rhs = props.opened_value(cmd.tokens[body:])
         if (
             proof_value(rhs)
             or props.proof_alias(rhs, cmd.tokens[:body])

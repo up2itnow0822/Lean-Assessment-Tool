@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
-
 from .local_scopes import LocalScopes
+from .open_scope import open_separator
 from .records import Projection
 from .recursive_layout import Scope
 from .type_terms import group_span
@@ -28,15 +27,10 @@ def opened_span(n: Projection, first: int, end: int) -> tuple[int, int]:
 
 class TermOpens(LocalScopes):
     def _split(self, start: int) -> int | None:
-        i = start + 1
-        while i < len(self.t) and self.remaining > 0:
-            self.remaining -= 1
-            if self._word(i) == "in":
-                return i
-            if self.t[i].kind != "ident" and self._word(i) not in {"(", ",", "→", "->"}:
-                return None
-            i = self.n.pairs.get(i, i) + 1
-        return None
+        stop = min(len(self.t), start + 1 + self.remaining)
+        split, scanned = open_separator(self.t, self.n.pairs, start, stop)
+        self.remaining -= scanned
+        return split
 
     def _open(self, start: int, split: int) -> None:
         first = split + 1
@@ -49,13 +43,11 @@ class TermOpens(LocalScopes):
         if self.remaining < 0 or stop <= first:
             return
         parent = self.n.scope_at(start)
-        opened = parent.opened.inside(self.t[start + 1 : split], parent.open_targets)
-        notation = parent.notation.inside(opened)
-        if notation is not parent.notation:
+        scope = parent.inside_open(self.t[start + 1 : split])
+        if scope.notation is not parent.notation:
             local = self.t[first:stop]
-            notation.mark_colons(local)
+            scope.notation.mark_colons(local)
             self.t[first:stop] = local
-        scope = replace(parent, opened=opened, notation=notation)
         self.n.open_labels.update(range(start, first))
         self.n.open_terms.add(first)
         for i in range(first, stop):

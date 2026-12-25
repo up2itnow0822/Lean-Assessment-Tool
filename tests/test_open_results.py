@@ -47,19 +47,30 @@ BINDINGS = (
 )
 
 
+def expression(i, j, k, m):
+    domain, value, data = ROLES[i]
+    shown = RESULTS[j].replace("TYPE", domain).replace("TERM", value)
+    scoped = SCOPES[k].replace("VAL", shown)
+    form = BINDINGS[m].replace("VAL", scoped)
+    body = form.replace("NAME", "v" if data else "_proof").replace("OUT", "v" if data else "n")
+    return body
+
+
+def variants():
+    for i, j, k, m in product(*(range(len(t)) for t in (ROLES, RESULTS, SCOPES, BINDINGS))):
+        # Opening just the syntax cannot bring an ordinary name into scope.
+        if k == 1 and ROLES[i][0] in {"Confirm", "Amount"}:
+            continue
+        yield i, j, k, m
+
+
 def amounts():
     lines: list[str] = [*PREAMBLE.splitlines()]
     links = {}
     errors = []
-    for i, j, k, m in product(*(range(len(t)) for t in (ROLES, RESULTS, SCOPES, BINDINGS))):
+    for i, j, k, m in variants():
         domain, value, data = ROLES[i]
-        if k == 1 and domain in {"Confirm", "Amount"}:
-            # Opening just the syntax cannot bring an ordinary name into scope.
-            continue
-        shown = RESULTS[j].replace("TYPE", domain).replace("TERM", value)
-        scoped = SCOPES[k].replace("VAL", shown)
-        form = BINDINGS[m].replace("VAL", scoped)
-        body = form.replace("NAME", "v" if data else "_proof").replace("OUT", "v" if data else "n")
+        body = expression(i, j, k, m)
         name = f"fees{i}_{j}_{k}_{m}"
         links[name] = ["fee"] if value == "fee" else []
         if domain == "Amount":
@@ -256,3 +267,63 @@ def selected : Nat := open First in First.charge
         self.assertEqual(right["ambiguous"], [])
         self.assertEqual(right["conflict"], [])
         self.assertEqual(right["selected"], ["First.charge"])
+
+
+WHOLE = (
+    PREAMBLE
+    + """
+def proofA := open Nat in show True from sorry
+def proofB := open scoped Quant in show fee ≛: fee from sorry
+def proofC := open Quant in (sorry : Confirm)
+def proofD := (open scoped Quant in show fee ≛: fee from sorry)
+def proofE := open Quant in (show Confirm by exact sorry)
+def proofF := open Quant in open Bool in show Confirm from sorry
+def proofG (n : Nat) := open scoped Quant in show ∀ x : Nat, x ≛: x from fun _ => sorry
+def proofH := open Quant in show True from trivial
+def proofI := open Quant in True.intro
+def proofJ := open Quant in proofH
+def proofK : open Quant in Confirm := sorry
+def proofL : (open scoped Quant in fee ≛: fee) := sorry
+def programA := open Nat in show Nat from sorry
+def programB := open scoped Quant in decide ((sorry : Nat) ≛: fee)
+def programC := open Quant in (sorry : Amount)
+def programD := (open Quant in show Amount from sorry)
+def programE := open Quant in (show Amount by exact sorry)
+def programF := open Quant in open Bool in show Amount from (have cost := sorry; cost)
+def programG := open Quant in show Amount by exact (have cost := sorry; cost)
+def programH := (open Quant in show fee = 3 from rfl) ▸ (sorry : Fin fee)
+def programI := open scoped Quant in (show Nat from sorry, (show Nat from fee))
+def programJ := open Quant in show Amount from fee
+#guard programJ == 3
+"""
+)
+
+
+class OpenDefinitions(unittest.TestCase):
+    def compare(self, reader):
+        report = reader(WHOLE)
+        self.assertFalse(report["summary"].get("unconfirmed_checks"))
+        self.assertEqual(report["summary"]["proofs_excluded"], 12)
+        self.assertFalse(report["summary"]["uncertain_regions"])
+        units = {u["name"] for u in report["files"][0]["declarations"]}
+        self.assertFalse(any(name.startswith("proof") for name in units))
+        self.assertTrue({f"program{c}" for c in "ABCDEFGHIJ"} <= units)
+        expected = [
+            (i, line.index("sorry") + 1, "COR001")
+            for i, line in enumerate(WHOLE.splitlines(), 1)
+            if line.startswith("def program") and "sorry" in line
+        ]
+        self.assertEqual(len(expected), 9)
+        actual = [
+            (d["line"], d["column"], d["rule"])
+            for d in report["findings"]
+            if d["severity"] == "error" or d["rule"] == "FMT004"
+        ]
+        self.assertEqual(actual, expected)
+
+    def test_source(self):
+        self.compare(lambda text: assess({"Whole.lean": text}))
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_trusted(self):
+        self.compare(evaluate)
