@@ -170,6 +170,26 @@ return evidence for `True`, so neither contributes to a program score.
 A local `open` applies only within its expression. For example, the comma
 after a completed `by exists 3` in a pair can introduce the next component.
 
+The same rule applies to a helper defined below its caller.
+
+```lean
+def serviceFee := 6
+
+def invoice := «trivial» where
+  «trivial» : Nat := serviceFee + (sorry : Nat)
+
+def confirmed := check where
+  check := let saved := ok; saved
+  ok := True.intro
+```
+
+Search **Programs** for `invoice`. Its reference leads to `serviceFee`,
+and the missing amount appears in **Correctness**. Replace `sorry` with
+`3` and append `#guard invoice == 9` to check the total in trusted mode.
+`confirmed` returns a proof through two helpers. Look for its range in
+**Scope**. Changing the order of these two helpers leaves the result
+unchanged.
+
 When checking a more complex example, look for the type of the entire
 expression. In `(sorry : if b then True else False)` both branches are
 propositions. In `(sorry : if b then Nat else Unit)` both branches require

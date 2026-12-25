@@ -928,3 +928,20 @@ intermediate candidates, the review findings and the regression studies.
   identifiers and changed snapshots. Four live pages returned the same
   31 commits and comment records as a single page on pull request 3.
   Require fresh independent review and complete checks on the next head.
+- 2026-12-25 — Rejected the tenth archive. A numerical helper named
+  `trivial` could conceal the missing amount on an invoice. A reused
+  parameter could also change which calls appeared in **Programs**.
+  Repeated witness tactics and custom operators affected the next
+  component of a pair. Replayed 21 files and nine same-path comparisons
+  with each reader after the fixes. Both located all 69 program errors
+  and 56 references and excluded the same eight proofs. The replay now
+  distinguishes an existing error from a newly introduced one.
+- 2026-12-25 — A further check gave the same error count but three
+  incorrect locations when a local function changed the meaning of
+  `p` from a proposition to a type. Resolve dependent arguments and
+  results in order. Lean and the scanner now agree on the positions of
+  all 24 program holes and 24 proof markers in pairs of local functions,
+  plus five unfinished callback arguments. The guide's invoice went
+  from 69 to 97 with a verified total of 9. Swapping two proof helpers
+  preserved the score, links and gate. Repeat from an installed archive,
+  compare all source files and obtain fresh independent reviews.
