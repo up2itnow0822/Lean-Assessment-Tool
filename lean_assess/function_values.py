@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from .applications import Applications, Signature, Supplied
+from .applications import Applications, Signature
+from .call_groups import Supplied
 from .free_names import Captures
 from .identifiers import canonical
 from .model import Span

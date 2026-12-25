@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .applications import Signature, Supplied
+from .applications import Signature
+from .call_groups import Supplied
 from .function_values import FunctionValues
 from .identifiers import canonical, first_component
 from .model import Token

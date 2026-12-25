@@ -6,6 +6,7 @@ from collections.abc import Collection, Iterator
 from dataclasses import dataclass, replace
 from typing import Protocol
 
+from .call_groups import ArgumentTarget
 from .domain_names import TypeScopes
 from .identifiers import canonical
 from .input_roles import function_inputs, lambda_binders, local_inputs
@@ -18,7 +19,7 @@ from .syntax import Command, Scope, outer_indices, signature_tokens
 from .type_terms import is_predicate_type, matching_pairs, typed_binders
 
 
-class Projection(Protocol):
+class Projection(ArgumentTarget, Protocol):
     tokens: list[Token]
     parameters_start: int
     parameters_end: int
@@ -41,8 +42,6 @@ class Projection(Protocol):
     def helper_parameter(self, token: Token) -> Declaration | None: ...
     def visible_types(self, term: list[Token], before: int) -> Exports: ...
     def proof_term(self, first: int, end: int) -> bool: ...
-    def argument(self, first: int, end: int, proof: bool) -> None: ...
-    def reorder(self, fields: list[tuple[int, int]]) -> None: ...
     def hide(self, a: int, b: int) -> None: ...
 
 

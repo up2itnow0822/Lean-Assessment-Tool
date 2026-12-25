@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
+from .call_groups import partial_inputs
 from .cslib_syntax import judgment
 from .domain_names import shadows_type
 from .identifiers import canonical
 from .model import Token
-from .names import Arity, Declaration, Exports, Parameters, Record, Shape, as_value
+from .names import Arity, Declaration, Exports, Parameters, Record, Shape
 from .notation import SCALAR_TYPES, scalar_types
 from .parameters import (
     complete_binders,
@@ -275,26 +276,26 @@ class PropNames(ValueScope):
         term = ungroup(rhs)
         if term and term[-1].value in {"Prop", "0"} and is_predicate_type(term):
             return replace(decl, predicate_domain=arity([], term))
-        explicit = len(term) == 2 and term[0].value == "@"
-        if explicit:
-            term = term[1:]
-        if len(term) == 1 and term[0].kind == "ident":
-            name = canonical(term[0].value)
-            if domain := self._resolve(name).predicate_domain:
-                return replace(decl, predicate_domain=domain)
-            if args := self.call(name, {}):
-                return self._function_alias(decl, args, explicit)
-        return decl
+        bare = term[1:] if len(term) == 2 and term[0].value == "@" else term
+        if (
+            len(bare) == 1
+            and bare[0].kind == "ident"
+            and (domain := self._resolve(canonical(bare[0].value)).predicate_domain)
+        ):
+            return replace(decl, predicate_domain=domain)
+        return self._function_alias(decl, partial_inputs(self, term))
 
     @staticmethod
-    def _function_alias(decl: Declaration, args: Parameters, explicit: bool) -> Declaration:
-        """The type of `def g := f` has already consumed f's defaults."""
-        inputs = tuple(replace(p, receiver=False) for p in as_value(args, explicit))
+    def _function_alias(decl: Declaration, inputs: Parameters) -> Declaration:
+        if not inputs:
+            return decl
+        # A function value has no method receiver of its own. Its new
+        # arity is the number of ordinary positions after filling defaults.
         shape = decl.arity
-        if len(inputs) != len(args):
+        if not any(p.defaulted for p in inputs):
             count = sum(not p.implicit for p in inputs)
             shape = Arity(count, count)
-        return replace(decl, arity=shape, inputs=inputs)
+        return replace(decl, arity=shape, inputs=tuple(replace(p, receiver=False) for p in inputs))
 
     def binding_result(
         self, parts: Binding, binders: Exports | None, depth: int

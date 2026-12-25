@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from .applications import Supplied
 from .atoms import atom_end, vector_suffix
+from .call_groups import Supplied
 from .delayed import Boundary
 from .identifiers import canonical
 from .lexer import CLOSE

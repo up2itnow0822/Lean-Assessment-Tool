@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from .atoms import atom_end
 from .local_scopes import LocalScopes
-from .model import Span
-from .names import Parameter, Parameters, as_value
+from .names import Parameters
 from .records import Projection
 from .recursive_layout import Scope
 from .syntax import FUN_ARROWS
@@ -21,72 +20,6 @@ HEAD |= {"|||", "&&&", "^^^", "<<<", ">>>", "^"}
 HEAD |= {"if", "bif", "unless", "match", "match?", "from", "while", "in", "do", "refine"}
 HEAD |= {"<-", "|>", "$", "!", "¬", "=", "≠", ">=", "<=", "∧", "∨", "∈", "::"}
 STOP = {"by", "do", "if", "then", "else", "fun", "λ", "match", "with", "let", "have"}
-
-
-@dataclass
-class Supplied:
-    """A single application group. Lean fills named positions before positional ones."""
-
-    ordinary: list[Span] = field(default_factory=list)
-    named: dict[str, Span] = field(default_factory=dict)
-
-    def _inferred(self, inputs: Parameters) -> set[int]:
-        """A named argument can determine an earlier, otherwise unsupplied input.
-
-        Lean looks up the first matching binder for each label. A type
-        that uses a repeated name refers to its nearest prior binding.
-        """
-        if not self.named:
-            return set()
-        labels = set(self.named)
-        earlier: dict[str, int] = {}
-        inferred: set[int] = set()
-        for i, p in enumerate(inputs):
-            if p.name in labels:
-                labels.remove(p.name)
-                inferred.update(earlier[k] for k in p.depends_on if k in earlier)
-            earlier[p.name] = i
-        return inferred
-
-    def _positions(
-        self, inputs: Parameters, explicit: bool
-    ) -> tuple[list[tuple[Parameter, Span]], Parameters]:
-        supplied = []
-        names = self.named.copy()
-        remaining = []
-        position = 0
-        inferred = self._inferred(inputs)
-        for i, p in enumerate(inputs):
-            if p.name in names:
-                supplied.append((p, names.pop(p.name)))
-            elif (explicit or not p.implicit) and position < len(self.ordinary):
-                supplied.append((p, self.ordinary[position]))
-                position += 1
-            elif i not in inferred:
-                remaining.append(p)
-        return ([], ()) if names else (supplied, tuple(remaining))
-
-    def residual(self, inputs: Parameters, explicit: bool) -> Parameters:
-        """An ordinary partial application fills defaults before becoming a new value."""
-        supplied, rest = self._positions(inputs, explicit)
-        if not supplied or len(supplied) != len(self.ordinary) + len(self.named):
-            return ()
-        # Inferred and defaulted arguments do not occupy ordinary positions
-        # in the new function. A named call needs known defaults to reorder it.
-        if self.named and any(p.defaulted is None and not p.implicit for p in rest):
-            return ()
-        return rest if explicit else tuple(p for p in as_value(rest) if not p.implicit)
-
-    def bind(self, inputs: Parameters, explicit: bool, target: Projection) -> Parameters:
-        supplied, rest = self._positions(inputs, explicit)
-        if not supplied:
-            return rest
-        if self.named:
-            target.reorder([span for _, span in supplied])
-        for p, (a, b) in supplied:
-            if p.proof is not None:
-                target.argument(a, b, p.proof)
-        return rest
 
 
 @dataclass(frozen=True, slots=True)
