@@ -110,6 +110,7 @@ PRIMITIVES = {
         arity=Arity(n, n),
         proposition_input=name == "Decidable",
         polymorphic_product=name == "PProd",
+        data_family=name in DATA,
     )
     for name, n in DATA_INPUTS.items()
 }

@@ -10,19 +10,37 @@ from .identifiers import KEYWORDS, canonical, first_component
 from .model import Program, Token, contains
 from .records import Projection
 from .recursion import RecursiveGroups
+from .resolution import Resolution
 from .result_terms import ResultTerms
 
 
+def _reachable(scope: Resolution, key: str, name: str, selected: bool) -> bool:
+    """A plain open omits protected names. Selecting one explicitly is legal."""
+    if selected:
+        return True
+    table = scope.names.public if scope.exporting else scope.names.internal
+    target = table.get(key)
+    return bool(target and (not target.protected or first_component(name) != name))
+
+
 def _selection(n: Projection, i: int, name: str, program: Program) -> None:
-    """An explicit local renaming can supply a different lookup spelling."""
+    """Resolve selected names and same-file declarations from a plain open."""
     scope = n.scope_at(i)
     if not scope.opened.active and not scope.opened.current:
         return
-    choices = {key for key, selected in scope.opened.candidates(name) if selected}
+    choices = {
+        key
+        for key, selected in scope.opened.candidates(name)
+        if _reachable(scope, key, name, selected)
+    }
     if choices:
         # A nearer definition in the current namespace takes precedence.
         resolved = scope.nominal(name)
-        if resolved.startswith("_root_."):
+        if resolved == "_root_." + name and choices - {name}:
+            # A bare name can match both a root declaration and an open.
+            # Only elaboration can select a target by expected type.
+            program.targets[n.tokens[i].start] = ()
+        elif resolved.startswith("_root_."):
             program.targets[n.tokens[i].start] = (resolved,)
         elif len(choices) > 1:
             program.targets[n.tokens[i].start] = ()
@@ -43,7 +61,7 @@ def _local_positions(
         if name in n.binders or name in n.props.variables or i in n.open_labels:
             continue
         local.discard(i)
-        if name in selected:
+        if name in selected or candidates[i].rpartition(".")[2] in n.props.names.leaves:
             _selection(n, i, candidates[i], program)
     return local
 
@@ -55,10 +73,30 @@ def _checked_names(
         if i >= 2 and n.tokens[i - 1].value == n.tokens[i - 2].value == "`":
             # A checked quotation resolves the constant, even below a binder.
             program.targets[n.tokens[i].start] = (candidates[i],)
+            _selection(n, i, candidates[i], program)
+
+
+def _opened_types(body: ResultTerms, program: Program) -> None:
+    """An open outside the declaration also applies to its written signature."""
+    n = body.source
+    if not n.parameters_start or not (n.props.opened.active or n.props.opened.current):
+        return
+    selected = n.props.opened.selections()
+    for i in range(n.parameters_start, min(n.body, len(n.tokens))):
+        t = n.tokens[i]
+        if t.kind != "ident" or t.value in KEYWORDS or i in n.open_labels:
+            continue
+        name = canonical(t.value)
+        if name not in selected and name.rpartition(".")[2] not in n.props.names.leaves:
+            continue
+        if first_component(name) in n.binders or contains(body.spans, t.start):
+            continue
+        _selection(n, i, name, program)
 
 
 def _signature(body: ResultTerms, program: Program) -> None:
     n = body.source
+    _opened_types(body, program)
     if n.binders:
         signature = {
             i: canonical(t.value)
@@ -83,6 +121,9 @@ def source_links(
         if n.tokens[i].kind == "ident" and n.tokens[i].value not in KEYWORDS
     }
     _signature(body, program)
+    # Lean can resolve the label in `open A hiding fee`. This is a name
+    # being excluded, not a program reference to A.fee.
+    program.open_labels.update(n.tokens[i].start for i in n.open_labels)
     if not candidates:
         return
     local = _local_positions(n, bindings, candidates, program)
@@ -104,7 +145,7 @@ def compiler_links(program: Program) -> None:
     spans = sorted(hits)
     for unit in program.units:
         for token in unit.tokens:
-            if token.kind != "ident":
+            if token.kind != "ident" or token.start in program.open_labels:
                 continue
             start = bisect_left(spans, (token.start,))
             end = bisect_left(spans, (token.end,), lo=start)

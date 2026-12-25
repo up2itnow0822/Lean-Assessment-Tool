@@ -5,7 +5,25 @@ from __future__ import annotations
 from dataclasses import replace
 
 from .local_scopes import LocalScopes
+from .records import Projection
 from .recursive_layout import Scope
+from .type_terms import group_span
+
+
+def opened_span(n: Projection, first: int, end: int) -> tuple[int, int]:
+    """Find the value of a complete `open … in`, preserving its ascription.
+
+    Discard a pair of parentheses only when it wraps an entire open.
+    In particular `(open A in proof) ▸ amount` still returns an amount.
+    """
+    while first < end:
+        start, stop = group_span(n.tokens, n.pairs, first, end)
+        if start not in n.open_labels or start >= stop:
+            break
+        while start < stop and start in n.open_labels:
+            start += 1
+        first, end = start, stop
+    return first, end
 
 
 class TermOpens(LocalScopes):

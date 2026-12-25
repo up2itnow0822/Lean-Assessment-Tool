@@ -85,6 +85,7 @@ class Declaration:
     # that type can be used as a predicate once its arguments are supplied.
     predicate_domain: Arity | None = None
     polymorphic_product: bool = False
+    data_family: bool = False
 
 
 Exports = dict[str, Declaration]
@@ -134,11 +135,13 @@ class ModuleNames:
     namespaces: Namespaces = field(default_factory=Namespaces)
     inputs: set[str] = field(default_factory=set)
     ambiguous: set[str] = field(default_factory=set)
+    leaves: set[str] = field(default_factory=set)
 
     def register(self, key: str, decl: Declaration, fields: Exports, public: bool) -> None:
         if key in self.internal:
             self.ambiguous.add(key)
         self.internal[key] = decl
+        self.leaves.add(key.rpartition(".")[2])
         if decl.inputs:
             self.inputs.add(key.rpartition(".")[2])
         self.internal.update(fields)

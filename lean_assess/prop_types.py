@@ -31,22 +31,6 @@ from .type_terms import (
 )
 
 DATA_TYPES = DATA.union(SCALAR_TYPES)
-PROOF_VALUES = {"rfl", "trivial", "True.intro", "Eq.refl", "And.intro", "Or.inl", "Or.inr"}
-
-
-def proof_head(tokens: list[Token]) -> int | None:
-    start = 0
-    while start < len(tokens) and tokens[start].value in {"by", "exact", "(", "show_term"}:
-        start += 1
-    return start if start < len(tokens) and tokens[start].value in PROOF_VALUES else None
-
-
-def proof_value(tokens: list[Token]) -> bool:
-    """A proof piped into another computation is only its input."""
-    start = proof_head(tokens)
-    return start is not None and not any(
-        tokens[i].value in {"|>", "▸", ","} for i in outer_indices(tokens, start)
-    )
 
 
 def _receiver(decl: Declaration, typ: list[Token], scope: Resolution) -> Declaration:
@@ -139,6 +123,11 @@ class PropNames(Resolution):
         decl = local.get(arg) if arg in local else self._find(arg, None)
         if decl is None or decl == Declaration(False):
             local[arg] = Declaration(True)
+
+    def data_family(self, name: str) -> Declaration | None:
+        """Only a known type constructor or a direct type alias can settle an unknown goal."""
+        decl = self._find(name, None)
+        return decl if decl and decl.data_family else None
 
     def role(self, domain: list[Token], local: Exports) -> bool | None:
         """True for evidence, False for known data, None for an unresolved type."""
@@ -240,6 +229,8 @@ class PropNames(Resolution):
             decl = replace(decl, shape=record.shape)
         if sig.witness:
             decl = replace(decl, witness=True)
+        if not decl.predicate and (cmd.kind in TYPES or decl.receiver_type == "_root_.Type"):
+            decl = replace(decl, data_family=True)
         self.names.register(name, decl, record.projections, scope.exposed(cmd))
 
     def _alias_signature(self, rhs: list[Token], decl: Declaration) -> Declaration:
@@ -281,29 +272,29 @@ class PropNames(Resolution):
             if result.arity is not None:
                 inputs = inputs.followed_by(result.arity)
             return replace(result, arity=inputs)
-        inputs = self._alias_inputs(rhs, local)
+        inputs, data = self._alias_inputs(rhs, local)
         predicate = bool(self._unapplied(rhs, local)) or self.proposition(rhs, local, depth)
-        return Declaration(predicate, protected, arity=inputs)
+        return Declaration(predicate, protected, arity=inputs, data_family=data and not predicate)
 
-    def _alias_inputs(self, rhs: list[Token], local: Exports | None) -> Arity | None:
+    def _alias_inputs(self, rhs: list[Token], local: Exports | None) -> tuple[Arity | None, bool]:
         """An abbreviation of List takes a type. An abbreviation of List Nat does not."""
         if len(rhs) > 96:
-            return None
+            return None, False
         body = ungroup(rhs)
         if not body or body[0].kind != "ident":
-            return None
+            return None, False
         pairs = matching_pairs(body)
         args = group_indices(body, pairs, 1, len(body))
         if any(i not in pairs and body[i].kind not in {"ident", "number"} for i in args):
-            return None
+            return None, False
         name = canonical(body[0].value)
         # A method reference already supplies the receiver.
         if local and first_component(name) in local and name not in local:
-            return None
+            return None, False
         target = self._head(name, local, len(args))
         if target.arity is None:
-            return None
-        return target.arity.applied(len(args))
+            return None, False
+        return target.arity.applied(len(args)), target.data_family
 
     def proof_alias(self, rhs: list[Token], header: list[Token]) -> bool:
         """A direct reference to an earlier proof may have no explicit type."""

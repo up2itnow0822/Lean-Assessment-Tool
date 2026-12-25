@@ -10,9 +10,9 @@ from .arguments import lambda_value
 from .identifiers import canonical
 from .lexer import CLOSE
 from .local_scopes import LocalScopes, Shadows
+from .local_terms import proof_value
 from .model import Semantic, Token
 from .pair_fields import Pair, result_pair
-from .prop_types import proof_value
 from .records import Projection
 from .recursive_layout import Scope
 from .resolution import DATA

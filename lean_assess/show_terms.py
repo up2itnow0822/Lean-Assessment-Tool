@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Protocol
 
+from .local_terms import PROOF_VALUES
 from .model import CLOSE, Token
 from .names import Exports
-from .prop_types import PROOF_VALUES, PropNames
+from .prop_types import PropNames
 from .records import Projection
 from .recursive_layout import RESULT_TAIL, Scope
 from .syntax import BINDER_PREFIXES, FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS
@@ -181,12 +182,26 @@ def shown_proof(
     return bool(domain) and scope.proposition(domain, types.context(domain) if types else binders)
 
 
+def _exact_value(n: Projection, first: int, end: int) -> tuple[int, int]:
+    """An exact step that closes the whole goal returns its operand."""
+    while first + 2 < end and n.tokens[first].value == "by":
+        i = first + 1
+        if n.tokens[i].value == "{" and n.pairs.get(i) == end - 1:
+            i, end = i + 1, end - 1
+        if i >= end or n.tokens[i].value != "exact":
+            break
+        first, end = group_span(n.tokens, n.pairs, i + 1, end)
+        n.argument(first, end, False)
+    return first, end
+
+
 def _data_term(n: Projection, first: int, end: int, returned: set[int]) -> None:
     """In `have x := value; x`, the value inherits the term's data type."""
     n.argument(first, end, False)
     if end - first > 512:
         return
     first, end = group_span(n.tokens, n.pairs, first, end)
+    first, end = _exact_value(n, first, end)
     if first < end and n.tokens[first].value == "have" and returned_binding(n.tokens[first:end]):
         returned.add(first)
 

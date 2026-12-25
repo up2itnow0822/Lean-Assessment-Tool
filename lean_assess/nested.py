@@ -14,12 +14,12 @@ from .domain_names import default_values
 from .free_names import Captures
 from .lexer import CLOSE
 from .local_scopes import LocalScopes
-from .local_terms import binding_separator, term_end, uncertain_hypothesis
+from .local_terms import binding_separator, proof_head, proof_value, term_end, uncertain_hypothesis
 from .local_types import LocalTypes
 from .model import Program, Semantic, Span, Token, contains, merge_spans
 from .names import Exports, Record
 from .pair_fields import result_pair
-from .prop_types import PropNames, proof_head, proof_value
+from .prop_types import PropNames
 from .recursion import RecursiveGroups
 from .recursive_layout import RECURSION_HINTS
 from .references import record_operations
@@ -27,7 +27,7 @@ from .resolution import DATA
 from .result_bodies import ResultBodies
 from .show_terms import explicit_results, shown_proof
 from .syntax import LOCAL_BINDINGS, outer_indices
-from .term_opens import TermOpens
+from .term_opens import TermOpens, opened_span
 from .type_terms import codomain, matching_pairs, value_range
 
 HTML_DATA = DATA | {"Html", "Lean.Html"}
@@ -192,7 +192,7 @@ class Nested:
         # An unbraced tactic block owns its semicolons. With a grouped,
         # braced or plain term a semicolon can resume the enclosing program.
         t = self.tokens
-        if t[rhs].value in {"fun", "λ", "match", "if", "let", "have", "show"}:
+        if t[rhs].value in {"fun", "λ", "match", "if", "let", "have", "show", "open"}:
             end = LocalScopes(self).body_end(start, rhs - 1)
             if end is not None:
                 return end
@@ -208,21 +208,32 @@ class Nested:
                 return self.local_types.role(i, head[j + 1 :]) is True
         if self.tokens[assign].value == "|":
             return False
-        if contains(self.initial, rhs[0].start):
-            # The proof can be just the first operand. Require the same
-            # proof range to cover the entire initializer.
-            end = self._proof_end(i, assign + 1)
-            pos = bisect_right(self.initial, rhs[0].start, key=lambda span: span[0]) - 1
-            return self.initial[pos][1] >= self.tokens[end - 1].end
-        if proof_head(rhs) is not None or rhs[0].value == "show":
-            term = self.tokens[assign + 1 : self._proof_end(i, assign + 1)]
-            return proof_value(term) or shown_proof(
-                term, self.scope_at(i), self.binders, self.local_types
-            )
+        if contains(self.initial, rhs[0].start) or self._evidence_head(rhs):
+            return self._whole_evidence(assign + 1, self._proof_end(i, assign + 1))
         if not uncertain_hypothesis(self.tokens[i].value, rhs) or i in self.returned_data:
             return False
         self.program.uncertain += 1
         return True
+
+    def _evidence_head(self, rhs: list[Token]) -> bool:
+        if proof_head(rhs) is not None or rhs[0].value in {"show", "open"}:
+            return True
+        return (
+            bool(self.open_labels) and rhs[0].value == "(" and any(t.value == "open" for t in rhs)
+        )
+
+    def _whole_evidence(self, first: int, end: int) -> bool:
+        first, end = opened_span(self, first, end)
+        term = self.tokens[first:end]
+        if not term:
+            return False
+        if contains(self.initial, term[0].start):
+            # A proof may just be the first operand of a computation.
+            pos = bisect_right(self.initial, term[0].start, key=lambda span: span[0]) - 1
+            return self.initial[pos][1] >= term[-1].end
+        return proof_value(term) or shown_proof(
+            term, self.scope_at(first), self.binders, self.local_types
+        )
 
     def _suffices(self, i: int) -> None:
         # The immediate continuation has the *old* goal. The following tactic

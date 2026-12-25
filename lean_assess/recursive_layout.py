@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .model import CLOSE, Token
-from .syntax import LOCAL_BINDINGS
+from .syntax import LOCAL_BINDINGS, QUANTIFIERS
 from .term_starts import starts_term
 
 RECURSION_HINTS = {"decreasing_by", "termination_by", "termination_by?", "monotonicity_by"}
@@ -54,6 +54,21 @@ def term_break(tokens: list[Token], i: int) -> bool:
 
 
 @dataclass
+class BinderCommas:
+    """A quantifier owns its binder comma, never a sibling in a product."""
+
+    count: int = 0
+
+    def consumes(self, word: str) -> bool:
+        if word in QUANTIFIERS:
+            self.count += 1
+        if word == "," and self.count:
+            self.count -= 1
+            return True
+        return False
+
+
+@dataclass
 class Body:
     """One member's outer terms. Balanced expressions are skipped as units."""
 
@@ -62,6 +77,7 @@ class Body:
     pattern: bool = False
     tactic: Scope | None = None
     pending: int = 0
+    binders: BinderCommas = field(default_factory=BinderCommas)
 
     def line_ends(self, tokens: list[Token], i: int) -> bool:
         previous, t = tokens[i - 1], tokens[i]
@@ -109,7 +125,7 @@ class Body:
         previous, t = tokens[i - 1], tokens[i]
         if t.value in CLOSE or self.line_ends(tokens, i):
             return True
-        if self._in_tactic(t, previous):
+        if self._in_tactic(t, previous) or self.binders.consumes(t.value):
             return False
         following = tokens[i + 1].value if i + 1 < len(tokens) else ""
         return self._term_ends(t.value, previous.value, following)
@@ -133,6 +149,7 @@ class Scope:
     arms: list[tuple[Token, bool]] = field(default_factory=list)
     nested: Token | None = None
     fallback: Token | None = None
+    binders: BinderCommas = field(default_factory=BinderCommas)
 
     def _alternative(self, t: Token, previous: str) -> bool:
         # An inner match may start on the same line as its enclosing
@@ -194,7 +211,7 @@ class Scope:
         if v == "|":
             return self._alternative(t, previous)
         self._observe(v)
-        return self._delimiter(v)
+        return not self.binders.consumes(v) and self._delimiter(v)
 
     def _observe(self, v: str) -> None:
         if v in {"match", "match?", "cases", "induction", "case", "case'"}:

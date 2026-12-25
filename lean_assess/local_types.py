@@ -140,13 +140,13 @@ class LocalTypes(Captures):
 
     def role(self, i: int, domain: list[Token]) -> bool | None:
         local = self.context(domain)
-        result = self.n.scope_at(i).role(domain, local)
-        if result is None:
-            term = ungroup(domain)
-            if (
-                term
-                and (decl := local.get(canonical(term[0].value)))
-                and self._data_result(term, decl)
-            ):
+        scope = self.n.scope_at(i)
+        result = scope.role(domain, local)
+        if result is None and (term := ungroup(domain)) and term[0].kind == "ident":
+            name = canonical(term[0].value)
+            decl = local.get(name)
+            if decl is None and first_component(name) not in local:
+                decl = scope.data_family(name)
+            if decl and self._data_result(term, decl):
                 return False
         return result
