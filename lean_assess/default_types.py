@@ -11,12 +11,14 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 
+from .application_terms import actuals, atoms, pipeline, spine, split_at
 from .domain_names import free_references
 from .identifiers import canonical
 from .model import Token
 from .names import Declaration, TypeArguments
+from .number_types import NumberTypes
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS
-from .type_arguments import Context, flexible, project_operands, signature_of
+from .type_arguments import Context, project_operands, signature_of
 from .type_terms import (
     ARROWS,
     conditional_arms,
@@ -52,49 +54,12 @@ _OPERANDS = {
 }
 
 
-def _split(term: list[Token], cuts: list[int]) -> Iterator[list[Token]]:
-    first = 0
-    for cut in cuts:
-        yield term[first:cut]
-        first = cut + 1
-    yield term[first:]
-
-
-def _atoms(term: list[Token]) -> list[list[Token]]:
-    pairs = matching_pairs(term)
-    return [term[i : pairs.get(i, i) + 1] for i in group_indices(term, pairs, 0, len(term))]
-
-
-def _spine(term: list[Token]) -> list[list[Token]]:
-    """Flatten grouped callees only. Never ungroup an operand into multiple arguments."""
-    args = _atoms(term)
-    while args and args[0][0].value == "(" and len(args[0]) > 1:
-        inside = ungroup(args[0])
-        if not inside or inside[0].value in {"fun", "λ"}:
-            break
-        args[:1] = _atoms(inside)
-    return args
-
-
-def _shared(args: list[list[Token]]) -> Iterator[tuple[list[Token], Context]]:
+def _shared(args: list[list[Token]], numbers: NumberTypes) -> Iterator[tuple[list[Token], Context]]:
     context = Context.INFER
     for arg in args:
         yield arg, context
-        if not flexible(arg):
+        if not numbers.flexible(arg):
             context = Context.FIXED
-
-
-def _pipe(term: list[Token], outer: list[int]) -> list[list[Token]]:
-    """Place the piped operand after any arguments written with its callee."""
-    right = next((i for i in reversed(outer) if term[i].value == "|>"), None)
-    if right is not None:
-        if 0 < right < len(term) - 1:
-            return [*_spine(term[right + 1 :]), term[:right]]
-        return []
-    left = next(i for i in outer if term[i].value in {"<|", "$"})
-    if 0 < left < len(term) - 1:
-        return [*_spine(term[:left]), term[left + 1 :]]
-    return []
 
 
 def _local_operand(head: list[Token]) -> bool:
@@ -119,11 +84,11 @@ def _ascribed(
     head, typ = term[:colon], term[colon + 1 :]
     yield typ, Context.OPEN
     bare = _local_operand(head)
-    yield head, context if bare or flexible(typ) else Context.FIXED
+    yield head, context if bare or [t.value for t in ungroup(typ)] == ["_"] else Context.FIXED
 
 
 def _if_terms(
-    term: list[Token], outer: list[int], context: Context
+    term: list[Token], outer: list[int], context: Context, numbers: NumberTypes
 ) -> Iterator[tuple[list[Token], Context]]:
     if not (arms := conditional_arms(term, outer)):
         return
@@ -135,7 +100,7 @@ def _if_terms(
         for item in outcomes:
             yield item, context
     else:
-        yield from _shared(outcomes)
+        yield from _shared(outcomes, numbers)
 
 
 def _binding(
@@ -168,7 +133,9 @@ def _formal(term: list[Token], names: set[str]) -> str:
     return key if key in names else ""
 
 
-def _comparison_formals(body: list[Token], names: set[str]) -> set[str] | None:
+def _comparison_formals(
+    body: list[Token], names: set[str], numbers: NumberTypes
+) -> set[str] | None:
     groups = group_indices(body, matching_pairs(body), 0, len(body))
     if any(body[i].value in _LOGIC for i in groups):
         return None
@@ -176,13 +143,10 @@ def _comparison_formals(body: list[Token], names: set[str]) -> set[str] | None:
     if not operator:
         return None
     left, right = body[:operator], body[operator + 1 :]
-    if key := _formal(left, names):
-        other = _formal(right, names)
-        if other:
-            return {key, other}
-        return {key} if flexible(right) else set()
-    if flexible(left) and (key := _formal(right, names)):
-        return {key}
+    if numbers.flexible(left) and numbers.flexible(right):
+        return {name for _, name in free_references(body) if name in names}
+    if _formal(left, names) or _formal(right, names):
+        return set()
     return None
 
 
@@ -194,14 +158,15 @@ def _inferred_formals(
     In fun z => z = (7 : Nat) the body fixes z to Nat. With z = 7 or
     7 = z the numeral leaves a shared type to be filled by the caller.
     """
-    if not names or any(t.value in {"fun", "λ"} for t in body):
+    if not names or reader.level >= 16:
         return set()
     body = ungroup(body)
     if local := _formal(body, names):
         return {local} if context != Context.FIXED else set()
-    if (shared := _comparison_formals(body, names)) is not None:
+    inner = reader.inside(names)
+    if (shared := _comparison_formals(body, names, inner.numbers)) is not None:
         return shared
-    return _collect(body, names, reader.inside(names), context)
+    return _collect(body, names, inner, context)
 
 
 @dataclass
@@ -212,16 +177,27 @@ class _Function:
     used: set[str]
     open_inputs: set[str]
     fixed_inputs: set[str]
+    linked: bool
 
     def arguments(
-        self, args: list[list[Token]], context: Context
+        self, args: list[list[Token]], context: Context, numbers: NumberTypes, saved: bool
     ) -> Iterator[tuple[list[Token], Context]]:
         inputs = self.fixed_inputs if context == Context.FIXED else self.open_inputs
-        yield from _actuals(args, self.names, inputs, self.used)
+        group = Context.INFER
+        for name, arg in actuals(self.names, args):
+            if name and name not in self.used:
+                if saved:
+                    yield arg, Context.INFER
+            elif name in inputs:
+                yield arg, group
+                if self.linked and not numbers.flexible(arg):
+                    group = Context.FIXED
+            else:
+                yield arg, Context.FIXED
 
 
 def _function(head: list[Token], body: list[Token], reader: _Operands) -> _Function:
-    names = [canonical(p[0].value) if len(p) == 1 else "" for p in _atoms(head)]
+    names = [canonical(p[0].value) if len(p) == 1 else "" for p in atoms(head)]
     bound = {
         canonical(t.value) for t, after in zip(body, body[1:], strict=False) if after.value == ":"
     }
@@ -231,31 +207,17 @@ def _function(head: list[Token], body: list[Token], reader: _Operands) -> _Funct
         {key for _, key in free_references(body)},
         _inferred_formals(body, usable, Context.OPEN, reader),
         _inferred_formals(body, usable, Context.FIXED, reader),
+        not any(t.value in _OPERANDS for t in body),
     )
 
 
-def _actuals(
-    args: list[list[Token]], names: list[str], inferred: set[str], used: set[str]
-) -> Iterator[tuple[list[Token], Context]]:
-    group = Context.INFER
-    for i, arg in enumerate(args):
-        if i < len(names) and names[i] and names[i] not in used:
-            continue
-        if i >= len(names) or names[i] not in inferred:
-            yield arg, Context.FIXED
-        else:
-            yield arg, group
-            if not flexible(arg):
-                group = Context.FIXED
-
-
 def _items(
-    term: list[Token], context: Context, shared: bool
+    term: list[Token], context: Context, shared: bool, numbers: NumberTypes
 ) -> Iterator[tuple[list[Token], Context]]:
     outer = group_indices(term, matching_pairs(term), 0, len(term))
-    items = list(_split(term, [i for i in outer if term[i].value == ","]))
+    items = list(split_at(term, [i for i in outer if term[i].value == ","]))
     if shared and context != Context.FIXED:
-        yield from _shared(items)
+        yield from _shared(items, numbers)
     else:
         for item in items:
             yield item, Context.FIXED if context == Context.FIXED else Context.INFER
@@ -267,9 +229,18 @@ class _Operands:
     locals: dict[int, TypeArguments | _Function | None] = field(default_factory=dict)
     functions: dict[int, _Function] = field(default_factory=dict)
     formals: frozenset[str] = frozenset()
+    numbers: NumberTypes = field(init=False)
+    level: int = 0
+
+    def __post_init__(self) -> None:
+        self.numbers = NumberTypes(self.resolve, formals=self.formals)
 
     def inside(self, names: set[str]) -> _Operands:
-        return _Operands(self.resolve, self.locals, self.functions, frozenset(names))
+        nested = _Operands(
+            self.resolve, self.locals, self.functions, frozenset(names), self.level + 1
+        )
+        nested.numbers.bindings = self.numbers.bindings
+        return nested
 
     def _function(self, head: list[Token], body: list[Token]) -> _Function:
         # In nested lets, each initializer may occur in several analyses of its parent.
@@ -306,9 +277,11 @@ class _Operands:
     ) -> None:
         """Map only free uses in this body. A later binding cannot change the alias."""
         target = None if typ else self._helper(inputs, value)
+        result = self.numbers.define(inputs, typ, value)
         for i, ref in free_references(body):
             if ref == name and canonical(body[i].value) == name:
                 self.locals[body[i].start] = target
+                self.numbers.bindings[body[i].start] = result
 
     def _arguments(
         self, args: list[list[Token]], context: Context
@@ -322,7 +295,7 @@ class _Operands:
                 body = head[arrow + 1 :]
                 yield body, context
                 function = self._function(head[1:arrow], body)
-                yield from function.arguments(args[1:], context)
+                yield from function.arguments(args[1:], context, self.numbers, False)
             return
         explicit = args[0][0].value == "@"
         if explicit:
@@ -331,9 +304,11 @@ class _Operands:
             return
         signature = self._lookup(args[0][0])
         if isinstance(signature, _Function):
-            yield from signature.arguments(args[1:], context)
+            yield from signature.arguments(args[1:], context, self.numbers, True)
         elif signature:
-            yield from project_operands(signature, args[1:], context, explicit, self.formals)
+            yield from project_operands(
+                signature, args[1:], context, explicit, self.formals, self.numbers.flexible
+            )
         else:
             for arg in args[1:]:
                 yield arg, Context.FIXED
@@ -351,9 +326,9 @@ class _Operands:
             cuts = [i for i in outer if term[i].value in operators]
             if not cuts:
                 continue
-            items = list(_split(term, cuts))
+            items = list(split_at(term, cuts))
             if mode is None:
-                yield from _shared(items)
+                yield from _shared(items, self.numbers)
             else:
                 for j, item in enumerate(items):
                     yield item, Context.OPEN if j and operators is _COMPARE else mode
@@ -367,11 +342,11 @@ class _Operands:
         if "." in words:
             yield term[: outer[words.index(".")]], Context.OPEN
         elif {"|>", "<|", "$"}.intersection(words):
-            yield from self._arguments(_pipe(term, outer), context)
+            yield from self._arguments(pipeline(term, outer), context)
         elif term[0].value == "#" and term[1].value == "[":
             yield term[1:], context
         else:
-            yield from self._arguments(_spine(term), context)
+            yield from self._arguments(spine(term), context)
 
     def compound(
         self, term: list[Token], context: Context
@@ -383,13 +358,13 @@ class _Operands:
         if head in LOCAL_BINDINGS | QUANTIFIERS | {"λ", "fun", "show"}:
             yield from _binding(term, outer, context, self)
         elif head == "if":
-            yield from _if_terms(term, outer, context)
+            yield from _if_terms(term, outer, context, self.numbers)
         elif head in {"¬", "!"}:
             yield term[1:], Context.OPEN
         elif head == "[" and pairs.get(0) == len(term) - 1:
-            yield from _items(term[1:-1], context, True)
+            yield from _items(term[1:-1], context, True, self.numbers)
         elif any(term[i].value == "," for i in outer):
-            yield from _items(term, context, False)
+            yield from _items(term, context, False, self.numbers)
         elif colon := next((i for i in outer if term[i].value == ":"), None):
             yield from _ascribed(term, colon, context)
         else:

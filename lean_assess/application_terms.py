@@ -1,0 +1,122 @@
+"""Read complete local calls without evaluating Lean syntax."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+
+from .identifiers import canonical
+from .model import Token
+from .type_arguments import partition_arguments
+from .type_terms import group_indices, lambda_arrow, matching_pairs, ungroup
+
+
+def split_at(term: list[Token], cuts: list[int]) -> Iterator[list[Token]]:
+    first = 0
+    for cut in cuts:
+        yield term[first:cut]
+        first = cut + 1
+    yield term[first:]
+
+
+def atoms(term: list[Token]) -> list[list[Token]]:
+    pairs = matching_pairs(term)
+    return [term[i : pairs.get(i, i) + 1] for i in group_indices(term, pairs, 0, len(term))]
+
+
+def spine(term: list[Token]) -> list[list[Token]]:
+    """Flatten grouped callees only. Never ungroup an operand into multiple arguments."""
+    args = atoms(term)
+    while args and args[0][0].value == "(" and len(args[0]) > 1:
+        inside = ungroup(args[0])
+        if not inside or inside[0].value in {"fun", "λ"}:
+            break
+        args[:1] = atoms(inside)
+    return args
+
+
+def pipeline(term: list[Token], outer: list[int]) -> list[list[Token]]:
+    """Place the piped operand after any arguments written with its callee."""
+    right = next((i for i in reversed(outer) if term[i].value == "|>"), None)
+    if right is not None:
+        if 0 < right < len(term) - 1:
+            return [*spine(term[right + 1 :]), term[:right]]
+        return []
+    left = next(i for i in outer if term[i].value in {"<|", "$"})
+    if 0 < left < len(term) - 1:
+        return [*spine(term[:left]), term[left + 1 :]]
+    return []
+
+
+def actuals(names: list[str], args: list[list[Token]]) -> Iterator[tuple[str, list[Token]]]:
+    """Claim named slots first, consuming the other values in declaration order."""
+    named, positional = partition_arguments(args)
+    for key in names:
+        value = named.pop(key, None)
+        if value is None:
+            value = next(positional, None)
+        if value:
+            yield key, value
+    for value in positional:
+        yield "", value
+
+
+def _group(item: list[Token], common: list[Token]) -> list[tuple[str, list[Token]]]:
+    group = ungroup(item)
+    split = next((i for i, t in enumerate(group) if t.value == ":"), None)
+    names = group[:split]
+    if not names or any(t.kind != "ident" for t in names):
+        return []
+    typ = group[split + 1 :] if split is not None else common
+    return [(canonical(t.value), typ) for t in names]
+
+
+def _parameters(head: list[Token]) -> list[tuple[str, list[Token]]]:
+    """Accept explicit names, optionally grouped under one type annotation."""
+    entries = []
+    parts = atoms(head)
+    colon = next((i for i, p in enumerate(parts) if p[0].value == ":"), None)
+    common = [] if colon is None else [t for part in parts[colon + 1 :] for t in part]
+    for item in parts[:colon]:
+        if not (fields := _group(item, common)):
+            return []
+        entries.extend(fields)
+    return entries
+
+
+def _arguments(
+    values: list[Token], count: int, notation: Callable[[list[Token]], bool]
+) -> list[list[Token]]:
+    args = atoms(values)
+    if count == 1 and len(args) > 1 and notation(values):
+        return [values]
+    if len(args) != count:
+        return []
+    if any(len(v) == 1 and v[0].kind == "symbol" for v in args):
+        return []
+    return args
+
+
+Inputs = list[tuple[str, list[Token], list[Token]]]
+
+
+def applied_lambda(
+    tokens: list[Token], notation: Callable[[list[Token]], bool]
+) -> tuple[Inputs, list[Token]] | None:
+    """Read each argument in the caller and each annotation after the preceding binder."""
+    if len(tokens) < 7 or tokens[1].value not in {"fun", "λ"}:
+        return None
+    end = matching_pairs(tokens).get(0, len(tokens))
+    if end < 5 or end + 1 >= len(tokens):
+        return None
+    arrow = lambda_arrow(tokens[2:end])
+    if not arrow or arrow + 3 >= end:
+        return None
+    params = _parameters(tokens[2 : 2 + arrow])
+    if not params:
+        return None
+    args = _arguments(tokens[end + 1 :], len(params), notation)
+    given = list(actuals([name for name, _ in params], args))
+    if len(given) != len(params):
+        return None
+    inputs = [(name, typ, value) for (name, typ), (_, value) in zip(params, given, strict=True)]
+    return inputs, tokens[3 + arrow : end]

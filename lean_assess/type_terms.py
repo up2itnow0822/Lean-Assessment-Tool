@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Iterator
+from collections.abc import Collection, Iterator
 
 from .identifiers import canonical
 from .lexer import CLOSE, OPEN
@@ -293,8 +293,14 @@ def _let_end(tokens: list[Token], pairs: dict[int, int], start: int) -> tuple[in
 
 
 def _after_parameters(tokens: list[Token], pairs: dict[int, int], start: int) -> int:
-    while start in pairs and tokens[start].value in {"(", "{", "⦃", "["}:
-        start = pairs[start] + 1
+    # Lean accepts mixed groups, including a bare parameter in `let f v := ...`.
+    while start < len(tokens):
+        if start in pairs and tokens[start].value in {"(", "{", "⦃", "["}:
+            start = pairs[start] + 1
+        elif tokens[start].kind == "ident":
+            start += 1
+        else:
+            break
     return start
 
 
@@ -375,39 +381,6 @@ def lambda_arrow(head: list[Token]) -> int | None:
         if head[i].value in {"|", ";"}:
             break
     return None
-
-
-def _parameter(head: list[Token]) -> tuple[str, list[Token]] | None:
-    """Accept one explicit name, optionally ascribed a type."""
-    binder = ungroup(head)
-    if not binder or binder[0].kind != "ident":
-        return None
-    if len(binder) != 1 and (len(binder) < 3 or binder[1].value != ":"):
-        return None
-    return canonical(binder[0].value), binder[2:]
-
-
-def applied_lambda(
-    tokens: list[Token], notation_argument: Callable[[list[Token]], bool]
-) -> Binding | None:
-    """An immediately applied, single-parameter lambda binds the argument like a let."""
-    if len(tokens) < 7 or tokens[1].value not in {"fun", "λ"}:
-        return None
-    pairs = matching_pairs(tokens)
-    end = pairs.get(0, len(tokens))
-    if end < 5 or end + 1 >= len(tokens):
-        return None
-    value = tokens[end + 1 :]
-    if pairs.get(end + 1, end + 1) != len(tokens) - 1 and not notation_argument(value):
-        return None
-    arrow = lambda_arrow(tokens[2:end])
-    if arrow is None or arrow + 3 >= end:
-        return None
-    parameter = _parameter(tokens[2 : 2 + arrow])
-    if parameter is None:
-        return None
-    name, domain = parameter
-    return name, [], domain, value, tokens[3 + arrow : end]
 
 
 def projection_name(tokens: list[Token]) -> str:

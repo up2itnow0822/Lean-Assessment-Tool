@@ -5,7 +5,7 @@ import json
 import unittest
 from contextlib import redirect_stdout
 
-from tools import application_cases
+from tools import application_cases, number_cases
 from tools.domain_study import HELPERS, answers, cases, check, declarations, emit, fingerprint
 
 FORMS = ["(k) = 7", "@Eq Nat k k", "k + 1 = 8", "keep k = 7"]
@@ -41,6 +41,15 @@ class DomainStudy(unittest.TestCase):
             fingerprint(declarations(forms)),
             fingerprint(declarations(forms, HELPERS + application_cases.HELPERS)),
         )
+
+    def test_numeric_comparison(self):
+        values = list(number_cases.cases())
+        self.assertEqual(len(values), 3532)
+        self.assertEqual(len(set(values)), len(values))
+        self.assertEqual(len(set(cases()) | set(application_cases.cases()) | set(values)), 8819)
+        self.assertIn("(if False then id (a := 0) else k) = 7", values)
+        self.assertIn("(if False then @id Nat 0 else k) = 7", values)
+        self.assertIn("(let f v := (v) = 7; f (v := k))", values)
 
     def test_agreement_and_a_disagreement(self):
         rows = ["true", "false", "true", "true"]

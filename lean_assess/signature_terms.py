@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import NamedTuple
 
+from .application_terms import atoms, spine
 from .identifiers import canonical
 from .model import Token
 from .show_terms import ascribed_domain, shown_domain
@@ -30,19 +31,9 @@ class Equation(NamedTuple):
     binders: tuple[list[Token], ...] = ()
 
 
-def _parts(term: list[Token]) -> list[list[Token]]:
-    pairs = matching_pairs(term)
-    return [term[i : pairs.get(i, i) + 1] for i in group_indices(term, pairs, 0, len(term))]
-
-
 def application(term: list[Token]) -> Call | None:
     """Flatten applications such as (keep price) amount, preserving argument groups."""
-    parts = _parts(ungroup(term))
-    while parts and parts[0][0].value == "(":
-        head = ungroup(parts[0])
-        if not head or len(head) == len(parts[0]):
-            return None
-        parts = _parts(head) + parts[1:]
+    parts = spine(ungroup(term))
     explicit = bool(parts and parts[0][0].value == "@")
     if explicit:
         parts = parts[1:]
@@ -133,7 +124,7 @@ def equations(domain: list[Token]) -> Iterator[Equation]:
         elif eq := _direct(term, outer):
             yield eq._replace(binders=bindings)
         elif term[0].value in {"And", "Or", "Iff"}:
-            pending.extend((child, bindings) for child in _parts(term[1:]))
+            pending.extend((child, bindings) for child in atoms(term[1:]))
 
 
 def pieces(term: list[Token]) -> Iterator[list[Token]]:

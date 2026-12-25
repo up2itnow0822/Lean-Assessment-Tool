@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
+from .application_terms import applied_lambda
 from .call_groups import partial_inputs
 from .cslib_syntax import judgment
 from .domain_names import shadows_type
@@ -26,7 +27,6 @@ from .specialization import arity, declared_result, lambda_parts, specialized, t
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, TYPES, VALUES, Command, Scope, outer_indices
 from .type_terms import (
     Binding,
-    applied_lambda,
     codomain,
     hoare_triple,
     is_predicate_type,
@@ -349,15 +349,22 @@ class PropNames(ValueScope):
         if section[0].value == "open":
             scope, value = self.opened_value(section)
             return scope is not self and scope.proposition(value, binders, depth + 1)
-        parts = (
-            applied_lambda(section, self.notation.argument)
-            if section[0].value == "("
-            else let_parts(section)
-        )
-        if parts is None:
+        if section[0].value == "(":
+            if not (invocation := applied_lambda(section, self.notation.argument)):
+                return False
+            arguments, body = invocation
+            inner = dict(binders or {})
+            for name, typ, value in arguments:
+                inner[name] = (
+                    self.binding(typ, inner)
+                    if typ
+                    else self.inferred(value, binders, depth=depth + 1)
+                )
+            return self.proposition(body, inner, depth + 1)
+        if not (parts := let_parts(section)):
             return False
-        body, inner = self.binding_result(parts, binders, depth)
-        return self.proposition(body, inner, depth + 1)
+        body, scope_types = self.binding_result(parts, binders, depth)
+        return self.proposition(body, scope_types, depth + 1)
 
     def _proposition_result(
         self, section: list[Token], tail: list[str], binders: Exports | None, depth: int

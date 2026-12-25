@@ -18,7 +18,7 @@ from lean_assess.call_groups import Supplied
 from lean_assess.model import Source
 from lean_assess.proofs import project
 from lean_assess.prop_types import PropNames
-from tools import application_cases
+from tools import application_cases, number_cases
 
 HELPERS = """def keep {α : Sort u} (n : α) : α := n
 def choose (n : α) := n
@@ -246,12 +246,20 @@ def check(forms: list[str], stream: Iterable[str], helpers: str = HELPERS) -> bo
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["emit", "check"])
-    parser.add_argument(
+    study = parser.add_mutually_exclusive_group()
+    study.add_argument(
         "--calls", action="store_true", help="use the named, conditional and local call study"
     )
+    study.add_argument(
+        "--numbers", action="store_true", help="use the numeric and ordered input study"
+    )
     args = parser.parse_args()
-    helpers = HELPERS + application_cases.HELPERS if args.calls else HELPERS
-    forms = list(dict.fromkeys(application_cases.cases() if args.calls else cases()))
+    helpers = HELPERS
+    generator = cases
+    if args.calls or args.numbers:
+        helpers += application_cases.HELPERS
+        generator = number_cases.cases if args.numbers else application_cases.cases
+    forms = list(dict.fromkeys(generator()))
     if args.action == "emit":
         print(emit(forms, helpers), end="")
         return

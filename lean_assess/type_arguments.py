@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from enum import Enum, auto
 from functools import cache
 from pathlib import Path
@@ -13,7 +13,7 @@ from .domain_names import free_references
 from .identifiers import canonical
 from .model import Token
 from .names import Declaration, Parameter, TypeArguments, TypeSlot, Variable
-from .type_terms import codomain, conditional_arms, group_indices, matching_pairs, ungroup
+from .type_terms import codomain, ungroup
 
 
 @cache
@@ -47,29 +47,6 @@ class TypeScope(Protocol):
     def auto_type(self, name: str) -> bool: ...
 
     def section_variable(self, name: str) -> Variable | None: ...
-
-
-def flexible(arg: list[Token]) -> bool:
-    """A branch can leave its shared type open, even across a nested conditional."""
-    pending = [arg]
-    while pending:
-        bare = ungroup(pending.pop())
-        if not bare:
-            return False
-        if len(bare) == 1:
-            if bare[0].kind != "number" and bare[0].value != "_":
-                return False
-        elif bare[0].value in {"id", "_root_.id"}:
-            pending.append(bare[1:])
-        elif bare[0].value == "if":
-            outer = group_indices(bare, matching_pairs(bare), 0, len(bare))
-            if not (arms := conditional_arms(bare, outer)):
-                return False
-            first, last = arms
-            pending.extend((bare[first + 1 : last], bare[last + 1 :]))
-        else:
-            return False
-    return True
 
 
 def _identifier(typ: list[Token]) -> str:
@@ -186,7 +163,9 @@ def result_operands(
 
 
 def _constraints(
-    matched: list[tuple[TypeSlot, list[Token]]], formals: frozenset[str]
+    matched: list[tuple[TypeSlot, list[Token]]],
+    formals: frozenset[str],
+    flexible: Callable[[list[Token]], bool],
 ) -> Iterator[str]:
     """Inside a lambda, a later concrete argument can fix a still unknown formal."""
     for slot, value in matched:
@@ -205,12 +184,13 @@ def project_operands(
     context: Context,
     explicit: bool,
     formals: frozenset[str],
+    flexible: Callable[[list[Token]], bool],
 ) -> Iterator[tuple[list[Token], Context]]:
     """Match ordinary and named arguments in the function's own binder order."""
     fixed = set(signature.result) if context == Context.FIXED else set()
     matched = list(matched_operands(signature.slots, args, explicit))
     if formals:
-        fixed.update(_constraints(matched, formals))
+        fixed.update(_constraints(matched, formals, flexible))
     for (label, implicit, key, nested), value in matched:
         if implicit:
             if not flexible(value):
