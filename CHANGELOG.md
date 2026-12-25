@@ -40,6 +40,11 @@
   Follow named values, nested conditions and local aliases in these
   calls. Exclude helpers used only to supply evidence in a signature
   when counting a program's dependencies.
+- Locate missing program inputs inside comparisons, including grouped
+  calls and [mixed pairs](docs/programs.md#which-field-of-a-pair-is-missing).
+  Preserve the role of a proof passed through a typed helper. Account
+  for numeric inference and named arguments supplied out of order when
+  deciding which input of a saved function remains open.
 - Read both sides of arithmetic inside branches and bindings. Distinguish
   a proof passed through a pipeline from a missing input to the same
   calculation. Follow explicit parameters in record fields, section

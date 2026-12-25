@@ -238,6 +238,24 @@ its own definitions and aliases. An unresolved overload, a different
 release or a helper defined outside the available modules can change
 which type Lean infers.
 
+### Numeric types and argument order
+
+An inferred number can take its type from another argument. Writing
+`(7 : Nat)` fixes that type immediately. This difference can change the
+inputs left after saving a function. Check the reader against Lean with
+identity functions, arithmetic, aliases and reordered named arguments.
+
+```sh
+python3 -m tools.domain_study emit --numbers | lean --json --stdin | python3 -m tools.domain_study check --numbers
+```
+
+Of the 3,532 expressions, Lean found a dependency in 2,795. The reader
+agreed in all 3,532. Counting each expression once across all three
+collections gives 8,819 distinct comparisons. These examples were used
+to improve the reader. They measure regressions on the supported forms.
+For an example of how an inferred type affects an assessment, see
+[the two fields of an invoice](programs.md#which-field-of-a-pair-is-missing).
+
 ## Editor reference data
 
 The [reference comparison](../tools/reference_study.py) uses the matching

@@ -1051,3 +1051,11 @@ intermediate candidates, the review findings and the regression studies.
   order, saved and printed copies, score gates and repairs. Repeat the
   complete source comparison, clean installs, all user journeys and both
   independent reviews before proposing a merge.
+- 2026-12-25 — Held the twenty-second archive. An explicit type or local
+  alias on a proof exposed a private name. Saved prices could lose
+  a fee when numeric inputs or local arguments were supplied by name.
+  A missing value in a compound comparison could go unreported. Check
+  both directions of each example, compare numeric inference with Lean,
+  and verify proof-only edits, paired fields, real error locations and
+  saved reports. Repeat the source study, installations, user journeys
+  and independent reviews before proposing a merge.

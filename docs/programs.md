@@ -476,6 +476,48 @@ Lean retained the default in the type of that equality. An explicit
 `@Eq Nat k k` supplies a different type. For trusted code, use
 `--trusted-lean` to confirm an unfamiliar case.
 
+### Which field of a pair is missing?
+
+Save this as `Fees.lean`. A shipment has an approval and a charge. The
+function returns the charge. Both fields of its entry contain `sorry`.
+
+```lean
+def batchStamp := 8
+
+def relay {α : Sort u} (_stamp : Nat) (item : α) : α := item
+
+def invoice (paid : True) (charge : Nat)
+    (_entry : PProd.mk (relay batchStamp (by exact sorry)) (id sorry)
+      = PProd.mk paid charge) : Nat := charge
+```
+
+```sh
+lean-assess scan Fees.lean --fail-on error --bundle pending
+```
+
+Open `pending/report.html`. Expect one `COR001` at line 6, column 64,
+inside `id sorry`. The corresponding field on the right is `charge`,
+a `Nat`. The first field corresponds to `paid`, a proof. In **Programs**,
+`invoice` has no link to `relay` or `batchStamp` because it uses both
+only in that proof.
+
+Replace `id sorry` with `id charge`. Leave the first `sorry` alone.
+Add this check at the end of the file.
+
+```lean
+#guard invoice True.intro 14 rfl == 14
+```
+
+```sh
+lean-assess scan Fees.lean --baseline pending/report.json --fail-on error --bundle settled
+```
+
+The error is resolved. You can confirm the calculation with `--trusted-lean`
+on this example. Only enable that flag on code you trust. The source
+reader can match corresponding positions in ordinary equalities involving
+core constructors such as `PProd.mk`, `PLift.up` and `Option.some`. With
+heterogeneous equality (`HEq`), the two sides can have different types.
+
 ### Which value does the caller still owe?
 
 Save this example as `Credit.lean`. Both functions return an amount. Each
