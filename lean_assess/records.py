@@ -276,6 +276,7 @@ def _constructors(cmd: Command, start: int, name: str, record: Record, proof: bo
         if pos >= len(cmd.tokens) or cmd.tokens[pos].kind != "ident":
             continue
         record.labels.add(pos)
+        record.constructors.append(pos)
         if private:
             continue
         token = cmd.tokens[pos]

@@ -218,6 +218,7 @@ class Record:
     inferred: bool = False
     implicit_fields: bool = False
     labels: set[int] = field(default_factory=set)
+    constructors: list[int] = field(default_factory=list)
     field_starts: dict[str, int] = field(default_factory=dict)
     field_types: dict[int, int] = field(default_factory=dict)
 

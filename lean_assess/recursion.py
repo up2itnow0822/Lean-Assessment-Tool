@@ -5,6 +5,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from collections.abc import Collection
 from dataclasses import dataclass
+from itertools import pairwise
 
 from .arguments import lambda_value
 from .domain_names import parameter_ranges
@@ -12,6 +13,7 @@ from .identifiers import canonical
 from .lexer import CLOSE
 from .local_scopes import LocalScopes, Shadows
 from .model import Semantic, Token
+from .names import Record
 from .pair_fields import Pair, result_pair
 from .records import Projection
 from .recursive_layout import Scope
@@ -329,8 +331,13 @@ class RecursiveGroups(LocalScopes):
             helpers.append(Helper(name, member.first, head, typ, sep, member.end))
         return start, helpers
 
-    def project(self) -> set[int]:
+    def project(self, record: Record | None = None) -> set[int]:
         """Identify groups already handled before ordinary let bindings."""
+        if record and record.constructors:
+            # Each constructor owns a separate telescope. A field name
+            # becomes visible after its own type, until the next case.
+            for name, stop in pairwise([*record.constructors, len(self.t)]):
+                self.index_parameters(name, stop, stop)
         self._collect()
         for start, group in self.groups.items():
             self._erase(start, group)

@@ -420,7 +420,7 @@ class Nested:
     def regions(self, typ: list[Token], record: Record | None = None) -> list[Span]:
         tail = self._signature(typ)
         bindings = RecursiveGroups(self, self.semantic)
-        self.recursive = bindings.project()
+        self.recursive = bindings.project(record)
         delayed = not self.semantic.version and any(
             t.value in {"finally", "refine", "refine'"} for t in self.tokens
         )
