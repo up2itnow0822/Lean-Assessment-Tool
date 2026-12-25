@@ -93,18 +93,22 @@ class RecursiveGroups(LocalScopes):
         if outline:
             return Member(first, name, end, False)
         typ = self.t[colon:sep]
-        proof, data = self._result(base, typ, sep, end)
+        head = self.t[name + 1 : colon - int(bool(typ))]
+        proof, data = self._result(base, head, typ, sep, end)
         if not proof and (shape := result_pair(typ, self.n.scope_at(base))):
             self.pair_bodies[sep + int(self.t[sep].value == ":=")] = end, shape
         return Member(first, name, end, proof, sep, data)
 
-    def _result(self, base: int, typ: list[Token], sep: int, end: int) -> tuple[bool, bool]:
+    def _result(
+        self, base: int, head: list[Token], typ: list[Token], sep: int, end: int
+    ) -> tuple[bool, bool]:
         """An unknown result is distinct from a recognized data type."""
         if not typ:
             rhs = sep + 1
             proof = self.t[sep].value == ":=" and self.n.proof_term(rhs, end)
             return proof, False
-        proof = self.n.scope_at(base).proposition(typ, self.n.binders)
+        scope = self.n.scope_at(base)
+        proof = scope.proposition(typ, scope.helper_binders(head, self.n.binders))
         tail = codomain(typ)
         return proof, bool(tail and tail[0] in DATA)
 

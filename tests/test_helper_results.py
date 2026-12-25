@@ -1,5 +1,6 @@
 """Shadowing must preserve program errors and exclude genuine helper proofs."""
 
+import itertools
 import shutil
 import unittest
 
@@ -125,6 +126,65 @@ def fromData (h : True) := outer (sorry : Nat) where
 """
 
 
+CALLBACKS = """\
+def daily := 12
+def model (p : Prop) (run : (p : Type) → p → Nat) : Nat := daily + run Nat (by sorry)
+def witnessFn (p : Type) (run : (p : Prop) → p → Nat) : Nat := daily + run True (by sorry)
+def model2 (p : Prop) (run : (p : Type) → p) : Nat := daily + run Nat
+def witnessFn2 (p : Type) (run : (p : Prop) → p) : Nat := let _ok := run True; daily
+def dataFn (p : Prop) (run : (p : Type) → p → p) : Nat := run Nat (daily + (sorry : Nat))
+def certFn (p : Type) (run : (p : Prop) → p → p) : Nat := let _ok := run True (by sorry); daily
+def modelLet (p : Prop) : Nat := let run : (p : Type) → p → Nat := fun _ _ => daily; run Nat (by sorry)
+def witnessLet (p : Type) : Nat := let run : (p : Prop) → p → Nat := fun _ _ => daily; run True (by sorry)
+def callbackForm (p : Prop) : Nat := let run (f : (p : Type) → p → Nat) : Nat := f Nat (by sorry); run (fun _ _ => daily)
+def callbackCert (p : Type) : Nat := let run (f : (p : Prop) → p → Nat) : Nat := f True (by sorry); run (fun _ _ => daily)
+def callbackLoc (p : Prop) : Nat := run (fun _ _ => daily) where
+  run (f : (p : Type) → p → Nat) : Nat := f Nat (by sorry)
+def callbackLocProof (p : Type) : Nat := run (fun _ _ => daily) where
+  run (f : (p : Prop) → p → Nat) : Nat := f True (by sorry)
+"""
+
+
+def dependent_case(i, layout, name, hole, parameter, numerical):
+    outer, inner, arg = ("Prop", "Type", "Nat") if numerical else ("Type", "Prop", "True")
+    signature = f"rate ({name} : {inner})"
+    target = f"rate {arg}"
+    if parameter:
+        helper = signature + (" (x : p) : p := x" if numerical else " (_x : p) : Nat := daily")
+        target += f" ({hole})"
+    else:
+        body = f"({hole})" if hole.startswith("by") and layout != "where" else hole
+        helper = f"{signature} : p := {body}"
+        if not numerical:
+            target = f"let _ok := {target}; daily"
+    if numerical:
+        target = "daily + " + target
+    header = f"def {'bill' if numerical else 'receipt'}{i} (p : {outer}) : Nat := "
+    formula = f"{target} where\n  {helper}" if layout == "where" else f"{layout} {helper}; {target}"
+    return header + formula
+
+
+def dependent_helpers():
+    """Give each pair the same binder spelling and opposite sorts."""
+    lines = ["def daily := 6"]
+    data, proof = [], []
+    forms = itertools.product(
+        ("where", "let", "let rec"), ("p", "«p»"), ("sorry", "by exact sorry"), (True, False)
+    )
+    for i, (layout, name, hole, parameter) in enumerate(forms):
+        for numerical in (True, False):
+            case = dependent_case(i, layout, name, hole, parameter, numerical).splitlines()
+            first = len(lines) + 1
+            lines.extend(case)
+            points = data if numerical else proof
+            points.extend(
+                (j, line.index("sorry") + 1)
+                for j, line in enumerate(case, first)
+                if "sorry" in line
+            )
+    return "\n".join(lines) + "\n", data, proof
+
+
 def errors(report):
     return [(d["line"], d["column"]) for d in report["findings"] if d["severity"] == "error"]
 
@@ -175,6 +235,29 @@ class HelperResults(unittest.TestCase):
         self.assertEqual(file["embedded_ranges"], [])
         self.assertEqual(errors(report), [(18, 20), (21, 17), (24, 35)])
         self.assertEqual([d["name"] for d in file["declarations"]], ["amount", "count", "fromData"])
+
+        self.verify_inputs(reader)
+
+    def verify_inputs(self, reader):
+        report = reader(CALLBACKS)
+        file = report["files"][0]
+        self.assertEqual(errors(report), [(2, 80), (6, 77), (8, 98), (10, 92), (13, 53)])
+        self.assertEqual(file["proof_ranges"], [])
+        self.assertEqual([u["references"] for u in file["declarations"][1:]], [["daily"]] * 12)
+        self.assertEqual([a for a, *_ in file["embedded_ranges"]], [3, 5, 7, 9, 11, 15])
+
+        text, data, proof = dependent_helpers()
+        report = reader(text)
+        file = report["files"][0]
+        self.assertEqual(errors(report), data)
+        self.assertEqual(file["proof_ranges"], [])
+        self.assertEqual((len(data), len(proof)), (24, 24))
+        self.assertEqual(
+            [d["references"] for d in file["declarations"][1:]], [["daily"]] * (2 * len(data))
+        )
+        for point in proof + data:
+            covered = any((a, b) <= point < (c, d) for a, b, c, d in file["embedded_ranges"])
+            self.assertEqual(covered, point in proof, point)
 
     def test_source(self):
         self.verify(lambda src: assess({"Helpers.lean": src}))

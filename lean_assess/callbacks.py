@@ -39,13 +39,34 @@ def explicit_domains(head: list[Token]) -> list[tuple[str, list[Token]]]:
     return fields
 
 
+def _local_inputs(
+    scope: PropNames, fields: list[tuple[str, list[Token]]], outer: Exports
+) -> tuple[tuple[Parameter, ...], Exports]:
+    """A parameter may change the sort of later inputs and the result."""
+    local = dict(outer)
+    inputs = []
+    previous = None
+    value = Declaration(False)
+    role = None
+    for name, domain in fields:
+        if domain is not previous:
+            role = scope.role(domain, local)
+            value = scope.binding(domain, local)
+            previous = domain
+        name = canonical(name)
+        inputs.append(Parameter(name, role))
+        if name and name != "_":
+            local[name] = value
+    return tuple(inputs), local
+
+
 def callback_signature(typ: list[Token], props: PropNames, local: Exports) -> Signature | None:
     """Keep the argument roles visible when a callback was bound."""
     args = domains(typ)
     if not args:
         return None
-    fields = tuple(Parameter(canonical(k), props.role(domain, local)) for k, domain in args)
-    proves = props.proposition(typ, local)
+    fields, result = _local_inputs(props, args, local)
+    proves = props.proposition(typ, result)
     if proves or any(p.proof is not None for p in fields):
         return Signature(fields, proves)
     return None
@@ -74,9 +95,6 @@ class DefaultScope:
 
 
 class Callbacks(DirectCalls):
-    def _role(self, domain: list[Token], at: int) -> bool | None:
-        return self.n.scope_at(at).role(domain, self.n.binders)
-
     def _signature(self, typ: list[Token], at: int) -> Signature | None:
         return callback_signature(typ, self.n.scope_at(at), self.n.binders)
 
@@ -278,11 +296,10 @@ class Callbacks(DirectCalls):
         fields = explicit_domains(head)
         if not fields:
             return {}
-        slots = tuple(Parameter(canonical(k), self._role(typ, name)) for k, typ in fields)
+        scope = self.n.scope_at(name)
+        slots, local = _local_inputs(scope, fields, self.n.binders)
         start = next((i + 1 for i in outer_indices(head) if head[i].value == ":"), None)
-        proves = start is not None and self.n.scope_at(name).proposition(
-            head[start:], self.n.binders
-        )
+        proves = start is not None and scope.proposition(head[start:], local)
         if proves or any(p.proof is not None for p in slots):
             return {canonical(self.t[name].value): Signature(slots, proves)}
         return {}

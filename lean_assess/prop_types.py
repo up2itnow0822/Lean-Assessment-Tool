@@ -159,6 +159,15 @@ class PropNames(ValueScope):
         """True for evidence, False for known data, None for an unresolved type."""
         if self.proposition(domain, local):
             return True
+        # A type variable introduced by (α : Type) requires a program
+        # value. A bare Sort u can still be Prop and must stay unresolved.
+        term = ungroup(domain)
+        if (
+            len(term) == 1
+            and (decl := local.get(canonical(term[0].value)))
+            and decl.receiver_type.removeprefix("_root_.") == "Type"
+        ):
+            return False
         return False if known_result(scalar_types(domain, self._scope_active), DATA_TYPES) else None
 
     def _function_binders(self, head: list[Token], outer: Exports | None = None) -> Exports:
