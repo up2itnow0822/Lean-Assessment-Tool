@@ -290,13 +290,14 @@ def finishBodies (s : Evidence) (env : Environment) : IO Evidence := do
 private structure Watch where
   names : Std.HashSet Name := {}
   leaves : Std.HashSet String := {}
+  fileLeaves : Std.HashSet String := {}
 
 private def watchNames (keys : List String) : Watch := Id.run do
   let mut result : Watch := {}
   for key in keys do
     let name := key.toName
     let .str _ last := name | continue
-    result := ⟨result.names.insert name, result.leaves.insert last⟩
+    result := { result with names := result.names.insert name, leaves := result.leaves.insert last }
   return result
 
 private def writtenIdentifier (ti : TermInfo) : Option Syntax := do
@@ -308,15 +309,19 @@ private def writtenIdentifier (ti : TermInfo) : Option Syntax := do
   let .original .. := id.getHeadInfo | none
   return id
 
-/-- Only name constants defined in this file. The caller intersects these
-spans with projected program tokens and uniquely named declarations. -/
-private def fileReference (env : Environment) (ti : TermInfo) : Option Span := do
+/-- Name only constants defined in this file. An imported constant can
+disprove a local match without disclosing the imported name. -/
+private def fileReference (env : Environment) (watch : Watch) (ti : TermInfo) : Option Span := do
   guard (!ti.isBinder)
   let id ← writtenIdentifier ti
   let expr := ti.expr.consumeMData
   let name ← expr.getAppFn.constName?
-  guard (!expr.isSorry && env.constants.map₂.contains name)
-  spanOf ("fileReference:" ++ (privateToUserName name).toString) id
+  guard (!expr.isSorry)
+  if env.constants.map₂.contains name then
+    return ← spanOf ("fileReference:" ++ (privateToUserName name).toString) id
+  let .str _ last := id.getId | none
+  guard (watch.fileLeaves.contains last)
+  spanOf "fileReference:" id
 
 /-- Report an exact watched identity or a shadow. Never expose unrelated imports. -/
 private def reference (watch : Watch) (ti : TermInfo) : Option Span := do
@@ -339,7 +344,7 @@ private def accumulate (s : Evidence) (ctx : ContextInfo) (env : Environment) (i
     if let some ref := reference watch ti then
       s := { s with spans := s.spans.push ref }
     if ti.isBinder then return ← binder s ctx ti
-    if let some ref := fileReference env ti then
+    if let some ref := fileReference env watch ti then
       s := { s with spans := s.spans.push ref }
     if (`Lean.Elab.Do).isPrefixOf ti.elaborator then
       if let some pos := ti.stx.getPos? then
@@ -392,6 +397,11 @@ private def skippedActions (commands : Array Syntax) (actions : Std.HashMap Nat 
 private def inspect (s : Command.State) (commands : Array Syntax) (watch : Watch) :
     IO (Array Span × Nat) := do
   let mut result : Evidence := {}
+  let mut fileLeaves : Std.HashSet String := {}
+  for (name, _) in s.env.constants.map₂ do
+    let .str _ last := privateToUserName name | continue
+    fileLeaves := fileLeaves.insert last
+  let watch := { watch with fileLeaves }
   for tree in s.infoState.trees do
     result ← tree.foldInfoM (init := result) fun ctx info acc => do
       try

@@ -110,8 +110,11 @@ b812fbdacc61221f732a61f451e5a67a334e271a634272d4fca2f537a2e4f84a  lean-4.38.0-rc
   tokens from references to similarly spelled quoted declarations.
 - [InputOracle.lean](../tools/InputOracle.lean) records visibility,
   argument names and roles for 1,290 signatures and result type names
-  for 1,329 projections in Init and Std. It also records 4,500 public
-  import links across 1,884 relevant modules and 61 conventional accessor names. [PublicNames.lean](../tools/PublicNames.lean)
+  for 1,329 projections in Init and Std. It also records which modules
+  supply 42,589 public names, including 3,666 qualified type names.
+  The index covers 4,729 public import links across 1,982 relevant
+  modules and 61 conventional accessor names.
+  [PublicNames.lean](../tools/PublicNames.lean)
   lists 1,927 root identifiers and aliases in Init and 3,666 qualified
   type names from the installed libraries. This lets the scanner tell
   some library names from automatically introduced arguments. The

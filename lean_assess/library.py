@@ -1,4 +1,4 @@
-"""Look up recorded function inputs through the toolchain's public import graph."""
+"""Look up recorded function inputs and names through the public import graph."""
 
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ class Library:
     providers: dict[str, int] = field(default_factory=dict)
     receivers: dict[str, int] = field(default_factory=dict)
     modules: dict[str, int] = field(default_factory=dict)
+    symbols: dict[str, int] = field(default_factory=dict)
+    protected: set[str] = field(default_factory=set)
 
     def find(self, name: str, visible: int) -> Declaration | None:
         provider = self.providers.get(name)
@@ -26,8 +28,25 @@ class Library:
         provider = self.receivers.get(name)
         return provider is not None and (not provider or bool(provider & visible))
 
+    def symbol(self, name: str, visible: int, protected: bool) -> bool:
+        provider = self.symbols.get(name)
+        if provider is None or (provider and not provider & visible):
+            return False
+        return protected or name not in self.protected
+
+    def _catalog(self, provider: int, namespace: str, visibility: str, labels: list[str]) -> None:
+        prefix = "" if namespace == "_root_" else namespace + "."
+        for label in labels:
+            name = prefix + label
+            self.symbols[name] = provider
+            if visibility == "protected":
+                self.protected.add(name)
+
     def _signature(self, provider: int, name: str, columns: list[str]) -> None:
         visibility, roles, *labels = columns
+        if roles == "names":
+            self._catalog(provider, name, visibility, labels)
+            return
         prior = self.declarations.get(name, Declaration(False, protected=visibility == "protected"))
         self.providers[name] = provider
         if roles == "access":
@@ -49,7 +68,7 @@ class Library:
 
     @classmethod
     def read(cls) -> Library:
-        """Only modules providing extra signatures need their own bit."""
+        """Only modules providing extra signatures or names need their own bit."""
         result = cls()
         path = Path(__file__).with_name("std-inputs.txt")
         rows = [line.split() for line in path.read_text(encoding="utf-8").splitlines()]

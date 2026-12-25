@@ -218,6 +218,30 @@ class Resolution:
             return Declaration(False, parameter=TypeParameter("α", None, ()), operation=label)
         return LIBRARY.find(label, self._library)
 
+    def _link_name(self, name: str, protected: bool = True) -> bool:
+        if decl := self._visible(name):
+            return protected or not decl.protected
+        return LIBRARY.symbol(name, self._library, protected)
+
+    def link_targets(self, name: str) -> set[str]:
+        """A nearer imported name can disprove a same-file match."""
+        if name.startswith("_root_."):
+            return {name[7:]}
+        prefix = canonical(self.namespace.removesuffix("."))
+        while prefix:
+            target = prefix + "." + name
+            if self._link_name(target):
+                return {target}
+            prefix = parent_name(prefix)
+        qualified = first_component(name) != name
+        matches = {name} if self._link_name(name) else set()
+        if qualified and matches:
+            return matches
+        for key, selected in self.opened.candidates(name):
+            if self._link_name(key, selected or qualified):
+                matches.add(key)
+        return matches
+
     def _known_type(self, name: str) -> bool:
         return bool(self._visible(name)) or LIBRARY.receiver(name, self._library)
 

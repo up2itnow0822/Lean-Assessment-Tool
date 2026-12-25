@@ -9,6 +9,9 @@ Lean did not give the parameter a usable source name. A row with an arrow
 is a unary method whose result type has methods requiring proofs. A method
 that takes implicit evidence can have both a signature and a projection row.
 An access row identifies a conventional partial accessor by its full name.
+A names row records simple public names sharing a module, namespace and
+visibility. It distinguishes a closer imported name from one supplied by
+a local open. It records no implementations or theorem statements.
 -/
 import Lean
 open Lean
@@ -38,14 +41,38 @@ private def describe (name : Name) (args : Array Expr) (result : Expr) : MetaM S
     names := names.push (if readable slot.userName then slot.userName.toString else "_")
   return ⟨slots, names, result.cleanupAnnotations.getAppFn.constName?⟩
 
+private def publicName (n : Name) (info : ConstantInfo) : Bool := Id.run do
+  if !readable n || isPrivateName n || n.toString.contains '«' then return false
+  match info with
+  | .defnInfo _ | .ctorInfo _ | .opaqueInfo _ | .inductInfo _ | .axiomInfo _ => return true
+  | _ => return false
+
+private def writtenName (env : Environment) (n : Name) (last : String)
+    (info : ConstantInfo) : MetaM Bool := do
+  unless publicName n info && !isAuxRecursor env n && !isNoConfusion env n do return false
+  if last.toList.head?.any Char.isUpper && info.type.getForallBody.isSort then return true
+  let some range ← findDeclarationRanges? n | return false
+  let pos := range.selectionRange
+  return pos.pos.line == pos.endPos.line && pos.pos.column + last.length <= pos.endPos.column
+
 private def collect : MetaM Unit := do
   let env ← getEnv
   let mut rows := #[]
+  let mut catalog : Std.HashMap String (Array String) := {}
   let mut owners : Std.HashSet Name := {}
   let mut projections := #[]
   let mut modules : Std.HashSet Name := {}
   for (name, info) in env.constants do
     let .str _ last := name | continue
+    if ← writtenName env name last info then
+      let some idx := env.getModuleIdxFor? name | continue
+      let origin := env.header.moduleNames[idx]!
+      let provider := if (`Init).isPrefixOf origin then `Init else origin
+      let visibility := if isProtected env name then "protected" else "open"
+      let ns := if name.getPrefix.isAnonymous then "_root_" else name.getPrefix.toString
+      let key := s!"{provider} {ns} {visibility} names"
+      catalog := catalog.insert key ((catalog.getD key #[]).push last)
+      modules := modules.insert provider
     if accessors.contains last && readable name && !isPrivateName name then
       let some idx := env.getModuleIdxFor? name | continue
       let origin := env.header.moduleNames[idx]!
@@ -90,6 +117,9 @@ private def collect : MetaM Unit := do
     if modules.contains m || !deps.isEmpty then
       modules := modules.insert m
       IO.println (String.intercalate " " ("module" :: m.toString :: deps.toList))
+  for (key, names) in catalog do
+    let labels := String.intercalate " " (names.qsort (· < ·)).toList
+    rows := rows.push s!"{key} {labels}"
   for row in rows.qsort (· < ·) do IO.println row
 
 unsafe def main : IO Unit := do

@@ -10,40 +10,18 @@ from .identifiers import KEYWORDS, canonical, first_component
 from .model import Program, Token, contains
 from .records import Projection
 from .recursion import RecursiveGroups
-from .resolution import Resolution
 from .result_terms import ResultTerms
 
 
-def _reachable(scope: Resolution, key: str, name: str, selected: bool) -> bool:
-    """A plain open omits protected names. Selecting one explicitly is legal."""
-    if selected:
-        return True
-    table = scope.names.public if scope.exporting else scope.names.internal
-    target = table.get(key)
-    return bool(target and (not target.protected or first_component(name) != name))
-
-
 def _selection(n: Projection, i: int, name: str, program: Program) -> None:
-    """Resolve selected names and same-file declarations from a plain open."""
+    """Let type checking decide between competing root and opened names."""
     scope = n.scope_at(i)
-    if not scope.opened.active and not scope.opened.current:
+    if not (scope.namespace or scope.opened.active or scope.opened.current):
         return
-    choices = {
-        key
-        for key, selected in scope.opened.candidates(name)
-        if _reachable(scope, key, name, selected)
-    }
+    choices = scope.link_targets(name)
     if choices:
-        # A nearer definition in the current namespace takes precedence.
-        resolved = scope.nominal(name)
-        if resolved == "_root_." + name and choices - {name}:
-            # A bare name can match both a root declaration and an open.
-            # Only elaboration can select a target by expected type.
-            program.targets[n.tokens[i].start] = ()
-        elif resolved.startswith("_root_."):
-            program.targets[n.tokens[i].start] = (resolved,)
-        elif len(choices) > 1:
-            program.targets[n.tokens[i].start] = ()
+        targets = ("_root_." + choices.pop(),) if len(choices) == 1 else ()
+        program.targets[n.tokens[i].start] = targets
 
 
 def _local_positions(
@@ -77,9 +55,11 @@ def _checked_names(
 
 
 def _opened_types(body: ResultTerms, program: Program) -> None:
-    """An open outside the declaration also applies to its written signature."""
+    """The enclosing namespace and opens also apply to the signature."""
     n = body.source
-    if not n.parameters_start or not (n.props.opened.active or n.props.opened.current):
+    if not n.parameters_start or not (
+        n.props.namespace or n.props.opened.active or n.props.opened.current
+    ):
         return
     selected = n.props.opened.selections()
     for i in range(n.parameters_start, min(n.body, len(n.tokens))):
