@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from tools.merge_gate import DEFAULT_REPO, ROOT, evaluate
+from tools.merge_gate import DEFAULT_REPO, ROOT, collect_changes, evaluate
 
 SHA = "a" * 40
 CONFIG = json.loads((ROOT / ".github/branch-protection.json").read_text())
@@ -170,3 +170,73 @@ class MergeTests(unittest.TestCase):
             ("reviews", {"state": "APPROVED", "body": "Check this.", **unresolved}),
         ]:
             self.assertTrue(blocks(snapshot() | {name: connection(value)}))
+
+
+def pages(count=201):
+    results = []
+    for start in range(0, count, 100):
+        pr = snapshot()
+        end = min(start + 100, count)
+        pr["changes"] = {
+            "totalCount": count,
+            "pageInfo": {"hasNextPage": end < count, "endCursor": str(end)},
+            "nodes": [
+                {"commit": {"oid": SHA if i == count else f"{i:040x}", "comments": connection()}}
+                for i in range(start + 1, end + 1)
+            ],
+        }
+        results.append(pr)
+    return results
+
+
+def read_pages(series):
+    by_cursor = {(str(i * 100) if i else None): page for i, page in enumerate(series)}
+    return collect_changes(by_cursor.__getitem__)
+
+
+class CommitPages(unittest.TestCase):
+    def test_check_all_commits_across_pages(self):
+        series = pages()
+        pr = read_pages(series)
+        self.assertFalse(blocks(pr))
+        self.assertEqual(len(pr["changes"]["nodes"]), 201)
+        self.assertEqual(
+            pr["changes"]["nodes"], [row for item in series for row in item["changes"]["nodes"]]
+        )
+
+    def test_earliest_middle_and_latest_comments(self):
+        for i in (0, 1, 2):
+            with self.subTest(page=i):
+                series = pages()
+                comment = {"isMinimized": False, "minimizedReason": None}
+                series[i]["changes"]["nodes"][0]["commit"]["comments"] = connection(comment)
+                self.assertTrue(blocks(read_pages(series)))
+
+    def test_inconsistent_or_partial_snapshots(self):
+        for key, value in (
+            ("headRefOid", "d" * 40),
+            ("baseRefOid", "c" * 40),
+            ("isDraft", True),
+            ("comments", connection({"isMinimized": False})),
+            ("reviewDecision", "CHANGES_REQUESTED"),
+        ):
+            series = pages()
+            series[1][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                read_pages(series)
+        for change in (
+            {"totalCount": 202},
+            {"pageInfo": {"hasNextPage": False}},
+            {"nodes": []},
+            {"pageInfo": {"hasNextPage": True, "endCursor": "100"}},
+            {"pageInfo": {"hasNextPage": True, "endCursor": None}},
+        ):
+            series = pages()
+            series[1]["changes"].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                read_pages(series)
+
+    def test_duplicate_commit_cannot_substitute_for_missing_page_entry(self):
+        series = pages(102)
+        series[1]["changes"]["nodes"][0] = series[0]["changes"]["nodes"][0]
+        self.assertTrue(blocks(read_pages(series)))

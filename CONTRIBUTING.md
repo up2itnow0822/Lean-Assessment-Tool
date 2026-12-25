@@ -159,8 +159,9 @@ live rules before each merge. Never weaken a rule or use an admin bypass.
   ID. The helper verifies its match against the PR head and last commit. It
   cannot independently establish that someone read that revision.
 - Use the helper from a trusted checkout. It makes read-only GitHub queries and
-  fails closed on incomplete responses, including any connection above 100
-  items. Larger reviews require a complete paginated review before proceeding.
+  follows the full commit list across pages. A changed snapshot, missing
+  page, repeated commit or incomplete comment list blocks the merge.
+  Other lists above 100 items still require a complete paginated review.
   Never ignore a nonzero result. Recheck the live state immediately before a
   merge and pin the merge to the reviewed head. Never use an admin bypass.
 

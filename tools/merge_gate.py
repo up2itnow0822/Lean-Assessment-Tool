@@ -8,19 +8,20 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from lean_assess.evidence import visible
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_REPO = "up2itnow0822/Lean-Assessment-Tool"
-QUERY = """query CheckSnapshot($owner:String!, $repo:String!, $number:Int!) {
+QUERY = """query CheckSnapshot($owner:String!, $repo:String!, $number:Int!, $after:String) {
   repository(owner:$owner, name:$repo) {
     pullRequest(number:$number) {
       state isDraft headRefOid baseRefName baseRefOid mergeStateStatus mergeable reviewDecision
       repository {defaultBranchRef {name target {oid}}}
-      changes: commits(first:100) {
-        totalCount pageInfo {hasNextPage}
+      changes: commits(first:100, after:$after) {
+        totalCount pageInfo {hasNextPage endCursor}
         nodes {commit {oid comments(first:100) {
           totalCount nodes {isMinimized minimizedReason} pageInfo {hasNextPage}
         }}}
@@ -73,6 +74,11 @@ def _commit_feedback(pr: dict) -> list[str]:
     changes = _nodes(pr["changes"], "commits")
     if not changes or changes[-1]["commit"]["oid"] != pr["headRefOid"]:
         return ["Commit comment coverage does not reach the reviewed head"]
+    oids = [change["commit"]["oid"] for change in changes]
+    if len(set(oids)) != len(changes) or not all(
+        re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", oid) for oid in oids
+    ):
+        return ["Commit evidence has missing or repeated identifiers"]
     for change in changes:
         comments = _nodes(change["commit"]["comments"], "commit comments")
         if any(not _resolved(item) for item in comments):
@@ -151,6 +157,62 @@ def evaluate(pr: dict, expected: str, required: list[dict]) -> list[str]:
         return [f"Missing or incomplete GitHub evidence ({exc})"]
 
 
+def collect_changes(load: Callable[[str | None], dict]) -> dict:
+    """Read every commit while the PR, review and check snapshot stays fixed."""
+    cursor = None
+    cursors: set[str] = set()
+    rows: list[dict] = []
+    snapshot = None
+    count = None
+    while True:
+        page = load(cursor).copy()
+        changes = page.pop("changes")
+        if snapshot is None:
+            snapshot, count = page, changes["totalCount"]
+        if page != snapshot or type(count) is not int or changes["totalCount"] != count:
+            raise ValueError("PR changed during commit review")
+        batch = changes["nodes"]
+        if not isinstance(batch, list) or not batch or len(rows) + len(batch) > count:
+            raise ValueError("Invalid commit page")
+        rows.extend(batch)
+        info = changes["pageInfo"]
+        if info["hasNextPage"] is False:
+            complete = changes | {"nodes": rows}
+            _nodes(complete, "commits")
+            return page | {"changes": complete}
+        cursor = _next_cursor(info, cursors)
+        cursors.add(cursor)
+
+
+def _next_cursor(info: dict, visited: set[str]) -> str:
+    cursor = info["endCursor"]
+    if (
+        info["hasNextPage"] is not True
+        or not isinstance(cursor, str)
+        or not cursor
+        or cursor in visited
+    ):
+        raise ValueError("Missing or repeated commit cursor")
+    return cursor
+
+
+def _page(command: list[str], cursor: str | None) -> dict:
+    result = subprocess.run(
+        command + (["-f", "after=" + cursor] if cursor else []),
+        check=True,
+        timeout=45,
+        capture_output=True,
+        text=True,
+    )
+    response = json.loads(result.stdout)
+    if not isinstance(response, dict) or response.get("errors"):
+        raise ValueError("GitHub returned errors")
+    pr = response["data"]["repository"]["pullRequest"]
+    if not isinstance(pr, dict):
+        raise ValueError("Missing pull request")
+    return pr
+
+
 def fetch(repo: str, number: int) -> dict:
     gh = shutil.which("gh")
     if not gh:
@@ -158,29 +220,20 @@ def fetch(repo: str, number: int) -> dict:
     if number < 1 or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
         raise ValueError("Use OWNER/REPO and a positive PR number")
     owner, name = repo.split("/")
-    result = subprocess.run(
-        [
-            gh,
-            "api",
-            "graphql",
-            "-f",
-            "query=" + QUERY,
-            "-f",
-            "owner=" + owner,
-            "-f",
-            "repo=" + name,
-            "-F",
-            f"number={number}",
-        ],
-        check=True,
-        timeout=45,
-        capture_output=True,
-        text=True,
-    )
-    response = json.loads(result.stdout)
-    if response.get("errors"):
-        raise ValueError("GitHub returned errors")
-    return response["data"]["repository"]["pullRequest"]
+    command = [
+        gh,
+        "api",
+        "graphql",
+        "-f",
+        "query=" + QUERY,
+        "-f",
+        "owner=" + owner,
+        "-f",
+        "repo=" + name,
+        "-F",
+        f"number={number}",
+    ]
+    return collect_changes(lambda cursor: _page(command, cursor))
 
 
 def main() -> int:
