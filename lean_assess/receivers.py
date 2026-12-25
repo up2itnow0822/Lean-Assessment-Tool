@@ -8,6 +8,7 @@ from .identifiers import canonical, first_component
 from .local_scopes import LocalScopes
 from .model import Token
 from .names import Declaration, Exports
+from .pattern_fields import matched_fields
 from .records import Projection
 from .syntax import FUN_ARROWS, outer_indices
 from .type_terms import ARROWS, arrow_domains, group_span
@@ -33,6 +34,7 @@ class Receivers(LocalScopes):
     def __init__(self, projection: Projection):
         super().__init__(projection)
         self.receiver_sites: dict[int, Token] = {}
+        self.fields: dict[int, tuple[int, Declaration]] = {}
 
     def _ascribed(self, a: int, b: int) -> Declaration | None:
         """Allow a receiver whose type is explicit inside a complete group."""
@@ -72,16 +74,10 @@ class Receivers(LocalScopes):
                 yield i, stop + 2, canonical(self._word(stop + 2)), receiver
 
     def _type(self, binder: int, i: int, input_type: list[Token]) -> Declaration:
-        """A simple equation can bind the declared input without repeating a type."""
-        if (
-            binder == self.n.body
-            and i == binder + 1
-            and self._word(binder) == "|"
-            and self._word(i + 1) == "=>"
-        ):
-            typ = input_type
-        else:
-            typ = self._annotation(i)
+        """Use the type of the specific input in an equation or direct match."""
+        if i in self.fields and self.fields[i][0] == binder:
+            return self.fields[i][1]
+        typ = self._annotation(i)
         if not typ or arrow_domains(typ):
             return Declaration(False)
         return self.n.scope_at(i).binding(typ, self.n.binders)
@@ -91,6 +87,7 @@ class Receivers(LocalScopes):
     ) -> dict[int, list[tuple[str, int, Declaration]]]:
         starts: dict[int, list[tuple[str, int, Declaration]]] = {}
         domains = arrow_domains(typ)
+        self.fields = matched_fields(self.n, typ)
         for i in range(self.n.body, len(self.t)):
             name = canonical(self._word(i))
             if name not in names or (binder := self._binding_at(self.n.body, i)) is None:

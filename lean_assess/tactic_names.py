@@ -68,7 +68,7 @@ def tactic_head(tokens: list[Token], i: int) -> bool:
     if previous.value in {"let", "have", "fun", "λ", "exact", "return", "(", ":=", ".", "`"}:
         return False
     if tokens[i].value in GOAL_CASES:
-        return _goal_header(tokens, i)
+        return _goal_header(tokens, i) and _in_tactics(tokens, i)
     if previous.value in {"by", "<;>", "·"}:
         return True
     if previous.line == tokens[i].line and previous.value not in {";", "|", "{", "=>"}:

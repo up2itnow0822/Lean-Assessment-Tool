@@ -9,7 +9,14 @@ from typing import Protocol
 from .call_groups import ArgumentTarget
 from .domain_names import TypeScopes
 from .identifiers import canonical
-from .input_roles import binder_fields, function_inputs, lambda_binders, local_inputs
+from .input_roles import (
+    Group,
+    arrow_groups,
+    binder_fields,
+    function_inputs,
+    lambda_binders,
+    local_inputs,
+)
 from .lexer import CLOSE
 from .model import Token
 from .names import Arity, Declaration, Exports, PatternFields, Record, Shape
@@ -265,22 +272,51 @@ def _describe(cmd: Command, typ: list[Token], body: int, props: PropNames, name:
     return record
 
 
-def _pattern_fields(t: list[Token], at: int, scope: PropNames, params: Exports) -> PatternFields:
+def _field_owner(domain: list[Token], scope: PropNames, local: Exports, current: str) -> str:
+    if not domain or not all(t.kind == "ident" for t in domain):
+        return ""
+    name = canonical(domain[0].value)
+    if name in local:
+        return ""
+    # While the type is being registered it cannot yet be looked up by name.
+    if name in {current, current.rpartition(".")[2]}:
+        return "_root_." + current
+    return scope.nominal(name)
+
+
+def _constructor_inputs(t: list[Token], at: int) -> Iterator[Group]:
+    """Accept both `| box (n : Nat)` and `| box : Nat → Box`."""
+    terms = t[at : at + 97]
+    split = None
+    end = len(terms)
+    for j in outer_indices(terms):
+        word = terms[j].value
+        if word in {"|", "deriving"}:
+            end = j
+            break
+        if word == ":" and split is None:
+            split = j
+    if end > 96:
+        return
+    yield from binder_fields(terms[: end if split is None else split])
+    if split is not None:
+        yield from arrow_groups(terms[split + 1 : end])
+
+
+def _pattern_fields(
+    t: list[Token], at: int, scope: PropNames, params: Exports, current: str
+) -> PatternFields:
     """Use only explicit, typed fields. Resolve names where they were declared."""
-    if at >= len(t) or t[at].value not in {"(", "{", "⦃", "["}:
+    if at >= len(t) or t[at].value not in {"(", "{", "⦃", "[", ":"}:
         return ()
     local = dict(params)
     result = []
-    for group, implicit in binder_fields(t[at : at + 96]):
+    for group, implicit in _constructor_inputs(t, at):
         if not group or not group[0][1]:
             break
         domain = group[0][1]
-        owner = ""
+        owner = _field_owner(domain, scope, local, current)
         inputs, _ = function_inputs(scope, domain, local)
-        if len(domain) == 1 and domain[0].kind == "ident":
-            name = canonical(domain[0].value)
-            if name not in local:
-                owner = scope.nominal(name)
         for key, _ in group:
             if not implicit:
                 result.append((canonical(key), owner, inputs))
@@ -308,7 +344,7 @@ def _constructors(
         token = cmd.tokens[pos]
         if len(name) + len(token.value) > 2048:
             raise ValueError("Qualified constructor name exceeds 2,048 characters")
-        fields = () if proof else _pattern_fields(cmd.tokens, pos + 1, props, params)
+        fields = () if proof else _pattern_fields(cmd.tokens, pos + 1, props, params, name)
         record.projections[name + "." + canonical(token.value)] = Declaration(
             False, witness=proof, pattern_fields=fields
         )

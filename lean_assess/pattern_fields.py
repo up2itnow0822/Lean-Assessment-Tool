@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 from .identifiers import canonical
+from .input_roles import domains
 from .model import Token
 from .names import Declaration, PatternFields
 from .records import Projection
@@ -10,16 +13,35 @@ from .syntax import outer_indices
 from .type_terms import arrow_domains, typed_binders, ungroup
 
 
-def _subject(n: Projection, typ: list[Token]) -> list[Token]:
+def _subjects(n: Projection, typ: list[Token]) -> list[list[Token]]:
     t, first = n.tokens, n.body
+    if first >= len(t):
+        return []
     if t[first].value == "|":
-        domains = arrow_domains(typ)
-        return domains[0] if domains else []
+        return [domain for _, domain in domains(typ)]
     if t[first].value != "match" or first + 2 >= len(t) or t[first + 2].value != "with":
         return []
     subject = canonical(t[first + 1].value)
     params = {canonical(k): v for k, v in typed_binders(t[:first])}
-    return params.get(subject, [])
+    return [params[subject]] if subject in params else []
+
+
+def _patterns(n: Projection) -> Iterator[tuple[int, int, int, int]]:
+    """Match commas at the arm's own depth. A nested match has its own subject."""
+    starts = []
+    for i in outer_indices(n.tokens, n.body):
+        word = n.tokens[i].value
+        if i != n.body and word in {"match", "match?", "fun", "λ", "do", "by", "where"}:
+            break
+        if word == "|":
+            starts = [i]
+        elif word == "," and starts:
+            starts.append(i)
+        elif word == "=>" and starts:
+            for k, (left, right) in enumerate(zip(starts, [*starts[1:], i], strict=True)):
+                if left + 1 < right <= left + 96:
+                    yield starts[0], k, left + 1, right
+            starts = []
 
 
 def _arguments(n: Projection, start: int, stop: int) -> tuple[list[int], dict[str, int]] | None:
@@ -29,20 +51,21 @@ def _arguments(n: Projection, start: int, stop: int) -> tuple[list[int], dict[st
     t = n.tokens
     i = start
     while i < stop:
-        if t[i].kind == "ident" or t[i].value == "_":
+        if i in n.pairs:
+            close = n.pairs[i]
+            if t[i].value == "(" and close >= i + 4 and t[i + 2].value == ":=":
+                name = canonical(t[i + 1].value)
+                if name in named:
+                    return None
+                named[name] = i + 3 if close == i + 4 else i
+            else:
+                # A nested pattern takes one position. Do not assume the
+                # types of its children when resolving a later sibling.
+                positional.append(i)
+            i = close + 1
+        elif t[i].kind in {"ident", "number", "literal"} or t[i].value == "_":
             positional.append(i)
             i += 1
-        elif (
-            t[i].value == "("
-            and n.pairs.get(i) == i + 4
-            and t[i + 2].value == ":="
-            and (t[i + 3].kind == "ident" or t[i + 3].value == "_")
-        ):
-            name = canonical(t[i + 1].value)
-            if name in named:
-                return None
-            named[name] = i + 3
-            i += 5
         else:
             return None
     return positional, named
@@ -59,7 +82,7 @@ def _bind(n: Projection, fields: PatternFields, start: int, stop: int) -> dict[i
     values = {}
     for label, owner, inputs in fields:
         at = named[label] if label in named else next(rest, -1)
-        if at < 0 or n.tokens[at].value == "_":
+        if at < 0 or n.tokens[at].kind != "ident" or n.tokens[at].value == "_":
             continue
         if inputs or owner.startswith("_root_."):
             values[at] = Declaration(False, receiver_type=owner, inputs=inputs)
@@ -67,18 +90,17 @@ def _bind(n: Projection, fields: PatternFields, start: int, stop: int) -> dict[i
 
 
 def _fields(n: Projection, owner: str, start: int, stop: int) -> dict[int, Declaration]:
-    """A dot selects a constructor of the subject's type. A bare name may be a variable."""
+    """A dot selects a constructor. Other names need an unambiguous resolution."""
     t = n.tokens
     dotted = t[start].value == "."
     key = start + int(dotted)
     if key >= stop:
         return {}
     name = canonical(t[key].value)
-    if dotted:
-        name = owner + "." + name
-    elif name.removeprefix("_root_.").rpartition(".")[0] != owner:
-        return {}
+    name = owner + "." + name if dotted else n.scope_at(key).nominal(name)
     full = name.removeprefix("_root_.")
+    if full.rpartition(".")[0] != owner:
+        return {}
     if full in n.props.names.ambiguous:
         return {}
     ctor = n.props.names.internal.get(full)
@@ -88,10 +110,8 @@ def _fields(n: Projection, owner: str, start: int, stop: int) -> dict[int, Decla
 
 
 def _owner(n: Projection, typ: list[Token]) -> str:
-    if n.body >= len(n.tokens):
-        return ""
-    domain = ungroup(_subject(n, typ))
-    if len(domain) != 1 or domain[0].kind != "ident":
+    domain = ungroup(typ)
+    if not domain or not all(t.kind == "ident" for t in domain):
         return ""
     name = canonical(domain[0].value)
     owner = n.scope_at(n.body).nominal(name).removeprefix("_root_.")
@@ -101,21 +121,19 @@ def _owner(n: Projection, typ: list[Token]) -> str:
 
 
 def matched_fields(n: Projection, typ: list[Token]) -> dict[int, tuple[int, Declaration]]:
-    """Stop at nested alternatives. Their subject might have another type."""
-    owner = _owner(n, typ)
-    if not owner:
+    """Each equation argument has its own domain, even when a sibling is destructured."""
+    subjects = _subjects(n, typ)
+    if not subjects:
         return {}
     result = {}
-    arm = None
-    for i in outer_indices(n.tokens, n.body):
-        word = n.tokens[i].value
-        if i != n.body and word in {"match", "match?", "fun", "λ", "do", "by", "where"}:
-            break
-        if word == "|":
-            arm = i
-        elif word == "=>" and arm is not None:
-            if arm + 1 < i <= arm + 96:
-                for at, decl in _fields(n, owner, arm + 1, i).items():
-                    result[at] = arm, decl
-            arm = None
+    for arm, k, first, stop in _patterns(n):
+        if k >= len(subjects):
+            continue
+        domain = subjects[k]
+        if stop == first + 1 and n.tokens[first].kind == "ident":
+            if n.tokens[first].value != "_" and not arrow_domains(domain):
+                result[first] = arm, n.scope_at(first).binding(domain, n.binders)
+        elif owner := _owner(n, domain):
+            for at, decl in _fields(n, owner, first, stop).items():
+                result[at] = arm, decl
     return result
