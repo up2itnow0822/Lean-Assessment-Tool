@@ -92,7 +92,10 @@ Once installed, `lean-assess` works from any directory in that environment.
 Open **Programs** to [find any declaration](docs/programs.md) and follow
 its same-file references in either direction. The [telescope workshop](docs/workshop.md)
 walks through all six dimensions and five failing checks, including a
-private note that appears on a public display.
+private note that appears on a public display. Try the
+[refund example](docs/programs.md#which-value-does-the-caller-still-owe)
+to see why a missing amount and an unfinished approval proof get
+different results.
 
 ## Review a change
 

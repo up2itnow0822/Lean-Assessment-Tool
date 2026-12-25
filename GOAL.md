@@ -1042,3 +1042,12 @@ intermediate candidates, the review findings and the regression studies.
   proofs in saved reports, print, the baseline comparison and the cohesion
   gate. Repeat the full source study, installations and independent reviews
   before proposing a merge.
+- 2026-12-25 — Held the twenty-first archive. Independent reviewers
+  showed that a named value passed through `id`, nested conditions and
+  short function aliases could reverse which input was missing. Check
+  inferred and written types against Lean. Distinguish a helper that
+  supplies a proof in a signature from a program call to that same helper.
+  Verify the amount and proof examples, including imports, argument
+  order, saved and printed copies, score gates and repairs. Repeat the
+  complete source comparison, clean installs, all user journeys and both
+  independent reviews before proposing a merge.

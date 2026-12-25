@@ -37,6 +37,9 @@
   name. Follow inferred argument types through grouped expressions and
   project helpers. The [credit example](docs/programs.md#which-value-does-the-caller-still-owe)
   shows why only one of two unfinished terms needs a program value.
+  Follow named values, nested conditions and local aliases in these
+  calls. Exclude helpers used only to supply evidence in a signature
+  when counting a program's dependencies.
 - Read both sides of arithmetic inside branches and bindings. Distinguish
   a proof passed through a pipeline from a missing input to the same
   calculation. Follow explicit parameters in record fields, section

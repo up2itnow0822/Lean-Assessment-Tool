@@ -209,6 +209,35 @@ and project helpers. They test which positions remain. They do not
 establish that a caller can construct every proposed argument or that
 arbitrary syntax extensions have the same behavior.
 
+### Named arguments and local functions
+
+To try the same check with named values, nested conditions, aliases
+and local functions, select the second collection at both ends.
+
+```sh
+python3 -m tools.domain_study emit --calls | lean --json --stdin | python3 -m tools.domain_study check --calls
+```
+
+Lean found the dependency in 1,961 of the 3,792 expressions. The reader
+agreed in all 3,792 cases. Each collection has distinct cases within it.
+The two collections have 36 expressions in common. These are regression
+tests for the distinctions used to build the reader. Use a separate
+sample to estimate performance on your own project.
+
+The source reader uses parameter names and positions from 1,935 entries
+in the pinned Lean `Init` environment. To check those entries, run this
+command in the same trusted checkout.
+
+```sh
+lean --run tools/ExportTypeInputs.lean | diff -u lean_assess/init-types.txt -
+```
+
+An empty diff means that the compiler emitted the packaged data. Scans
+read that local file without launching Lean. A project can introduce
+its own definitions and aliases. An unresolved overload, a different
+release or a helper defined outside the available modules can change
+which type Lean infers.
+
 ## Editor reference data
 
 The [reference comparison](../tools/reference_study.py) uses the matching

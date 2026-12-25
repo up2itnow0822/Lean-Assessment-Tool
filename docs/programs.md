@@ -529,6 +529,31 @@ with its own notation, an inferred coercion or a type computed by a
 metaprogram can change the inputs Lean supplies. Use the matching Lean
 toolchain to confirm those cases on a trusted project.
 
+### Can a type annotation change the missing input?
+
+Start with the repaired `Credit.lean` above. In `quote`, change the type
+of `fixed` to `id (a := rate) = rate`. Leave `charge` as it was. Lean
+infers the type of `a` from `rate`, including its default. Supplying
+`fixed` as in `charge` determines `base`. The only input left for
+`finish` is the approval proof.
+
+Now change that type to `id (a := rate) (α := Nat) = rate` and replace
+`charge` with this version.
+
+```lean
+def charge : Nat :=
+  let finish := quote (fixed := rfl)
+  finish (by exact sorry) (by let _proofNote := 1; exact sorry)
+```
+
+Here `Nat` is explicit. Lean still needs the base price. Set aside
+`#guard charge == 14` while that price is missing, since Lean cannot
+evaluate the charge yet. Scan the file. Only the first `sorry` in
+`charge` should produce `COR001`. Replace `(by exact sorry)` with `7`
+and restore the guard. The charge is 14 again. You can
+[compare the reader with Lean](sources.md#named-arguments-and-local-functions)
+on related examples.
+
 ### Is the second error new?
 
 Save a baseline for this file as `Ledger.lean`.
