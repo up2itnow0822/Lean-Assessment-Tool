@@ -17,7 +17,15 @@ from .model import Token
 from .names import Declaration
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS
 from .type_arguments import Context, flexible, project_operands, signature_of
-from .type_terms import ARROWS, group_indices, lambda_arrow, let_parts, matching_pairs, ungroup
+from .type_terms import (
+    ARROWS,
+    conditional_arms,
+    group_indices,
+    lambda_arrow,
+    let_parts,
+    matching_pairs,
+    ungroup,
+)
 
 # Init/Notation.lean and Lean/Elab/Extra.lean elaborate binary relations
 # differently from ordinary prefix applications and heterogeneous arithmetic.
@@ -117,14 +125,17 @@ def _ascribed(
 def _if_terms(
     term: list[Token], outer: list[int], context: Context
 ) -> Iterator[tuple[list[Token], Context]]:
-    cuts = [i - 1 for i in outer if term[i].value in {"then", "else"}]
-    parts = list(_split(term[1:], cuts))
-    yield parts[0], Context.OPEN
+    if not (arms := conditional_arms(term, outer)):
+        return
+    first, last = arms
+    start = 3 if first > 3 and term[2].value == ":" else 1
+    yield term[start:first], Context.OPEN
+    outcomes = [term[first + 1 : last], term[last + 1 :]]
     if context == Context.FIXED:
-        for item in parts[1:]:
+        for item in outcomes:
             yield item, context
     else:
-        yield from _shared(parts[1:])
+        yield from _shared(outcomes)
 
 
 def _binding(

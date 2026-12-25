@@ -12,7 +12,7 @@ from typing import Protocol
 from .identifiers import canonical
 from .model import Token
 from .names import Declaration, TypeArguments, TypeSlot, Variable
-from .type_terms import codomain, ungroup
+from .type_terms import codomain, conditional_arms, group_indices, matching_pairs, ungroup
 
 
 @cache
@@ -49,9 +49,26 @@ class TypeScope(Protocol):
 
 
 def flexible(arg: list[Token]) -> bool:
-    """A numeral or placeholder can leave a shared type to the next argument."""
-    bare = ungroup(arg)
-    return len(bare) == 1 and (bare[0].kind == "number" or bare[0].value == "_")
+    """A branch can leave its shared type open, even across a nested conditional."""
+    pending = [arg]
+    while pending:
+        bare = ungroup(pending.pop())
+        if not bare:
+            return False
+        if len(bare) == 1:
+            if bare[0].kind != "number" and bare[0].value != "_":
+                return False
+        elif bare[0].value in {"id", "_root_.id"}:
+            pending.append(bare[1:])
+        elif bare[0].value == "if":
+            outer = group_indices(bare, matching_pairs(bare), 0, len(bare))
+            if not (arms := conditional_arms(bare, outer)):
+                return False
+            first, last = arms
+            pending.extend((bare[first + 1 : last], bare[last + 1 :]))
+        else:
+            return False
+    return True
 
 
 def _identifier(typ: list[Token]) -> str:

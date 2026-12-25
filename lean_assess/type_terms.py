@@ -149,10 +149,11 @@ def codomain(tokens: list[Token]) -> list[str]:
     return [tokens[i].value for i in indices]
 
 
-def _branches(tokens: list[Token]) -> tuple[list[Token], list[Token]] | None:
+def conditional_arms(tokens: list[Token], outer: list[int]) -> tuple[int, int] | None:
+    """Return the then and else belonging to the outer condition, including else if."""
     nesting = 0
     first = 0
-    for i in group_indices(tokens, matching_pairs(tokens), 0, len(tokens)):
+    for i in outer:
         word = tokens[i].value
         if word == "if":
             nesting += 1
@@ -161,7 +162,15 @@ def _branches(tokens: list[Token]) -> tuple[list[Token], list[Token]] | None:
         elif word == "else":
             nesting -= 1
             if not nesting and first:
-                return tokens[first:i], tokens[i + 1 :]
+                return first - 1, i
+    return None
+
+
+def _branches(tokens: list[Token]) -> tuple[list[Token], list[Token]] | None:
+    outer = group_indices(tokens, matching_pairs(tokens), 0, len(tokens))
+    if arms := conditional_arms(tokens, outer):
+        first, last = arms
+        return tokens[first + 1 : last], tokens[last + 1 :]
     return None
 
 

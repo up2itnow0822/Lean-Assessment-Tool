@@ -10,7 +10,14 @@ from .lexer import CLOSE
 from .model import Token
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS, signature_tokens
 from .tactic_names import tactic_head
-from .type_terms import ARROWS, group_indices, let_parts, matching_pairs, typed_binders
+from .type_terms import (
+    ARROWS,
+    conditional_arms,
+    group_indices,
+    let_parts,
+    matching_pairs,
+    typed_binders,
+)
 
 QUANTIFIED = QUANTIFIERS | {"Σ", "Σ'"}
 DEPENDENT = ARROWS | {"×", "×'"}
@@ -190,12 +197,23 @@ class TypeScopes(NamedTuple):
         return None if first is None else (first, self.ends[first])
 
 
+def _condition(t: list[Token], pairs: dict[int, int], i: int) -> Iterator[tuple[int, int]]:
+    """The proof name in if h : condition is in scope in the arms only."""
+    if i + 2 >= len(t) or t[i + 2].value != ":" or t[i + 1].kind != "ident":
+        return
+    outer = group_indices(t, pairs, i, min(len(t), i + LIMIT))
+    if arms := conditional_arms(t, outer):
+        yield i + 1, arms[0] + 1
+
+
 def _bindings(
     t: list[Token], pairs: dict[int, int], i: int, domain: bool, bodies: dict[int, int]
 ) -> Iterator[tuple[int, int]]:
     word = t[i].value
     if word in QUANTIFIED or (domain and word in {"fun", "λ"}):
         yield from _quantified(t, pairs, i)
+    elif word == "if":
+        yield from _condition(t, pairs, i)
     elif i in pairs:
         yield from _dependent(t, pairs, i)
     elif i in bodies and t[i + 1].kind == "ident":
@@ -362,6 +380,10 @@ def _applied(typ: list[Token], i: int) -> bool:
     return arg.kind in {"ident", "number"} or arg.value == "("
 
 
+def _conditional_locals(typ: list[Token], pairs: dict[int, int]) -> set[int]:
+    return local_indices(typ, pairs) if any(t.value == "if" for t in typ) else set()
+
+
 def automatic_names(typ: list[Token]) -> Iterator[str]:
     """Find possible free names in a type, including Fin n and x < n."""
     bound, typ = _without_quantifier(typ)
@@ -370,9 +392,10 @@ def automatic_names(typ: list[Token]) -> Iterator[str]:
     # Universe expressions in Type (max u v) do not add term arguments.
     pairs = matching_pairs(typ)
     bound.update(_pair_labels(typ, pairs))
+    local = _conditional_locals(typ, pairs)
     skip = 0
     for i, token in enumerate(typ):
-        if i < skip:
+        if i < skip or i in local:
             continue
         if i and typ[i - 1].value in {".", "Type", "Sort"}:
             skip = pairs.get(i, i) + 1
