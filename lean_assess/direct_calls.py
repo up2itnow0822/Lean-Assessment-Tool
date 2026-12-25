@@ -235,7 +235,8 @@ class DirectCalls(FunctionValues):
             # id consumes the function first. Additional arguments
             # belong to the returned function, also in (id f) x.
             args = (Parameter("_", None, implicit=True), Parameter("_", False))
-            self._direct(first, identity, end, args + as_value(sig.inputs))
+            inputs = as_value(sig.inputs, explicit=i > first and self._word(i - 1) == "@")
+            self._direct(first, identity, end, args + inputs)
             return
         if not self._head(first, i):
             # Preserve a resolved argument after a grouped lambda. Do not

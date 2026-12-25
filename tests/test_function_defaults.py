@@ -108,6 +108,11 @@ def paired(kind, domain, default, other, arg):
             f"let use := (id credit) 3; use {arg}",
             f"let use := @id _ debit; use {arg}",
             f"id debit {arg}",
+            f"id (@debit) {default} {arg}",
+            f"id @debit {default} {arg}",
+            f"_root_.id ((@debit)) {default} {arg}",
+            f"(id (@debit)) {arg}",
+            f"(@id _ (@debit)) {default} {arg}",
             f"debit {default} {arg}",
             f"(debit) <| {arg}",
             f"{arg} |> (debit)",
@@ -161,12 +166,12 @@ class FunctionDefaults(unittest.TestCase):
             for i, line in enumerate(code.splitlines(), 1)
             if DATA in line
         ]
-        self.assertEqual(len(holes), 23)
+        self.assertEqual(len(holes), 28)
         for text, expected in ((code, holes), (code.replace(DATA, "7"), [])):
             report = reader(text)
             self.assertEqual(locations(report), expected)
             self.assertEqual(report["summary"]["uncertain_regions"], 0)
-            self.assertEqual(report["summary"]["checks"], 44)
+            self.assertEqual(report["summary"]["checks"], 54)
             self.assertEqual(gate(report, fail_on="error")["passed"], not expected)
             for fmt in ("json", "html", "sarif", "text", "markdown"):
                 self.assertNotIn("_receiptTrace", render(report, fmt))

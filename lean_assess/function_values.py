@@ -62,7 +62,7 @@ class FunctionValues(Applications):
 
     def _identity(self, first: int, i: int) -> int | None:
         """Locate an identity applied to this callback in function position."""
-        at = i
+        at = i - int(i > first and self._word(i - 1) == "@")
         after = self._head_end(i)
         while at > first and self._word(at - 1) == "(" and self.n.pairs.get(at - 1) == after:
             at -= 1
