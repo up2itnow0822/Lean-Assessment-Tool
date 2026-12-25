@@ -9,7 +9,7 @@ from .cslib_syntax import judgment
 from .domain_names import shadows_type
 from .identifiers import canonical
 from .model import Token
-from .names import Arity, Declaration, Exports, Parameters, Record, Shape
+from .names import Arity, Declaration, Exports, Parameters, Registration, Shape
 from .notation import SCALAR_TYPES, scalar_types
 from .parameters import (
     complete_binders,
@@ -17,6 +17,7 @@ from .parameters import (
     parameters,
     register_variables,
     type_section,
+    with_type_arguments,
 )
 from .precedence import Product, relations_in
 from .resolution import DATA, Resolution
@@ -57,17 +58,6 @@ def _standard_bool(cmd: Command, name: str, body: int) -> bool:
         return False
     constructors = ["|", "false", ":", "Bool", "|", "true", ":", "Bool"]
     return [t.value for t in cmd.tokens[body:]] == constructors
-
-
-@dataclass(frozen=True, slots=True)
-class Registration:
-    """The completed signature to publish once the declaration has been scanned."""
-
-    typ: list[Token]
-    body: int
-    record: Record
-    inputs: Parameters
-    witness: bool
 
 
 @dataclass
@@ -226,6 +216,10 @@ class PropNames(ValueScope):
         slots = sig.inputs
         if cmd.kind in TYPES and decl.predicate:
             slots = type_section(self, cmd, header[cmd.parameters_start :], sig.typ, sig.record)
+        if cmd.kind in VALUES:
+            head = header[cmd.parameters_start :]
+            rhs = cmd.tokens[sig.body : sig.body + 33]
+            decl = with_type_arguments(decl, self, head, sig.typ, rhs, slots)
         return declared_inputs(decl, cmd, header, sig.typ, slots)
 
     def _result_type(self, cmd: Command, sig: Registration, header: list[Token]) -> Declaration:

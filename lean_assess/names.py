@@ -54,6 +54,20 @@ class Arity:
         return Arity(last, self.total + rest.total)
 
 
+class TypeSlot(NamedTuple):
+    name: str
+    implicit: bool
+    variable: str = ""
+    nested: bool = False
+
+
+class TypeArguments(NamedTuple):
+    """Parameters that directly constrain an implicit type, and the result type."""
+
+    slots: tuple[TypeSlot, ...]
+    result: str
+
+
 class Uses(NamedTuple):
     """Free variables and those whose inferred types also enter a term."""
 
@@ -126,6 +140,7 @@ class Declaration:
     # For a directly matched constructor, each explicit label can supply
     # the nominal receiver type or the inputs of a function value.
     pattern_fields: PatternFields = ()
+    type_arguments: TypeArguments | None = None
 
     @property
     def has_inputs(self) -> bool:
@@ -344,3 +359,14 @@ class OpenNames:
         for o in (*self.active, *self.current):
             if label := o.target(name):
                 yield label, o.selected is not None
+
+
+@dataclass(frozen=True, slots=True)
+class Registration:
+    """The completed signature to publish once the declaration has been scanned."""
+
+    typ: list[Token]
+    body: int
+    record: Record
+    inputs: Parameters
+    witness: bool

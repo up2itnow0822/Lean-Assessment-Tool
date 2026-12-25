@@ -25,6 +25,7 @@ from .names import Arity, Declaration, Exports, Parameter, Parameters, Record, U
 from .section_vars import SectionSlots
 from .specialization import arity
 from .syntax import NAMED_PROGRAMS, TYPES, Command, signature_tokens
+from .type_arguments import generic_inputs
 from .type_terms import arrow_domains, matching_pairs, ungroup
 
 
@@ -123,8 +124,27 @@ def _type_inputs(decl: Declaration, fields: list[Token]) -> Declaration:
     return replace(decl, class_slots=class_slots(fields), proposition_input=takes_prop)
 
 
+def with_type_arguments(
+    decl: Declaration,
+    scope: ParameterScope,
+    head: list[Token],
+    typ: list[Token],
+    rhs: list[Token],
+    slots: Parameters,
+) -> Declaration:
+    """Record how an application of this function might elaborate in a future domain."""
+    if not head or len(head) > 192 or (slots and not any(p.implicit for p in slots)):
+        return decl
+    profile = generic_inputs(scope, binder_fields(head), typ, rhs)
+    return replace(decl, type_arguments=profile) if profile else decl
+
+
 def declared_inputs(
-    decl: Declaration, cmd: Command, header: list[Token], typ: list[Token], slots: Parameters
+    decl: Declaration,
+    cmd: Command,
+    header: list[Token],
+    typ: list[Token],
+    slots: Parameters,
 ) -> Declaration:
     """Keep the arity of a direct alias when it introduces no inputs of its own."""
     if cmd.kind not in NAMED_PROGRAMS:

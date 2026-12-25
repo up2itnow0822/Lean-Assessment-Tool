@@ -13,10 +13,10 @@ from .lexer import lex
 from .literals import LiteralScope
 from .local_terms import proof_value
 from .model import Lexed, Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
-from .names import Parameters
+from .names import Parameters, Registration
 from .nested import Nested
 from .parameters import complete_binders
-from .prop_types import PropNames, Registration
+from .prop_types import PropNames
 from .records import describe_record
 from .show_terms import shown_proof
 from .syntax import (

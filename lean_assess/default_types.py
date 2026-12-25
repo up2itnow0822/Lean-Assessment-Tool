@@ -8,13 +8,15 @@ distinction matters when supplying only ok and saving the resulting function.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from enum import Enum, auto
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 
 from .domain_names import free_references
 from .identifiers import canonical
 from .model import Token
+from .names import Declaration
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS
+from .type_arguments import Context, flexible, project_operands
 from .type_terms import ARROWS, group_indices, lambda_arrow, let_parts, matching_pairs, ungroup
 
 # Init/Notation.lean and Lean/Elab/Extra.lean elaborate binary relations
@@ -56,27 +58,12 @@ _CONSTRUCTORS = {"id", "some", "Option.some", "Prod.mk", "Sum.inl", "Sum.inr", "
 _MINMAX = {"min", "max", "Min.min", "Max.max"}
 
 
-class Context(Enum):
-    # The surrounding application inserts the operand's inferred type.
-    INFER = auto()
-    # The operand elaborates independently but its type is not itself inserted.
-    OPEN = auto()
-    # A concrete expected type also fixes a nested identity or constructor.
-    FIXED = auto()
-
-
 def _split(term: list[Token], cuts: list[int]) -> Iterator[list[Token]]:
     first = 0
     for cut in cuts:
         yield term[first:cut]
         first = cut + 1
     yield term[first:]
-
-
-def _flexible(arg: list[Token]) -> bool:
-    """A numeral or placeholder can leave a shared type to the next argument."""
-    bare = ungroup(arg)
-    return len(bare) == 1 and (bare[0].kind == "number" or bare[0].value == "_")
 
 
 def _atoms(term: list[Token]) -> list[list[Token]]:
@@ -104,12 +91,12 @@ def _application(args: list[list[Token]]) -> tuple[str, bool]:
         return "", False
     name = canonical(args.pop(0)[0].value).removeprefix("_root_.")
     if explicit and args:
-        return name, not _flexible(args.pop(0))
+        return name, not flexible(args.pop(0))
     if args and len(args[0]) > 4 and args[0][2].value == ":=":
         label = args[0][1].value
         other = {"Sum.inl": "β", "Sum.inr": "α"}.get(name)
         value = args.pop(0)[3:-1]
-        return name, label != other and not _flexible(value)
+        return name, label != other and not flexible(value)
     return name, False
 
 
@@ -117,24 +104,8 @@ def _shared(args: list[list[Token]]) -> Iterator[tuple[list[Token], Context]]:
     context = Context.INFER
     for arg in args:
         yield arg, context
-        if not _flexible(arg):
+        if not flexible(arg):
             context = Context.FIXED
-
-
-def _arguments(args: list[list[Token]], context: Context) -> Iterator[tuple[list[Token], Context]]:
-    """Map visible operands to omitted type arguments of ordinary library calls."""
-    if not args:
-        return
-    head = ungroup(args[0])
-    if head and head[0].value in {"fun", "λ"}:
-        yield from _lambda(head, args[1:], context)
-        return
-    name, fixed = _application(args)
-    if fixed:
-        for arg in args:
-            yield arg, Context.FIXED
-    else:
-        yield from _ordinary(name, args, context)
 
 
 def _ordinary(
@@ -156,29 +127,6 @@ def _ordinary(
         yield arg, mode
 
 
-def _pieces(term: list[Token], context: Context) -> Iterator[tuple[list[Token], Context]]:
-    """Separate logical clauses, then comparisons, then arithmetic operands."""
-    pairs = matching_pairs(term)
-    outer = group_indices(term, pairs, 0, len(term))
-    for operators, mode in (
-        (_LOGIC, Context.OPEN),
-        (_COMPARE, Context.INFER),
-        ({"∣"}, None),
-        (_OPERANDS, Context.INFER),
-    ):
-        cuts = [i for i in outer if term[i].value in operators]
-        if not cuts:
-            continue
-        items = list(_split(term, cuts))
-        if mode is None:
-            yield from _shared(items)
-        else:
-            for j, item in enumerate(items):
-                yield item, Context.OPEN if j and operators is _COMPARE else mode
-        return
-    yield from _other(term, outer, context)
-
-
 def _pipe(term: list[Token], outer: list[int]) -> list[list[Token]]:
     """Place the piped operand after any arguments written with its callee."""
     right = next((i for i in reversed(outer) if term[i].value == "|>"), None)
@@ -190,20 +138,6 @@ def _pipe(term: list[Token], outer: list[int]) -> list[list[Token]]:
     if 0 < left < len(term) - 1:
         return [*_spine(term[:left]), term[left + 1 :]]
     return []
-
-
-def _other(
-    term: list[Token], outer: list[int], context: Context
-) -> Iterator[tuple[list[Token], Context]]:
-    words = [term[i].value for i in outer]
-    if "." in words:
-        yield term[: outer[words.index(".")]], Context.OPEN
-    elif {"|>", "<|", "$"}.intersection(words):
-        yield from _arguments(_pipe(term, outer), context)
-    elif term[0].value == "#" and term[1].value == "[":
-        yield term[1:], context
-    else:
-        yield from _arguments(_spine(term), context)
 
 
 def _local_operand(head: list[Token]) -> bool:
@@ -228,7 +162,7 @@ def _ascribed(
     head, typ = term[:colon], term[colon + 1 :]
     yield typ, Context.OPEN
     bare = _local_operand(head)
-    yield head, context if bare or _flexible(typ) else Context.FIXED
+    yield head, context if bare or flexible(typ) else Context.FIXED
 
 
 def _if_terms(
@@ -284,8 +218,8 @@ def _comparison_formals(body: list[Token], names: set[str]) -> set[str] | None:
         other = _formal(right, names)
         if other:
             return {key, other}
-        return {key} if _flexible(right) else set()
-    if _flexible(left) and (key := _formal(right, names)):
+        return {key} if flexible(right) else set()
+    if flexible(left) and (key := _formal(right, names)):
         return {key}
     return None
 
@@ -334,29 +268,8 @@ def _actuals(
             yield arg, Context.FIXED
         else:
             yield arg, group
-            if not _flexible(arg):
+            if not flexible(arg):
                 group = Context.FIXED
-
-
-def _compound(term: list[Token], context: Context) -> Iterator[tuple[list[Token], Context]]:
-    """Handle low-precedence binders before splitting tests inside their bodies."""
-    head = term[0].value
-    pairs = matching_pairs(term)
-    outer = group_indices(term, pairs, 0, len(term))
-    if head in LOCAL_BINDINGS | QUANTIFIERS | {"λ", "fun", "show"}:
-        yield from _binding(term, outer, context)
-    elif head == "if":
-        yield from _if_terms(term, outer, context)
-    elif head in {"¬", "!"}:
-        yield term[1:], Context.OPEN
-    elif head == "[" and pairs.get(0) == len(term) - 1:
-        yield from _items(term[1:-1], context, True)
-    elif any(term[i].value == "," for i in outer):
-        yield from _items(term, context, False)
-    elif colon := next((i for i in outer if term[i].value == ":"), None):
-        yield from _ascribed(term, colon, context)
-    else:
-        yield from _pieces(term, context)
 
 
 def _items(
@@ -371,7 +284,108 @@ def _items(
             yield item, Context.FIXED if context == Context.FIXED else Context.INFER
 
 
-def retained_types(domain: list[Token], defaults: set[str]) -> set[str]:
+@dataclass
+class _Operands:
+    resolve: Callable[[str], Declaration] | None
+
+    def _declared(
+        self, args: list[list[Token]], context: Context
+    ) -> Iterator[tuple[list[Token], Context]] | None:
+        """A project declaration takes precedence over a familiar spelling."""
+        explicit = args[0][0].value == "@"
+        first = int(explicit)
+        if not self.resolve or first >= len(args) or args[first][0].kind != "ident":
+            return None
+        name = canonical(args[first][0].value)
+        declaration = self.resolve(name)
+        arguments = args[first + 1 :]
+        if declaration.type_arguments:
+            return project_operands(declaration.type_arguments, arguments, context, explicit)
+        if declaration.arity:
+            return ((arg, Context.FIXED) for arg in arguments)
+        return None
+
+    def _arguments(
+        self, args: list[list[Token]], context: Context
+    ) -> Iterator[tuple[list[Token], Context]]:
+        """Map visible operands to omitted type arguments of ordinary library calls."""
+        if not args:
+            return
+        head = ungroup(args[0])
+        if head and head[0].value in {"fun", "λ"}:
+            yield from _lambda(head, args[1:], context)
+            return
+        if (operands := self._declared(args, context)) is not None:
+            yield from operands
+            return
+        name, fixed = _application(args)
+        if fixed:
+            for arg in args:
+                yield arg, Context.FIXED
+        else:
+            yield from _ordinary(name, args, context)
+
+    def _pieces(self, term: list[Token], context: Context) -> Iterator[tuple[list[Token], Context]]:
+        """Separate logical clauses, then comparisons, then arithmetic operands."""
+        pairs = matching_pairs(term)
+        outer = group_indices(term, pairs, 0, len(term))
+        for operators, mode in (
+            (_LOGIC, Context.OPEN),
+            (_COMPARE, Context.INFER),
+            ({"∣"}, None),
+            (_OPERANDS, Context.INFER),
+        ):
+            cuts = [i for i in outer if term[i].value in operators]
+            if not cuts:
+                continue
+            items = list(_split(term, cuts))
+            if mode is None:
+                yield from _shared(items)
+            else:
+                for j, item in enumerate(items):
+                    yield item, Context.OPEN if j and operators is _COMPARE else mode
+            return
+        yield from self._other(term, outer, context)
+
+    def _other(
+        self, term: list[Token], outer: list[int], context: Context
+    ) -> Iterator[tuple[list[Token], Context]]:
+        words = [term[i].value for i in outer]
+        if "." in words:
+            yield term[: outer[words.index(".")]], Context.OPEN
+        elif {"|>", "<|", "$"}.intersection(words):
+            yield from self._arguments(_pipe(term, outer), context)
+        elif term[0].value == "#" and term[1].value == "[":
+            yield term[1:], context
+        else:
+            yield from self._arguments(_spine(term), context)
+
+    def compound(
+        self, term: list[Token], context: Context
+    ) -> Iterator[tuple[list[Token], Context]]:
+        """Handle low-precedence binders before splitting tests inside their bodies."""
+        head = term[0].value
+        pairs = matching_pairs(term)
+        outer = group_indices(term, pairs, 0, len(term))
+        if head in LOCAL_BINDINGS | QUANTIFIERS | {"λ", "fun", "show"}:
+            yield from _binding(term, outer, context)
+        elif head == "if":
+            yield from _if_terms(term, outer, context)
+        elif head in {"¬", "!"}:
+            yield term[1:], Context.OPEN
+        elif head == "[" and pairs.get(0) == len(term) - 1:
+            yield from _items(term[1:-1], context, True)
+        elif any(term[i].value == "," for i in outer):
+            yield from _items(term, context, False)
+        elif colon := next((i for i in outer if term[i].value == ":"), None):
+            yield from _ascribed(term, colon, context)
+        else:
+            yield from self._pieces(term, context)
+
+
+def retained_types(
+    domain: list[Token], defaults: set[str], resolve: Callable[[str], Declaration] | None = None
+) -> set[str]:
     """Inspect only free occurrences of a parameter carrying an initializer."""
     if len(domain) < 2 or len(domain) > 256:
         return set()
@@ -380,6 +394,7 @@ def retained_types(domain: list[Token], defaults: set[str]) -> set[str]:
         for i, name in free_references(domain)
         if name in defaults and canonical(domain[i].value) == name
     }
+    reader = _Operands(resolve)
     retained: set[str] = set()
     pending = [(domain, Context.OPEN)]
     while pending:
@@ -389,5 +404,5 @@ def retained_types(domain: list[Token], defaults: set[str]) -> set[str]:
             if context == Context.INFER and (name := sources.get(term[0].start)):
                 retained.add(name)
         elif len(term) > 1:
-            pending.extend(_compound(term, context))
+            pending.extend(reader.compound(term, context))
     return retained

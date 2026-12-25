@@ -25,6 +25,10 @@ from .type_terms import (
 
 
 class InputScope(Protocol):
+    def _head(
+        self, name: str, binders: Exports | None, supplied: int | None = None
+    ) -> Declaration: ...
+
     def section_variable(self, name: str) -> Variable | None: ...
 
     def standard_optional(self, name: str) -> bool: ...
@@ -102,7 +106,11 @@ def domain_dependencies(
             bound.append(name)
             if value.initializer.names:
                 defaults.add(name)
-    retained = retained_types(domain, defaults) if defaults else set()
+    retained = (
+        retained_types(domain, defaults, lambda head: scope._head(head, local))
+        if defaults
+        else set()
+    )
     return Uses(tuple(bound), tuple(sorted(retained)))
 
 
