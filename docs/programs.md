@@ -75,8 +75,21 @@ adds a program link.
 
 For a direct match on an argument of type `Option Counter`, the reader
 can also identify `Counter.read` in `| some c => c.read`. This depends on
-the written type and a simple pattern. Nested matches and custom
-constructors can require manual review.
+the written type and a simple pattern.
+
+For a constructor in the same file, follow each field to the type it
+declares. Suppose `Price.read` and `Count.read` both exist. In an equation
+for a function of type `Price → Count → Nat`, the pattern
+`| _, row => row.read` uses `Count.read`. In `| row, _ => row.read` it
+uses `Price.read`. The name `row` has scope only in its own arm.
+
+A field can supply a function, too. In `| .set (apply := f) (base := n) => …`,
+a field of type `Nat → Nat` makes the argument of `f` a number. A field
+of type `True → Nat` makes it evidence. A top-level function also called
+`f` can have a different signature. **Uses** should include that function
+only when the program refers to it. Check nested patterns, computed
+types and constructors from other modules in Lean. The source reader can
+leave such links open.
 
 An ordinary call to `next x` can refer to two program definitions even though
 `next x => …` can introduce a tactic goal. A double backtick asks Lean to
@@ -93,6 +106,15 @@ helpers, aliases and calls through values can leave gaps in either mode.
 Use a caller's source to check a link before acting on it. Rebuild both
 sides of a comparison with the same version and mode, since the number
 of links and connected groups can change cohesion findings.
+
+Keep the original baseline when upgrading. A duplicate-body finding
+(`CON003`) uses the program tokens as its identity. An older reader may
+have kept the parentheses around a proof argument. Removing them can
+turn a previous duplicate into a resolved finding and a new one at the
+same line, even when the Lean file is unchanged. Scan the original
+source revision with the new reader, save a separate baseline, and
+compare the edited source against that baseline. This also makes
+suggested file moves easier to interpret.
 
 When a `where` helper receives a record, look at the value supplied
 by its caller. In `go other where go row := row.charge 4` the method
@@ -408,6 +430,51 @@ A named argument can determine an earlier input through its type. For
 example, when a parameter has type `Fin n`, providing a named value of
 type `Fin 4` can determine `n`. A reference to `n` only in the default
 expression does not determine it.
+
+### Does a named proof change the price?
+
+Save the following program as `Ticket.lean`.
+
+```lean
+def surcharge : Nat := 8
+
+def fare (capacity : Nat) (seat : Fin capacity)
+    (_front : seat.val < 3) (_paid : True) : Nat :=
+  capacity + seat.val
+
+def total : Nat :=
+  let quote := fare (_front := (by decide : (1 : Fin 4).val < 3))
+  quote (by let _record := surcharge; trivial)
+
+#guard total == 5
+```
+
+The type of `_front` identifies seat 1. That seat belongs to `Fin 4`,
+so Lean also knows the capacity. The only remaining input to `quote`
+is `_paid`. In **Programs**, select `total` and check **Uses**.
+Only `fare` contributes to the calculation. The proof mentions
+`surcharge`, but the price is still 5.
+
+Try enforcing at most one dependency. Save `dependencies = 1` in
+`limits.toml` next to the program. Run the command from that folder.
+
+```sh
+lean-assess scan Ticket.lean --config limits.toml --min-dimension cohesion=100
+```
+
+Cohesion is 100. Now replace the line starting with `quote (by` with
+`  surcharge + quote True.intro` and change `5` in the guard to `13`.
+The second run shows a second dependency on `surcharge`, reports
+`COH003` on `total` and exits with code 1. The score reflects the
+one-dependency limit you chose. Both versions compute their stated prices.
+
+A source scan follows the names in the written types. Lean may insert
+additional arguments when it elaborates a type. For example, in
+`(n : Nat) (k : Nat := n) (valid : k = k)`, setting `k` alone leaves
+`n` free. A named proof of `k = k` can determine both inputs because
+Lean retained the default in the type of that equality. An explicit
+`@Eq Nat k k` supplies a different type. For trusted code, use
+`--trusted-lean` to confirm an unfamiliar case.
 
 ### Is the second error new?
 

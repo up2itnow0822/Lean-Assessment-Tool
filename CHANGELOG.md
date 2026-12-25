@@ -28,6 +28,11 @@
   End a type alias when its annotation ends. Report a newly
   missing value even if the same function already has a retained error.
   Exclude proof-only uses from cohesion thresholds.
+- Trace named inputs through earlier arguments even when one type
+  determines another. Keep constructor fields and pattern variables local.
+  Follow simple methods and functions bound by a match, including when
+  a previous arm contains a proof. Use the type of each argument in
+  equations that match more than one value.
 - Read both sides of arithmetic inside branches and bindings. Distinguish
   a proof passed through a pipeline from a missing input to the same
   calculation. Follow explicit parameters in record fields, section

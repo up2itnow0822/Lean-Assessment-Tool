@@ -1022,3 +1022,14 @@ intermediate candidates, the review findings and the regression studies.
   earlier argument using its type. Compare the compiler signatures for
   the affected range loops. Repeat the release checks and both
   independent reviews on the same revision.
+- 2026-12-25 — Held the nineteenth archive after an independent review
+  found a named argument that determined two earlier inputs. The source
+  reader misplaced ten of twenty missing values. Follow the chain through
+  the type of each argument and verify completed programs with both
+  cohesion gates. Check default annotations, explicit calls and the
+  ticket example. The source comparison also exposed constructor labels
+  and pattern variables counted as calls. Verify named and positional
+  fields, sibling arms, recursive fields and overloaded methods against
+  Lean. Repeat the repository checks, clean installs, complete source
+  comparison, new user journeys and both independent reviews before
+  proposing a merge.
