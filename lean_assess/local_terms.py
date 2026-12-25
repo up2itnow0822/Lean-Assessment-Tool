@@ -6,8 +6,9 @@ from .identifiers import canonical
 from .lexer import CLOSE, OPEN
 from .model import Token
 from .names import Exports
-from .resolution import DATA, Resolution
+from .resolution import DATA
 from .syntax import outer_indices
+from .value_scope import ValueScope
 
 PROOF_VALUES = {"rfl", "trivial", "True.intro", "Eq.refl", "And.intro", "Or.inl", "Or.inr"}
 
@@ -22,7 +23,7 @@ def proof_head(tokens: list[Token]) -> int | None:
     return start if name in PROOF_VALUES else None
 
 
-def proof_value(tokens: list[Token], scope: Resolution, local: Exports) -> bool:
+def proof_value(tokens: list[Token], scope: ValueScope, local: Exports) -> bool:
     """A proof piped into another computation is only its input."""
     start = proof_head(tokens)
     if start is None or not scope.proof_constant(canonical(tokens[start].value), local):

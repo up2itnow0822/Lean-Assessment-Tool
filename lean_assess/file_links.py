@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from bisect import bisect_left
+from collections.abc import Iterator
 
 from .file_methods import MethodLinks
 from .free_names import Captures
@@ -87,13 +88,9 @@ def _checked_names(
             _selection(n, i, candidates[i], program)
 
 
-def _signature(body: ResultTerms, program: Program) -> None:
-    """Resolve only the header. Each default already has its own lexical scope."""
+def _header_names(body: ResultTerms) -> Iterator[tuple[int, str]]:
+    """Yield visible signature names outside separately projected defaults."""
     n = body.source
-    if not n.parameters_start:
-        return
-    selected = n.props.opened.selections()
-    signature: dict[int, str] = {}
     skip = 0
     for i in range(n.parameters_start, min(n.body, len(n.tokens))):
         skip = n.default_ends.get(i, skip)
@@ -102,9 +99,17 @@ def _signature(body: ResultTerms, program: Program) -> None:
         t = n.tokens[i]
         if t.kind != "ident" or t.value in KEYWORDS or i in n.open_labels:
             continue
-        if contains(body.spans, t.start):
-            continue
-        name = canonical(t.value)
+        if not contains(body.spans, t.start):
+            yield i, canonical(t.value)
+
+
+def _signature(body: ResultTerms, program: Program) -> None:
+    n = body.source
+    if not n.parameters_start:
+        return
+    selected = n.props.opened.selections()
+    signature: dict[int, str] = {}
+    for i, name in _header_names(body):
         if first_component(name) in n.binders:
             if "." in name:
                 signature[i] = name

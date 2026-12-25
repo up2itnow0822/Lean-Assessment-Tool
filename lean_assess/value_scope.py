@@ -95,6 +95,18 @@ class ValueScope(OpenScope):
         field = projection_name(section[end + 2 :])
         return self._project(receiver, field).predicate
 
+    def proof_constant(self, name: str, local: Exports) -> bool:
+        """A known proof spelling is only a fallback after lexical lookup."""
+        if name in local:
+            return local[name].witness
+        if name in self.variables:
+            return self.variables[name][-1].proof is True
+        first = first_component(name)
+        if first in local or first in self.variables or name in self.recursive:
+            return False
+        decl = self._find(name, None)
+        return decl is None or decl.witness
+
     def _head(self, name: str, binders: Exports | None, supplied: int | None = None) -> Declaration:
         if binders and name in binders:
             return binders[name]
