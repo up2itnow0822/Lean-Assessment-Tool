@@ -85,7 +85,8 @@ class SectionSlots:
                     implicit=var.implicit,
                     generalized=True,
                     defaulted=var.defaulted,
-                    depends_on=var.depends_on,
+                    domain=var.domain,
+                    initializer=var.declaration.initializer,
                 )
                 slots.append((var.position, param))
         if self.instances:

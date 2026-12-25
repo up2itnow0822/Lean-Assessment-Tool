@@ -8,9 +8,18 @@ from functools import cache
 from pathlib import Path
 from typing import NamedTuple
 
-from .names import Arity, Declaration, ModuleNames, Parameter, Shape
+from .names import Arity, Declaration, ModuleNames, Parameter, Shape, Uses
 from .notation_forms import Form
 from .precedence import Binding, Operator
+
+
+def _input(p: list) -> Parameter:
+    retained, defaults, inherited = p[7:] or ((), (), ())
+    return Parameter(
+        *p[:6],
+        domain=Uses(tuple(p[6]), tuple(retained)),
+        initializer=Uses(tuple(defaults), tuple(inherited)),
+    )
 
 
 class Interface(NamedTuple):
@@ -61,7 +70,7 @@ def _entry(module: str) -> Interface:
             alias_of=alias,
             element_type=element,
             shape=_shape(*shape) if shape else None,
-            inputs=tuple(Parameter(*p[:6], depends_on=tuple(p[6])) for p in params),
+            inputs=tuple(_input(p) for p in params),
         )
         names.register(name, decl, {}, True)
     for namespace, pattern, (symbol, binding, predicate), joints in syntax:

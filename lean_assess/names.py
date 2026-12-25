@@ -54,6 +54,21 @@ class Arity:
         return Arity(last, self.total + rest.total)
 
 
+class Uses(NamedTuple):
+    """Free variables and those whose inferred types also enter a term."""
+
+    names: tuple[str, ...] = ()
+    retained: tuple[str, ...] = ()
+
+
+class InputLinks(NamedTuple):
+    """Original binder positions survive grouping, supplying and saving a function."""
+
+    slot: int
+    domain: frozenset[int]
+    initializer: frozenset[int]
+
+
 @dataclass(frozen=True, slots=True)
 class Parameter:
     """A function input. Unknown roles keep their place without hiding anything."""
@@ -65,23 +80,18 @@ class Parameter:
     generalized: bool = False
     # Some packaged signatures record roles but omit default information.
     defaulted: bool | None = None
-    # Earlier binders mentioned in this input's type, excluding its default.
-    depends_on: tuple[str, ...] = ()
+    domain: Uses = Uses()
+    initializer: Uses = Uses()
+    links: InputLinks | None = None
+
+    @property
+    def depends_on(self) -> tuple[str, ...]:
+        """Names as written in this domain, before any arguments are supplied."""
+        return self.domain.names
 
 
 Parameters = tuple[Parameter, ...]
 PatternFields = tuple[tuple[str, str, Parameters], ...]
-
-
-def as_value(inputs: Parameters, explicit: bool = False) -> Parameters:
-    """Lean fills defaults on a function value, even for a bare initializer.
-
-    Parentheses close the inner application. An explicit `@` applies
-    only inside that group and keeps its unused slots available.
-    """
-    if explicit:
-        return inputs
-    return tuple(p for p in inputs if not p.defaulted)
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,7 +122,7 @@ class Declaration:
     field_inputs: Parameters = ()
     # Only on a bound value. Inferring a type from this value can
     # retain references from an optParam annotation inside a later type.
-    default_references: tuple[str, ...] = ()
+    initializer: Uses = Uses()
     # For a directly matched constructor, each explicit label can supply
     # the nominal receiver type or the inputs of a function value.
     pattern_fields: PatternFields = ()
@@ -155,7 +165,7 @@ class Variable(NamedTuple):
     position: int
     generalized: bool = False
     defaulted: bool | None = None
-    depends_on: tuple[str, ...] = ()
+    domain: Uses = Uses()
 
 
 @dataclass(slots=True)

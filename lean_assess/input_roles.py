@@ -9,7 +9,7 @@ from typing import Protocol
 from .domain_names import mentioned, parameter_group
 from .identifiers import canonical, first_component
 from .model import Token
-from .names import Declaration, Exports, Parameter, Parameters, Variable
+from .names import Declaration, Exports, Parameter, Parameters, Uses, Variable
 from .specialization import optional_type
 from .syntax import LOCAL_BINDINGS, signature_tokens
 from .type_terms import (
@@ -79,8 +79,8 @@ def with_default(
     """Bind references where a default was written, before the new name enters scope."""
     if not default or default[0].value == "by":
         return decl
-    refs = sorted(k for k in mentioned(default) if k in local or scope.section_variable(k))
-    return replace(decl, default_references=tuple(refs)) if refs else decl
+    refs = domain_dependencies(scope, default, local)
+    return replace(decl, initializer=refs) if refs.names else decl
 
 
 def _type_source(domain: list[Token]) -> str:
@@ -99,18 +99,26 @@ def _type_source(domain: list[Token]) -> str:
     return ""
 
 
-def domain_dependencies(scope: InputScope, domain: list[Token], local: Exports) -> set[str]:
-    """Use free names and retained annotations, excluding the input's own default."""
+def domain_dependencies(
+    scope: InputScope, domain: list[Token], local: Exports, *, section: bool = True
+) -> Uses:
+    """Separate written references from values whose type may carry a default."""
     if len(domain) == 1 and domain[0].kind == "ident":
-        return {first_component(canonical(domain[0].value))}
-    refs = mentioned(domain) if domain else set()
-    if (label := _type_source(domain)) in refs:
-        value = local.get(label)
-        if value is None and (section := scope.section_variable(label)):
-            value = section.declaration
+        refs = {first_component(canonical(domain[0].value))}
+    else:
+        refs = mentioned(domain) if domain else set()
+    bound = []
+    defaults = set()
+    for name in sorted(refs):
+        value = local.get(name)
+        if value is None and section and (var := scope.section_variable(name)):
+            value = var.declaration
         if value:
-            refs.update(value.default_references)
-    return refs
+            bound.append(name)
+            if value.initializer.names:
+                defaults.add(name)
+    retained = defaults.intersection({_type_source(domain)}) if defaults else set()
+    return Uses(tuple(bound), tuple(sorted(retained)))
 
 
 def local_inputs(
@@ -131,7 +139,7 @@ def _resolve(
     previous = None
     value = Declaration(False)
     role = None
-    deps = ()
+    deps = Uses()
     default: list[Token] = []
     for name, domain in fields:
         if domain is not previous:
@@ -140,13 +148,13 @@ def _resolve(
             default = assigned or optional
             role = scope.role(typ, local)
             value = with_default(scope, scope.binding(typ, local), default, local)
-            deps = (
-                tuple(sorted(domain_dependencies(scope, typ, local).intersection(local)))
-                if local
-                else ()
-            )
+            deps = domain_dependencies(scope, typ, local, section=False) if local else Uses()
         name = canonical(name)
-        inputs.append(Parameter(name, role, defaulted=bool(default), depends_on=deps))
+        inputs.append(
+            Parameter(
+                name, role, defaulted=bool(default), domain=deps, initializer=value.initializer
+            )
+        )
         if name and name != "_":
             local[name] = value
     return tuple(inputs)

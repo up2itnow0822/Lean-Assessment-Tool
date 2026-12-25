@@ -6,8 +6,8 @@ from .applications import Applications, Signature
 from .call_groups import Supplied
 from .free_names import Captures
 from .identifiers import canonical
+from .input_links import as_value
 from .model import Span
-from .names import as_value
 from .records import Projection
 from .recursion import RecursiveGroups
 

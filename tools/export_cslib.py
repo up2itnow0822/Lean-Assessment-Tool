@@ -14,7 +14,7 @@ from pathlib import Path
 
 from lean_assess.catalog import Catalog
 from lean_assess.model import Source
-from lean_assess.names import Declaration
+from lean_assess.names import Declaration, Parameter
 from lean_assess.proofs import project
 from lean_assess.prop_types import PropNames
 
@@ -34,6 +34,13 @@ def inputs(root: Path) -> tuple[dict[str, str], str]:
     return texts, manifest.hexdigest()
 
 
+def _input(p: Parameter) -> list:
+    row = [p.name, p.proof, p.implicit, p.receiver, p.generalized, p.defaulted, p.depends_on]
+    if p.domain.retained or p.initializer.names:
+        row.extend((p.domain.retained, p.initializer.names, p.initializer.retained))
+    return row
+
+
 def signature(name: str, value: Declaration) -> tuple:
     return (
         name,
@@ -48,12 +55,7 @@ def signature(name: str, value: Declaration) -> tuple:
         [value.shape.fields, value.shape.implicits, value.shape.constructor]
         if value.shape
         else None,
-        [
-            [p.name, p.proof, p.implicit, p.receiver, p.generalized, p.defaulted, p.depends_on]
-            for p in value.inputs
-        ]
-        if any(p.proof for p in value.inputs)
-        else [],
+        [_input(p) for p in value.inputs] if any(p.proof for p in value.inputs) else [],
     )
 
 

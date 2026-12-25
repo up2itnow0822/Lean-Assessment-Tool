@@ -6,8 +6,9 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from .identifiers import canonical
+from .input_links import as_value, linked
 from .model import Span, Token
-from .names import Parameter, Parameters, as_value
+from .names import Parameter, Parameters
 from .resolution import Resolution
 from .type_terms import group_indices, group_span, matching_pairs
 
@@ -40,15 +41,15 @@ class Supplied:
         first: dict[str, int] = {}
         for i, p in enumerate(inputs):
             first.setdefault(p.name, i)
-        needed: set[str] = set()
+        needed: set[int] = set()
         inferred: set[int] = set()
         for i in reversed(range(len(inputs))):
             p = inputs[i]
-            if p.name in needed:
-                needed.remove(p.name)
-                inferred.add(i)
-            if i in inferred or (p.name in self.named and first[p.name] == i):
-                needed.update(p.depends_on)
+            if links := p.links:
+                if links.slot in needed:
+                    inferred.add(i)
+                if i in inferred or (p.name in self.named and first[p.name] == i):
+                    needed.update(links.domain)
         return inferred
 
     def _positions(
@@ -58,6 +59,7 @@ class Supplied:
         names = self.named.copy()
         remaining = []
         position = 0
+        inputs = linked(inputs)
         inferred = self._inferred(inputs)
         for i, p in enumerate(inputs):
             if p.name in names:

@@ -21,7 +21,7 @@ from .input_roles import (
     with_default,
 )
 from .model import Token
-from .names import Arity, Declaration, Exports, Parameter, Parameters, Record, Variable
+from .names import Arity, Declaration, Exports, Parameter, Parameters, Record, Uses, Variable
 from .section_vars import SectionSlots
 from .specialization import arity
 from .syntax import NAMED_PROGRAMS, QUANTIFIERS, TYPES, Command, signature_tokens
@@ -197,7 +197,7 @@ def _section_input(
     default = assigned or optional
     decl = with_default(props, decl, default, local)
     used = domain_dependencies(props, typ, local)
-    deps = tuple(k for k in used.union(decl.default_references) if props.section_variable(k))
+    deps = tuple(sorted(set(used.names).union(decl.initializer.names)))
     return Variable(
         depth,
         decl,
@@ -206,7 +206,7 @@ def _section_input(
         deps,
         domain[0].start,
         defaulted=bool(default),
-        depends_on=tuple(sorted(used.intersection(deps))),
+        domain=used,
     )
 
 
@@ -365,11 +365,10 @@ class _Binders:
             if self.scope.auto_type(key):
                 self.inferred[key] = Parameter(key, None, implicit=True, generalized=True)
 
-    def dependencies(self, domain: list[Token]) -> tuple[str, ...]:
+    def dependencies(self, domain: list[Token]) -> Uses:
         if not self.local and not self.scope.variables:
-            return ()
-        refs = domain_dependencies(self.scope, domain, self.local)
-        return tuple(sorted(k for k in refs if k in self.local or self.scope.section_variable(k)))
+            return Uses()
+        return domain_dependencies(self.scope, domain, self.local)
 
     def extend(self, typ: list[Token]) -> None:
         for fields, implicit in arrow_groups(typ, self.scope, self.local):
@@ -399,7 +398,13 @@ class _Binders:
             label = canonical(label)
             self.inputs.append(
                 Parameter(
-                    label, proof, implicit, receiver, defaulted=bool(default), depends_on=deps
+                    label,
+                    proof,
+                    implicit,
+                    receiver,
+                    defaulted=bool(default),
+                    domain=deps,
+                    initializer=decl.initializer,
                 )
             )
             if receiver:

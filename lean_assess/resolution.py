@@ -7,6 +7,7 @@ from dataclasses import dataclass, field, replace
 from itertools import chain
 
 from .identifiers import KEYWORDS, canonical, first_component, parent_name
+from .input_links import linked
 from .lexer import BOOL_LITERALS
 from .library import INPUT_NAMES, LIBRARY, PROPS, PUBLIC_NAMES, STANDARD
 from .names import (
@@ -290,7 +291,7 @@ class Resolution:
         params = field.inputs
         if not any(p.receiver for p in params):
             return ()
-        return tuple(p for p in params if not p.receiver)
+        return tuple(p for p in linked(params) if not p.receiver)
 
     def may_have_inputs(self, name: str) -> bool:
         """Cheap candidate filter. Visibility and ambiguity still require lookup."""

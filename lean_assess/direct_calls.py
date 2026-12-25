@@ -8,8 +8,9 @@ from .applications import Signature
 from .call_groups import Supplied
 from .function_values import FunctionValues
 from .identifiers import canonical, first_component
+from .input_links import as_value
 from .model import Token
-from .names import Exports, Parameter, Parameters, as_value
+from .names import Exports, Parameter, Parameters
 from .pattern_fields import matched_fields
 from .receivers import Receivers
 from .records import Projection
