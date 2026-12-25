@@ -25,13 +25,19 @@ class TermOpens(LocalScopes):
         # A comma, close delimiter, next branch or statement can end this term.
         # Keep the lexical depth of the surrounding line for a wrapped body.
         indent = self._indent(start) + int(self.t[start].column > self._indent(start))
-        stop = self._scope_end(first, first - 1, len(self.t), Scope(indent))
+        limit = self.n.initializer_limits.get(start, len(self.t))
+        stop = self._scope_end(first, first - 1, limit, Scope(indent))
         self.remaining -= stop - start
         if self.remaining < 0 or stop <= first:
             return
         parent = self.n.scope_at(start)
         opened = parent.opened.inside(self.t[start + 1 : split], parent.open_targets)
-        scope = replace(parent, opened=opened)
+        notation = parent.notation.inside(opened)
+        if notation is not parent.notation:
+            local = self.t[first:stop]
+            notation.mark_colons(local)
+            self.t[first:stop] = local
+        scope = replace(parent, opened=opened, notation=notation)
         self.n.open_labels.update(range(start, first))
         self.n.open_terms.add(first)
         for i in range(first, stop):

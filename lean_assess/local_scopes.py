@@ -216,7 +216,7 @@ class LocalScopes:
         return (i if self._word(binder + 1) == "rec" else first), stop
 
     def initializer_limits(self) -> dict[int, int]:
-        """A nested binding or shown value ends no later than its enclosing initializer.
+        """A binder, open or shown value ends no later than its enclosing initializer.
 
         A nested lambda can have an indented body or share its line with
         the next outer statement. Track enclosing initializers independently
@@ -225,8 +225,8 @@ class LocalScopes:
         limits: dict[int, int] = {}
         active: list[int] = []
         for i in range(self.n.body, len(self.t)):
-            show = self._word(i) == "show"
-            if not show and (
+            term = self._word(i) in {"open", "show"}
+            if not term and (
                 self._word(i) not in LOCAL_NAMES or self._word(i - 1) in {"if", "unless"}
             ):
                 continue
@@ -234,7 +234,7 @@ class LocalScopes:
                 active.pop()
             if active:
                 limits[i] = active[-1]
-            if show:
+            if term:
                 continue
             stop = self._after_initializer(i, i, len(self.t))
             if i < stop:

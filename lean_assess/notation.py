@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from copy import copy
 from dataclasses import replace
 from itertools import islice
 from typing import NamedTuple
@@ -305,6 +306,14 @@ class Judgments:
             if names := self.scoped.get(marker):
                 for namespace in self.active:
                     yield from names.get(namespace, ())
+
+    def inside(self, opened: OpenNames) -> Judgments:
+        """Share the declarations but give this term its own active syntax."""
+        if not self.scoped:
+            return self
+        child = copy(self)
+        child.active = self.active | opened.scopes()
+        return child
 
     def mark_colons(self, tokens: list[Token]) -> None:
         """Mark only contiguous occurrences of a visible, multi-token atom.
