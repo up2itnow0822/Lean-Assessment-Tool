@@ -34,7 +34,11 @@ class Argument:
 def optional_type(typ: list[Token]) -> bool:
     """Lean.Elab.App accepts optParam and autoParam at an ordinary call."""
     body = ungroup(typ)
-    return bool(body) and body[0].value.removeprefix("_root_.") in {"optParam", "autoParam"}
+    if len(body) < 3 or body[0].value.removeprefix("_root_.") not in {"optParam", "autoParam"}:
+        return False
+    # In `optParam Nat 0 → Nat` the parameter itself is a function.
+    atoms = group_indices(body, matching_pairs(body), 1, len(body))
+    return len(atoms) == 2 or (len(atoms) == 3 and body[atoms[1]].value in {"-", ".", "@"})
 
 
 def _group(tokens: list[Token]) -> Iterator[Argument]:

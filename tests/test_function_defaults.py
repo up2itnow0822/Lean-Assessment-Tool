@@ -20,6 +20,54 @@ def total : Nat :=
 """
 
 
+EXPLICIT = """set_option linter.unusedVariables false
+def price (paid : optParam True True.intro) (item : Nat) := 8
+def mark (item : optParam Nat 8) (paid : True) := 8
+def rate (paid : optParam (2 = 2) rfl) (item : Nat) := 8
+def sample₁ : Nat :=
+  price (by let _voucherMark := 7; exact sorry) (by exact sorry)
+def sample₂ : Nat :=
+  mark (by exact sorry) (by let _voucherMark := 7; exact sorry)
+def sample₃ : Nat :=
+  let charge := @mark
+  charge (by exact sorry) (by let _voucherMark := 7; exact sorry)
+def sample₄ : Nat :=
+  let charge := @rate
+  charge (by let _voucherMark := 7; exact sorry) (by exact sorry)
+#guard sample₁ == 8
+#guard sample₂ == 8
+#guard sample₃ == 8
+#guard sample₄ == 8
+set_option linter.unusedVariables false
+namespace Ledger
+abbrev optParam (_ : Type) (_ : Nat) := True
+def price (p : optParam Nat 8) (n : Nat) := 8
+def rebate (n : _root_.optParam Nat 8) (p : True) := 8
+def deferred (f : _root_.optParam Nat 8 → Nat) (p : True) := 8
+def amount : Nat :=
+  let get := price
+  get (by let _voucherMark := 3; exact sorry) (by exact sorry)
+def proof : Nat :=
+  let get := rebate
+  get (by let _voucherMark := 3; exact sorry)
+def charge : Nat :=
+  let get := deferred
+  get (by exact sorry) (by let _voucherMark := 3; exact sorry)
+#guard amount == 8
+#guard proof == 8
+#guard charge == 8
+end Ledger
+namespace Local
+def id (_ : Nat → Nat) (_ok : True) := 8
+def debit (p : True := True.intro) (n : Nat) := 8
+def pay : Nat :=
+  let get := id debit
+  get (by let _voucherMark := 1; exact sorry)
+#guard pay == 8
+end Local
+"""
+
+
 def paired(kind, domain, default, other, arg):
     yield f"namespace {kind}"
     yield "structure Card where"
@@ -109,12 +157,44 @@ class FunctionDefaults(unittest.TestCase):
             for fmt in ("json", "html", "sarif", "text", "markdown"):
                 self.assertNotIn("_receiptTrace", render(report, fmt))
 
+    def explicit(self, reader):
+        report = reader(EXPLICIT)
+        self.assertEqual(
+            locations(report), [(6, 59), (8, 18), (11, 20), (14, 60), (27, 57), (33, 17)]
+        )
+        self.assertEqual(report["summary"]["checks"], 8)
+        self.assertEqual(report["summary"]["uncertain_regions"], 0)
+        self.assertNotIn("_voucherMark", render(report, "json"))
+
     def test_source(self):
         self.compare(lambda text: assess({"Fees.lean": text}))
+        self.explicit(lambda text: assess({"Fees.lean": text}))
 
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_lean(self):
         self.compare(evaluate)
+        self.explicit(evaluate)
+
+    def test_cross_module_roles_are_stable_in_both_orders(self):
+        library = """module
+public def issued (fee : Nat := 2) (_ok : True) := fee + 1
+public def total (_ok : True := True.intro) (amount : Nat) := amount
+"""
+        client = """import Fees
+def approved : Nat :=
+  let apply := issued
+  apply (by let _receiptTrace := 4; exact sorry)
+#guard approved == 3
+def due : Nat :=
+  let apply := total
+  apply (by exact sorry)
+"""
+        files = [("Fees.lean", library), ("Bill.lean", client)]
+        for order in (files, reversed(files)):
+            r = assess(dict(order))
+            self.assertEqual(locations(r), [(8, 19)])
+            self.assertEqual(r["summary"]["uncertain_regions"], 0)
+            self.assertNotIn("_receiptTrace", render(r, "html"))
 
     def test_editing_only_a_proof_preserves_the_grade(self):
         records = [

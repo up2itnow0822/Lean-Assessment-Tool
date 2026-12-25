@@ -137,6 +137,7 @@ class Variable(NamedTuple):
     position: int
     generalized: bool = False
     defaulted: bool | None = None
+    depends_on: tuple[str, ...] = ()
 
 
 @dataclass(slots=True)

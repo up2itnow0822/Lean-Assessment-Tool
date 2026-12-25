@@ -17,11 +17,12 @@ from .input_roles import (
     binder_layout,
     domain_dependencies,
     function_inputs,
+    input_domain,
 )
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameter, Parameters, Record, Variable
 from .section_vars import SectionSlots
-from .specialization import arity, optional_type
+from .specialization import arity
 from .syntax import NAMED_PROGRAMS, QUANTIFIERS, TYPES, Command, signature_tokens
 from .type_terms import ARROWS, arrow_domains, matching_pairs, typed_binders, ungroup
 
@@ -195,15 +196,17 @@ def register_variables(props: ParameterScope, tokens: list[Token], depth: int) -
         domain = fields[0][1]
         _generalize(props, domain, depth)
         deps = tuple(k for k in mentioned(domain) if props.section_variable(k))
-        decl = _variable_declaration(props, domain, local)
+        typ, optional = input_domain(props, domain, local)
+        decl = _variable_declaration(props, typ, local)
         item = Variable(
             depth,
             decl,
             implicit,
-            props.role(domain, local),
+            props.role(typ, local),
             deps,
             domain[0].start,
-            defaulted=assigned or optional_type(domain),
+            defaulted=assigned or optional,
+            depends_on=tuple(sorted(domain_dependencies(typ).intersection(deps))),
         )
         for label, _ in fields:
             key = canonical(label)
@@ -366,12 +369,13 @@ class _Binders:
         domain = fields[0][1]
         if len(domain) >= 3 and domain[0].value == "@" and domain[1].value == "&":
             domain = domain[2:]
+        domain, optional = input_domain(self.scope, domain, self.local)
         self.infer(domain)
         self.scope.infer_proposition(domain, self.local)
         proof = self.scope.role(domain, self.local)
         receiver = not implicit and _receiver_type(domain, self.owner, self.scope)
         decl = self.scope.binding(domain, self.local) if domain else Declaration(False)
-        default = assigned or optional_type(domain)
+        default = assigned or optional
         deps = self.dependencies(domain)
         for label, _ in fields:
             label = canonical(label)

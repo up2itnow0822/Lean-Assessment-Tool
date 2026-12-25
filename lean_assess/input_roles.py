@@ -23,6 +23,8 @@ from .type_terms import (
 
 
 class InputScope(Protocol):
+    def standard_optional(self, name: str) -> bool: ...
+
     def role(self, domain: list[Token], local: Exports) -> bool | None: ...
 
     def binding(self, typ: list[Token], binders: Exports) -> Declaration: ...
@@ -54,12 +56,22 @@ def function_type(
     return [], local
 
 
+def input_domain(
+    scope: InputScope, domain: list[Token], local: Exports
+) -> tuple[list[Token], bool]:
+    """The first argument of optParam is the type, its default is a separate value."""
+    if not optional_type(domain):
+        return domain, False
+    body = ungroup(domain)
+    name = canonical(body[0].value)
+    if name in local or not scope.standard_optional(name):
+        return domain, False
+    close = matching_pairs(body).get(1, 1)
+    return body[1 : close + 1], True
+
+
 def domain_dependencies(domain: list[Token]) -> set[str]:
-    """An optParam default mentions values that its type need not determine."""
-    if optional_type(domain):
-        body = ungroup(domain)
-        close = matching_pairs(body).get(1, 1)
-        domain = body[1 : close + 1]
+    """Keep local binder labels out of the free names in an input's type."""
     if len(domain) == 1 and domain[0].kind == "ident":
         return {first_component(canonical(domain[0].value))}
     return mentioned(domain) if domain else set()
@@ -81,14 +93,16 @@ def _resolve(
     value = Declaration(False)
     role = None
     deps = ()
+    default = False
     for name, domain in fields:
         if domain is not previous:
-            role = scope.role(domain, local)
-            value = scope.binding(domain, local)
-            deps = tuple(sorted(domain_dependencies(domain).intersection(local))) if local else ()
             previous = domain
+            typ, default = input_domain(scope, domain, local)
+            role = scope.role(typ, local)
+            value = scope.binding(typ, local)
+            deps = tuple(sorted(domain_dependencies(typ).intersection(local))) if local else ()
         name = canonical(name)
-        inputs.append(Parameter(name, role, defaulted=optional_type(domain), depends_on=deps))
+        inputs.append(Parameter(name, role, defaulted=default, depends_on=deps))
         if name and name != "_":
             local[name] = value
     return tuple(inputs)
