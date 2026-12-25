@@ -12,7 +12,7 @@ from .notation_forms import Form, atomic_argument
 from .open_scope import OpenScope
 from .precedence import Binding, Operator
 from .syntax import Command, Scope, outer_indices
-from .type_terms import group_indices, matching_pairs
+from .type_terms import group_indices, matching_pairs, ungroup
 
 INFERENCE = "Cslib/Foundations/Logic/InferenceSystem/Defs"
 OPERATORS = "Cslib/Foundations/Logic/Operators"
@@ -116,10 +116,14 @@ def _transition(scope: OpenScope, cmd: Command, ns: Scope) -> None:
     _operators(scope, cmd, ns, attr, relation)
 
 
+def _exported(ns: Scope, cmd: Command) -> bool:
+    return (ns.public or "public" in cmd.modifiers) and not cmd.modifiers & {"private", "local"}
+
+
 def _operators(
     scope: OpenScope, cmd: Command, ns: Scope, attr: Attribute, relation: Declaration
 ) -> None:
-    exposed = (ns.public or "public" in cmd.modifiers) and not cmd.modifiers & {"private", "local"}
+    exposed = _exported(ns, cmd)
     if attr.bundle:
         _bundle(scope, attr.bundle, exposed, relation)
     namespace = canonical(ns.namespace)
@@ -141,28 +145,63 @@ def register(
     body: int,
     test: Callable[[list[Token]], bool],
 ) -> None:
-    """Read a relation attribute or the sort of a numeric default system."""
+    """Track relation attributes and explicit replacements for default inference."""
     if not scope.index.releases:
         return
     if cmd.kind != "instance":
         if cmd.head or cmd.kind == "attribute":
             _transition(scope, cmd, ns)
         return
-    _numeric(scope, cmd, typ, body, test)
+    target = _default_target(scope, typ)
+    if not target:
+        return
+    local = "local" in cmd.modifiers
+    if _exported(ns, cmd):
+        scope.names.alternatives.add(target)
+    if target == "Nat" and not local:
+        _numeric(scope, cmd.tokens[body:], test)
+        return
+    depth = len(ns.stack) if local else 0
+    blocked = scope.notation.alternatives
+    blocked[target] = min(depth, blocked.get(target, depth))
 
 
-def _numeric(
-    scope: OpenScope, cmd: Command, typ: list[Token], body: int, test: Callable[[list[Token]], bool]
-) -> None:
-    if not _imported(scope, INFERENCE) or len(typ) != 2 or typ[1].value not in {"Nat", "ℕ"}:
-        return
-    if scope.nominal(canonical(typ[0].value)) != "_root_.Cslib.Logic.HasInferenceSystem":
-        return
-    value = cmd.tokens[body:]
+def _default_target(scope: OpenScope, typ: list[Token]) -> str:
+    """A project may choose a different result universe for the same syntax."""
+    if not _imported(scope, INFERENCE) or len(typ) < 2:
+        return ""
+    cls = scope.nominal(canonical(typ[0].value))
+    if cls == "_root_.Cslib.Logic.HasInferenceSystem":
+        subject = ungroup(typ[1:])
+    elif (
+        cls == "_root_.Cslib.Logic.InferenceSystem"
+        and canonical(typ[1].value).rpartition(".")[2] == "Default"
+    ):
+        subject = ungroup(typ[2:])
+    else:
+        return ""
+    if not subject:
+        return ""
+    if subject[0].value in {"Nat", "ℕ", "_root_.Nat"}:
+        return "Nat"
+    if not _imported(scope, MODAL["Modal"][0]):
+        return ""
+    name = scope.nominal(canonical(subject[0].value))
+    return "Judgement" if name == "_root_.Cslib.Logic.Modal.Judgement" else ""
+
+
+def _numeric(scope: OpenScope, value: list[Token], test: Callable[[list[Token]], bool]) -> None:
     words = [t.value for t in value]
     direct = words[:4] == ["⟨", "fun", "_", "=>"] and words[-1:] == ["⟩"]
-    unique = scope.notation.numeric_derivation is None and "local" not in cmd.modifiers
+    unique = scope.notation.numeric_derivation is None
     scope.notation.numeric_derivation = unique and direct and test(value[4:-1])
+
+
+def _competing(scope: OpenScope, target: str) -> bool:
+    mask = scope.imported.public if scope.exporting else scope.imported.internal
+    return target in scope.notation.alternatives or bool(
+        scope.index.alternatives.get(target, 0) & mask
+    )
 
 
 def _derivation(scope: OpenScope, tokens: list[Token]) -> bool:
@@ -174,8 +213,8 @@ def _derivation(scope: OpenScope, tokens: list[Token]) -> bool:
         return False
     item = tokens[1]
     if len(tokens) == 2 and item.kind == "number" and item.value.isdecimal():
-        return bool(notation.numeric_derivation)
-    if item.value not in MODAL:
+        return bool(notation.numeric_derivation) and not _competing(scope, "Nat")
+    if item.value not in MODAL or _competing(scope, "Judgement"):
         return False
     module, namespace = MODAL[item.value]
     if not _imported(scope, module) or not notation.exclusive(item.value, namespace):

@@ -71,6 +71,22 @@ def exercises():
     return "\n".join(lines) + "\n", expected
 
 
+INVENTORY = (
+    LEDGER
+    + """abbrev Shelves := List Shelf
+abbrev InStock := List Stock
+def roomOk (xs : Shelves) := ∀ x ∈ xs, x.fits 1
+def roomData (xs : Shelves) := ∀ x ∈ xs, x.Slots 1
+example (xs : Shelves) : roomOk xs := sorry
+example (xs : Shelves) : roomData xs := sorry
+example (xs : List Shelf) : ∀ x ∈ xs, x.fits 1 := sorry
+example (xs : List Shelf) : ∀ x ∈ xs, x.Slots 1 := sorry
+example (xs : InStock) : ∀ x ∈ xs, x.fits 1 := sorry
+example (xs : InStock) : ∀ x ∈ xs, x.Slots 1 := sorry
+"""
+)
+
+
 class ProjectionResults(unittest.TestCase):
     def check(self, reader):
         text, expected = exercises()
@@ -84,6 +100,20 @@ class ProjectionResults(unittest.TestCase):
         self.assertEqual(len(expected), 20)
         self.assertEqual(report["summary"]["checks"], 2)
         self.assertFalse(report["summary"].get("unconfirmed_checks"))
+        expected_rows = [
+            i
+            for i, row in enumerate(INVENTORY.splitlines(), 1)
+            if row.startswith("example") and ("Slots" in row or "roomData" in row)
+        ]
+        self.assertEqual(len(expected_rows), 3)
+        self.assertEqual(
+            [
+                (d["line"], d["rule"])
+                for d in reader(INVENTORY)["findings"]
+                if d["severity"] == "error"
+            ],
+            [(line, "COR001") for line in expected_rows],
+        )
 
     def test_source(self):
         self.check(lambda text: assess({"Store.lean": text}))

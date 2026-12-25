@@ -156,6 +156,7 @@ class ModuleNames:
     ambiguous: set[str] = field(default_factory=set)
     leaves: set[str] = field(default_factory=set)
     syntax: list[tuple[str, Form]] = field(default_factory=list)
+    alternatives: set[str] = field(default_factory=set)
 
     def register(self, key: str, decl: Declaration, fields: Exports, public: bool) -> None:
         if key in self.internal:

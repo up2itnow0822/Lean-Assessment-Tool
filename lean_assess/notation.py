@@ -262,6 +262,7 @@ class Judgments:
         self.active: set[str] = set()
         self.exported: list[tuple[str, Form]] = []
         self.numeric_derivation: bool | None = None
+        self.alternatives: dict[str, int] = {}
 
     def include(self, namespace: str, form: Form) -> None:
         marker = form.marker()
@@ -282,6 +283,7 @@ class Judgments:
         )
 
     def _close(self, depth: int) -> None:
+        self.alternatives = {k: d for k, d in self.alternatives.items() if d <= depth}
         for previous in tuple(self.locals):
             if previous <= depth:
                 continue

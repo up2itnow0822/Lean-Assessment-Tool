@@ -88,6 +88,19 @@ class CSLibScope(unittest.TestCase):
         self.assertEqual(holes(source, extra), [])
         self.assertEqual(holes(source, {"z.lean": extra[module]}), [2])
 
+    def test_competing_system_stops_exclusion_only_in_its_scope(self):
+        header = (
+            f"import {MODULE}\nopen Cslib.Logic Cslib.Logic.Modal\nopen scoped InferenceSystem\n"
+        )
+        alternative = "instance : HasInferenceSystem (Judgement W t A) := ⟨fun _ => Nat⟩\n"
+        code = header + PROOF + "section\nlocal " + alternative + PROOF + "end\n" + PROOF
+        self.assertEqual(holes(code), [7])
+        imported = "import Other\n" + OPEN + PROOF
+        self.assertEqual(holes(imported, {"Other.lean": header + alternative}), [3])
+        unrelated = alternative.replace("Judgement W t A", "Reading")
+        self.assertEqual(holes(imported, {"Other.lean": header + unrelated}), [])
+        self.assertEqual(holes(imported, {"Other.lean": header + "local " + alternative}), [])
+
     def test_numeric_derivation_uses_its_instance(self):
         source = f"import {DEFS}\nopen Cslib.Logic\nopen scoped InferenceSystem\n"
         statement = "example : ⇓27 := by sorry\n"

@@ -51,6 +51,7 @@ class ImportIndex:
     syntax: dict[int, list[tuple[str, Form]]] = field(default_factory=dict)
     grammar: int = 0
     releases: dict[str, int] = field(default_factory=dict)
+    alternatives: dict[str, int] = field(default_factory=dict)
     selected: frozenset[str] = frozenset()
     next_slot: int = 0
 
@@ -76,6 +77,8 @@ class ImportIndex:
         private = shared << 1
         if release:
             self.releases[release] = shared
+        for target in names.alternatives:
+            self.alternatives[target] = self.alternatives.get(target, 0) | shared
         if names.syntax:
             self.syntax[shared] = names.syntax
             self.grammar |= shared
