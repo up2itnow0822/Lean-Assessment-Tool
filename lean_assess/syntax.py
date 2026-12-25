@@ -6,6 +6,10 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
+from .declaration_header import LOCAL_BINDINGS as LOCAL_BINDINGS
+from .declaration_header import has_signature
+from .declaration_header import outer_indices as outer_indices
+from .declaration_header import signature_tokens as signature_tokens
 from .headers import header_parts
 from .identifiers import canonical, components, declaration_token
 from .lexer import CLOSE, GUARD_DIRECTIVES, OPEN
@@ -17,7 +21,6 @@ from .scoped import command_scopes, mark_expression_scopes
 FUN_ARROWS = frozenset({"=>", "↦"})
 PROOF_KINDS = {"theorem", "lemma", "corollary", "proposition", "fact"}
 VALUES = {"def", "abbrev", "opaque", "instance", "example", "axiom", "constant"}
-LOCAL_BINDINGS = {"let", "have", "letI", "haveI"}
 LET_VARIANTS = {"let_fun", "let_λ", "let_delayed", "let_tmp"}
 EXISTENTIALS = frozenset({"∃", "exists"})
 QUANTIFIERS = EXISTENTIALS | {"∀", "forall"}
@@ -164,34 +167,6 @@ class Command:
         return (self.tokens[colon + 1 : marker] if colon is not None else []), body
 
 
-def signature_tokens(tokens: list[Token], start: int) -> Iterator[tuple[int, str]]:
-    """Skip assignments in type-level bindings and bars in a result match."""
-    bindings = 0
-    matching = False
-    for i in outer_indices(tokens, start):
-        word = tokens[i].value
-        if word in LOCAL_BINDINGS:
-            bindings += 1
-        elif bindings and word in {":=", "←", "<-"}:
-            bindings -= 1
-        elif word == "match":
-            matching = True
-        elif word != "|" or not matching:
-            yield i, word
-
-
-def outer_indices(tokens: list[Token], start: int = 0) -> Iterator[int]:
-    depth = 0
-    for i in range(start, len(tokens)):
-        value = tokens[i].value
-        if value in CLOSE:
-            depth = max(depth - 1, 0)
-        if not depth:
-            yield i
-        if value in OPEN:
-            depth += 1
-
-
 def _prefix(tokens: list[Token], i: int, pairs: dict[int, int], draft: bool) -> int:
     while i:
         if tokens[i - 1].value in MODIFIERS:
@@ -233,26 +208,21 @@ def _after_operand(tokens: list[Token], i: int, start: int, check: Token) -> boo
     if tokens[i].value not in PROOF_KINDS or not start:
         return False
     if tokens[start - 1].value == "in" and command_scopes(tokens, start, -1):
-        return _has_signature(tokens, i)
+        return has_signature(tokens, i)
     if tokens[start].line <= tokens[start - 1].line or tokens[start].column > check.column:
         return False
     if tokens[start - 1].value == "#guard":
         return False
-    return _has_signature(tokens, i)
+    return has_signature(tokens, i)
 
 
-def _has_signature(tokens: list[Token], i: int) -> bool:
-    # Bound lookahead through grouped binders, even in unfinished input.
-    if i + 1 >= len(tokens) or tokens[i + 1].kind != "ident":
+def _after_bar(tokens: list[Token], i: int, start: int) -> bool:
+    bar = tokens[start - 1]
+    if start < 2 or tokens[start].line == bar.line:
         return False
-    header = tokens[i + 2 : i + 258]
-    for j in outer_indices(header):
-        v = header[j].value
-        if v in {":", ":="}:
-            return True
-        if v not in OPEN and v not in CLOSE:
-            return False
-    return False
+    if tokens[start - 2].end != bar.start or tokens[start - 2].value == "|":
+        return False
+    return tokens[i].value in NAMED | CHECKS
 
 
 def _candidate(tokens: list[Token], i: int, start: int, after_check: Token | None) -> bool:
@@ -270,7 +240,11 @@ def _candidate(tokens: list[Token], i: int, start: int, after_check: Token | Non
     )
     if tokens[start].column > 1 and tokens[i].value in indented:
         return False
-    if prev.value in {"`", ".", "class", "deriving", "syntax", "|"}:
+    if prev.value == "|":
+        # A closing bar in |x| can end a definition. A leading bar before
+        # a constructor, pattern or quotation cannot end a command.
+        return _after_bar(tokens, i, start)
+    if prev.value in {"`", ".", "class", "deriving", "syntax"}:
         return False
     if prev.line < tokens[start].line or prev.value == "in":
         return True
@@ -334,7 +308,7 @@ def _boundaries(tokens: list[Token], guards: dict[int, int]) -> Iterator[tuple[i
 def _wrapped_command(tokens: list[Token], i: int) -> bool:
     t = tokens[i]
     if t.value in ORDINARY:
-        return t.value in PROOF_KINDS | {"constant"} and _has_signature(tokens, i)
+        return t.value in PROOF_KINDS | {"constant"} and has_signature(tokens, i)
     if t.value == "@":
         return i + 1 < len(tokens) and tokens[i + 1].value == "["
     return _command_token(t, 0) or t.value in MODIFIERS or t.kind == "command"
