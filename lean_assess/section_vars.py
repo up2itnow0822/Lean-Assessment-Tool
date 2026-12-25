@@ -79,7 +79,9 @@ class SectionSlots:
         for key in variables:
             if key in used:
                 var = variables[key][-1]
-                param = Parameter(key, var.proof, implicit=var.implicit, generalized=True)
+                param = Parameter(
+                    key, var.proof, implicit=var.implicit, generalized=True, defaulted=var.defaulted
+                )
                 slots.append((var.position, param))
         if self.instances:
             words = {t.value for t in body}

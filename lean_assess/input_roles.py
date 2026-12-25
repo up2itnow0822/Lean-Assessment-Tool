@@ -9,7 +9,8 @@ from .domain_names import parameter_group
 from .identifiers import canonical
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters
-from .syntax import LOCAL_BINDINGS
+from .specialization import optional_type
+from .syntax import LOCAL_BINDINGS, signature_tokens
 from .type_terms import (
     ARROWS,
     Binding,
@@ -74,7 +75,7 @@ def _resolve(
             value = scope.binding(domain, local)
             previous = domain
         name = canonical(name)
-        inputs.append(Parameter(name, role))
+        inputs.append(Parameter(name, role, defaulted=optional_type(domain)))
         if name and name != "_":
             local[name] = value
     return tuple(inputs)
@@ -84,6 +85,12 @@ Group = tuple[list[tuple[str, list[Token]]], bool]
 
 
 def binder_fields(head: list[Token]) -> Iterator[Group]:
+    for fields, implicit, _ in binder_layout(head):
+        yield fields, implicit
+
+
+def binder_layout(head: list[Token]) -> Iterator[tuple[list[tuple[str, list[Token]]], bool, bool]]:
+    """Preserve defaults on explicit parameters without consuming type-local assignments."""
     pairs = matching_pairs(head)
     # Universe parameters such as f.{u,v} are not term arguments.
     levels = len(head) > 1 and head[0].value == "." and head[1].value == "{"
@@ -92,13 +99,15 @@ def binder_fields(head: list[Token]) -> Iterator[Group]:
         word = head[i].value
         if i in pairs and word in {"(", "{", "⦃", "["}:
             end = pairs[i] + 1
-            yield parameter_group(head[i:end]), word != "("
+            group = head[i:end]
+            default = word == "(" and any(v == ":=" for _, v in signature_tokens(group[1:-1], 0))
+            yield parameter_group(group), word != "(", default
             i = end
         elif head[i].kind == "ident":
-            yield [(word, [])], False
+            yield [(word, [])], False, False
             i += 1
         else:
-            yield [], False
+            yield [], False, False
             return
 
 

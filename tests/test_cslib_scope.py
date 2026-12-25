@@ -34,7 +34,7 @@ class CSLibScope(unittest.TestCase):
         path = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"
         self.assertEqual(
             hashlib.sha256(path.read_bytes()).hexdigest(),
-            "03cdd555f2a7ae3464984384d261b9b71188f74de2d9a7668ffb08dd010cb155",
+            "53834f68501b219c772b5c7b254a7665a320e5afa1c61a7c95e7c9010fb97e49",
         )
         header, *rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
         self.assertEqual(header[::2], ["cslib-4.38.0-rc2", 351])
@@ -42,7 +42,27 @@ class CSLibScope(unittest.TestCase):
         self.assertEqual(len(set(keys)), 351)
         self.assertTrue(all(k == "Cslib" or k.startswith("Cslib/") for k in keys))
         self.assertTrue(all(packaged(k) for k in keys))
+        flags = [p[5] for row in rows for sig in row[2] for p in sig[-1] if not p[2]]
+        self.assertEqual(len(flags), 119)
+        self.assertEqual(sum(v is True for v in flags), 6)
+        self.assertTrue(all(isinstance(v, bool) for v in flags))
         self.assertIsNone(packaged("CslibTests/Reduction"))
+
+    def test_partial_wordram_initializers(self):
+        source = """import Cslib.Computability.Machines.WordRAM.Defs
+
+def empty :=
+  let init := Cslib.WordRAM.Data.init (w := 8) (r := 2) (input := [])
+  init (by let _proofReceipt := 3; exact sorry)
+
+def memory :=
+  let init := Cslib.WordRAM.State.init (w := 8) (r := 2)
+  init (by exact sorry) (by let _proofReceipt := 3; exact sorry)
+"""
+        report = assess({"Client.lean": source})
+        self.assertEqual(holes(source), [9])
+        self.assertEqual(report["summary"]["uncertain_regions"], 0)
+        self.assertNotIn("_proofReceipt", json.dumps(report))
 
     def test_captured_parameters_and_shadowing(self):
         # The outer program, system and mapping are additional explicit

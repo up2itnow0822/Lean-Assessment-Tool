@@ -14,12 +14,13 @@ from .input_roles import (
     InputScope,
     arrow_groups,
     binder_fields,
+    binder_layout,
     function_inputs,
 )
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameter, Parameters, Record, Variable
 from .section_vars import SectionSlots
-from .specialization import arity
+from .specialization import arity, optional_type
 from .syntax import NAMED_PROGRAMS, QUANTIFIERS, TYPES, Command, signature_tokens
 from .type_terms import ARROWS, arrow_domains, matching_pairs, typed_binders, ungroup
 
@@ -174,7 +175,7 @@ def _generalize(props: ParameterScope, domain: list[Token], depth: int) -> None:
 def register_variables(props: ParameterScope, tokens: list[Token], depth: int) -> None:
     """Record dependencies on earlier variables, shared by a whole binder group."""
     local: Exports = {}
-    for fields, implicit in binder_fields(tokens):
+    for fields, implicit, assigned in binder_layout(tokens):
         if not fields:
             continue
         if not fields[0][1]:
@@ -188,7 +189,15 @@ def register_variables(props: ParameterScope, tokens: list[Token], depth: int) -
         inputs, _ = function_inputs(props, domain, local)
         if inputs:
             decl = replace(decl, inputs=inputs)
-        item = Variable(depth, decl, implicit, props.role(domain, local), deps, domain[0].start)
+        item = Variable(
+            depth,
+            decl,
+            implicit,
+            props.role(domain, local),
+            deps,
+            domain[0].start,
+            defaulted=assigned or optional_type(domain),
+        )
         for label, _ in fields:
             key = canonical(label)
             if key == "_" and implicit:
@@ -338,7 +347,9 @@ class _Binders:
                 break
             self.add(fields, implicit)
 
-    def add(self, fields: list[tuple[str, list[Token]]], implicit: bool) -> None:
+    def add(
+        self, fields: list[tuple[str, list[Token]]], implicit: bool, assigned: bool = False
+    ) -> None:
         domain = fields[0][1]
         if len(domain) >= 3 and domain[0].value == "@" and domain[1].value == "&":
             domain = domain[2:]
@@ -347,9 +358,10 @@ class _Binders:
         proof = self.scope.role(domain, self.local)
         receiver = not implicit and _receiver_type(domain, self.owner, self.scope)
         decl = self.scope.binding(domain, self.local) if domain else Declaration(False)
+        default = assigned or optional_type(domain)
         for label, _ in fields:
             label = canonical(label)
-            self.inputs.append(Parameter(label, proof, implicit, receiver))
+            self.inputs.append(Parameter(label, proof, implicit, receiver, defaulted=default))
             if receiver:
                 receiver, self.owner = False, ""
             if label != "_":
@@ -371,15 +383,16 @@ def parameters(
         head = head[:-1]
     # A name in the result type belongs to that type. Only parameters
     # before the colon also bind references in the implementation.
-    written = tuple(binder_fields(head))
+    layout = list(binder_layout(head))
+    written = tuple((fields, implicit) for fields, implicit, _ in layout)
     section = _section(props, written, typ, body, captured, head)
     if section is None:
         return ()
     binders = _Binders(props, parent_name(name), [])
-    for fields, implicit in written:
+    for fields, implicit, default in layout:
         if not fields:
             break
-        binders.add(fields, implicit)
+        binders.add(fields, implicit, default)
     else:
         binders.extend(typ)
     if not any(p.proof is not None for p in (*section, *binders.inputs)):

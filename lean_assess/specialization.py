@@ -31,7 +31,7 @@ class Argument:
     optional: bool = False
 
 
-def _default(typ: list[Token]) -> bool:
+def optional_type(typ: list[Token]) -> bool:
     """Lean.Elab.App accepts optParam and autoParam at an ordinary call."""
     body = ungroup(typ)
     return bool(body) and body[0].value.removeprefix("_root_.") in {"optParam", "autoParam"}
@@ -46,14 +46,14 @@ def _group(tokens: list[Token]) -> Iterator[Argument]:
     optional = assigned
     for label, typ in typed_binders(tokens):
         if not named and visible:
-            optional = assigned or _default(typ)
+            optional = assigned or optional_type(typ)
         named = True
         sort = bool(typ) and typ[0].value in {"Type", "Sort"}
         yield Argument(canonical(label), visible, sort, optional)
     if not named:
         # In "(n := 0)" the type is inferred. The default is still explicit.
         name = canonical(tokens[1].value) if assigned else ""
-        yield Argument(name, visible, optional=assigned or _default(tokens))
+        yield Argument(name, visible, optional=assigned or optional_type(tokens))
 
 
 def _parameters(header: list[Token], bare: bool = False) -> Iterator[Argument]:
@@ -79,7 +79,7 @@ def _domains(typ: list[Token]) -> Iterator[Argument]:
         elif matching_pairs(domain).get(0) == len(domain) - 1:
             yield from _group(domain)
         else:
-            yield Argument("", True, optional=_default(domain))
+            yield Argument("", True, optional=optional_type(domain))
 
 
 def arity(header: list[Token], typ: list[Token]) -> Arity:

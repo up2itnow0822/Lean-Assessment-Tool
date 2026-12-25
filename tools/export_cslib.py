@@ -48,7 +48,10 @@ def signature(name: str, value: Declaration) -> tuple:
         [value.shape.fields, value.shape.implicits, value.shape.constructor]
         if value.shape
         else None,
-        [[p.name, p.proof, p.implicit, p.receiver, p.generalized] for p in value.inputs]
+        [
+            [p.name, p.proof, p.implicit, p.receiver, p.generalized, p.defaulted]
+            for p in value.inputs
+        ]
         if any(p.proof for p in value.inputs)
         else [],
     )

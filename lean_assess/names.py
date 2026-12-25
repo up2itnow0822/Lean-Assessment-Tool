@@ -63,6 +63,8 @@ class Parameter:
     implicit: bool = False
     receiver: bool = False
     generalized: bool = False
+    # Some packaged signatures record roles but omit default information.
+    defaulted: bool | None = None
 
 
 Parameters = tuple[Parameter, ...]
@@ -132,6 +134,7 @@ class Variable(NamedTuple):
     dependencies: tuple[str, ...]
     position: int
     generalized: bool = False
+    defaulted: bool | None = None
 
 
 @dataclass(slots=True)

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from .atoms import atom_end
 from .local_scopes import LocalScopes
 from .model import Span
-from .names import Parameters
+from .names import Parameter, Parameters
 from .records import Projection
 from .recursive_layout import Scope
 from .syntax import FUN_ARROWS
@@ -30,7 +30,9 @@ class Supplied:
     ordinary: list[Span] = field(default_factory=list)
     named: dict[str, Span] = field(default_factory=dict)
 
-    def bind(self, inputs: Parameters, explicit: bool, target: Projection) -> Parameters:
+    def _positions(
+        self, inputs: Parameters, explicit: bool
+    ) -> tuple[list[tuple[Parameter, Span]], Parameters]:
         supplied = []
         names = self.named.copy()
         remaining = []
@@ -43,14 +45,29 @@ class Supplied:
                 position += 1
             else:
                 remaining.append(p)
-        if names:
+        return ([], ()) if names else (supplied, tuple(remaining))
+
+    def residual(self, inputs: Parameters) -> Parameters:
+        """An ordinary partial application fills defaults before becoming a new value."""
+        supplied, rest = self._positions(inputs, False)
+        if not supplied or len(supplied) != len(self.ordinary) + len(self.named):
             return ()
+        # Inferred and defaulted arguments do not occupy ordinary positions
+        # in the new function. A named call needs known defaults to reorder it.
+        if self.named and any(p.defaulted is None and not p.implicit for p in rest):
+            return ()
+        return tuple(p for p in rest if not p.implicit and not p.defaulted)
+
+    def bind(self, inputs: Parameters, explicit: bool, target: Projection) -> Parameters:
+        supplied, rest = self._positions(inputs, explicit)
+        if not supplied:
+            return rest
         if self.named:
             target.reorder([span for _, span in supplied])
         for p, (a, b) in supplied:
             if p.proof is not None:
                 target.argument(a, b, p.proof)
-        return tuple(remaining)
+        return rest
 
 
 @dataclass(frozen=True, slots=True)

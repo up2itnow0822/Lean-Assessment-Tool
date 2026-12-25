@@ -155,25 +155,16 @@ class DirectCalls(Applications):
             self.local_calls[key] = helpers
 
     def _residual(self, i: int, stop: int, sig: Signature) -> Signature | None:
-        """A local alias may pre-apply ordinary positional arguments."""
+        """Parse one complete application before propagating a local alias."""
         if stop <= i or stop > i + 65:
             return None
         if stop == i + 1:
             return sig
-        j = i + 1
-        for k, slot in enumerate(sig.inputs):
-            if slot.implicit:
-                continue
-            end = self._limit(j, stop)
-            if not j < end <= stop:
-                break
-            if end == stop:
-                rest = sig.inputs[k + 1 :]
-                if any(not p.implicit for p in rest):
-                    return Signature(rest, sig.proves)
-                break
-            j = end
-        return None
+        args, end = self._collect(i + 1, stop, self.t[i].line, self._indent(i), len(sig.inputs))
+        if end != stop:
+            return None
+        rest = args.residual(sig.inputs)
+        return Signature(rest, sig.proves) if rest else None
 
     def _alias_bounds(self, first: int, i: int) -> tuple[int, int, int] | None:
         """Only parentheses around the entire initializer are transparent."""
