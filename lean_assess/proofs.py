@@ -135,6 +135,7 @@ def _nested(
         binders,
         parameters_start=start,
         parameters_end=len(header),
+        field_types=sig.record.field_types,
     )
 
 

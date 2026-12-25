@@ -10,7 +10,7 @@ from .applications import Signature
 from .arguments import Arguments, lambda_value
 from .callbacks import BinderScope, Callbacks
 from .delayed import Delayed
-from .domain_names import default_values
+from .domain_names import TypeScopes, default_values
 from .free_names import Captures
 from .lexer import CLOSE
 from .local_scopes import LocalScopes
@@ -69,6 +69,7 @@ class Nested:
     parameters_end: int = 0
     inherited: dict[str, Signature] | None = None
     deferred: bool = False
+    field_types: dict[int, int] = field(default_factory=dict)
 
     def __post_init__(self):
         # autoParam stores tactic syntax until a call supplies the goal.
@@ -76,10 +77,10 @@ class Nested:
         # argument analysis for the syntax inside the stored default.
         self.semantic = Semantic() if self.deferred else self.program.semantic
         self.pairs = matching_pairs(self.tokens)
+        self.type_scopes = TypeScopes.read(self.tokens, self.pairs, self.body, self.field_types)
         self._initializer_limits: dict[int, int] | None = None
         self.expression_scopes: dict[int, PropNames] = {}
         self.open_labels: set[int] = set()
-        self.field_types: dict[int, int] = {}
         self.open_terms: set[int] = set()
         TermOpens(self).index()
         self.result_end, helpers = len(self.tokens), None
@@ -408,9 +409,8 @@ class Nested:
             i = j
         return merge_spans(self.spans)
 
-    def _signature(self, typ: list[Token], record: Record | None) -> list[str]:
-        """Set the boundaries that both expression and reference readers use."""
-        self.field_types = record.field_types if record else {}
+    def _signature(self, typ: list[Token]) -> list[str]:
+        """Project default values before visiting the body."""
         self.defaults()
         tail = codomain(typ)
         if "×" in tail or tail[:1] == ["Prod"]:
@@ -418,7 +418,7 @@ class Nested:
         return tail
 
     def regions(self, typ: list[Token], record: Record | None = None) -> list[Span]:
-        tail = self._signature(typ, record)
+        tail = self._signature(typ)
         bindings = RecursiveGroups(self, self.semantic)
         self.recursive = bindings.project()
         delayed = not self.semantic.version and any(

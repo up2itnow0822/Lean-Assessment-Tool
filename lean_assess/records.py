@@ -6,6 +6,7 @@ from collections.abc import Collection, Iterator
 from dataclasses import dataclass, replace
 from typing import Protocol
 
+from .domain_names import TypeScopes
 from .identifiers import canonical
 from .input_roles import function_inputs, lambda_binders, local_inputs
 from .lexer import CLOSE
@@ -22,7 +23,6 @@ class Projection(Protocol):
     parameters_start: int
     parameters_end: int
     default_ends: dict[int, int]
-    field_types: dict[int, int]
     pairs: dict[int, int]
     body: int
     result_end: int
@@ -32,6 +32,8 @@ class Projection(Protocol):
     open_labels: set[int]
     open_terms: set[int]
 
+    @property
+    def type_scopes(self) -> TypeScopes: ...
     @property
     def initializer_limits(self) -> dict[int, int]: ...
     def scope_at(self, index: int) -> PropNames: ...

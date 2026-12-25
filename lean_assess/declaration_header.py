@@ -25,8 +25,8 @@ def signature_tokens(tokens: list[Token], start: int) -> Iterator[tuple[int, str
             yield i, word
 
 
-def typed_assignment(head: list[Token], binding: int) -> int | None:
-    """Find the value after a local annotation containing its own binding."""
+def typed_assignment(head: list[Token], binding: int, *, monadic: bool = False) -> int | None:
+    """Skip type-local bindings before a value assignment or do action."""
     if (
         binding < 2
         or head[binding - 1].value not in {":", "→", "->", ","}
@@ -34,7 +34,9 @@ def typed_assignment(head: list[Token], binding: int) -> int | None:
     ):
         return None
     for j, word in signature_tokens(head, binding):
-        if word in {"←", "<-", "|", "where"}:
+        if word in {"←", "<-"}:
+            return j if monadic else None
+        if word in {"|", "where"}:
             return None
         if word == ":=":
             return j

@@ -118,7 +118,7 @@ class Captures(LocalScopes):
     ) -> Iterator[tuple[int, str]]:
         """Report uses outside of local scopes. A binder never counts as a use."""
         found: set[str] = set()
-        local = local_indices(self.t, self.n.pairs, self.n.body, self.n.field_types)
+        local = local_indices(self.t, self.n.pairs, self.n.body, self.n.type_scopes)
         shadowed = Shadows()
         helpers = bindings.where_names
         for i in range(self.n.body, len(self.t)):

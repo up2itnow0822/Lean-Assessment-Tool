@@ -5,6 +5,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from dataclasses import dataclass, field, replace
 
+from .declaration_header import typed_assignment
 from .local_terms import binding_separator
 from .model import CLOSE, Token
 from .notation import Judgments
@@ -183,14 +184,23 @@ class LocalScopes:
         header = self.t[binder + 1 : min(end, binder + 97)]
         for pos in outer_indices(header):
             v = header[pos].value
-            if v in ASSIGNMENTS:
-                stop = self.body_end(binder, binder + 1 + pos)
-                if stop is not None:
-                    self.initializers[binder] = stop
-                    return stop
+            if v in LOCAL_BINDINGS:
+                # The initializer still sees an outer name. Follow its
+                # complete type, including any lets, to the real assignment.
+                actual = typed_assignment(header, pos, monadic=True)
+                if actual is None:
+                    break
+            elif v in ASSIGNMENTS:
+                actual = pos
+            elif v in FUN_ARROWS or v in {"|", ";"}:
                 break
-            if v in FUN_ARROWS or v in {"|", ";"}:
-                break
+            else:
+                continue
+            stop = self.body_end(binder, binder + 1 + actual)
+            if stop is not None:
+                self.initializers[binder] = stop
+                return stop
+            break
         return i
 
     def _let_name(self, binder: int, i: int) -> bool:
@@ -263,6 +273,9 @@ class LocalScopes:
         Compute it while visiting locals in reverse. Reuse it for shadowing
         too, including a new binding whose type was left out or changed.
         """
+        if bounds := self.n.type_scopes.continuation(binder):
+            # An alias in a local signature ends before its value.
+            return bounds[0], min(end, bounds[1])
         first += int(self._word(first) == ";")
         end = min(end, self.n.initializer_limits.get(binder, end))
         if binder in self.action_ends:

@@ -172,6 +172,24 @@ def _ends(
     return stops
 
 
+class TypeScopes(NamedTuple):
+    """One lexical boundary for links, inferred types and direct calls."""
+
+    bodies: dict[int, int]
+    ends: list[int]
+
+    @classmethod
+    def read(
+        cls, tokens: list[Token], pairs: dict[int, int], start: int, fields: dict[int, int]
+    ) -> TypeScopes:
+        bodies = _type_lets(tokens, start, fields)
+        return cls(bodies, _ends(tokens, pairs, bodies, set(fields.values())))
+
+    def continuation(self, binder: int) -> tuple[int, int] | None:
+        first = self.bodies.get(binder)
+        return None if first is None else (first, self.ends[first])
+
+
 def _bindings(
     t: list[Token], pairs: dict[int, int], i: int, domain: bool, bodies: dict[int, int]
 ) -> Iterator[tuple[int, int]]:
@@ -185,12 +203,10 @@ def _bindings(
 
 
 def local_indices(
-    t: list[Token], pairs: dict[int, int], start: int = 0, fields: dict[int, int] | None = None
+    t: list[Token], pairs: dict[int, int], start: int = 0, scopes: TypeScopes | None = None
 ) -> set[int]:
     """Match local names and uses, including in a single nested proof type."""
-    fields = fields or {}
-    bodies = _type_lets(t, start, fields)
-    stops = _ends(t, pairs, bodies, set(fields.values()))
+    bodies, stops = scopes or TypeScopes.read(t, pairs, start, {})
     active: dict[str, int] = {}
     pending: dict[int, list[tuple[str, int]]] = {}
     local = set()
