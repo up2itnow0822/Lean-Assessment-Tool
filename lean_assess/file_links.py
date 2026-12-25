@@ -47,7 +47,9 @@ def _selection(n: Projection, i: int, name: str, program: Program) -> None:
         program.targets.setdefault(n.tokens[i].start, ())
         return
     scope = n.scope_at(i)
-    if not _in_scope(scope):
+    # Even a root-level default can refer to a name subsequently
+    # shadowed by its own parameter or a later one. Resolve it here.
+    if n.parameters_start and not _in_scope(scope):
         return
     choices = _link_targets(scope, name)
     if choices:
@@ -85,38 +87,31 @@ def _checked_names(
             _selection(n, i, candidates[i], program)
 
 
-def _opened_types(body: ResultTerms, program: Program) -> None:
-    """The enclosing namespace and opens also apply to the signature."""
+def _signature(body: ResultTerms, program: Program) -> None:
+    """Resolve only the header. Each default already has its own lexical scope."""
     n = body.source
     if not n.parameters_start:
         return
     selected = n.props.opened.selections()
+    signature: dict[int, str] = {}
+    skip = 0
     for i in range(n.parameters_start, min(n.body, len(n.tokens))):
+        skip = n.default_ends.get(i, skip)
+        if i < skip:
+            continue
         t = n.tokens[i]
         if t.kind != "ident" or t.value in KEYWORDS or i in n.open_labels:
             continue
+        if contains(body.spans, t.start):
+            continue
         name = canonical(t.value)
-        if name not in selected and name.rpartition(".")[2] not in n.props.names.leaves:
-            continue
-        if first_component(name) in n.binders or contains(body.spans, t.start):
-            continue
-        _selection(n, i, name, program)
-
-
-def _signature(body: ResultTerms, program: Program) -> None:
-    n = body.source
-    _opened_types(body, program)
-    if n.binders:
-        signature = {
-            i: canonical(t.value)
-            for i, t in enumerate(n.tokens[: n.body])
-            if t.kind == "ident"
-            and "." in t.value
-            and first_component(canonical(t.value)) in n.binders
-            and not contains(body.spans, t.start)
-        }
-        if signature:
-            MethodLinks(body, program).signature(signature)
+        if first_component(name) in n.binders:
+            if "." in name:
+                signature[i] = name
+        elif name in selected or name.rpartition(".")[2] in n.props.names.leaves:
+            _selection(n, i, name, program)
+    if signature:
+        MethodLinks(body, program).signature(signature)
 
 
 def source_links(

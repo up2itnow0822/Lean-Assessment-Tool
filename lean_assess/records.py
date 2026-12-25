@@ -19,6 +19,7 @@ from .type_terms import is_predicate_type, matching_pairs, typed_binders
 class Projection(Protocol):
     tokens: list[Token]
     parameters_start: int
+    default_ends: dict[int, int]
     pairs: dict[int, int]
     body: int
     props: PropNames
