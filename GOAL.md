@@ -1012,3 +1012,13 @@ intermediate candidates, the review findings and the regression studies.
   Separate the function signature lookup from registration and verify
   both the generated interface and the unchanged behavior on the
   9,246-file comparison before release.
+- 2026-12-25 — Held the eighteenth archive after both reviewers
+  reproduced a reversal of proof and data inputs. Lean can fill
+  defaults when a function is saved, even without a written argument.
+  Apply that rule to local helpers, methods, imported definitions and
+  grouped calls. Check the exact value locations, private proof names
+  in saved and printed reports, and the effect of a completed proof on
+  the cohesion threshold. Verify the dependency of a named input on an
+  earlier argument using its type. Compare the compiler signatures for
+  the affected range loops. Repeat the release checks and both
+  independent reviews on the same revision.

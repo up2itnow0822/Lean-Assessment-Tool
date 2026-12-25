@@ -376,6 +376,39 @@ Some imported signatures omit default information. A partial call with
 those inputs may remain uncertain. Inspect the coverage note before
 using a clean source report as evidence.
 
+### What changes when you save a function?
+
+Lean can fill a default as soon as you bind a function to a local name.
+Save this example as `Fees.lean` and run `lean-assess scan Fees.lean`.
+
+```lean
+def charge (ok : True := True.intro) (value : Nat) := value
+def receipt (price : Nat := 3) (_ok : True) := price
+def payment : Nat :=
+  let price := charge
+  price (by exact sorry)
+def accepted : Nat :=
+  let confirm := receipt
+  confirm (by let _coachCode := 1; exact sorry)
+#guard accepted == 3
+```
+
+Both calls end in `sorry`. Only `payment` is missing a program value.
+Lean fills `ok` when it binds `price`, leaving the number to supply.
+`COR001` points to line 5, column 19. Replace `by exact sorry` there
+with `7` and add `#guard payment == 7` to check the repair.
+
+In `accepted`, Lean fills the price with 3 when it binds `confirm`.
+The remaining argument is a proof. Changing only that proof leaves the
+score unchanged. A direct call such as `receipt 5 True.intro` can still
+set the price. Writing `let confirm := @receipt` also keeps both inputs
+available for the next call.
+
+A named argument can determine an earlier input through its type. For
+example, when a parameter has type `Fin n`, providing a named value of
+type `Fin 4` can determine `n`. A reference to `n` only in the default
+expression does not determine it.
+
 ### Is the second error new?
 
 Save a baseline for this file as `Ledger.lean`.

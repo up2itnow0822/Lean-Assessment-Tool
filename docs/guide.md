@@ -491,6 +491,12 @@ recheck the previous declaration spans. Changes to code or
 diagnostics may suppress a hint. Differences in indentation, scope or
 outside dependencies can still warrant a closer look.
 
+When upgrading, keep the old report. For the most consistent move hints,
+scan the original revision again with the new version and compare the
+refactor against that second report. A newer reader can identify more
+proof arguments, which changes the tokens it uses to recognize a move.
+A missing hint never clears a new finding.
+
 The optional JSON `comparison.possible_moves` array pairs `previous`
 (path, line, rule, fingerprint and move key) with `current` (the new
 finding fingerprint). This association is separate from the ordinary
