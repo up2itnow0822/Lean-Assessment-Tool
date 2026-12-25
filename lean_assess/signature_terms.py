@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import NamedTuple
 
-from .application_terms import DATA_OPERATORS, atoms, pipeline, spine, split_at
+from .application_terms import DATA_OPERATORS, atoms, pipeline, placeholder, spine, split_at
 from .identifiers import canonical
 from .model import Token
 from .show_terms import ascribed_domain, shown_domain
@@ -56,13 +56,21 @@ def application(term: list[Token]) -> Call | None:
 
 def annotated(term: list[Token]) -> tuple[list[Token], list[Token]]:
     """Return the complete expression and its written type, if any."""
-    if typ := ascribed_domain(term):
+    written: list[Token] = []
+    while term:
         bare = ungroup(term)
-        return ungroup(bare[: -len(typ) - 1]), typ
-    bare = ungroup(term)
-    if typ := shown_domain(bare):
-        return ungroup(bare[len(typ) + 2 :]), typ
-    return bare, []
+        if typ := ascribed_domain(term):
+            term = bare[: -len(typ) - 1]
+        elif typ := shown_domain(bare):
+            sep = len(typ) + 1
+            # "show T by ..." starts a tactic term at by. Only from
+            # is a separator that should be discarded.
+            term = bare[sep + int(bare[sep].value == "from") :]
+        else:
+            return bare, written
+        if not written or placeholder(written):
+            written = typ
+    return [], written
 
 
 def tactic_result(term: list[Token]) -> tuple[list[Binding], list[Token]] | None:

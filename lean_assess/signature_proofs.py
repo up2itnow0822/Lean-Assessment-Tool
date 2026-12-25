@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
+from .application_terms import Inputs, applied_lambda
 from .identifiers import canonical
 from .input_roles import binder_fields, input_domain
 from .local_terms import proof_value
@@ -28,7 +29,7 @@ from .signature_terms import (
     tactic_result,
 )
 from .type_arguments import matched_operands, partition_arguments, result_operands, signature_of
-from .type_terms import Binding, local_binding, typed_binders
+from .type_terms import Binding, local_binding, match_results, typed_binders
 
 
 def _hole(arg: list[Token], n: Nested) -> None:
@@ -149,14 +150,36 @@ class _Operands:
             self._indirect(call, decl, sig, forwarded, depth)
         return False
 
+    def _lambda(self, params: Inputs, depth: int) -> _Operands:
+        """Read arguments in the caller, parameter annotations in binder order."""
+        scope = self.n.props
+        env = self.local.copy()
+        for name, typ, value in params:
+            role = scope.role(typ, env) if typ else None
+            proof = self.read(value, role, depth)
+            if not name:
+                continue
+            decl = scope.typed_value(typ, env) if typ else scope.inferred(value, self.local)
+            env[name] = replace(decl, witness=True) if proof else decl
+        return replace(self, local=env)
+
+    def _results(self, term: list[Token]) -> list[list[Token]]:
+        if term and term[0].value == "match":
+            return match_results(term)
+        return branches(term)[1:]
+
     def _inspect(self, term: list[Token], required: bool | None, depth: int) -> bool:
         if required is False:
             _hole(term, self.n)
         if local := local_binding(term):
             return self._binding(local, depth).read(local[-1], required, depth)
-        if arms := branches(term):
-            results = [self.read(arm, required, depth) for arm in arms[1:]]
+        if arms := self._results(term):
+            # Visit every branch even when an earlier one already returned data.
+            results = [self.read(arm, required, depth) for arm in arms]
             return all(results)
+        if applied := applied_lambda(term, self.n.props.notation.argument):
+            params, body = applied
+            return self._lambda(params, depth).read(body, required, depth)
         if tactic := tactic_result(term):
             child = self
             for binding in tactic[0]:
