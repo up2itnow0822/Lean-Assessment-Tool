@@ -150,6 +150,7 @@ class Scope:
     nested: Token | None = None
     fallback: Token | None = None
     binders: BinderCommas = field(default_factory=BinderCommas)
+    witnesses: Token | None = None
 
     def _alternative(self, t: Token, previous: str) -> bool:
         # An inner match may start on the same line as its enclosing
@@ -188,6 +189,33 @@ class Scope:
         if t.value in {";", "rec"}:
             self.fallback = None
 
+    def _witnesses(self, t: Token, previous: str) -> bool:
+        """`by exists a, b` owns the list of witnesses until the tactic ends.
+
+        A following statement may return a component of an enclosing
+        tuple. Its comma belongs to that tuple. In a type (`: exists i,
+        ...`) the binder still consumes exactly one comma.
+        """
+        start = self.witnesses
+        if start and (
+            t.value in {";", "|", "<;>"} or (t.line > start.line and t.column <= start.column)
+        ):
+            self.witnesses = None
+        if t.value == "exists" and self._tactic_start(t, previous):
+            self.witnesses = t
+            return True
+        return t.value == "," and self.witnesses is not None
+
+    def _tactic_start(self, t: Token, previous: str) -> bool:
+        if previous in {"by", "<;>", "·"}:
+            return True
+        if not (self.block or self.nested):
+            return False
+        if previous in {"|", ";", "=>", "try", "focus", "all_goals", "any_goals"}:
+            return True
+        first = self.nested
+        return first is not None and t.line > first.line and t.column == first.column
+
     def _delimiter(self, v: str) -> bool:
         if v == ",":
             return not self.pattern
@@ -211,6 +239,8 @@ class Scope:
         if v == "|":
             return self._alternative(t, previous)
         self._observe(v)
+        if self._witnesses(t, previous):
+            return False
         return not self.binders.consumes(v) and self._delimiter(v)
 
     def _observe(self, v: str) -> None:
