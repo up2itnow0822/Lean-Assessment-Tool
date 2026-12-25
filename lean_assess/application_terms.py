@@ -9,6 +9,19 @@ from .model import Token
 from .type_arguments import partition_arguments
 from .type_terms import group_indices, lambda_arrow, matching_pairs, ungroup
 
+DATA_OPERATORS = {"+", "-", "*", "/", "%", "^", "++", "::", ",", "&&&", "|||", "^^^", "<<<", ">>>"}
+
+
+def data_result(tokens: list[Token]) -> bool:
+    """A literal or a simple binary operation produces data, even without a type."""
+    if not tokens or len(tokens) > 32:
+        return False
+    term = ungroup(tokens)
+    if len(term) == 1:
+        return term[0].kind in {"literal", "number"}
+    outer = group_indices(term, matching_pairs(term), 0, len(term))
+    return len(outer) == 3 and term[outer[1]].value in DATA_OPERATORS
+
 
 def split_at(term: list[Token], cuts: list[int]) -> Iterator[list[Token]]:
     first = 0
@@ -81,6 +94,19 @@ def _parameters(head: list[Token]) -> list[tuple[str, list[Token]]]:
             return []
         entries.extend(fields)
     return entries
+
+
+def read_binders(head: list[Token]) -> tuple[list[str], set[str]]:
+    """Pair names with the parameters whose types a caller may still determine."""
+    pairs = _parameters(head)
+    names = [name for name, _ in pairs]
+    fixed = {name for name, typ in pairs if typ and not placeholder(typ)}
+    return names, fixed
+
+
+def placeholder(typ: list[Token]) -> bool:
+    """A written underscore, even in parentheses, leaves the type open."""
+    return [t.value for t in ungroup(typ)] == ["_"]
 
 
 def _arguments(

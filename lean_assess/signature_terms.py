@@ -5,13 +5,13 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import NamedTuple
 
-from .application_terms import atoms, spine
+from .application_terms import DATA_OPERATORS, atoms, pipeline, spine, split_at
 from .identifiers import canonical
 from .model import Token
 from .show_terms import ascribed_domain, shown_domain
 from .syntax import QUANTIFIERS
 from .type_arguments import partition_arguments
-from .type_terms import conditional_arms, group_indices, matching_pairs, ungroup
+from .type_terms import conditional_arms, group_indices, local_binding, matching_pairs, ungroup
 
 COMPARISONS = {"=", "≠", "≍"}
 RELATIONS = {"Eq", "Ne", "HEq"}
@@ -33,7 +33,12 @@ class Equation(NamedTuple):
 
 def application(term: list[Token]) -> Call | None:
     """Flatten applications such as (keep price) amount, preserving argument groups."""
-    parts = spine(ungroup(term))
+    term = ungroup(term)
+    outer = group_indices(term, matching_pairs(term), 0, len(term))
+    if any(term[i].value in {"|>", "<|", "$"} for i in outer):
+        parts = pipeline(term, outer)
+    else:
+        parts = spine(term)
     explicit = bool(parts and parts[0][0].value == "@")
     if explicit:
         parts = parts[1:]
@@ -46,10 +51,10 @@ def annotated(term: list[Token]) -> tuple[list[Token], list[Token]]:
     """Return the complete expression and its written type, if any."""
     if typ := ascribed_domain(term):
         bare = ungroup(term)
-        return bare[: -len(typ) - 1], typ
+        return ungroup(bare[: -len(typ) - 1]), typ
     bare = ungroup(term)
     if typ := shown_domain(bare):
-        return bare[len(typ) + 2 :], typ
+        return ungroup(bare[len(typ) + 2 :]), typ
     return bare, []
 
 
@@ -115,7 +120,9 @@ def equations(domain: list[Token]) -> Iterator[Equation]:
         if not term:
             continue
         outer = group_indices(term, matching_pairs(term), 0, len(term))
-        if comma := _quantified(term, outer):
+        if local := local_binding(term):
+            pending.append((local[-1], (*bindings, term)))
+        elif comma := _quantified(term, outer):
             pending.append((term[comma + 1 :], (*bindings, term[1:comma])))
         elif term[0].value in {"¬", "Not"}:
             pending.append((term[1:], bindings))
@@ -127,21 +134,26 @@ def equations(domain: list[Token]) -> Iterator[Equation]:
             pending.extend((child, bindings) for child in atoms(term[1:]))
 
 
-def pieces(term: list[Token]) -> Iterator[list[Token]]:
-    """Keep calls in ordinary arithmetic, pairs and collections separate."""
+def _fields(inner: list[Token]) -> Iterator[list[Token]]:
+    outer = group_indices(inner, matching_pairs(inner), 0, len(inner))
+    yield from split_at(inner, [i for i in outer if inner[i].value == ","])
+
+
+def pieces(term: list[Token]) -> Iterator[tuple[list[Token], bool | None]]:
+    """Ordinary pairs and lists contain data. Anonymous constructors can mix roles."""
     if len(term) < 2:
         return
     pairs = matching_pairs(term)
-    if term[0].value in {"[", "⟨"} and pairs.get(0) == len(term) - 1:
-        yield term[1:-1]
+    first = term[0].value
+    if first in {"[", "⟨"} and pairs.get(0) == len(term) - 1:
+        role = False if first == "[" else None
+        for item in _fields(term[1:-1]):
+            yield item, role
         return
-    if term[0].value == "#" and term[1].value == "[":
-        yield term[1:]
+    if first == "#" and term[1].value == "[":
+        yield term[1:], False
         return
-    start = 0
-    for i in group_indices(term, pairs, 0, len(term)):
-        if term[i].value in {"+", "-", "*", "/", "%", "^", "++", "::", ","}:
-            yield term[start:i]
-            start = i + 1
-    if start:
-        yield term[start:]
+    cuts = [i for i in group_indices(term, pairs, 0, len(term)) if term[i].value in DATA_OPERATORS]
+    if cuts:
+        for item in split_at(term, cuts):
+            yield item, False

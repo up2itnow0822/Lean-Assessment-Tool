@@ -174,7 +174,7 @@ def _branches(tokens: list[Token]) -> tuple[list[Token], list[Token]] | None:
     return None
 
 
-def _match_results(tokens: list[Token]) -> list[list[Token]]:
+def match_results(tokens: list[Token]) -> list[list[Token]]:
     """Collect branch results. Several patterns can share one right-hand side."""
     first = None
     arms = []
@@ -198,7 +198,7 @@ def result_forms(
     tail = [tokens[i].value for i in indices]
     section = tokens[indices[0] : end] if indices else []
     if depth < 16 and tail in (["if"], ["match"]):
-        arms = _branches(section) if tail == ["if"] else _match_results(section)
+        arms = _branches(section) if tail == ["if"] else match_results(section)
         if arms:
             for arm in arms:
                 yield from result_forms(arm, depth + 1, operators)

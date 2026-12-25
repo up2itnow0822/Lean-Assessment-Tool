@@ -144,6 +144,8 @@ class Declaration:
     # the nominal receiver type or the inputs of a function value.
     pattern_fields: PatternFields = ()
     type_arguments: TypeArguments | None = None
+    # A known data result need not have a specific receiver type.
+    data_result: bool = False
 
     @property
     def has_inputs(self) -> bool:

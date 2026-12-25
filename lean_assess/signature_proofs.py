@@ -27,7 +27,7 @@ from .signature_terms import (
     pieces,
 )
 from .type_arguments import matched_operands, partition_arguments, result_operands, signature_of
-from .type_terms import Binding, local_binding, typed_binders
+from .type_terms import Binding, local_binding, typed_binders, ungroup
 
 
 def _hole(arg: list[Token], n: Nested) -> None:
@@ -71,20 +71,28 @@ class _Operands:
         if tokens and not self.n.semantic.version:
             self.n.spans.append(_key(tokens))
 
-    def _alias(self, binding: Binding, required: bool | None, depth: int) -> bool:
-        name, header, typ, value, body = binding
+    def _binding(self, binding: Binding, depth: int) -> _Operands:
+        name, header, typ, value, _ = binding
         scope = self.n.props
         inner = scope.helper_binders(header, self.local)
         role = scope.role(typ, inner) if typ else None
-        rhs = _Operands(self.n, inner).read(value, role, depth)
+        rhs = replace(self, local=inner).read(value, role, depth)
         if typ:
             decl = scope.typed_value(typ, inner, header)
         else:
             decl = scope.inferred(value, inner)
+            target = ungroup(value)
+            if len(target) == 2 and target[0].value == "@":
+                target = target[1:]
+            if not header and len(target) == 1 and target[0].kind == "ident":
+                key = canonical(target[0].value)
+                original = scope._head(key, inner)
+                generic = original.type_arguments if key in inner else signature_of(key, original)
+                decl = replace(original, type_arguments=generic)
             if rhs:
                 decl = replace(decl, witness=True)
         env = self.local | {name: decl} if name else self.local
-        return _Operands(self.n, env).read(body, required, depth)
+        return replace(self, local=env)
 
     def _forwarded(
         self, call: Call, sig: TypeArguments | None, required: bool | None, depth: int
@@ -143,7 +151,7 @@ class _Operands:
         if not call.args:
             return False
         decl = scope._head(call.name, self.local)
-        sig = signature_of(call.name, decl) if call.name not in self.local else None
+        sig = signature_of(call.name, decl) if call.name not in self.local else decl.type_arguments
         forwarded = self._forwarded(call, sig, required, depth)
         if any(forwarded.values()):
             return True
@@ -155,15 +163,15 @@ class _Operands:
         if required is False:
             _hole(term, self.n)
         if local := local_binding(term):
-            return self._alias(local, required, depth)
+            return self._binding(local, depth).read(local[-1], required, depth)
         if arms := branches(term):
             results = [self.read(arm, required, depth) for arm in arms[1:]]
             return all(results)
         if [t.value for t in term[:2]] == ["by", "exact"]:
             return self.read(term[2:], required, depth)
         if units := list(pieces(term)):
-            for value in units:
-                self.read(value, None, depth)
+            for value, role in units:
+                self.read(value, role, depth)
             return False
         if call := application(term):
             return self._call(term, call, required, depth)
@@ -186,11 +194,14 @@ class _Operands:
     def _bound(self, binders: tuple[list[Token], ...]) -> _Operands:
         if not binders:
             return self
-        inner = dict(self.local)
+        visible = replace(self, local=dict(self.local))
         for binder in binders:
+            if local := local_binding(binder):
+                visible = visible._binding(local, 1)
+                continue
             for name, typ in typed_binders(binder, bare=True):
-                inner[canonical(name)] = self.n.props.typed_value(typ, inner)
-        return _Operands(self.n, inner)
+                visible.local[canonical(name)] = self.n.props.typed_value(typ, visible.local)
+        return visible
 
     def domain(self, domain: list[Token]) -> None:
         for eq in equations(domain):

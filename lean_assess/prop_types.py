@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from .application_terms import applied_lambda
+from .application_terms import applied_lambda, data_result
 from .call_groups import partial_inputs
 from .cslib_syntax import judgment
 from .domain_names import shadows_type
@@ -234,6 +234,8 @@ class PropNames(ValueScope):
             local = self._function_binders(header[cmd.parameters_start :])
             rhs = cmd.tokens[body:]
             decl = self._collection(rhs, self.inferred(rhs, local, protected), local)
+            if data_result(rhs):
+                decl = replace(decl, data_result=True)
             if len(header) == cmd.parameters_start + 1 and header[-1].value == ":=":
                 decl = self._alias_signature(rhs, decl)
         elif (
