@@ -10,7 +10,6 @@ from .arguments import lambda_value
 from .identifiers import canonical
 from .lexer import CLOSE
 from .local_scopes import LocalScopes, Shadows
-from .local_terms import proof_value
 from .model import Semantic, Token
 from .pair_fields import Pair, result_pair
 from .records import Projection
@@ -90,7 +89,7 @@ class RecursiveGroups(LocalScopes):
         """An unknown result is distinct from a recognized data type."""
         if not typ:
             rhs = sep + 1
-            proof = self.t[sep].value == ":=" and proof_value(self.t[rhs:end])
+            proof = self.t[sep].value == ":=" and self.n.proof_term(rhs, end)
             return proof, False
         proof = self.n.scope_at(base).proposition(typ, self.n.binders)
         tail = codomain(typ)

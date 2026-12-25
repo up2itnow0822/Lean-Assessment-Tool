@@ -7,6 +7,7 @@ from functools import cached_property
 
 from .free_names import Captures
 from .identifiers import KEYWORDS, canonical, first_component
+from .local_terms import PROOF_VALUES, proof_value
 from .model import Token
 from .names import Declaration, Exports
 from .show_terms import ascribed_domain, shown_domain
@@ -98,12 +99,18 @@ class LocalTypes(Captures):
         if signature := self._binding_signature(i):
             head, typ, assign = signature
             if typ:
-                decl = scope.binding(typ, self._context(typ, known), head)
+                local = self._context(typ, known)
+                decl = scope.binding(typ, local, head)
+                if canonical(self._word(i)) in PROOF_VALUES and scope.proposition(typ, local):
+                    decl = replace(decl, witness=True)
                 return replace(decl, arity=arity(head, typ)) if head else decl
             end = self.initializers.get(i - 1, i)
             if assign + 1 < end <= assign + 97:
                 rhs = self.t[assign + 1 : end]
-                value = self._inferred(i, rhs, self._context(rhs, known))
+                local = self._context(rhs, known)
+                value = self._inferred(i, rhs, local)
+                if canonical(self._word(i)) in PROOF_VALUES and proof_value(rhs, scope, local):
+                    value = replace(value, witness=True)
                 if not head:
                     return value
                 inputs = arity(head, [])

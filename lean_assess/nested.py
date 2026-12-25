@@ -222,6 +222,15 @@ class Nested:
             bool(self.open_labels) and rhs[0].value == "(" and any(t.value == "open" for t in rhs)
         )
 
+    def proof_term(self, first: int, end: int) -> bool:
+        """Resolve a proof head at its use, after intervening local bindings."""
+        term = self.tokens[first:end]
+        index = proof_head(term)
+        if index is None:
+            return False
+        local = self.local_types.context([term[index]])
+        return proof_value(term, self.scope_at(first + index), local)
+
     def _whole_evidence(self, first: int, end: int) -> bool:
         first, end = opened_span(self, first, end)
         term = self.tokens[first:end]
@@ -231,7 +240,7 @@ class Nested:
             # A proof may just be the first operand of a computation.
             pos = bisect_right(self.initial, term[0].start, key=lambda span: span[0]) - 1
             return self.initial[pos][1] >= term[-1].end
-        return proof_value(term) or shown_proof(
+        return self.proof_term(first, end) or shown_proof(
             term, self.scope_at(first), self.binders, self.local_types
         )
 

@@ -11,7 +11,7 @@ from .cslib_syntax import register as register_syntax
 from .identifiers import canonical, parent_name
 from .lexer import lex
 from .literals import LiteralScope
-from .local_terms import proof_value
+from .local_terms import proof_head, proof_value
 from .model import Lexed, Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
 from .names import Parameters
 from .nested import Nested
@@ -56,9 +56,12 @@ def _is_proof(cmd: Command, typ: list[Token], body: int, props: PropNames) -> bo
         return True
     if not typ and body < len(cmd.tokens):
         props, rhs = props.opened_value(cmd.tokens[body:])
+        if proof_head(rhs) is not None or len(rhs) <= 2:
+            start = cmd.head + 1 + bool(cmd.local_name())
+            complete_binders(props, cmd.tokens[start:body], local)
         if (
-            proof_value(rhs)
-            or props.proof_alias(rhs, cmd.tokens[:body])
+            proof_value(rhs, props, local)
+            or props.proof_alias(rhs, local)
             or shown_proof(rhs, props, local)
         ):
             return True

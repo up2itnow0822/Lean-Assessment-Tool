@@ -7,6 +7,7 @@ from dataclasses import dataclass, field, replace
 from .cslib_syntax import judgment
 from .domain_names import shadows_type
 from .identifiers import canonical, first_component
+from .local_terms import PROOF_VALUES
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters, Record, Shape
 from .notation import SCALAR_TYPES, scalar_types
@@ -104,7 +105,11 @@ class PropNames(ValueScope):
             if typ is not previous:
                 predicate = self.binding(typ, result)
                 previous = typ
-            result[canonical(name)] = predicate
+            key = canonical(name)
+            if key in PROOF_VALUES and self.proposition(typ, result):
+                result[key] = replace(predicate, witness=True)
+            else:
+                result[key] = predicate
         return result
 
     def shape(self, name: str) -> Shape | None:
@@ -285,14 +290,14 @@ class PropNames(ValueScope):
             receiver_type=receiver if not predicate else "",
         )
 
-    def proof_alias(self, rhs: list[Token], header: list[Token]) -> bool:
+    def proof_alias(self, rhs: list[Token], local: Exports) -> bool:
         """A direct reference to an earlier proof may have no explicit type."""
         if len(rhs) == 2 and rhs[0].value == "@":
             rhs = rhs[1:]
         if len(rhs) != 1 or rhs[0].kind != "ident":
             return False
         name = canonical(rhs[0].value)
-        return self._head(name, self.binders(header)).witness
+        return self._head(name, local).witness
 
     def proposition(
         self, tokens: list[Token], binders: Exports | None = None, depth: int = 0

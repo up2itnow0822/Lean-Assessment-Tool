@@ -386,6 +386,18 @@ class Resolution:
                 possible.add(decl)
         return _select(possible, supplied) if possible else None
 
+    def proof_constant(self, name: str, local: Exports) -> bool:
+        """A known proof spelling is only a fallback after lexical lookup."""
+        if name in local:
+            return local[name].witness
+        if name in self.variables:
+            return self.variables[name][-1].proof is True
+        first = first_component(name)
+        if first in local or first in self.variables or name in self.recursive:
+            return False
+        decl = self._find(name, None)
+        return decl is None or decl.witness
+
     def standard_conditional(self, name: str) -> bool:
         """A namespace, open alias or variable can introduce a different ite."""
         if name.startswith("_root_."):

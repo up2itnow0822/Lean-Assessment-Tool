@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from .identifiers import canonical
 from .lexer import CLOSE, OPEN
 from .model import Token
-from .resolution import DATA
+from .names import Exports
+from .resolution import DATA, Resolution
 from .syntax import outer_indices
 
 PROOF_VALUES = {"rfl", "trivial", "True.intro", "Eq.refl", "And.intro", "Or.inl", "Or.inr"}
@@ -14,15 +16,18 @@ def proof_head(tokens: list[Token]) -> int | None:
     start = 0
     while start < len(tokens) and tokens[start].value in {"by", "exact", "(", "show_term"}:
         start += 1
-    return start if start < len(tokens) and tokens[start].value in PROOF_VALUES else None
+    if start >= len(tokens) or tokens[start].kind != "ident":
+        return None
+    name = canonical(tokens[start].value).removeprefix("_root_.")
+    return start if name in PROOF_VALUES else None
 
 
-def proof_value(tokens: list[Token]) -> bool:
+def proof_value(tokens: list[Token], scope: Resolution, local: Exports) -> bool:
     """A proof piped into another computation is only its input."""
     start = proof_head(tokens)
-    return start is not None and not any(
-        tokens[i].value in {"|>", "▸", ","} for i in outer_indices(tokens, start)
-    )
+    if start is None or not scope.proof_constant(canonical(tokens[start].value), local):
+        return False
+    return not any(tokens[i].value in {"|>", "▸", ","} for i in outer_indices(tokens, start))
 
 
 def term_end(tokens: list[Token], i: int, *, local: bool = False) -> int:
