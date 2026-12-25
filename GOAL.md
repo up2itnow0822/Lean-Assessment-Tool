@@ -997,3 +997,13 @@ intermediate candidates, the review findings and the regression studies.
   and four parameter counts. Check regeneration from the pinned archive
   and the 401-file study in the protected build. Repeat independent
   reviews and all release checks on the resulting package.
+- 2026-12-25 — Held the sixteenth archive. A name in a local type
+  escaped into a later statement. It could hide a second error in
+  a baseline comparison, penalize a proof edit or introduce a false
+  dependency. Use one lexical boundary for both readers and test
+  the new error and the cohesion threshold separately. An additional
+  comparison found three missed values in local calls with named
+  inputs. Follow the remaining arguments and record default information
+  for the 119 explicit inputs of the 49 CSLib signatures that include
+  proofs. Recheck the exact wheel, all examples, saved reports, source
+  files and both independent reviews before proposing a merge.

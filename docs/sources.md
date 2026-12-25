@@ -250,6 +250,14 @@ all public names still match. For example, `ConcreteExecution.history`
 expects an execution followed by evidence that it is well formed. The
 packaged interface must keep those two positions distinct.
 
+The package also records default information on 119 explicit inputs
+in the 49 signatures with proof arguments. Six of those inputs have
+defaults. An alias such as `let init := Cslib.WordRAM.Data.init
+(w := 8) (r := 2) (input := [])` needs only the length proof.
+Leaving out `(input := [])` means the next call must also provide
+the actual words. The [WordRAM definitions](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/Cslib/Computability/Machines/WordRAM/Defs.lean#L139-L150)
+show both initialization signatures.
+
 A separate reviewer labeled the target sort of every `example` in the
 archive before seeing the assessor's results. The [published labels](../tools/cslib_examples.json)
 are paths and line numbers. Of 546 occurrences, 38 are in comments, 449

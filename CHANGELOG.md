@@ -22,6 +22,10 @@
   Read the result of a typed branch, match, helper or lambda even when
   the type has quantified binders. Keep method links and Boolean advice
   stable when a local proof precedes a result.
+- Track named, positional and default arguments through short local
+  calls. End a type alias when its annotation ends. Report a newly
+  missing value even if the same function already has a retained error.
+  Exclude proof-only uses from cohesion thresholds.
 - Read both sides of arithmetic inside branches and bindings. Distinguish
   a proof passed through a pipeline from a missing input to the same
   calculation. Follow explicit parameters in record fields, section

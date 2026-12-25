@@ -342,6 +342,70 @@ each parameter is introduced. A `let` inside that type can change the
 meaning of a name for just the remaining parameters. If the reader cannot
 resolve an argument, check the coverage note and the original source.
 
+### Which argument is still missing?
+
+A named argument can supply a later input first. Read the local function
+that remains after Lean has filled the named arguments and defaults.
+
+```lean
+def charge (price : Nat) (_ok : True) (fee : Nat := 2) := price + fee
+
+def subtotal : Nat :=
+  let fixed := charge (fee := 3)
+  let approved := fixed (_ok := True.intro)
+  approved (by exact sorry)
+
+def postage : Nat :=
+  let fixed := charge (price := 7)
+  fixed (by let _paperProof := 1; exact sorry)
+
+#guard postage == 9
+```
+
+In `subtotal`, `fixed` sets the fee to 3. The next line supplies the proof.
+The only input left is the price, so `COR001` points to line 6, column 22.
+In `postage`, `fixed` sets the price to 7. Lean takes the default fee of 2
+and leaves only the proof. The guard checks the result of 9.
+
+Replace the first `by exact sorry` with `7` and add `#guard subtotal == 10`.
+Both calculations now have their input values. The proof in `postage`
+is still unfinished, and Lean can warn about it.
+
+The source reader follows short local calls with written argument names.
+Some imported signatures omit default information. A partial call with
+those inputs may remain uncertain. Inspect the coverage note before
+using a clean source report as evidence.
+
+### Is the second error new?
+
+Save a baseline for this file as `Ledger.lean`.
+
+```lean
+abbrev Clear := Nat
+def invoice (amount : Nat) : Nat :=
+  let f : let Units := Nat; let Clear := True; Units → Clear → Nat := fun a _ => a
+  let x : Clear := (by exact 0)
+  let pending : Nat := by exact sorry
+  f amount True.intro + x + pending
+```
+
+```sh
+lean-assess scan Ledger.lean --bundle before
+```
+
+Now change just `exact 0` to `exact sorry` on line 4 and compare.
+
+```sh
+lean-assess scan Ledger.lean --baseline before/report.json --fail-on error
+```
+
+The check fails with one **new** error at line 4, column 30. The error
+at line 5, column 33 is **retained**. In the type of `f`, `Clear` means
+`True`, so `f` accepts a proof as its second argument. On the following
+line, `Clear` means `Nat` again. Review the link from `invoice` to the
+file's abbreviation in **Programs**. Restoring `0` clears the new error.
+The older error still needs a value.
+
 ### When imports change the answer
 
 If a field or a symbol could return either a proposition or data, check
