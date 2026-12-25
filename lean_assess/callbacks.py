@@ -377,8 +377,8 @@ class Callbacks(DirectCalls):
         if self._word(base - 1) == "where":
             self._fields(base)
         for i, inputs in self.ascribed.items():
-            if self._head(base, i):
-                self._direct(base, i, len(self.t), inputs)
+            if not self._alias(base, i, Signature(inputs)):
+                self.apply_signature(base, i, len(self.t), Signature(inputs))
 
     def _functions(self, typ: list[Token]) -> None:
         base = self.n.body

@@ -15,6 +15,7 @@ from .input_roles import (
     arrow_groups,
     binder_fields,
     binder_layout,
+    domain_dependencies,
     function_inputs,
 )
 from .model import Token
@@ -347,6 +348,12 @@ class _Binders:
             if self.scope.auto_type(key):
                 self.inferred[key] = Parameter(key, None, implicit=True, generalized=True)
 
+    def dependencies(self, domain: list[Token]) -> tuple[str, ...]:
+        if not self.local and not self.scope.variables:
+            return ()
+        refs = domain_dependencies(domain)
+        return tuple(sorted(k for k in refs if k in self.local or self.scope.section_variable(k)))
+
     def extend(self, typ: list[Token]) -> None:
         for fields, implicit in arrow_groups(typ, self.scope, self.local):
             if not fields:
@@ -365,9 +372,12 @@ class _Binders:
         receiver = not implicit and _receiver_type(domain, self.owner, self.scope)
         decl = self.scope.binding(domain, self.local) if domain else Declaration(False)
         default = assigned or optional_type(domain)
+        deps = self.dependencies(domain)
         for label, _ in fields:
             label = canonical(label)
-            self.inputs.append(Parameter(label, proof, implicit, receiver, defaulted=default))
+            self.inputs.append(
+                Parameter(label, proof, implicit, receiver, defaulted=default, depends_on=deps)
+            )
             if receiver:
                 receiver, self.owner = False, ""
             if label != "_":

@@ -34,7 +34,7 @@ class CSLibScope(unittest.TestCase):
         path = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"
         self.assertEqual(
             hashlib.sha256(path.read_bytes()).hexdigest(),
-            "53834f68501b219c772b5c7b254a7665a320e5afa1c61a7c95e7c9010fb97e49",
+            "af9941b78af2692f2ff6f5edc1b3f4fd07dadb5fdc2c110e470ee098f4f76eff",
         )
         header, *rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
         self.assertEqual(header[::2], ["cslib-4.38.0-rc2", 351])
@@ -46,6 +46,11 @@ class CSLibScope(unittest.TestCase):
         self.assertEqual(len(flags), 119)
         self.assertEqual(sum(v is True for v in flags), 6)
         self.assertTrue(all(isinstance(v, bool) for v in flags))
+        deps = {(sig[0], p[0]): p[6] for row in rows for sig in row[2] for p in sig[-1] if p[6]}
+        self.assertEqual(deps[("Cslib.WordRAM.State.init", "hlen")], ["input", "w"])
+        module = packaged("Cslib/Computability/Machines/WordRAM/Defs")
+        state = module.names.public["Cslib.WordRAM.State.init"]
+        self.assertEqual(state.inputs[-1].depends_on, ("input", "w"))
         self.assertIsNone(packaged("CslibTests/Reduction"))
 
     def test_partial_wordram_initializers(self):

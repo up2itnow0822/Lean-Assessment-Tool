@@ -80,7 +80,12 @@ class SectionSlots:
             if key in used:
                 var = variables[key][-1]
                 param = Parameter(
-                    key, var.proof, implicit=var.implicit, generalized=True, defaulted=var.defaulted
+                    key,
+                    var.proof,
+                    implicit=var.implicit,
+                    generalized=True,
+                    defaulted=var.defaulted,
+                    depends_on=tuple(sorted(var.dependencies)),
                 )
                 slots.append((var.position, param))
         if self.instances:

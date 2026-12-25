@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .applications import Applications, Signature, Supplied
-from .free_names import Captures
+from .applications import Signature, Supplied, as_value
+from .function_values import FunctionValues
 from .identifiers import canonical, first_component
 from .model import Token
 from .names import Exports, Parameter, Parameters
@@ -13,7 +13,7 @@ from .receivers import Receivers
 from .records import Projection
 from .recursion import RecursiveGroups
 from .resolution import DATA
-from .type_terms import arrow_domains, group_span, typed_binders
+from .type_terms import arrow_domains, typed_binders
 
 
 def _next(inputs: Parameters, explicit: bool) -> Parameter | None:
@@ -64,17 +64,14 @@ class CallScopes:
         return Signature(inputs) if inputs else None
 
 
-class DirectCalls(Applications):
+class DirectCalls(FunctionValues):
     def __init__(self, projection: Projection, bindings: RecursiveGroups):
-        super().__init__(projection)
-        self.bindings = bindings
+        super().__init__(projection, bindings)
         self.methods: dict[str, set[str]] = {}
         self.local_calls: dict[int, dict[str, Signature]] = {}
-        self.grouped: dict[int, tuple[str, int]] = {}
         self.ascribed: dict[int, Parameters] = {}
         self.opened: dict[int, Parameters] = {}
         self.passed: dict[int, Signature] = {}
-        self.free_id: set[int] | None = None
 
     def _grouped(self, start: int) -> None:
         for i, member, label, receiver in Receivers(self.n).grouped_receivers(start):
@@ -154,42 +151,18 @@ class DirectCalls(Applications):
         if helpers:
             self.local_calls[key] = helpers
 
-    def _residual(self, i: int, stop: int, sig: Signature) -> Signature | None:
-        """Parse one complete application before propagating a local alias."""
-        if stop <= i or stop > i + 65:
-            return None
-        if stop == i + 1:
-            return sig
-        args, end = self._collect(i + 1, stop, self.t[i].line, self._indent(i), len(sig.inputs))
-        if end != stop:
-            return None
-        rest = args.residual(sig.inputs)
-        return Signature(rest, sig.proves) if rest else None
-
-    def _alias_bounds(self, first: int, i: int) -> tuple[int, int, int] | None:
-        """Only parentheses around the entire initializer are transparent."""
-        head = i
-        while head > first and self._word(head - 1) == "(":
-            head -= 1
-        start = head - 3
-        if start < first or self._word(start) != "let" or self._word(head - 1) != ":=":
-            return None
-        stop = self.initializers.get(start, head)
-        call, end = group_span(self.t, self.n.pairs, head, stop)
-        return (start, end, stop) if call == i else None
-
     def _alias(
         self, first: int, i: int, signature: Signature, scopes: CallScopes | None = None
     ) -> bool:
         """Only a complete initializer can pass on the remaining inputs."""
-        bounds = self._alias_bounds(first, i)
+        bounds = self._initializer(first, i)
         if bounds is None:
             return False
-        start, limit, stop = bounds
+        start, stop, layers = bounds
         name = self.t[start + 1]
         if name.kind != "ident" or name.value == "_":
             return False
-        rest = self._residual(i, limit, signature)
+        rest = self._residual(i, layers, signature)
         if not rest:
             return False
         key = canonical(name.value)
@@ -200,7 +173,7 @@ class DirectCalls(Applications):
             scopes.names.add(key)
             scopes.bind(i, key, Binding(begin, end, {key: rest}))
         # Also check any arguments supplied by this initializer itself.
-        return limit == i + 1
+        return all(a == b for a, b in layers)
 
     def _index(self) -> dict[int, Binding]:
         """A later let can shadow a function without declaring its own type."""
@@ -256,37 +229,12 @@ class DirectCalls(Applications):
         """Propagate a local signature through a simple chain of aliases."""
         return self._alias(first, i, sig, scopes)
 
-    def _standard_id(self, i: int) -> bool:
-        name = canonical(self._word(i))
-        if name not in {"id", "_root_.id"} or name in self.n.binders:
-            return False
-        if self.n.scope_at(i).operation(name, self.n.binders) != "id":
-            return False
-        if name == "_root_.id":
-            return True
-        if self.free_id is None:
-            self.free_id = {k for k, _ in Captures(self.n).free({"id"}, self.bindings)}
-        return i in self.free_id
-
-    def _identity(self, first: int, i: int) -> int | None:
-        """Locate an identity applied to this callback in function position."""
-        at = i
-        while at > first and self._word(at - 1) == "(" and self.n.pairs.get(at - 1) == i + 1:
-            at -= 1
-            i += 1
-        head = at - 1
-        if self._word(head) == "_" and self._word(head - 2) == "@":
-            head -= 1
-        if head >= first and self._standard_id(head) and self._head(first, head):
-            return head
-        return None
-
     def apply_signature(self, first: int, i: int, end: int, sig: Signature) -> None:
         if not sig.proves and (identity := self._identity(first, i)) is not None:
             # id consumes the function first. Additional arguments
             # belong to the returned function, also in (id f) x.
             args = (Parameter("_", None, implicit=True), Parameter("_", False))
-            self._direct(first, identity, end, args + sig.inputs)
+            self._direct(first, identity, end, args + as_value(sig.inputs))
             return
         if not self._head(first, i):
             # Preserve a resolved argument after a grouped lambda. Do not
@@ -298,30 +246,6 @@ class DirectCalls(Applications):
             self._apply(first, i, end, sig)
         else:
             self._direct(first, i, end, sig.inputs)
-
-    def _collect(
-        self, i: int, end: int, line: int, indent: int, count: int
-    ) -> tuple[Supplied, int]:
-        """Stop at the end of this group, before any enclosing call or pipeline."""
-        args = Supplied()
-        for _ in range(count):
-            self.remaining -= 1
-            if self.remaining < 0 or i >= end or self._new_line(i, line, indent):
-                break
-            if self._word(i) == "(" and self._word(i + 2) == ":=":
-                close = self.n.pairs.get(i, end)
-                label = canonical(self._word(i + 1))
-                if close >= end or label in args.named or label == "_":
-                    return Supplied(), end
-                args.named[label] = i + 3, close
-                i = close + 1
-                continue
-            stop = self._limit(i, end)
-            if stop <= i:
-                break
-            args.ordinary.append((i, stop))
-            i = stop
-        return args, i
 
     def _last(self, first: int, left: int, i: int, end: int, indent: int, param: Parameter) -> None:
         word = self._word(i) if i < end else ""
@@ -386,13 +310,14 @@ class DirectCalls(Applications):
         # With @, Lean also supplies positions for generalized parameters.
         # A partial call can continue outside the enclosing parentheses.
         left = name - int(explicit)
-        i = self.grouped[name][1] if name in self.grouped else name + 1
+        i = self._head_end(name)
         while inputs and self.remaining > 0:
             bounds = self._unwrap(first, left, i)
             if not bounds:
                 return
             left, right = bounds
             if right != i:
+                inputs = as_value(inputs, explicit)
                 explicit = False
             args, i = self._collect(right, end, head.line, indent, len(inputs))
             if explicit and not self._fits((first, end), left, i, args, inputs):

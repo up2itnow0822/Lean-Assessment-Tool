@@ -61,7 +61,7 @@ def _entry(module: str) -> Interface:
             alias_of=alias,
             element_type=element,
             shape=_shape(*shape) if shape else None,
-            inputs=tuple(Parameter(*p) for p in params),
+            inputs=tuple(Parameter(*p[:6], depends_on=tuple(p[6])) for p in params),
         )
         names.register(name, decl, {}, True)
     for namespace, pattern, (symbol, binding, predicate), joints in syntax:

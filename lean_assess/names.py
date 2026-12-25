@@ -65,6 +65,8 @@ class Parameter:
     generalized: bool = False
     # Some packaged signatures record roles but omit default information.
     defaulted: bool | None = None
+    # Earlier binders mentioned in this input's type, excluding its default.
+    depends_on: tuple[str, ...] = ()
 
 
 Parameters = tuple[Parameter, ...]

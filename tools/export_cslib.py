@@ -49,7 +49,7 @@ def signature(name: str, value: Declaration) -> tuple:
         if value.shape
         else None,
         [
-            [p.name, p.proof, p.implicit, p.receiver, p.generalized, p.defaulted]
+            [p.name, p.proof, p.implicit, p.receiver, p.generalized, p.defaulted, p.depends_on]
             for p in value.inputs
         ]
         if any(p.proof for p in value.inputs)

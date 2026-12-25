@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Protocol
 
-from .domain_names import parameter_group
-from .identifiers import canonical
+from .domain_names import mentioned, parameter_group
+from .identifiers import canonical, first_component
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters
 from .specialization import optional_type
@@ -54,6 +54,17 @@ def function_type(
     return [], local
 
 
+def domain_dependencies(domain: list[Token]) -> set[str]:
+    """An optParam default mentions values that its type need not determine."""
+    if optional_type(domain):
+        body = ungroup(domain)
+        close = matching_pairs(body).get(1, 1)
+        domain = body[1 : close + 1]
+    if len(domain) == 1 and domain[0].kind == "ident":
+        return {first_component(canonical(domain[0].value))}
+    return mentioned(domain) if domain else set()
+
+
 def local_inputs(
     scope: InputScope, fields: list[tuple[str, list[Token]]], outer: Exports
 ) -> tuple[Parameters, Exports]:
@@ -69,13 +80,15 @@ def _resolve(
     previous = None
     value = Declaration(False)
     role = None
+    deps = ()
     for name, domain in fields:
         if domain is not previous:
             role = scope.role(domain, local)
             value = scope.binding(domain, local)
+            deps = tuple(sorted(domain_dependencies(domain).intersection(local))) if local else ()
             previous = domain
         name = canonical(name)
-        inputs.append(Parameter(name, role, defaulted=optional_type(domain)))
+        inputs.append(Parameter(name, role, defaulted=optional_type(domain), depends_on=deps))
         if name and name != "_":
             local[name] = value
     return tuple(inputs)
