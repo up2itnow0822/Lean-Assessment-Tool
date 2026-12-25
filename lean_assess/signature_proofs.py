@@ -7,14 +7,15 @@ A function into Prop constructs a proposition. Its call stays visible.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from .identifiers import canonical
 from .input_roles import binder_fields, input_domain
 from .local_terms import proof_value
-from .model import Token
+from .model import Span, Token
 from .names import Declaration, Exports, TypeArguments
 from .nested import Nested
+from .signature_roles import shared_roles
 from .signature_terms import (
     COMPARISONS,
     RELATIONS,
@@ -25,7 +26,7 @@ from .signature_terms import (
     equations,
     pieces,
 )
-from .type_arguments import matched_operands, result_operands, signature_of
+from .type_arguments import matched_operands, partition_arguments, result_operands, signature_of
 from .type_terms import Binding, local_binding, typed_binders
 
 
@@ -50,7 +51,7 @@ def _type_input(signature: TypeArguments, call: Call) -> list[Token]:
     return []
 
 
-def _key(term: list[Token]) -> tuple[int, int]:
+def _key(term: list[Token]) -> Span:
     return term[0].start, term[-1].end
 
 
@@ -64,6 +65,7 @@ class _Operands:
 
     n: Nested
     local: Exports
+    roles: dict[Span, bool] = field(default_factory=dict)
 
     def hide(self, tokens: list[Token]) -> None:
         if tokens and not self.n.semantic.version:
@@ -86,7 +88,7 @@ class _Operands:
 
     def _forwarded(
         self, call: Call, sig: TypeArguments | None, required: bool | None, depth: int
-    ) -> dict[tuple[int, int], bool]:
+    ) -> dict[Span, bool]:
         """Use an explicitly supplied type for each input that returns unchanged."""
         if not sig or not sig.direct_result:
             return {}
@@ -97,6 +99,42 @@ class _Operands:
             for item in result_operands(sig, call.args, call.explicit)
             if item
         }
+
+    def _typed_slots(self, call: Call, sig: TypeArguments) -> dict[Span, bool]:
+        """An explicit type argument decides a slot of that exact type."""
+        matched = list(matched_operands(sig.slots, call.args, call.explicit))
+        types = {
+            slot.name: self.n.props.role(arg, self.local) for slot, arg in matched if slot.implicit
+        }
+        return {
+            _key(arg): role
+            for slot, arg in matched
+            if not slot.nested and (role := types.get(slot.variable)) is not None
+        }
+
+    def _indirect(
+        self,
+        call: Call,
+        decl: Declaration,
+        sig: TypeArguments | None,
+        forwarded: dict[Span, bool],
+        depth: int,
+    ) -> None:
+        """A container's element can be a proof even when the container is data.
+
+        Core signatures describe generic slots even when no project parameter
+        list is available. A nested call still has its own local signature.
+        """
+        roles = {
+            _key(arg): slot.proof
+            for slot, arg in matched_operands(decl.inputs, call.args, call.explicit)
+        }
+        if sig:
+            roles.update(self._typed_slots(call, sig))
+        named, positional = partition_arguments(call.args)
+        for arg in (*positional, *named.values()):
+            if _key(arg) not in forwarded and (len(arg) > 1 or _key(arg) in roles or sig):
+                self.read(arg, roles.get(_key(arg)), depth)
 
     def _call(self, term: list[Token], call: Call, required: bool | None, depth: int) -> bool:
         scope = self.n.props
@@ -109,9 +147,8 @@ class _Operands:
         forwarded = self._forwarded(call, sig, required, depth)
         if any(forwarded.values()):
             return True
-        for slot, arg in matched_operands(decl.inputs, call.args, call.explicit):
-            if _key(arg) not in forwarded:
-                self.read(arg, slot.proof, depth)
+        if call.name not in {"by", "fun", "λ", "match", "do"}:
+            self._indirect(call, decl, sig, forwarded, depth)
         return False
 
     def _inspect(self, term: list[Token], required: bool | None, depth: int) -> bool:
@@ -136,6 +173,8 @@ class _Operands:
         if not tokens or depth >= 24:
             return False
         term, typ = annotated(tokens)
+        if required is None:
+            required = self.roles.get(_key(tokens))
         if typ and (role := self.n.props.role(typ, self.local)) is not None:
             required = role
         proof = required is True or self._inspect(term, required, depth + 1)
@@ -161,6 +200,7 @@ class _Operands:
                 if eq.domain and eq.homogeneous
                 else None
             )
+            visible = replace(visible, roles=shared_roles(eq, self.n.props, visible.local))
             results = [visible.read(term, shared) for term in eq.terms]
             # Both sides of Eq or Ne inhabit the same type. HEq allows two
             # different types, so a known proof cannot decide its other side.
