@@ -91,6 +91,13 @@ class Declaration:
     # when the namespace of that owner has no matching member.
     alias_of: str = ""
     element_type: str = ""
+    # Parameters after projection through an actual record. A direct
+    # @Record.field call can have additional type and instance inputs.
+    field_inputs: Parameters = ()
+
+    @property
+    def has_inputs(self) -> bool:
+        return bool(self.inputs or self.field_inputs)
 
 
 def member_owners(
@@ -171,8 +178,9 @@ class ModuleNames:
             self.ambiguous.add(key)
         self.internal[key] = decl
         self.leaves.add(key.rpartition(".")[2])
-        if decl.inputs:
+        if decl.has_inputs:
             self.inputs.add(key.rpartition(".")[2])
+        self.inputs.update(k.rpartition(".")[2] for k, v in fields.items() if v.has_inputs)
         self.internal.update(fields)
         self.namespaces.add(key if fields else parent_name(key))
         if public:

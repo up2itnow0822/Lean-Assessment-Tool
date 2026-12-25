@@ -288,6 +288,20 @@ def _binding_results(tokens: list[Token], terminal: int | None = None) -> set[in
     return results
 
 
+def operand_start(tokens: list[Token], first: int) -> bool:
+    """Can a grouped term here stand on its own before an infix operator?"""
+    if not first or tokens[first - 1].value in {"(", "[", "⟨", ",", ";", "in"}:
+        return True
+    if _needs_operand(tokens, first):
+        return True
+    # A line break can resume a local binding or continue an application.
+    # Share the command reader's layout decisions on a bounded prefix.
+    if tokens[first - 1].line == tokens[first].line:
+        return False
+    begin = max(0, first - 256)
+    return first - begin in _binding_results(tokens[begin : first + 1])
+
+
 def _terminal_command(tokens: list[Token], first: int, results: set[int] | None = None) -> bool:
     """Can the outermost wrapper begin a new command here?"""
     if not first:

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Self
 
+from .identifiers import canonical, parent_name
 from .model import Token
 from .notation import Judgments, literal_marker
 from .resolution import Resolution
@@ -81,10 +82,27 @@ class OpenScope(Resolution):
         # Even with `module` and no `public section`, non-local
         # grammar is visible to importers.
         public = not cmd.modifiers & {"local", "private"}
+        namespace = canonical(scope.namespace) if "scoped" in cmd.modifiers else ""
         for marker in _operators(cmd):
-            self.note_alternative(marker, depth)
-            if public:
-                self.names.alternatives.add(marker)
+            # A leading marker identifies an override. Track scoped
+            # providers separately so closing a namespace restores meaning.
+            keys = (marker + namespace, "scoped " + marker) if namespace else (marker,)
+            for key in keys:
+                self.note_alternative(key, depth)
+                if public:
+                    self.names.alternatives.add(key)
+
+    def operator_override(self, marker: str) -> bool:
+        if self.competing(marker) or self.notation.defines(marker):
+            return True
+        if not self.competing("scoped " + marker):
+            return False
+        scope = canonical(self.namespace.removesuffix("."))
+        while scope:
+            if self.competing(marker + scope + "."):
+                return True
+            scope = parent_name(scope)
+        return any(self.competing(marker + ns) for ns in self.opened.scopes())
 
     def inside_open(self, header: list[Token]) -> Self:
         opened = self.opened.inside(header, self.open_targets)

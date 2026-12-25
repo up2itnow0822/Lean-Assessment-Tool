@@ -9,6 +9,7 @@ from typing import Protocol
 
 from .domain_names import Earlier, default_names, mentioned, parameter_group
 from .identifiers import canonical, parent_name
+from .input_roles import local_inputs
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameter, Parameters, Record, Variable
 from .section_vars import SectionSlots
@@ -250,6 +251,9 @@ def register_variables(props: ParameterScope, tokens: list[Token], depth: int) -
         _generalize(props, domain, depth)
         deps = tuple(k for k in mentioned(domain) if props.section_variable(k))
         decl = props.binding(domain, local)
+        if args := domains(domain):
+            inputs, _ = local_inputs(props, args, local)
+            decl = replace(decl, inputs=inputs)
         item = Variable(depth, decl, implicit, props.role(domain, local), deps, domain[0].start)
         for label, _ in fields:
             key = canonical(label)

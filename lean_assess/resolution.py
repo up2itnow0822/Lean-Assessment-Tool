@@ -259,6 +259,8 @@ class Resolution:
             return ()
         if name in self.recursive:
             return self.recursive[name]
+        if bound := self.section_variable(name):
+            return bound.declaration.inputs
         if not self.may_have_inputs(name):
             return ()
         return self._call_inputs(name, local)
@@ -282,7 +284,10 @@ class Resolution:
 
     def method(self, receiver: Declaration, path: str) -> Parameters:
         """Apply a receiver in the position recorded on the method."""
-        params = self._project(receiver, path).inputs
+        field = self._project(receiver, path)
+        if field.field_inputs:
+            return field.field_inputs
+        params = field.inputs
         if not any(p.receiver for p in params):
             return ()
         return tuple(p for p in params if not p.receiver)

@@ -8,6 +8,7 @@ from .model import Token
 from .names import Exports
 from .open_scope import ARITHMETIC
 from .resolution import DATA
+from .scoped import operand_start
 from .syntax import outer_indices
 from .value_scope import ValueScope
 
@@ -100,14 +101,11 @@ def uncertain_hypothesis(keyword: str, rhs: list[Token]) -> bool:
 
 # Both inputs of the standard HAdd, HSub, HMul, HDiv, HMod and HPow
 # classes have sort Type. User notation can take a proof instead.
-OPERAND_START = {":=", "←", "<-", "=>", "↦", "then", "else", "return", "(", "[", "⟨", ","}
-
-
 def _standard(tokens: list[Token], op: int, scope: ValueScope) -> bool:
     if op <= 0 or op + 1 >= len(tokens):
         return False
     t = tokens[op]
-    if t.value not in ARITHMETIC or scope.competing(t.value) or scope.notation.defines(t.value):
+    if t.value not in ARITHMETIC or scope.operator_override(t.value):
         return False
     # A tightly joined marker can belong to a longer user token or a
     # term macro. In particular, html% is not necessarily a remainder.
@@ -119,7 +117,7 @@ def _arithmetic(tokens: list[Token], start: int, end: int, scope: ValueScope) ->
         return True
     # In `fee (by ...) + 1` the parenthesized tactic is an argument
     # of fee. Only use the following operator at an expression boundary.
-    if start and tokens[start - 1].value not in OPERAND_START:
+    if not operand_start(tokens, start):
         return False
     return _standard(tokens, end + 1, scope)
 
@@ -133,7 +131,10 @@ def grouped_value(tokens: list[Token], pairs: dict[int, int], i: int, scope: Val
             return True
         if _arithmetic(tokens, start, end, scope):
             return True
-        if pairs.get(start - 1) not in {end + 1, end + 3}:
+        # A pipeline, field selection or another operation after
+        # the inner group may turn proof input into a data result.
+        outer = pairs.get(start - 1)
+        if outer != end + 1 and not (outer == end + 3 and tokens[end + 1].value == ":"):
             break
         start -= 1
     return False

@@ -7,9 +7,11 @@ from dataclasses import dataclass, replace
 from typing import Protocol
 
 from .identifiers import canonical
+from .input_roles import local_inputs
 from .lexer import CLOSE
 from .model import Token
 from .names import Arity, Declaration, Exports, Record, Shape
+from .parameters import domains, lambda_binders
 from .prop_types import PropNames
 from .specialization import arity
 from .syntax import Command, Scope, outer_indices, signature_tokens
@@ -106,6 +108,23 @@ def _constructor(t: list[Token], start: int) -> tuple[str, int]:
     return "mk", start
 
 
+def _field_type(
+    header: list[Token], typ: list[Token], params: Exports, props: PropNames
+) -> tuple[Declaration, bool]:
+    """A field can take arguments after the projection has supplied the record."""
+    local = props.binders(header, params)
+    decl = props.binding(typ, local, header)
+    if decl.predicate and header:
+        decl = replace(decl, arity=arity(header, []).followed_by(decl.arity or Arity(0, 0)))
+    fields = lambda_binders(header)
+    if fields or not header:
+        slots = fields + domains(typ)
+        if slots:
+            inputs, _ = local_inputs(props, slots, params)
+            decl = replace(decl, field_inputs=inputs)
+    return decl, props.proposition(typ, local)
+
+
 def _member(t: list[Token], params: Exports, props: PropNames) -> Member | None:
     if len(t) < 3 or t[0].kind != "ident":
         return None
@@ -118,13 +137,8 @@ def _member(t: list[Token], params: Exports, props: PropNames) -> Member | None:
             break
     if colon is None or colon + 1 >= end:
         return None
-    header = t[1:colon]
-    typ = t[colon + 1 : end]
-    local = props.binders(header, params)
-    decl = props.binding(typ, local, header)
-    if decl.predicate and header:
-        decl = replace(decl, arity=arity(header, []).followed_by(decl.arity or Arity(0, 0)))
-    return Member(canonical(t[0].value), decl, props.proposition(typ, local), end + 1)
+    decl, proof = _field_type(t[1:colon], t[colon + 1 : end], params, props)
+    return Member(canonical(t[0].value), decl, proof, end + 1)
 
 
 def _bounds(t: list[Token], a: int, b: int) -> tuple[int, int]:

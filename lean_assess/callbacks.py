@@ -6,9 +6,10 @@ from .applications import Signature
 from .direct_calls import DirectCalls
 from .domain_names import Earlier
 from .identifiers import canonical
+from .input_roles import local_inputs
 from .local_scopes import ASSIGNMENTS, Shadows
 from .model import Token
-from .names import Declaration, Exports, Parameter
+from .names import Declaration, Exports
 from .parameters import binder_groups, domains, lambda_binders
 from .prop_types import PropNames
 from .recursive_inputs import Inputs, RecursiveInputs
@@ -39,33 +40,12 @@ def explicit_domains(head: list[Token]) -> list[tuple[str, list[Token]]]:
     return fields
 
 
-def _local_inputs(
-    scope: PropNames, fields: list[tuple[str, list[Token]]], outer: Exports
-) -> tuple[tuple[Parameter, ...], Exports]:
-    """A parameter may change the sort of later inputs and the result."""
-    local = dict(outer)
-    inputs = []
-    previous = None
-    value = Declaration(False)
-    role = None
-    for name, domain in fields:
-        if domain is not previous:
-            role = scope.role(domain, local)
-            value = scope.binding(domain, local)
-            previous = domain
-        name = canonical(name)
-        inputs.append(Parameter(name, role))
-        if name and name != "_":
-            local[name] = value
-    return tuple(inputs), local
-
-
 def callback_signature(typ: list[Token], props: PropNames, local: Exports) -> Signature | None:
     """Keep the argument roles visible when a callback was bound."""
     args = domains(typ)
     if not args:
         return None
-    fields, result = _local_inputs(props, args, local)
+    fields, result = local_inputs(props, args, local)
     proves = props.proposition(typ, result)
     if proves or any(p.proof is not None for p in fields):
         return Signature(fields, proves)
@@ -305,16 +285,32 @@ class Callbacks(DirectCalls):
             else:
                 self._following(start, group[-1].end, helpers)
 
+    def _closure(self, name: int, sep: int) -> dict[str, Signature]:
+        """A direct lambda supplies the roles of an unannotated local function."""
+        if self._word(sep) != ":=" or self._word(sep + 1) not in {"fun", "λ"}:
+            return {}
+        head = self.t[sep + 2 : sep + 98]
+        arrow = lambda_arrow(head)
+        if not arrow or not (args := lambda_binders(head[:arrow])):
+            return {}
+        props = self.n.scope_at(sep + 1)
+        slots, _ = local_inputs(props, args, self.n.visible_types(head[:arrow], name))
+        if not any(p.proof is not None for p in slots):
+            return {}
+        return {canonical(self.t[name].value): Signature(slots)}
+
     def _named(self, name: int, sep: int) -> dict[str, Signature]:
         """An annotated local function can also be called directly."""
         if name >= sep or self.t[name].kind != "ident" or self._word(name) in {"_", "mut", "rec"}:
             return {}
         head = self.t[name + 1 : sep]
+        if not head:
+            return self._closure(name, sep)
         fields = explicit_domains(head)
         if not fields:
             return {}
         scope = self.n.scope_at(name)
-        slots, local = _local_inputs(scope, fields, self.n.visible_types(head, name))
+        slots, local = local_inputs(scope, fields, self.n.visible_types(head, name))
         start = next((i + 1 for i in outer_indices(head) if head[i].value == ":"), None)
         proves = start is not None and scope.proposition(head[start:], local)
         if proves or any(p.proof is not None for p in slots):

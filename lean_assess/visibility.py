@@ -86,7 +86,7 @@ class ImportIndex:
                 if namespace:
                     self.namespaces.add(namespace.removesuffix("."), shared)
         for name, decl in names.internal.items():
-            if decl.inputs:
+            if decl.has_inputs:
                 self.inputs.add(name.rpartition(".")[2])
             variants = self.providers.setdefault(name, {})
             mask = shared if name in names.public else private

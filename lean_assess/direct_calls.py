@@ -154,24 +154,50 @@ class DirectCalls(Applications):
         if helpers:
             self.local_calls[key] = helpers
 
+    def _residual(self, i: int, stop: int, sig: Signature) -> Signature | None:
+        """A local alias may pre-apply ordinary positional arguments."""
+        if stop <= i or stop > i + 65:
+            return None
+        if stop == i + 1:
+            return sig
+        j = i + 1
+        for k, slot in enumerate(sig.inputs):
+            if slot.implicit:
+                continue
+            end = self._limit(j, stop)
+            if not j < end <= stop:
+                break
+            if end == stop:
+                rest = sig.inputs[k + 1 :]
+                if any(not p.implicit for p in rest):
+                    return Signature(rest, sig.proves)
+                break
+            j = end
+        return None
+
     def _alias(
         self, first: int, i: int, signature: Signature, scopes: CallScopes | None = None
     ) -> bool:
-        """Only a complete, unchanged initializer can pass on a callback's inputs."""
+        """Only a complete initializer can pass on the remaining inputs."""
         start = i - 3
         if start < first or self._word(start) != "let" or self._word(i - 1) != ":=":
             return False
         name = self.t[start + 1]
-        if name.kind != "ident" or name.value == "_" or self.initializers.get(start) != i + 1:
+        if name.kind != "ident" or name.value == "_":
+            return False
+        stop = self.initializers.get(start, i)
+        rest = self._residual(i, stop, signature)
+        if not rest:
             return False
         key = canonical(name.value)
         if scopes is None:
-            self.local_calls[start + 1] = {key: signature}
+            self.local_calls[start + 1] = {key: rest}
         else:
-            begin, end = self.continuation(start, i + 1, len(self.t))
+            begin, end = self.continuation(start, stop, len(self.t))
             scopes.names.add(key)
-            scopes.bind(i, key, Binding(begin, end, {key: signature}))
-        return True
+            scopes.bind(i, key, Binding(begin, end, {key: rest}))
+        # Also check any arguments supplied by this initializer itself.
+        return stop == i + 1
 
     def _index(self) -> dict[int, Binding]:
         """A later let can shadow a function without declaring its own type."""
@@ -225,7 +251,7 @@ class DirectCalls(Applications):
 
     def _extend(self, scopes: CallScopes, first: int, i: int, sig: Signature) -> bool:
         """Propagate a local signature through a simple chain of aliases."""
-        return self._spelling(i) in scopes.active and self._alias(first, i, sig, scopes)
+        return self._alias(first, i, sig, scopes)
 
     def _standard_id(self, i: int) -> bool:
         name = canonical(self._word(i))
