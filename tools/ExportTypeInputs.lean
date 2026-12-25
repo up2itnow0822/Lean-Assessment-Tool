@@ -35,7 +35,8 @@ private def describe (name : Name) (args : Array Expr) (result : Expr) : MetaM (
   let output := result.cleanupAnnotations
   let slots := if output.isApp then output.getAppArgs else #[output]
   let matchesResult := slots.filterMap fun y => types[y]?
-  return some (Json.arr #[toJson name.toString, toJson params, toJson matchesResult]).compress
+  return some (Json.arr #[toJson name.toString, toJson params, toJson matchesResult,
+    toJson (types.getD output "")]).compress
 
 private def collect : MetaM Unit := do
   let env ← getEnv

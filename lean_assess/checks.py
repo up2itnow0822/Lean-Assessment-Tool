@@ -88,7 +88,9 @@ def _body(out: Emitter, u: Unit) -> None:
             default = depth
         elif depth < default:
             default = 0
-        if default:
+        if t.start in out.program.signature_holes:
+            _occurrence(out, u, t, prev, "a program argument in the signature")
+        elif default:
             _occurrence(out, u, t, prev, "a default argument")
         prev = t.value
     for t in u.body:

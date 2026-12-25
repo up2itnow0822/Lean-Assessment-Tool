@@ -19,6 +19,7 @@ from .parameters import complete_binders
 from .prop_types import PropNames
 from .records import describe_record
 from .show_terms import shown_proof
+from .signature_proofs import signature_proofs
 from .syntax import (
     ACTIONS,
     COMMANDS,
@@ -155,6 +156,8 @@ def _project_body(
         return [], 0, [], replace(sig, witness=True)
     for start, end, evidence in sig.record.defaults:
         nested.argument(start, end, evidence)
+    if cmd.kind in VALUES:
+        signature_proofs(nested, sig.typ)
     spans = nested.regions(sig.typ, sig.record)
     projected, body = _without_proofs(cmd.tokens, sig.body, spans)
     if props.variables:

@@ -66,6 +66,9 @@ class TypeArguments(NamedTuple):
 
     slots: tuple[TypeSlot, ...]
     result: tuple[str, ...]
+    # Only an atomic result α has the same proof role as an argument of type α.
+    # A wrapper such as PLift α has an independent role.
+    direct_result: str
 
 
 class Uses(NamedTuple):

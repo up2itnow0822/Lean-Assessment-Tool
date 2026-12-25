@@ -143,6 +143,7 @@ class Program:
     uncertain: int = 0
     semantic: Semantic = field(default_factory=Semantic)
     operations: dict[int, str] = field(default_factory=dict)
+    signature_holes: set[int] = field(default_factory=set)
     local_tokens: set[int] = field(default_factory=set)
     open_labels: set[int] = field(default_factory=set)
     targets: dict[int, tuple[str, ...]] = field(default_factory=dict)

@@ -7,12 +7,12 @@ from collections.abc import Iterable, Iterator
 from enum import Enum, auto
 from functools import cache
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, TypeVar
 
 from .domain_names import free_references
 from .identifiers import canonical
 from .model import Token
-from .names import Declaration, TypeArguments, TypeSlot, Variable
+from .names import Declaration, Parameter, TypeArguments, TypeSlot, Variable
 from .type_terms import codomain, conditional_arms, group_indices, matching_pairs, ungroup
 
 
@@ -22,8 +22,8 @@ def _init_types() -> dict[str, TypeArguments]:
     table = Path(__file__).with_name("init-types.txt")
     entries = map(json.loads, table.read_text(encoding="utf-8").splitlines())
     return {
-        name: TypeArguments(tuple(TypeSlot(*slot) for slot in slots), tuple(output))
-        for name, slots, output in entries
+        name: TypeArguments(tuple(TypeSlot(*slot) for slot in slots), tuple(output), direct)
+        for name, slots, output, direct in entries
     }
 
 
@@ -93,12 +93,16 @@ def _implicit(scope: TypeScope, name: str, bound: dict[str, bool]) -> bool:
     return scope.auto_type(name)
 
 
-def _outputs(direct: dict[str, str], result: list[Token], body: list[Token]) -> tuple[str, ...]:
-    """Which type inputs can the expected result fix before the call?"""
+def _outputs(
+    direct: dict[str, str], result: list[Token], body: list[Token]
+) -> tuple[tuple[str, ...], str]:
+    """Which inputs can the result fix? Is the result exactly one such variable?"""
     if result:
-        return tuple(canonical(w) for w in codomain(result) if canonical(w) in direct.values())
+        names = codomain(result)
+        keys = tuple(canonical(w) for w in names if canonical(w) in direct.values())
+        return keys, keys[0] if keys and len(names) == 1 else ""
     inferred = direct.get(_identifier(body))
-    return (inferred,) if inferred else ()
+    return ((inferred,), inferred) if inferred else ((), "")
 
 
 def generic_inputs(
@@ -132,7 +136,7 @@ def generic_inputs(
                 direct[label] = key
     if not direct:
         return None
-    return TypeArguments(tuple(slots), _outputs(direct, result, body))
+    return TypeArguments(tuple(slots), *_outputs(direct, result, body))
 
 
 def _supplies(args: list[list[Token]]) -> tuple[dict[str, list[Token]], Iterator[list[Token]]]:
@@ -146,16 +150,36 @@ def _supplies(args: list[list[Token]]) -> tuple[dict[str, list[Token]], Iterator
     return named, iter(positional)
 
 
-def _matched(
-    signature: TypeArguments, args: list[list[Token]], explicit: bool
-) -> Iterator[tuple[TypeSlot, list[Token]]]:
+Slot = TypeVar("Slot", Parameter, TypeSlot)
+
+
+def matched_operands(
+    slots: tuple[Slot, ...], args: list[list[Token]], explicit: bool
+) -> Iterator[tuple[Slot, list[Token]]]:
+    """Match labels first, then consume positions in order, including implicits with @."""
     named, positional = _supplies(args)
-    for slot in signature.slots:
+    for slot in slots:
         value = named.pop(slot.name, None)
         if value is None and (explicit or not slot.implicit):
             value = next(positional, None)
         if value:
             yield slot, value
+
+
+def result_operands(
+    signature: TypeArguments, args: list[list[Token]], explicit: bool
+) -> Iterator[list[Token]]:
+    """Operands with the result's own type, only on a fully applied function."""
+    if not signature.direct_result:
+        return
+    pairs = list(matched_operands(signature.slots, args, explicit))
+    expected = sum(explicit or not slot.implicit for slot in signature.slots)
+    supplied = sum(explicit or not slot.implicit for slot, _ in pairs)
+    if len(pairs) != len(args) or expected != supplied:
+        return
+    for slot, arg in pairs:
+        if not slot.implicit and not slot.nested and slot.variable == signature.direct_result:
+            yield arg
 
 
 def _constraints(
@@ -181,7 +205,7 @@ def project_operands(
 ) -> Iterator[tuple[list[Token], Context]]:
     """Match ordinary and named arguments in the function's own binder order."""
     fixed = set(signature.result) if context == Context.FIXED else set()
-    matched = list(_matched(signature, args, explicit))
+    matched = list(matched_operands(signature.slots, args, explicit))
     if formals:
         fixed.update(_constraints(matched, formals))
     for (label, implicit, key, nested), value in matched:
