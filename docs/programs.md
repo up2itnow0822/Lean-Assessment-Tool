@@ -156,3 +156,20 @@ propositions. In `(sorry : if b then Nat else Unit)` both branches require
 a program value. A named condition such as `if h : b then …` introduces
 a name for the test. The colon after `h` alone cannot tell you the
 result type.
+
+### Finding the unfinished calculation
+
+```lean
+def checkout : Nat × Nat := let _ok := show True from sorry
+  (show Nat from (have price := sorry; price), 4)
+```
+
+The first `sorry` supplies evidence for `True`. The second supplies a
+number. The report points to line 2, column 33. Replace that second
+`sorry` with `10` and the program error clears. The proof still needs
+work before the whole Lean file is complete.
+
+The reader also checks which operators are in scope. A colon that belongs
+to a locally opened operator has no bearing on whether the left side is
+a proof. Outside the open expression, an ordinary type annotation still
+follows the usual spacing rules.

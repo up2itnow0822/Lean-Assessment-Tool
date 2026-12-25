@@ -879,3 +879,16 @@ intermediate candidates, the review findings and the regression studies.
   six more incorrect spacing warnings from three files. Follow-up tests
   with 12 custom operators and separate scoped and local notation also
   pass. Recheck the packaged build and obtain both independent reviews.
+
+- 2026-12-25 — Rejected the seventh archive. A tuple could lose a
+  missing number from its first component. A proof on the definition
+  line could hide the next statement, and a type alias in a quantified
+  proof could outlive it. Opening custom notation inside a term could
+  exchange a program error and an excluded proof.
+- 2026-12-25 — Both readers now agree on 170 exact locations and 116
+  references across 13 files from the reviews, with 176 successful
+  executable checks. Separate tests cover 216 shown components,
+  216 local bindings, 48 quantified examples and 52 uses of locally
+  opened syntax. Nine ordinary annotations after a scoped operator
+  retain their spacing warnings. Repeat the full checks on the packaged
+  version before deciding whether to release.
