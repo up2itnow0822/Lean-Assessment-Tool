@@ -965,3 +965,14 @@ intermediate candidates, the review findings and the regression studies.
   fare example reports line 5 only, and both repairs give 9. Also
   isolate unification hints and trace direct calls to untyped helpers.
   Repeat the corpus comparison, independent reviews and installed checks.
+- 2026-12-25 — Held the thirteenth archive after both independent
+  reviews passed. A separate comparison with compiler references
+  uncovered two missing links to `α` in Lean's `grind_11690` test.
+  Keep inferred section parameters local to each declaration and
+  distinguish named unification hints from their proofs. In paired
+  examples both readers now locate 13 unfinished values around
+  arithmetic and 12 more across the six operators. Custom grammar can
+  take proofs. Check its visibility in the defining file and across
+  imports. Three additional examples with typed receivers and aliases
+  match Lean at ten program errors and five executable checks. Repeat
+  independent review and verification against the installed revision.

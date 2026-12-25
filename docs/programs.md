@@ -103,7 +103,26 @@ simple names. A local binding or multiple calls can leave the link open.
 
 A `unif_hint` command lets Lean use a constraint to guide type inference.
 **Programs** gives the command its own row so that a name in the
-constraint cannot create a link from the preceding program.
+constraint cannot create a link from the preceding program. Search for
+a named hint by its declared name. A value whose type is the predicate
+defined by that hint is a proof.
+
+### When a tactic computes a value
+
+In `(by exact sorry) + (1 : Nat)` the left operand needs a number. The
+reader reports the unfinished calculation. In `fee (by exact sorry) + 1`
+the tactic supplies an argument to `fee`. Its type determines whether it
+counts. The same distinction applies to a method call like
+`(by let tmp := box; exact tmp : Package).price …`. To find the method,
+the reader tries `Package.price` first. If `Package` abbreviates `Boxed`, it can
+then try `Boxed.price`.
+
+The source reader recognizes a whole parenthesized operand next to
+a spaced `+`, `-`, `*`, `/`, `%` or `^`. Custom syntax can give those
+symbols a different meaning. A recognized competing definition in the
+file or its scanned imports can leave the operand uncertain. Include
+the modules defining your syntax in the scan. For projects you trust,
+compiler mode can use Lean's answer after elaboration.
 
 ### Check coverage before comparing
 
