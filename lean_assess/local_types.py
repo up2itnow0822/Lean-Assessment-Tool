@@ -30,6 +30,7 @@ class LocalTypes(Captures):
         super().__init__(projection)
         self.binders = projection.binders
         self.parameters: dict[int, Declaration] = {}
+        self.arguments: dict[int, Exports] = {}
         self._separators = [h.separator for h in helpers] if helpers else []
         self._known: dict[int, Declaration] = {}
         self._headers = {h.first for h in helpers} if helpers else set()
@@ -54,7 +55,47 @@ class LocalTypes(Captures):
         if pending:
             self._infer_helpers(pending)
 
+    @cached_property
+    def _caller_sites(self) -> dict[str, int | None]:
+        """Unique identifiers in a short caller without binding syntax."""
+        if self.n.result_end - self.n.body > 96:
+            return {}
+        sites: dict[str, int | None] = {}
+        for i in range(self.n.body, self.n.result_end):
+            t = self.t[i]
+            if t.value in {"(", ")", "<", "$", ">", "#", "[", "]"}:
+                continue
+            if t.kind != "ident" or t.value in KEYWORDS:
+                return {}
+            key = canonical(t.value)
+            sites[key] = None if key in sites else i
+        return sites
+
+    def _direct_call(self, h: Helper) -> list[Token]:
+        """Match a complete positional application at the root or in parentheses."""
+        if any(t.kind != "ident" for t in h.head):
+            return []
+        i = self._caller_sites.get(h.name)
+        if i is None:
+            return []
+        last = i + 1 + len(h.head)
+        if i == self.n.body:
+            if last != self.n.result_end:
+                return []
+        elif self._word(i - 1) != "(" or self.n.pairs.get(i - 1) != last:
+            return []
+        args = self.t[i + 1 : last]
+        return args if all(t.kind == "ident" for t in args) else []
+
     def _helper_parameters(self, h: Helper, local: Exports) -> None:
+        # A bare helper parameter shadows its namesake. Only the caller's
+        # actual argument can supply a missing receiver type.
+        for formal, actual in zip(h.head, self._direct_call(h), strict=False):
+            name = canonical(formal.value)
+            source = self.binders.get(canonical(actual.value))
+            if name in local and source and source.receiver_type and not source.arity:
+                local[name] = replace(local[name], receiver_type=source.receiver_type)
+                self.arguments.setdefault(h.separator, {})[name] = local[name]
         for token in self.t[h.separator + 1 : h.end]:
             if token.kind != "ident":
                 continue

@@ -97,6 +97,10 @@ class Nested:
         outer = self.props if index < self.body else self.implementation
         return self.expression_scopes.get(index, outer)
 
+    def helper_arguments(self, separator: int) -> Exports:
+        """The concrete receivers passed to an untyped trailing helper."""
+        return self.local_types.arguments.get(separator, {})
+
     def helper_parameter(self, token: Token) -> Declaration | None:
         """Parameters of a trailing helper are local to its own implementation."""
         return self.local_types.parameters.get(token.start)

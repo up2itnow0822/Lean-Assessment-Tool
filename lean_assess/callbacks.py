@@ -268,7 +268,11 @@ class Callbacks(DirectCalls):
         colon = next((i for i in outer_indices(header) if header[i].value == ":"), len(header))
         scope = self._parameters(header[:colon], name)
         self._calls(sep, end, scope.callbacks)
-        self.calls(sep, end, self.receivers(header[:colon], name))
+        methods = self.receivers(header[:colon], name)
+        arguments = self.n.helper_arguments(sep)
+        for key in arguments:
+            methods.update(self._methods(key, arguments, name))
+        self.calls(sep, end, methods)
         if colon < len(header) and self._word(sep) == ":=":
             typ = header[colon + 1 :]
             inputs = domains(typ)

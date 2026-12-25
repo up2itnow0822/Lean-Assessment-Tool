@@ -8,7 +8,7 @@ from .applications import Applications, Signature, Supplied
 from .free_names import Captures
 from .identifiers import canonical, first_component
 from .model import Token
-from .names import Parameter, Parameters
+from .names import Exports, Parameter, Parameters
 from .receivers import Receivers
 from .records import Projection
 from .recursion import RecursiveGroups
@@ -119,14 +119,20 @@ class DirectCalls(Applications):
 
     def _receiver(self, key: str, typ: list[Token], at: int) -> dict[str, Parameters]:
         """Resolve qualified uses in the scope of an explicitly typed local."""
-        uses = self.methods.get(canonical(key))
-        if not uses or not typ or arrow_domains(typ):
+        key = canonical(key)
+        if key not in self.methods or not typ or arrow_domains(typ):
+            return {}
+        binding = self.n.scope_at(at).binding(typ, self.n.binders)
+        return self._methods(key, {key: binding}, at)
+
+    def _methods(self, key: str, local: Exports, at: int) -> dict[str, Parameters]:
+        uses = self.methods.get(key)
+        if not uses:
             return {}
         self.remaining -= len(uses)
         if self.remaining < 0:
             return {}
         props = self.n.scope_at(at)
-        local = {canonical(key): props.binding(typ, self.n.binders)}
         return {k: inputs for k in uses if (inputs := props.call(k, local))}
 
     def receivers(

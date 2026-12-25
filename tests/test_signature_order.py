@@ -103,6 +103,33 @@ def grouped : Nat := charge ⟨3⟩ where
 """
 
 
+ORDERS = """structure Order where
+  cost : Nat
+structure Rebate where
+  credit : Nat
+def Order.charge (self : Order) (_p : True) (n : Nat) : Nat := self.cost + n
+def Rebate.charge (self : Rebate) (n : Nat) (_p : True) : Nat := n - self.credit
+
+def grouped (row : Order) : Nat := id (go row) where
+  go x := (x).charge (by exact sorry) (by exact sorry)
+
+def choose (row : Order) (other : Rebate) : Nat := go other where
+  go row := row.charge (by exact sorry) (by exact sorry)
+
+def combine (row : Order) (fee : Nat) : Nat := go fee row where
+  go n row := row.charge (by exact sorry) (by exact sorry) + n
+
+def shadow (row : Order) (other : Rebate) : Nat :=
+  let row := other
+  go row
+where
+  go row := row.charge 4 trivial
+
+def overlap (a b : Order) : Nat := go a + go b where
+  go x := x.charge trivial 2
+"""
+
+
 HINTS = """def origin := 3
 def invoice := 5
 
@@ -188,6 +215,18 @@ class SignatureOrder(unittest.TestCase):
         self.assertEqual(families["summary"]["uncertain_regions"], 0)
         self.check_methods(reader)
         self.check_hints(reader)
+        self.check_orders(reader)
+
+    def check_orders(self, reader):
+        report = reader(ORDERS)
+        self.assertEqual(locations(report), [(9, 49), (12, 34), (15, 53)])
+        self.assertEqual(report["summary"]["uncertain_regions"], 0)
+        links = references(report)
+        for unit in ("grouped", "combine"):
+            self.assertEqual(links[unit], ["Order", "Order.charge"])
+        self.assertEqual(links["choose"], ["Order", "Rebate", "Rebate.charge"])
+        self.assertNotIn("Order.charge", links["shadow"])
+        self.assertNotIn("Rebate.charge", links["overlap"])
 
     def check_methods(self, reader):
         methods = reader(METHODS)
