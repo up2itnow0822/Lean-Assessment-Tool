@@ -72,12 +72,12 @@ def callback_signature(typ: list[Token], props: PropNames, local: Exports) -> Si
     return None
 
 
-class DefaultScope:
-    """Accumulate the typed names preceding a default in declaration order."""
+class BinderScope:
+    """Resolve each parameter group before introducing those names to the next."""
 
-    def __init__(self, props: PropNames):
+    def __init__(self, props: PropNames, outer: Exports | None = None):
         self.props = props
-        self.local: Exports = {}
+        self.local: Exports = dict(outer or {})
         self.callbacks: dict[str, Signature] = {}
 
     def extend(self, earlier: list[Earlier]) -> None:
@@ -95,24 +95,17 @@ class DefaultScope:
 
 
 class Callbacks(DirectCalls):
-    def _signature(self, typ: list[Token], at: int) -> Signature | None:
-        return callback_signature(typ, self.n.scope_at(at), self.n.binders)
-
-    def _signatures(
-        self, header: list[Token], at: int, *, bare: bool = False
-    ) -> dict[str, Signature]:
-        callbacks = {}
-        previous = None
-        signature: Signature | None = None
+    def _parameters(self, header: list[Token], at: int, *, bare: bool = False) -> BinderScope:
+        outer = self.n.binders if at == self.n.body else self.n.visible_types(header, at)
+        scope = BinderScope(self.n.scope_at(at), outer)
+        earlier: list[Earlier] = []
         for name, typ in typed_binders(header, bare=bare):
-            if typ is not previous:
-                signature = self._signature(typ, at)
-                previous = typ
-            if signature and name != "_":
-                callbacks[canonical(name)] = signature
-            else:
-                callbacks.pop(canonical(name), None)
-        return callbacks
+            if not earlier or earlier[-1].typ is not typ:
+                earlier.append(Earlier([], typ))
+            if name != "_":
+                earlier[-1].names.append(canonical(name))
+        scope.extend(earlier)
+        return scope
 
     def _calls(
         self, first: int, end: int, shapes: dict[str, Signature], blocked: set[str] | None = None
@@ -155,24 +148,24 @@ class Callbacks(DirectCalls):
         if j is None:
             return
         arrow = start + j + 1
-        signatures = self._signatures(head[:j], start, bare=True)
+        signatures = self._parameters(head[:j], start, bare=True).callbacks
         methods = self.receivers(head[:j], start, bare=True)
         if signatures or methods:
             end = self._shadow_end(start, arrow, len(self.t))
             self._calls(arrow + 1, end, signatures)
             self.calls(arrow + 1, end, methods)
 
-    def _inferred_calls(self, first: int, end: int, inputs: Inputs) -> None:
+    def _inferred_calls(self, first: int, end: int, inputs: Inputs, local: Exports) -> None:
         """Align direct lambda parameters with the declaration's explicit input types."""
         if not inputs:
             return
         end = self.paths.expression_end(first, end)
-        pending = [(first, end, inputs, self.n.binders)]
+        pending = [(first, end, inputs, local)]
         if self._word(first) == "|":
             # Equation patterns consume leading inputs before the
             # right-hand side can return another function.
             pending = [
-                (i, j, inputs[k:], self.n.binders)
+                (i, j, inputs[k:], local)
                 for i, j, k in self.paths.arms(first, end)
                 if k < len(inputs)
             ]
@@ -258,12 +251,18 @@ class Callbacks(DirectCalls):
     def _member(self, name: int, sep: int, end: int) -> None:
         """A local helper may bind a callback or a method receiver."""
         header = self.t[name + 1 : sep]
-        self._calls(sep, end, self._signatures(header, name))
-        self.calls(sep, end, self.receivers(header, name))
-        if self._word(sep) == ":=":
-            colon = next((i for i in outer_indices(header) if header[i].value == ":"), None)
-            if colon is not None:
-                self._inferred_calls(sep + 1, end, domains(header[colon + 1 :]))
+        colon = next((i for i in outer_indices(header) if header[i].value == ":"), len(header))
+        scope = self._parameters(header[:colon], name)
+        self._calls(sep, end, scope.callbacks)
+        self.calls(sep, end, self.receivers(header[:colon], name))
+        if colon < len(header) and self._word(sep) == ":=":
+            typ = header[colon + 1 :]
+            inputs = domains(typ)
+            if inputs:
+                local = self.n.scope_at(name).helper_binders(
+                    header[:colon], self.n.visible_types(header, name)
+                )
+                self._inferred_calls(sep + 1, end, inputs, local)
 
     def _recursive(self, start: int) -> None:
         """All members may introduce their own typed callback parameters."""
@@ -297,7 +296,7 @@ class Callbacks(DirectCalls):
         if not fields:
             return {}
         scope = self.n.scope_at(name)
-        slots, local = _local_inputs(scope, fields, self.n.binders)
+        slots, local = _local_inputs(scope, fields, self.n.visible_types(head, name))
         start = next((i + 1 for i in outer_indices(head) if head[i].value == ":"), None)
         proves = start is not None and scope.proposition(head[start:], local)
         if proves or any(p.proof is not None for p in slots):
@@ -368,10 +367,10 @@ class Callbacks(DirectCalls):
         base = self.n.body
         self.paths = ResultBodies(self.n, self.initializers.get, self.bindings)
         self._local_scopes(base)
-        self._inferred_calls(base, self.bindings.where or len(self.t), domains(typ))
+        self._inferred_calls(base, self.bindings.where or len(self.t), domains(typ), self.n.binders)
         if self.methods:
             for first, end, inputs in RecursiveInputs(self.n).functions(typ):
-                self._inferred_calls(first, end, inputs)
+                self._inferred_calls(first, end, inputs, self.n.binders)
 
     def project(self, typ: list[Token], inherited: dict[str, Signature] | None = None) -> None:
         """Classify uses within an explicitly typed callback's own scope."""
@@ -389,7 +388,7 @@ class Callbacks(DirectCalls):
             return
         base = self.n.body
         self._functions(typ)
-        signatures = self._signatures(self.t[:base], base)
+        signatures = self._parameters(self.t[:base], base).callbacks
         if self.bindings.where is not None:
             # Trailing helpers scope over the entire body, including
             # continuations introduced earlier in the source.

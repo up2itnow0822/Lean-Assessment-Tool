@@ -26,7 +26,13 @@ def _whole_application(term: list[Token], decl: Declaration) -> bool:
     if len(term) == 1:
         return True
     count = _arguments(term)
-    return count is not None and decl.arity is not None and decl.arity.accepts(count)
+    if count is None or decl.arity is None:
+        return False
+    if decl.arity.accepts(count):
+        return True
+    # A named input may fill an implicit slot. Only whole applications
+    # reach here, so the other operands still count as positional inputs.
+    return count >= decl.arity.required and _positional(term) <= decl.arity.total
 
 
 def _positional(tokens: list[Token]) -> int:

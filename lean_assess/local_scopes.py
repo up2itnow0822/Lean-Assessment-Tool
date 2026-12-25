@@ -200,9 +200,24 @@ class LocalScopes:
         # A local function's own parameters have only its body as scope.
         return i == binder + 1 or first in {"some", "⟨", "(", ".", "[", "Except.ok", "Except.error"}
 
+    def _parameter_start(self, binder: int, i: int) -> int:
+        """The type in (p : p) still refers to the earlier name."""
+        first = i - 1
+        while first > binder and self.t[first].kind == "ident" and i - first < 96:
+            first -= 1
+        if first <= binder or first not in self.n.pairs:
+            return i
+        last = self.n.pairs[first]
+        if self._word(first) not in {"(", "{", "[", "⦃"} or not i < last <= i + 96:
+            return i
+        j = i + 1
+        while j < last and self.t[j].kind == "ident":
+            j += 1
+        return last + 1 if self._word(j) == ":" else i
+
     def shadow(self, binder: int, i: int, end: int) -> tuple[int, int]:
         if self._word(binder) not in LOCAL_NAMES or not self._let_name(binder, i):
-            return i, self._shadow_end(binder, i, end)
+            return self._parameter_start(binder, i), self._shadow_end(binder, i, end)
         if self._word(binder - 1) in {"if", "unless"}:
             # "if let some f := ... then ... else ..." binds f only on success.
             split = self._scope_end(binder + 1, i, end, Scope(0))

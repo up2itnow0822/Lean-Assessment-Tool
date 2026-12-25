@@ -165,7 +165,12 @@ class PropNames(ValueScope):
         if (
             len(term) == 1
             and (decl := local.get(canonical(term[0].value)))
-            and decl.receiver_type.removeprefix("_root_.") == "Type"
+            and (
+                decl.receiver_type.removeprefix("_root_.") == "Type"
+                or decl.data_family
+                and decl.arity
+                and decl.arity.accepts(0)
+            )
         ):
             return False
         return False if known_result(scalar_types(domain, self._scope_active), DATA_TYPES) else None

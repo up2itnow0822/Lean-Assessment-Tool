@@ -34,6 +34,7 @@ class Helper:
     """A trailing declaration whose parameters belong only to its own body."""
 
     name: str
+    first: int
     head: list[Token]
     typ: list[Token]
     separator: int
@@ -108,7 +109,8 @@ class RecursiveGroups(LocalScopes):
             proof = self.t[sep].value == ":=" and self.n.proof_term(rhs, end)
             return proof, False
         scope = self.n.scope_at(base)
-        proof = scope.proposition(typ, scope.helper_binders(head, self.n.binders))
+        outer = self.n.visible_types(head + typ, base)
+        proof = scope.proposition(typ, scope.helper_binders(head, outer))
         tail = codomain(typ)
         return proof, bool(tail and tail[0] in DATA)
 
@@ -330,7 +332,7 @@ class RecursiveGroups(LocalScopes):
             typ = self.t[colon:sep]
             head = self.t[member.name + 1 : colon - int(bool(typ))]
             name = canonical(self._word(member.name))
-            helpers.append(Helper(name, head, typ, sep, member.end))
+            helpers.append(Helper(name, member.first, head, typ, sep, member.end))
         return start, helpers
 
     def project(self) -> set[int]:

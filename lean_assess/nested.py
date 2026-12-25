@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 from .applications import Signature
 from .arguments import Arguments, lambda_value
-from .callbacks import Callbacks, DefaultScope
+from .callbacks import BinderScope, Callbacks
 from .delayed import Delayed
 from .domain_names import default_values
 from .free_names import Captures
@@ -96,13 +96,17 @@ class Nested:
         outer = self.props if index < self.body else self.implementation
         return self.expression_scopes.get(index, outer)
 
+    def visible_types(self, term: list[Token], before: int) -> Exports:
+        """Use lexical names at the annotation, before adding its own parameters."""
+        return self.local_types.context(term, before=before)
+
     def hide(self, a: int, b: int) -> None:
         if a < b:
             self.spans.append((self.tokens[a].start, self.tokens[b - 1].end))
 
     def defaults(self) -> None:
         """Review each default as a term in the scope of earlier parameters."""
-        scope = DefaultScope(self.props)
+        scope = BinderScope(self.props)
         self.default_ends: dict[int, int] = {}
         for binder, first, end, typ, earlier in default_values(
             self.tokens[: self.body], self.parameters_start

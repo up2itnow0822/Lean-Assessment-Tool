@@ -32,6 +32,7 @@ class LocalTypes(Captures):
         self.parameters: dict[int, Declaration] = {}
         self._separators = [h.separator for h in helpers] if helpers else []
         self._known: dict[int, Declaration] = {}
+        self._headers = {h.first for h in helpers} if helpers else set()
         if helpers:
             self.binders = self.binders | dict.fromkeys(
                 (h.name for h in helpers), Declaration(False)
@@ -118,11 +119,13 @@ class LocalTypes(Captures):
                 result[self.t[i].start] = stack[-1][1]
         return result
 
-    def _context(self, term: list[Token], known: dict[int, Declaration]) -> Exports:
+    def _context(
+        self, term: list[Token], known: dict[int, Declaration], before: int | None = None
+    ) -> Exports:
         extra: Exports = {}
         for t in term:
             index = self._uses.get(t.start)
-            if index is not None and index in known:
+            if index is not None and index in known and (before is None or index < before):
                 extra[first_component(canonical(t.value))] = known[index]
             elif bound := self.parameters.get(t.start):
                 extra[first_component(canonical(t.value))] = bound
@@ -169,34 +172,47 @@ class LocalTypes(Captures):
         if signature := self._binding_signature(i):
             head, typ, assign = signature
             if typ:
-                local = scope.helper_binders(head, self._context(head + typ, known))
+                local = scope.helper_binders(head, self._context(head + typ, known, i))
                 return scope.typed_value(typ, local, head)
             end = self.initializers.get(i - 1, i)
             if assign + 1 < end <= assign + 97:
                 rhs = self.t[assign + 1 : end]
                 local = scope.helper_binders(head, self._context(head + rhs, known))
                 value = self._inferred(i, rhs, local)
-                if not head:
-                    return value
-                inputs = arity(head, [])
-                if value.arity is not None:
-                    inputs = inputs.followed_by(value.arity)
-                return replace(value, arity=inputs)
+                if rhs[0].value in {"let", "have"} and self.returned_proof(assign + 1, end):
+                    value = replace(value, witness=True)
+                return self._as_function(value, head)
         elif typ := self._annotation(i):
             local = self._context(typ, known)
             return scope.typed_value(typ, local)
         return Declaration(False)
 
+    @staticmethod
+    def _as_function(value: Declaration, head: list[Token]) -> Declaration:
+        """An alias can add arguments before the inputs of the returned function."""
+        if not head:
+            return value
+        inputs = arity(head, [])
+        if value.arity is not None:
+            inputs = inputs.followed_by(value.arity)
+        return replace(value, arity=inputs)
+
     @cached_property
     def _remaining(self) -> dict[int, list[int]]:
         # An alias in the caller can depend on a helper that has yet to be
-        # classified. Keep one work list per body, in lexical binding order.
+        # classified. Order local values by the end of their initializer.
+        # An inner declaration at a shared end is available to the outer one.
         groups: dict[int, list[int]] = {}
-        for i in sorted(set(self._uses.values())):
+        indices = set(self._uses.values())
+        for i in sorted(indices, key=lambda i: (self.initializers.get(i - 1, i), -i)):
             groups.setdefault(bisect_right(self._separators, i), []).append(i)
         return groups
 
-    def context(self, domain: list[Token]) -> Exports:
+    def context(self, domain: list[Token], *, before: int | None = None) -> Exports:
+        # Sibling helpers are visible in one another's bodies. A signature
+        # still sees the enclosing parameters bearing those names.
+        if before in self._headers:
+            return self.n.binders
         if self._remaining:
             for t in domain:
                 i = self._uses.get(t.start)
@@ -204,7 +220,7 @@ class LocalTypes(Captures):
                     group = bisect_right(self._separators, i)
                     for index in self._remaining.pop(group, []):
                         self._known[index] = self._value(index, self._known)
-        return self._context(domain, self._known)
+        return self._context(domain, self._known, before)
 
     def proof_reference(self, first: int, term: list[Token], *, head_only: bool = False) -> bool:
         """An ordinary name can be a definition, parameter, or nearer local value."""
