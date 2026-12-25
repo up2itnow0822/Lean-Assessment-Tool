@@ -223,7 +223,7 @@ def local_indices(
     return local
 
 
-def _references(t: list[Token]) -> Iterator[tuple[int, str]]:
+def free_references(t: list[Token]) -> Iterator[tuple[int, str]]:
     local = local_indices(t, matching_pairs(t))
     for i, token in enumerate(t):
         if token.kind == "ident" and i not in local and not label(t, i):
@@ -232,7 +232,7 @@ def _references(t: list[Token]) -> Iterator[tuple[int, str]]:
 
 def mentioned(t: list[Token]) -> set[str]:
     """Free identifiers in a written domain or result type."""
-    return {name for _, name in _references(t)}
+    return {name for _, name in free_references(t)}
 
 
 def parameter_group(tokens: list[Token]) -> list[tuple[str, list[Token]]]:
@@ -326,3 +326,55 @@ def default_names(head: list[Token]) -> set[str]:
         if head[value.first].value != "by":
             names.update(mentioned(head[value.first : value.end]) - bound)
     return names
+
+
+def _without_quantifier(typ: list[Token]) -> tuple[set[str], list[Token]]:
+    """In ∀ y : Nat, x < y + bound, the variable y is already bound."""
+    if not typ or typ[0].value not in QUANTIFIERS:
+        return set(), typ
+    end = next((i for i, t in enumerate(typ) if t.value in {":", ","}), 0)
+    if end <= 1 or any(t.kind != "ident" for t in typ[1:end]):
+        return set(), []
+    return {t.value for t in typ[1:end]}, typ[end + 1 :]
+
+
+def _pair_labels(typ: list[Token], pairs: dict[int, int]) -> Iterator[str]:
+    """A dependent pair (a : α) × β a binds its own a."""
+    for i, close in pairs.items():
+        if close + 1 < len(typ) and typ[close + 1].value in ARROWS | {"×", "×'"}:
+            yield from (name for name, _ in typed_binders(typ[i : close + 1]))
+
+
+def _named_use(typ: list[Token], i: int) -> bool:
+    """A named argument such as (α := Nat) does not introduce a new implicit α."""
+    return typ[i].kind == "ident" and not label(typ, i) and not _applied(typ, i)
+
+
+def _applied(typ: list[Token], i: int) -> bool:
+    """An unknown function applied to another term is not an unbound letter."""
+    if i and typ[i - 1].value == "~" and typ[i - 1].end == typ[i].start:
+        return True
+    if i and typ[i - 1].value not in ARROWS | {"(", "×", "×'", ",", "=", "≠", "∈", "⊕"}:
+        return False
+    if i + 1 == len(typ):
+        return False
+    arg = typ[i + 1]
+    return arg.kind in {"ident", "number"} or arg.value == "("
+
+
+def automatic_names(typ: list[Token]) -> Iterator[str]:
+    """Find possible free names in a type, including Fin n and x < n."""
+    bound, typ = _without_quantifier(typ)
+    if any(t.value in QUANTIFIERS or t.value in {"fun", "λ", "let", "by", "{"} for t in typ):
+        return
+    # Universe expressions in Type (max u v) do not add term arguments.
+    pairs = matching_pairs(typ)
+    bound.update(_pair_labels(typ, pairs))
+    skip = 0
+    for i, token in enumerate(typ):
+        if i < skip:
+            continue
+        if i and typ[i - 1].value in {".", "Type", "Sort"}:
+            skip = pairs.get(i, i) + 1
+        elif token.value not in bound and _named_use(typ, i):
+            yield token.value

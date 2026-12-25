@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 from typing import Protocol
 
+from .default_types import retained_types
 from .domain_names import mentioned, parameter_group
 from .identifiers import canonical, first_component
 from .model import Token
@@ -83,22 +84,6 @@ def with_default(
     return replace(decl, initializer=refs) if refs.names else decl
 
 
-def _type_source(domain: list[Token]) -> str:
-    """A comparison can infer its type from its first operand.
-
-    In `k = k` the compiler may insert `@Eq (optParam Nat n) k k`.
-    The n is absent from `@Eq Nat k k` or `Nat.lt k 5`.
-    """
-    body = ungroup(domain)
-    if len(body) < 3:
-        return ""
-    if body[0].value.removeprefix("_root_.") in {"Eq", "Ne", "LT.lt", "LE.le", "GT.gt", "GE.ge"}:
-        return canonical(body[1].value)
-    if body[1].value in {"=", "≠", "<", ">", "≤", "≥", "<=", ">=", "==", "!=", "+", "-", "*"}:
-        return canonical(body[0].value)
-    return ""
-
-
 def domain_dependencies(
     scope: InputScope, domain: list[Token], local: Exports, *, section: bool = True
 ) -> Uses:
@@ -117,7 +102,7 @@ def domain_dependencies(
             bound.append(name)
             if value.initializer.names:
                 defaults.add(name)
-    retained = defaults.intersection({_type_source(domain)}) if defaults else set()
+    retained = retained_types(domain, defaults) if defaults else set()
     return Uses(tuple(bound), tuple(sorted(retained)))
 
 

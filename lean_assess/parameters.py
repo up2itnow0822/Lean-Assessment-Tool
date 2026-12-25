@@ -7,7 +7,7 @@ from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import Protocol
 
-from .domain_names import Earlier, default_names, mentioned
+from .domain_names import Earlier, automatic_names, default_names, mentioned
 from .identifiers import canonical, parent_name
 from .input_roles import (
     Group,
@@ -24,8 +24,8 @@ from .model import Token
 from .names import Arity, Declaration, Exports, Parameter, Parameters, Record, Uses, Variable
 from .section_vars import SectionSlots
 from .specialization import arity
-from .syntax import NAMED_PROGRAMS, QUANTIFIERS, TYPES, Command, signature_tokens
-from .type_terms import ARROWS, arrow_domains, matching_pairs, typed_binders, ungroup
+from .syntax import NAMED_PROGRAMS, TYPES, Command, signature_tokens
+from .type_terms import arrow_domains, matching_pairs, ungroup
 
 
 class ParameterScope(InputScope, Protocol):
@@ -167,7 +167,7 @@ def _generalize(props: ParameterScope, domain: list[Token], depth: int) -> None:
     """'variable [Monad m]' also introduces the otherwise unbound m."""
     if len(domain) > 192:
         return
-    for key in _letters(domain):
+    for key in automatic_names(domain):
         if key not in props.variables and props.auto_type(key):
             var = Variable(depth, Declaration(False), True, None, (), domain[0].start, True)
             props.section_slots.push(props.variables, key, var)
@@ -303,53 +303,6 @@ def type_section(
     return tuple(inherited or ())
 
 
-def _quantified(typ: list[Token]) -> tuple[set[str], list[Token]]:
-    """In ∀ y : Nat, x < y + bound, the variable y is already bound."""
-    if not typ or typ[0].value not in QUANTIFIERS:
-        return set(), typ
-    end = next((i for i, t in enumerate(typ) if t.value in {":", ","}), 0)
-    if end <= 1 or any(t.kind != "ident" for t in typ[1:end]):
-        return set(), []
-    return {t.value for t in typ[1:end]}, typ[end + 1 :]
-
-
-def _dependent(typ: list[Token], pairs: dict[int, int]) -> Iterator[str]:
-    """A dependent pair (a : α) × β a binds its own a."""
-    for i, close in pairs.items():
-        if close + 1 < len(typ) and typ[close + 1].value in ARROWS | {"×", "×'"}:
-            yield from (name for name, _ in typed_binders(typ[i : close + 1]))
-
-
-def _applied(typ: list[Token], i: int) -> bool:
-    """An unknown function applied to another term is not an unbound letter."""
-    if i and typ[i - 1].value == "~" and typ[i - 1].end == typ[i].start:
-        return True
-    if i and typ[i - 1].value not in ARROWS | {"(", "×", "×'", ",", "=", "≠", "∈", "⊕"}:
-        return False
-    if i + 1 == len(typ):
-        return False
-    arg = typ[i + 1]
-    return arg.kind in {"ident", "number"} or arg.value == "("
-
-
-def _letters(typ: list[Token]) -> Iterator[str]:
-    """Find possible free names in a type, including Fin n and x < n."""
-    bound, typ = _quantified(typ)
-    if any(t.value in QUANTIFIERS or t.value in {"fun", "λ", "let", "by", "{"} for t in typ):
-        return
-    # Universe expressions in Type (max u v) do not add term arguments.
-    pairs = matching_pairs(typ)
-    bound.update(_dependent(typ, pairs))
-    skip = 0
-    for i, token in enumerate(typ):
-        if i < skip:
-            continue
-        if i and typ[i - 1].value in {".", "Type", "Sort"}:
-            skip = pairs.get(i, i) + 1
-        elif token.kind == "ident" and token.value not in bound and not _applied(typ, i):
-            yield token.value
-
-
 @dataclass
 class _Binders:
     scope: ParameterScope
@@ -359,7 +312,7 @@ class _Binders:
     inferred: dict[str, Parameter] = field(default_factory=dict)
 
     def infer(self, typ: list[Token]) -> None:
-        for key in _letters(typ):
+        for key in automatic_names(typ):
             if key in self.local or self.scope.section_variable(key) or key in self.inferred:
                 continue
             if self.scope.auto_type(key):
