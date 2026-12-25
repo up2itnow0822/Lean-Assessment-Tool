@@ -123,5 +123,10 @@ class PatternNames(unittest.TestCase):
         self.check_cases(evaluate)
 
     def test_legacy_lambda_body_keeps_real_links(self):
-        src = "def tax := 4\ndef paid := λ lhs val body, (lhs val) + (tax + body)\n"
+        src = """def tax := 4
+def lhs := 1
+def val := 2
+def body := 7
+def paid := λ lhs val body, (lhs val) + (tax + body)
+"""
         self.assertEqual(references(assess({"Legacy.lean": src}))["paid"], ["tax"])

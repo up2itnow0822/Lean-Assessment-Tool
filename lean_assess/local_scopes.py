@@ -144,6 +144,47 @@ class LocalScopes:
                     return
             yield i
 
+    def _arm_follows(self, i: int) -> bool:
+        """A vertical bar also starts the fallback of a failed do binding."""
+        j = i + 1
+        while j < min(len(self.t), i + 97):
+            word = self._word(j)
+            if word == "=>":
+                return True
+            if word in {
+                "|",
+                ";",
+                ":=",
+                "←",
+                "<-",
+                "return",
+                "let",
+                "by",
+                "do",
+                "fun",
+                "λ",
+                "if",
+                "unless",
+            }:
+                break
+            j = self.n.pairs.get(j, j) + 1
+        return False
+
+    def _named_rhs(self, j: int, i: int) -> bool:
+        return self._word(j) == ":=" and self._word(j - 2) == "(" and self.n.pairs.get(j - 2, 0) > i
+
+    def _named_pattern(self, first: int, assignment: int, i: int) -> int | None:
+        """An argument label binds a value only on the pattern side of an arm."""
+        if not self._named_rhs(assignment, i) or not self._arm_follows(i):
+            return None
+        for j in self._preceding(first, assignment - 2):
+            word = self._word(j)
+            if self._named_rhs(j, i):
+                continue
+            if word in BINDING_END or word in BINDERS or word == "with":
+                return j if word == "|" and j not in self.fallbacks else None
+        return None
+
     def _binding_at(self, first: int, i: int) -> int | None:
         """A parameter or pattern can introduce a new local with this spelling."""
         for j in self._preceding(first, i):
@@ -156,7 +197,7 @@ class LocalScopes:
             if v == "with":
                 return self._rcases(first, j)
             if v in BINDING_END:
-                break
+                return self._named_pattern(first, j, i)
             if v in BINDERS:
                 if v in TACTIC_NAMES and not tactic_head(self.t, j):
                     continue
@@ -316,6 +357,16 @@ class LocalScopes:
         self.tails[binder, column, block, end] = stop
         return first, stop
 
+    def _legacy_body(self, start: int) -> int:
+        """Older sources use `λ x y, term`. A comma inside a pattern is different."""
+        if self._word(start) == "λ":
+            for j in range(start + 1, min(len(self.t), start + 97)):
+                if self._word(j) == "," and j > start + 1:
+                    return j + 1
+                if self.t[j].kind != "ident" and self._word(j) != "_":
+                    break
+        return 0
+
     def _shadow_end(self, binder: int, i: int, end: int) -> int:
         """A lambda owns indented lines and nested let continuations."""
         kind = self.t[binder].value
@@ -334,7 +385,7 @@ class LocalScopes:
             block=statement,
             pattern=kind in {"|", "for"},
         )
-        return self._scope_end(binder + 1, i, end, scope)
+        return self._scope_end(self._legacy_body(binder) or binder + 1, i, end, scope)
 
     def _scope_end(
         self, j: int, i: int, end: int, scope: Scope, notation: Judgments | None = None

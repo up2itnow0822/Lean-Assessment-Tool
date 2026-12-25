@@ -73,7 +73,12 @@ class Receivers(LocalScopes):
 
     def _type(self, binder: int, i: int, input_type: list[Token]) -> Declaration:
         """A simple equation can bind the declared input without repeating a type."""
-        if binder == self.n.body and self._word(binder) == "|" and self._word(i + 1) == "=>":
+        if (
+            binder == self.n.body
+            and i == binder + 1
+            and self._word(binder) == "|"
+            and self._word(i + 1) == "=>"
+        ):
             typ = input_type
         else:
             typ = self._annotation(i)
@@ -89,6 +94,8 @@ class Receivers(LocalScopes):
         for i in range(self.n.body, len(self.t)):
             name = canonical(self._word(i))
             if name not in names or (binder := self._binding_at(self.n.body, i)) is None:
+                continue
+            if self._word(i - 1) == "(" and self._word(i + 1) == ":=":
                 continue
             first, stop = self.shadow(binder, i, len(self.t))
             if first < stop:

@@ -10,6 +10,7 @@ from .function_values import FunctionValues
 from .identifiers import canonical, first_component
 from .model import Token
 from .names import Exports, Parameter, Parameters, as_value
+from .pattern_fields import matched_fields
 from .receivers import Receivers
 from .records import Projection
 from .recursion import RecursiveGroups
@@ -69,6 +70,7 @@ class DirectCalls(FunctionValues):
     def __init__(self, projection: Projection, bindings: RecursiveGroups):
         super().__init__(projection, bindings)
         self.methods: dict[str, set[str]] = {}
+        self.pattern_calls: dict[int, Binding] = {}
         self.local_calls: dict[int, dict[str, Signature]] = {}
         self.ascribed: dict[int, Parameters] = {}
         self.opened: dict[int, Parameters] = {}
@@ -176,9 +178,20 @@ class DirectCalls(FunctionValues):
         # Also check any arguments supplied by this initializer itself.
         return all(a == b for a, b in layers)
 
+    def _patterns(self, typ: list[Token]) -> None:
+        for i, (arm, value) in matched_fields(self.n, typ).items():
+            name = canonical(self._word(i))
+            uses = self._methods(name, {name: value}, i)
+            calls = {key: Signature(inputs) for key, inputs in uses.items()}
+            if value.inputs:
+                calls[name] = Signature(value.inputs)
+            if calls:
+                first, stop = self.shadow(arm, i, len(self.t))
+                self.pattern_calls[i] = Binding(first, stop, calls)
+
     def _index(self) -> dict[int, Binding]:
         """A later let can shadow a function without declaring its own type."""
-        bindings = {}
+        bindings = dict(self.pattern_calls)
         if self.local_calls:
             for start in sorted(self.initializers, reverse=True):
                 key = start + 1 + int(self._word(start + 1) == "mut")
@@ -211,9 +224,10 @@ class DirectCalls(FunctionValues):
         self, first: int, end: int, shapes: dict[str, Parameters], *, local: bool = False
     ) -> None:
         """Visit each token once across all local signatures in this region."""
-        if not shapes and not (local and self.local_calls):
+        bindings = self._index() if local else {}
+        if not shapes and not bindings:
             return
-        scopes = CallScopes(shapes, self._index() if local else {}, self.opened if local else {})
+        scopes = CallScopes(shapes, bindings, self.opened if local else {})
         for i in range(first, end):
             self.remaining -= 1
             if self.remaining < 0:

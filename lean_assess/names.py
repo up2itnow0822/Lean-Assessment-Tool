@@ -70,6 +70,7 @@ class Parameter:
 
 
 Parameters = tuple[Parameter, ...]
+PatternFields = tuple[tuple[str, str, Parameters], ...]
 
 
 def as_value(inputs: Parameters, explicit: bool = False) -> Parameters:
@@ -112,6 +113,9 @@ class Declaration:
     # Only on a bound value. Inferring a type from this value can
     # retain references from an optParam annotation inside a later type.
     default_references: tuple[str, ...] = ()
+    # For a directly matched constructor, each explicit label can supply
+    # the nominal receiver type or the inputs of a function value.
+    pattern_fields: PatternFields = ()
 
     @property
     def has_inputs(self) -> bool:

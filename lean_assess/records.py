@@ -9,10 +9,10 @@ from typing import Protocol
 from .call_groups import ArgumentTarget
 from .domain_names import TypeScopes
 from .identifiers import canonical
-from .input_roles import function_inputs, lambda_binders, local_inputs
+from .input_roles import binder_fields, function_inputs, lambda_binders, local_inputs
 from .lexer import CLOSE
 from .model import Token
-from .names import Arity, Declaration, Exports, Record, Shape
+from .names import Arity, Declaration, Exports, PatternFields, Record, Shape
 from .prop_types import PropNames
 from .specialization import arity
 from .syntax import Command, Scope, outer_indices, signature_tokens
@@ -265,8 +265,34 @@ def _describe(cmd: Command, typ: list[Token], body: int, props: PropNames, name:
     return record
 
 
-def _constructors(cmd: Command, start: int, name: str, record: Record, proof: bool) -> None:
+def _pattern_fields(t: list[Token], at: int, scope: PropNames, params: Exports) -> PatternFields:
+    """Use only explicit, typed fields. Resolve names where they were declared."""
+    if at >= len(t) or t[at].value not in {"(", "{", "⦃", "["}:
+        return ()
+    local = dict(params)
+    result = []
+    for group, implicit in binder_fields(t[at : at + 96]):
+        if not group or not group[0][1]:
+            break
+        domain = group[0][1]
+        owner = ""
+        inputs, _ = function_inputs(scope, domain, local)
+        if len(domain) == 1 and domain[0].kind == "ident":
+            name = canonical(domain[0].value)
+            if name not in local:
+                owner = scope.nominal(name)
+        for key, _ in group:
+            if not implicit:
+                result.append((canonical(key), owner, inputs))
+            local[canonical(key)] = Declaration(False)
+    return tuple(result)
+
+
+def _constructors(
+    cmd: Command, start: int, name: str, record: Record, proof: bool, props: PropNames
+) -> None:
     """Constructor names introduce labels. Only constructors of a Prop are witnesses."""
+    params = props.binders(cmd.tokens[cmd.head : start])
     for i in outer_indices(cmd.tokens, start):
         if cmd.tokens[i].value != "|" or i + 1 >= len(cmd.tokens):
             continue
@@ -282,7 +308,10 @@ def _constructors(cmd: Command, start: int, name: str, record: Record, proof: bo
         token = cmd.tokens[pos]
         if len(name) + len(token.value) > 2048:
             raise ValueError("Qualified constructor name exceeds 2,048 characters")
-        record.projections[name + "." + canonical(token.value)] = Declaration(False, witness=proof)
+        fields = () if proof else _pattern_fields(cmd.tokens, pos + 1, props, params)
+        record.projections[name + "." + canonical(token.value)] = Declaration(
+            False, witness=proof, pattern_fields=fields
+        )
 
 
 def describe_record(
@@ -296,5 +325,6 @@ def describe_record(
     if cmd.kind in {"inductive", "coinductive"} or (
         cmd.kind == "class" and cmd.rest[0].value == "inductive"
     ):
-        _constructors(cmd, body, name, record, cmd.kind == "inductive" and is_predicate_type(typ))
+        proof = cmd.kind == "inductive" and is_predicate_type(typ)
+        _constructors(cmd, body, name, record, proof, props)
     return record

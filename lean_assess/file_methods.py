@@ -11,6 +11,7 @@ from .expected_dot import wrapped_member
 from .identifiers import canonical, components, first_component, parent_name
 from .model import Program, Token
 from .names import Declaration, Exports, member_owners
+from .pattern_fields import matched_fields
 from .receivers import Receivers
 from .result_terms import ResultTerms
 from .specialization import arity
@@ -38,6 +39,7 @@ class MethodLinks(Receivers):
         self.table = n.props.names.internal
         self.ambiguous = n.props.names.ambiguous
         self.prefixes = _prefixes(n.props.namespace)
+        self.fields: dict[int, tuple[int, Declaration]] = {}
         self.results: dict[int, Declaration] = {}
         self.functions: dict[int, Declaration] = {}
 
@@ -162,7 +164,9 @@ class MethodLinks(Receivers):
         return parameters.get(subject, [])
 
     def _payload(self, binder: int, i: int, input_type: list[Token]) -> Declaration | None:
-        """In a direct Option arm the some binder has the written element type."""
+        """A directly matched constructor can supply a field's written type."""
+        if i in self.fields and self.fields[i][0] == binder:
+            return self.fields[i][1]
         if i + 1 not in self.body.arms or self._word(i + 1) != "=>":
             return None
         pattern = binder + 1 + int(self._word(binder + 1) == ".")
@@ -173,6 +177,9 @@ class MethodLinks(Receivers):
         }:
             return None
         typ = input_type if self._word(self.body.first) == "|" else self._matched_parameter
+        return self._option_item(typ)
+
+    def _option_item(self, typ: list[Token]) -> Declaration | None:
         if not typ or len(typ) > 96:
             return None
         scope = self.n.scope_at(self.body.first)
@@ -276,6 +283,7 @@ class MethodLinks(Receivers):
         uses = self._receivers(names, local, {first for first, _ in calls.values()})
         self._leading(names, typ)
         if uses:
+            self.fields = matched_fields(self.n, typ)
             self._resolve(uses, typ)
             if any(self._word(i - 1) == ":=" for i in self.results.keys() | self.functions.keys()):
                 self._resolve(uses, typ)

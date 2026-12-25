@@ -373,8 +373,10 @@ class Callbacks(DirectCalls):
     def project(self, typ: list[Token], inherited: dict[str, Signature] | None = None) -> None:
         """Classify uses within an explicitly typed callback's own scope."""
         selected = self.selected()
+        self._patterns(typ)
         if (
             not selected
+            and not self.pattern_calls
             and not inherited
             and not self.ascribed
             and not self.methods
