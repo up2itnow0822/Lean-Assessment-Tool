@@ -172,6 +172,15 @@ def _generalize(props: ParameterScope, domain: list[Token], depth: int) -> None:
             props.section_slots.push(props.variables, key, var)
 
 
+def _variable_declaration(
+    props: ParameterScope, domain: list[Token], local: Exports
+) -> Declaration:
+    """Retain the parameter roles of a function passed as a section variable."""
+    decl = props.binding(domain, local)
+    inputs, _ = function_inputs(props, domain, local)
+    return replace(decl, inputs=inputs) if inputs else decl
+
+
 def register_variables(props: ParameterScope, tokens: list[Token], depth: int) -> None:
     """Record dependencies on earlier variables, shared by a whole binder group."""
     local: Exports = {}
@@ -185,10 +194,7 @@ def register_variables(props: ParameterScope, tokens: list[Token], depth: int) -
         domain = fields[0][1]
         _generalize(props, domain, depth)
         deps = tuple(k for k in mentioned(domain) if props.section_variable(k))
-        decl = props.binding(domain, local)
-        inputs, _ = function_inputs(props, domain, local)
-        if inputs:
-            decl = replace(decl, inputs=inputs)
+        decl = _variable_declaration(props, domain, local)
         item = Variable(
             depth,
             decl,

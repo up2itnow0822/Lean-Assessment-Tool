@@ -1007,3 +1007,8 @@ intermediate candidates, the review findings and the regression studies.
   for the 119 explicit inputs of the 49 CSLib signatures that include
   proofs. Recheck the exact wheel, all examples, saved reports, source
   files and both independent reviews before proposing a merge.
+- 2026-12-25 — Held the seventeenth archive before specialist review.
+  Anvil flagged the number of branches in section variable registration.
+  Separate the function signature lookup from registration and verify
+  both the generated interface and the unchanged behavior on the
+  9,246-file comparison before release.
