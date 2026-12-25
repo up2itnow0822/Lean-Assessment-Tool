@@ -2,14 +2,35 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable, Iterator
 from enum import Enum, auto
+from functools import cache
+from pathlib import Path
 from typing import Protocol
 
 from .identifiers import canonical
 from .model import Token
-from .names import TypeArguments, TypeSlot, Variable
-from .type_terms import ungroup
+from .names import Declaration, TypeArguments, TypeSlot, Variable
+from .type_terms import codomain, ungroup
+
+
+@cache
+def _init_types() -> dict[str, TypeArguments]:
+    """Load only when a later type depends on an argument with a default."""
+    table = Path(__file__).with_name("init-types.txt")
+    entries = map(json.loads, table.read_text(encoding="utf-8").splitlines())
+    return {
+        name: TypeArguments(tuple(TypeSlot(*slot) for slot in slots), tuple(output))
+        for name, slots, output in entries
+    }
+
+
+def signature_of(name: str, decl: Declaration | None) -> TypeArguments | None:
+    """A project declaration wins, even if its inputs all have concrete types."""
+    if decl and (decl.type_arguments or decl.arity):
+        return decl.type_arguments
+    return _init_types().get(name.removeprefix("_root_."))
 
 
 class Context(Enum):
@@ -54,6 +75,14 @@ def _implicit(scope: TypeScope, name: str, bound: dict[str, bool]) -> bool:
     return scope.auto_type(name)
 
 
+def _outputs(direct: dict[str, str], result: list[Token], body: list[Token]) -> tuple[str, ...]:
+    """Which type inputs can the expected result fix before the call?"""
+    if result:
+        return tuple(canonical(w) for w in codomain(result) if canonical(w) in direct.values())
+    inferred = direct.get(_identifier(body))
+    return (inferred,) if inferred else ()
+
+
 def generic_inputs(
     scope: TypeScope,
     groups: Iterable[tuple[list[tuple[str, list[Token]]], bool]],
@@ -85,8 +114,7 @@ def generic_inputs(
                 direct[label] = key
     if not direct:
         return None
-    output = _variable(result)[0] if result else direct.get(_identifier(body), "")
-    return TypeArguments(tuple(slots), output)
+    return TypeArguments(tuple(slots), _outputs(direct, result, body))
 
 
 def _supplies(args: list[list[Token]]) -> tuple[dict[str, list[Token]], Iterator[list[Token]]]:
@@ -116,7 +144,7 @@ def project_operands(
     signature: TypeArguments, args: list[list[Token]], context: Context, explicit: bool
 ) -> Iterator[tuple[list[Token], Context]]:
     """Match ordinary and named arguments in the function's own binder order."""
-    fixed = {signature.result} if context == Context.FIXED else set()
+    fixed = set(signature.result) if context == Context.FIXED else set()
     for (label, implicit, key, nested), value in _matched(signature, args, explicit):
         if implicit:
             if not flexible(value):

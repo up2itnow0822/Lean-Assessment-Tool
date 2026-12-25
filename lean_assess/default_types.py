@@ -16,7 +16,7 @@ from .identifiers import canonical
 from .model import Token
 from .names import Declaration
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS
-from .type_arguments import Context, flexible, project_operands
+from .type_arguments import Context, flexible, project_operands, signature_of
 from .type_terms import ARROWS, group_indices, lambda_arrow, let_parts, matching_pairs, ungroup
 
 # Init/Notation.lean and Lean/Elab/Extra.lean elaborate binary relations
@@ -42,20 +42,6 @@ _OPERANDS = {
     "•",
     "::",
 }
-_SHARED = {"Eq", "Ne", "LT.lt", "LE.le", "GT.gt", "GE.ge", "BEq.beq", "bne", "Dvd.dvd"}
-_INDEPENDENT = {
-    "HEq",
-    "HAdd.hAdd",
-    "HSub.hSub",
-    "HMul.hMul",
-    "HDiv.hDiv",
-    "HMod.hMod",
-    "HPow.hPow",
-    "HAppend.hAppend",
-    "Membership.mem",
-}
-_CONSTRUCTORS = {"id", "some", "Option.some", "Prod.mk", "Sum.inl", "Sum.inr", "List.cons"}
-_MINMAX = {"min", "max", "Min.min", "Max.max"}
 
 
 def _split(term: list[Token], cuts: list[int]) -> Iterator[list[Token]]:
@@ -82,49 +68,12 @@ def _spine(term: list[Token]) -> list[list[Token]]:
     return args
 
 
-def _application(args: list[list[Token]]) -> tuple[str, bool]:
-    """Consume the callee and a type argument if the caller fixed it."""
-    explicit = args[0][0].value == "@"
-    if explicit:
-        args.pop(0)
-    if not args:
-        return "", False
-    name = canonical(args.pop(0)[0].value).removeprefix("_root_.")
-    if explicit and args:
-        return name, not flexible(args.pop(0))
-    if args and len(args[0]) > 4 and args[0][2].value == ":=":
-        label = args[0][1].value
-        other = {"Sum.inl": "β", "Sum.inr": "α"}.get(name)
-        value = args.pop(0)[3:-1]
-        return name, label != other and not flexible(value)
-    return name, False
-
-
 def _shared(args: list[list[Token]]) -> Iterator[tuple[list[Token], Context]]:
     context = Context.INFER
     for arg in args:
         yield arg, context
         if not flexible(arg):
             context = Context.FIXED
-
-
-def _ordinary(
-    name: str, args: list[list[Token]], context: Context
-) -> Iterator[tuple[list[Token], Context]]:
-    if name in _SHARED or (name in _MINMAX and context != Context.FIXED):
-        yield from _shared(args)
-        return
-    if name in _INDEPENDENT or (name in _CONSTRUCTORS and context != Context.FIXED):
-        mode = Context.INFER
-    elif name in {"List.length", "Option.isSome", "Option.isNone", "Array.size"}:
-        mode = Context.OPEN
-    elif name == "List.replicate" and args and context != Context.FIXED:
-        yield args.pop(0), Context.FIXED
-        mode = Context.INFER
-    else:
-        mode = Context.FIXED
-    for arg in args:
-        yield arg, mode
 
 
 def _pipe(term: list[Token], outer: list[int]) -> list[list[Token]]:
@@ -288,42 +237,28 @@ def _items(
 class _Operands:
     resolve: Callable[[str], Declaration] | None
 
-    def _declared(
-        self, args: list[list[Token]], context: Context
-    ) -> Iterator[tuple[list[Token], Context]] | None:
-        """A project declaration takes precedence over a familiar spelling."""
-        explicit = args[0][0].value == "@"
-        first = int(explicit)
-        if not self.resolve or first >= len(args) or args[first][0].kind != "ident":
-            return None
-        name = canonical(args[first][0].value)
-        declaration = self.resolve(name)
-        arguments = args[first + 1 :]
-        if declaration.type_arguments:
-            return project_operands(declaration.type_arguments, arguments, context, explicit)
-        if declaration.arity:
-            return ((arg, Context.FIXED) for arg in arguments)
-        return None
-
     def _arguments(
         self, args: list[list[Token]], context: Context
     ) -> Iterator[tuple[list[Token], Context]]:
-        """Map visible operands to omitted type arguments of ordinary library calls."""
+        """Use the binder order of the callee for both named and positional inputs."""
         if not args:
             return
         head = ungroup(args[0])
         if head and head[0].value in {"fun", "λ"}:
             yield from _lambda(head, args[1:], context)
             return
-        if (operands := self._declared(args, context)) is not None:
-            yield from operands
+        explicit = args[0][0].value == "@"
+        if explicit:
+            args = args[1:]
+        if not args:
             return
-        name, fixed = _application(args)
-        if fixed:
-            for arg in args:
-                yield arg, Context.FIXED
+        name = canonical(args[0][0].value)
+        decl = self.resolve(name) if self.resolve and args[0][0].kind == "ident" else None
+        if signature := signature_of(name, decl):
+            yield from project_operands(signature, args[1:], context, explicit)
         else:
-            yield from _ordinary(name, args, context)
+            for arg in args[1:]:
+                yield arg, Context.FIXED
 
     def _pieces(self, term: list[Token], context: Context) -> Iterator[tuple[list[Token], Context]]:
         """Separate logical clauses, then comparisons, then arithmetic operands."""

@@ -159,5 +159,6 @@ source and dependencies you trust.
 ```sh
 python3 -m unittest -v tests.test_term_scopes tests.test_default_bindings tests.test_operations tests.test_operation_contexts tests.test_library_inputs
 lean --run tools/InputOracle.lean | diff -u lean_assess/std-inputs.txt -
+lean --run tools/ExportTypeInputs.lean | diff -u lean_assess/init-types.txt -
 python3 -m tools.library_study --trusted-reference /path/to/lean4-4.38.0-rc2
 ```

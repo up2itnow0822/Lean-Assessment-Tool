@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
-from itertools import pairwise
+from itertools import chain, pairwise
 from typing import Protocol
 
 from .domain_names import Earlier, automatic_names, default_names, mentioned
@@ -25,7 +25,7 @@ from .names import Arity, Declaration, Exports, Parameter, Parameters, Record, U
 from .section_vars import SectionSlots
 from .specialization import arity
 from .syntax import NAMED_PROGRAMS, TYPES, Command, signature_tokens
-from .type_arguments import generic_inputs
+from .type_arguments import generic_inputs, signature_of
 from .type_terms import arrow_domains, matching_pairs, ungroup
 
 
@@ -124,6 +124,16 @@ def _type_inputs(decl: Declaration, fields: list[Token]) -> Declaration:
     return replace(decl, class_slots=class_slots(fields), proposition_input=takes_prop)
 
 
+def _generic_alias(decl: Declaration, scope: ParameterScope, rhs: list[Token]) -> Declaration:
+    """An explicit function alias retains its original labels and implicit binders."""
+    term = ungroup(rhs)
+    if len(term) != 2 or term[0].value != "@" or term[1].kind != "ident":
+        return decl
+    name = canonical(term[1].value)
+    profile = signature_of(name, scope._head(name, None))
+    return replace(decl, type_arguments=profile) if profile else decl
+
+
 def with_type_arguments(
     decl: Declaration,
     scope: ParameterScope,
@@ -133,9 +143,14 @@ def with_type_arguments(
     slots: Parameters,
 ) -> Declaration:
     """Record how an application of this function might elaborate in a future domain."""
-    if not head or len(head) > 192 or (slots and not any(p.implicit for p in slots)):
+    if len(head) + len(typ) > 192 or (slots and not any(p.implicit for p in slots)):
         return decl
-    profile = generic_inputs(scope, binder_fields(head), typ, rhs)
+    if head and head[-1].value in {":=", "|", "where"}:
+        head = head[:-1]
+    if not head and not typ:
+        return _generic_alias(decl, scope, rhs)
+    groups = chain(binder_fields(head), arrow_groups(typ))
+    profile = generic_inputs(scope, groups, typ, rhs)
     return replace(decl, type_arguments=profile) if profile else decl
 
 

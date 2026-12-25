@@ -115,6 +115,7 @@ def _doctor() -> int:
         "report-v1.schema.json",
         "std-predicates.txt",
         "std-inputs.txt",
+        "init-types.txt",
         "cslib-scope.txt",
         "public-names.txt",
         "keywords.txt",

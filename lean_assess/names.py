@@ -65,7 +65,7 @@ class TypeArguments(NamedTuple):
     """Parameters that directly constrain an implicit type, and the result type."""
 
     slots: tuple[TypeSlot, ...]
-    result: str
+    result: tuple[str, ...]
 
 
 class Uses(NamedTuple):
