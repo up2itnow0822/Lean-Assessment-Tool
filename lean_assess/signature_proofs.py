@@ -15,7 +15,7 @@ from .local_terms import proof_value
 from .model import Span, Token
 from .names import Declaration, Exports, TypeArguments
 from .nested import Nested
-from .signature_roles import shared_roles
+from .signature_roles import bound_value, shared_roles
 from .signature_terms import (
     COMPARISONS,
     RELATIONS,
@@ -25,9 +25,10 @@ from .signature_terms import (
     branches,
     equations,
     pieces,
+    tactic_result,
 )
 from .type_arguments import matched_operands, partition_arguments, result_operands, signature_of
-from .type_terms import Binding, local_binding, typed_binders, ungroup
+from .type_terms import Binding, local_binding, typed_binders
 
 
 def _hole(arg: list[Token], n: Nested) -> None:
@@ -77,20 +78,9 @@ class _Operands:
         inner = scope.helper_binders(header, self.local)
         role = scope.role(typ, inner) if typ else None
         rhs = replace(self, local=inner).read(value, role, depth)
-        if typ:
-            decl = scope.typed_value(typ, inner, header)
-        else:
-            decl = scope.inferred(value, inner)
-            target = ungroup(value)
-            if len(target) == 2 and target[0].value == "@":
-                target = target[1:]
-            if not header and len(target) == 1 and target[0].kind == "ident":
-                key = canonical(target[0].value)
-                original = scope._head(key, inner)
-                generic = original.type_arguments if key in inner else signature_of(key, original)
-                decl = replace(original, type_arguments=generic)
-            if rhs:
-                decl = replace(decl, witness=True)
+        decl = bound_value(binding, scope, inner)
+        if rhs and not typ:
+            decl = replace(decl, witness=True)
         env = self.local | {name: decl} if name else self.local
         return replace(self, local=env)
 
@@ -167,8 +157,11 @@ class _Operands:
         if arms := branches(term):
             results = [self.read(arm, required, depth) for arm in arms[1:]]
             return all(results)
-        if [t.value for t in term[:2]] == ["by", "exact"]:
-            return self.read(term[2:], required, depth)
+        if tactic := tactic_result(term):
+            child = self
+            for binding in tactic[0]:
+                child = child._binding(binding, depth)
+            return child.read(tactic[1], required, depth)
         if units := list(pieces(term)):
             for value, role in units:
                 self.read(value, role, depth)

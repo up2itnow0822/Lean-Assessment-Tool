@@ -136,14 +136,18 @@ def _result_colon(tokens: list[Token], pairs: dict[int, int], left: int, end: in
     return None
 
 
-def _ascription(tokens: list[Token], pairs: dict[int, int], left: int, end: int) -> list[Token]:
+def _ascription(
+    tokens: list[Token], pairs: dict[int, int], left: int, end: int, *, whole: bool = False
+) -> list[Token]:
     """Recognize a complete (term : type), without treating a binder as an operand."""
     if not 4 <= end - left <= 512:
         return []
     split = _result_colon(tokens, pairs, left, end)
     if split is None:
         return []
-    if _binder(tokens, left, split, end):
+    # A complete expression cannot be a binder, even if a lone name
+    # and its type are enclosed in a second pair of parentheses.
+    if not whole and _binder(tokens, left, split, end):
         return []
     return tokens[split + 1 : end]
 
@@ -153,7 +157,7 @@ def ascribed_domain(rhs: list[Token]) -> list[Token]:
     pairs = matching_pairs(rhs)
     i, end = 0, len(rhs) - 1
     while i < end and rhs[i].value == "(" and pairs.get(i) == end:
-        if domain := _ascription(rhs, pairs, i, end):
+        if domain := _ascription(rhs, pairs, i, end, whole=True):
             return domain
         i, end = i + 1, end - 1
     return []

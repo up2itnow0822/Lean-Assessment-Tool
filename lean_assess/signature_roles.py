@@ -13,9 +13,9 @@ from .application_terms import applied_lambda, atoms, data_result
 from .identifiers import canonical, first_component
 from .local_terms import proof_value
 from .model import Span, Token
-from .names import Exports, TypeArguments
+from .names import Declaration, Exports, TypeArguments
 from .prop_types import DATA_TYPES, PropNames
-from .signature_terms import Call, Equation, annotated, application, branches, pieces
+from .signature_terms import Call, Equation, annotated, application, branches, pieces, tactic_result
 from .type_arguments import matched_operands, result_operands, signature_of
 from .type_terms import Binding, local_binding, match_results, ungroup
 
@@ -36,6 +36,22 @@ _FAMILY = {
 }
 _FAMILIES = set(_FAMILY.values())
 Path = tuple[tuple[str, str], ...]
+
+
+def bound_value(binding: Binding, scope: PropNames, inner: Exports) -> Declaration:
+    """Preserve an alias's input and output types in its defining environment."""
+    _, header, typ, value, _ = binding
+    if typ:
+        return scope.typed_value(typ, inner, header)
+    target = ungroup(value)
+    if len(target) == 2 and target[0].value == "@":
+        target = target[1:]
+    if not header and len(target) == 1 and target[0].kind == "ident":
+        key = canonical(target[0].value)
+        original = scope._head(key, inner)
+        generic = original.type_arguments if key in inner else signature_of(key, original)
+        return replace(original, type_arguments=generic)
+    return scope.inferred(value, inner)
 
 
 @dataclass
@@ -84,18 +100,18 @@ class _Shared:
             return False
         return None
 
-    def _binding(self, binding: Binding, path: Path, depth: int) -> None:
-        name, header, typ, value, body = binding
+    def _binding(self, binding: Binding) -> _Shared:
+        name, header, _, value, _ = binding
+        if not name:
+            return self
         env = self.scope.helper_binders(header, self.local)
-        decl = self.scope.typed_value(typ, env, header) if typ else self.scope.inferred(value, env)
+        decl = bound_value(binding, self.scope, env)
         aliases = self.aliases.copy()
-        if name:
-            env = self.local | {name: decl}
-            if header:
-                aliases.pop(name, None)
-            else:
-                aliases[name] = (self, value)
-        replace(self, local=env, aliases=aliases).visit(body, path, depth + 1)
+        if header:
+            aliases.pop(name, None)
+        else:
+            aliases[name] = (self, value)
+        return replace(self, local=self.local | {name: decl}, aliases=aliases)
 
     def _lambda(self, term: list[Token], path: Path, depth: int) -> bool:
         result = applied_lambda(term, self.scope.notation.argument)
@@ -175,7 +191,7 @@ class _Shared:
             origin.visit(value, path, depth + 1)
             return True
         if local := local_binding(term):
-            self._binding(local, path, depth)
+            self._binding(local).visit(local[-1], path, depth + 1)
             return True
         if arms := branches(term):
             for value in arms[1:]:
@@ -185,22 +201,27 @@ class _Shared:
             for value in match_results(term):
                 self.visit(value, path, depth + 1)
             return True
-        if [t.value for t in term[:2]] == ["by", "exact"]:
-            self.visit(term[2:], path, depth + 1)
+        if tactic := tactic_result(term):
+            child = self
+            for binding in tactic[0]:
+                child = child._binding(binding)
+            child.visit(tactic[1], path, depth + 1)
             return True
         return self._lambda(term, path, depth)
 
     def _application(self, term: list[Token], path: Path, depth: int) -> None:
         call = application(term)
-        if not call or first_component(call.name) in self.local:
+        if not call:
             return
-        sig = signature_of(call.name, self.scope._head(call.name, self.local))
+        shadowed = first_component(call.name) in self.local
+        decl = self.scope._head(call.name, self.local)
+        sig = decl.type_arguments if shadowed else signature_of(call.name, decl)
         if not sig:
             return
         if sig.direct_result:
             for item in result_operands(sig, call.args, call.explicit):
                 self.visit(item, path, depth + 1)
-        else:
+        elif not shadowed:
             self._fields(call, sig, path, depth)
 
 

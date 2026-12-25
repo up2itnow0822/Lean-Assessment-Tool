@@ -11,7 +11,14 @@ from .model import Token
 from .show_terms import ascribed_domain, shown_domain
 from .syntax import QUANTIFIERS
 from .type_arguments import partition_arguments
-from .type_terms import conditional_arms, group_indices, local_binding, matching_pairs, ungroup
+from .type_terms import (
+    Binding,
+    conditional_arms,
+    group_indices,
+    local_binding,
+    matching_pairs,
+    ungroup,
+)
 
 COMPARISONS = {"=", "≠", "≍"}
 RELATIONS = {"Eq", "Ne", "HEq"}
@@ -56,6 +63,20 @@ def annotated(term: list[Token]) -> tuple[list[Token], list[Token]]:
     if typ := shown_domain(bare):
         return ungroup(bare[len(typ) + 2 :]), typ
     return bare, []
+
+
+def tactic_result(term: list[Token]) -> tuple[list[Binding], list[Token]] | None:
+    """Recognize a short block of local definitions ending in a single exact."""
+    if not term or term[0].value != "by":
+        return None
+    steps = term[1:]
+    bindings = []
+    while binding := local_binding(steps):
+        bindings.append(binding)
+        steps = binding[-1]
+    if not steps or steps[0].value != "exact":
+        return None
+    return bindings, steps[1:]
 
 
 def _explicit(app: Call) -> Equation | None:

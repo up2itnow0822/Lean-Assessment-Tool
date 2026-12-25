@@ -78,9 +78,58 @@ def shipments(proof):
     return "\n".join(lines) + "\n", sites, links
 
 
+# In each comparison the *opposite* side tells us what kind of value
+# the two missing inputs of the relay call must produce.
+RESULTS = [
+    "(({v} : {t}))",
+    "(show _ from {v})",
+    "((fun (x : _) => x) {v})",
+    "(match true with | _ => {v})",
+    "(let item : {t} := {v}; item)",
+    "(let f := @id; f {v})",
+    "(let f := @relay; f stamp {v})",
+    "(let f := @relay; f stamp ({v} : {t}))",
+    "(let f := @relay; let g := @f; g stamp {v})",
+    "({v} |> relay stamp)",
+    "(by exact id {v})",
+    "(by let a := {v}; exact a)",
+]
+
+
+def lifted():
+    lines: list[str] = [*PRELUDE.splitlines()]
+    sites = []
+    links = {}
+    for i, (form, (value, typ)) in enumerate(
+        product(
+            RESULTS,
+            [("paid", "True"), ("confirmed", "True"), ("amount", "Nat"), ("registered", "Nat")],
+        )
+    ):
+        item = form.format(v=value, t=typ)
+        name = f"shipment{i}"
+        source = "(relay (by exact sorry) (by exact sorry))"
+        claim = f"PLift.up {source} = PLift.up {item}"
+        lines.append(f"def {name} (paid : True) (amount : Nat) (_ok : {claim}) := amount")
+        links[name] = []
+        if typ == "Nat":
+            sites.extend(
+                (len(lines), col + 1)
+                for col in (lines[-1].index("sorry"), lines[-1].rindex("sorry"))
+            )
+            links[name] = [target for target in ("registered", "stamp", "relay") if target in claim]
+    return "\n".join(lines) + "\n", sites, links
+
+
 class SharedFields(unittest.TestCase):
     def inspect(self, reader):
-        text, sites, links = shipments("(relay stamp (by let _approvalNote := stamp; exact sorry))")
+        self.compare(
+            reader, shipments("(relay stamp (by let _approvalNote := stamp; exact sorry))")
+        )
+        self.compare(reader, lifted())
+
+    def compare(self, reader, sample):
+        text, sites, links = sample
         report = reader(text)
         self.assertEqual(report["summary"]["uncertain_regions"], 0)
         self.assertEqual(locations(report), sites)
