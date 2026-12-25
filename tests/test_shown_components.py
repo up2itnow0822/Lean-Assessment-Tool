@@ -144,9 +144,38 @@ def amounts():
     return "\n".join(lines) + "\n", expected, errors
 
 
+def quantified():
+    """No alias in the shown proof may affect a later program or proof."""
+    lines = []
+    expected = {}
+    errors = []
+    proofs = (
+        ("∀ n : Nat, n = n", "fun _ => rfl"),
+        ("∃ n : Nat, n = 2", "⟨2, rfl⟩"),
+    )
+    shapes = ("let k := 2; ALIAS; DONE", "(let k := 2; ALIAS; DONE)", "ALIAS; let j := 3; DONE")
+    aliases = ("let Nat := True", "let True := Nat")
+    for (domain, term), shape, alias, lead, typed in itertools.product(
+        proofs, shapes, aliases, (" ", "\n  "), (False, True)
+    ):
+        name = f"subtotal{len(expected)}"
+        expected[name] = []
+        proof = shape.replace("ALIAS", alias).replace("DONE", term)
+        typ = f" : {domain}" if typed else ""
+        text = f"def {name} : Nat :={lead}let _p{typ} := show {domain} from {proof}"
+        lines.extend(text.splitlines())
+        if alias == "let Nat := True":
+            lines.append("  (sorry : Nat)")
+            errors.append((len(lines), 4, "COR001"))
+        else:
+            lines.append("  let _p := (sorry : True); 6")
+            lines.append(f"#guard {name} == 6")
+    return "\n".join(lines) + "\n", expected, errors
+
+
 class BindingResults(unittest.TestCase):
     def compare(self, reader):
-        for generate in (charges, amounts):
+        for generate in (charges, amounts, quantified):
             with self.subTest(generate.__name__):
                 text, expected, errors = generate()
                 result = reader(text)

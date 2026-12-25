@@ -40,7 +40,7 @@ EXPRESSIONS = (
 
 
 def examples():
-    lines = INTRO.splitlines()
+    lines: list[str] = [*INTRO.splitlines()]
     expected = {"limit": []}
     target = []
     for i, form in enumerate(FORMS):

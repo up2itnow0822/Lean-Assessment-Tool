@@ -21,11 +21,12 @@ from .names import Exports, Record
 from .pair_fields import result_pair
 from .prop_types import PropNames, proof_head, proof_value
 from .recursion import RecursiveGroups
+from .recursive_layout import RECURSION_HINTS
 from .references import record_operations
 from .resolution import DATA
 from .result_bodies import ResultBodies
 from .show_terms import explicit_results, shown_proof
-from .syntax import LOCAL_BINDINGS, RECURSION_HINTS, outer_indices
+from .syntax import LOCAL_BINDINGS, outer_indices
 from .term_opens import TermOpens
 from .type_terms import codomain, matching_pairs, value_range
 

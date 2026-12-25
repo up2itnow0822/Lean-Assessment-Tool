@@ -8,6 +8,9 @@ from .model import CLOSE, Token
 from .syntax import LOCAL_BINDINGS
 from .term_starts import starts_term
 
+RECURSION_HINTS = {"decreasing_by", "termination_by", "termination_by?", "monotonicity_by"}
+RESULT_TAIL = RECURSION_HINTS | {"where"}
+
 # In the core library these are alternatives of tactics. Unlike match
 # patterns, their bodies start immediately after the vertical bar.
 CHOICES = {"first", "solve", "first_par", "attempt_all", "attempt_all_par"}

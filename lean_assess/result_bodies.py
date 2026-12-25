@@ -9,9 +9,9 @@ from .pair_fields import Pair, ascribed_pairs, project_pair
 from .pair_steps import PairSteps
 from .records import Projection
 from .recursion import RecursiveGroups
-from .recursive_layout import Scope
+from .recursive_layout import RESULT_TAIL, Scope
 from .result_helpers import ResultHelpers
-from .syntax import LOCAL_BINDINGS, RESULT_TAIL
+from .syntax import LOCAL_BINDINGS
 from .type_terms import lambda_arrow
 
 

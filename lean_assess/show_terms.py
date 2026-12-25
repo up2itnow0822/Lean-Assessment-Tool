@@ -9,8 +9,8 @@ from .model import CLOSE, Token
 from .names import Exports
 from .prop_types import PROOF_VALUES, PropNames
 from .records import Projection
-from .recursive_layout import Scope
-from .syntax import BINDER_PREFIXES, FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS, RESULT_TAIL
+from .recursive_layout import RESULT_TAIL, Scope
+from .syntax import BINDER_PREFIXES, FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS
 from .type_terms import group_span, matching_pairs, returned_binding, ungroup
 
 

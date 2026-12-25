@@ -15,8 +15,6 @@ from .scoped import command_scopes, mark_expression_scopes
 # The fun parser accepts both spellings. Keep the source token unchanged
 # for excerpts, offsets and comparison fingerprints. Match arms use =>.
 FUN_ARROWS = frozenset({"=>", "↦"})
-RECURSION_HINTS = {"decreasing_by", "termination_by", "termination_by?", "monotonicity_by"}
-RESULT_TAIL = RECURSION_HINTS | {"where"}
 PROOF_KINDS = {"theorem", "lemma", "corollary", "proposition", "fact"}
 VALUES = {"def", "abbrev", "opaque", "instance", "example", "axiom", "constant"}
 LOCAL_BINDINGS = {"let", "have", "letI", "haveI"}
