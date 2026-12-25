@@ -49,9 +49,11 @@ def declaration_slot(tokens: list[Token], head: int) -> int:
 def declaration_token(tokens: list[Token], head: int) -> Token | None:
     """Locate a written name in a command that can introduce one."""
     slot = declaration_slot(tokens, head)
-    if slot < len(tokens) and tokens[slot].kind == "ident":
-        return tokens[slot]
-    return None
+    if slot >= len(tokens) or tokens[slot].kind != "ident":
+        return None
+    if tokens[head].value == "unif_hint" and tokens[slot].value == "where":
+        return None
+    return tokens[slot]
 
 
 def first_component(name: str) -> str:

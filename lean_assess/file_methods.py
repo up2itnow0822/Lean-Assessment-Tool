@@ -227,8 +227,8 @@ class MethodLinks(Receivers):
     def _owner(self, key: str, context: Exports) -> Declaration | None:
         if key in context:
             return context[key]
-        if key in self.n.props.variables:
-            return self.n.props.variables[key][-1].declaration
+        if bound := self.n.props.section_variable(key):
+            return bound.declaration
         return None
 
     def _resolve(self, uses: dict[int, str], typ: list[Token]) -> None:

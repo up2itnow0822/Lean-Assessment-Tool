@@ -117,6 +117,7 @@ class Variable(NamedTuple):
     proof: bool | None
     dependencies: tuple[str, ...]
     position: int
+    generalized: bool = False
 
 
 @dataclass(slots=True)

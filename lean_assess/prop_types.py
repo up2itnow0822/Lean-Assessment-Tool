@@ -209,7 +209,7 @@ class PropNames(ValueScope):
         visible: list[Token],
         captured: set[str],
     ) -> Parameters:
-        if cmd.kind not in {"def", "abbrev", "opaque", "axiom", "constant"}:
+        if cmd.kind not in {"def", "abbrev", "opaque", "axiom", "constant", "unif_hint"}:
             return ()
         header = cmd.header(typ, body)
         return parameters(
@@ -218,7 +218,9 @@ class PropNames(ValueScope):
 
     def _signature(self, cmd: Command, sig: Registration) -> Declaration:
         header = cmd.header(sig.typ, sig.body)
-        decl = self._result_type(cmd, sig, header)
+        # Init.NotationExtra expands a named hint to a definition of a
+        # predicate. A later term inhabiting that predicate is a proof.
+        decl = Declaration(True) if cmd.kind == "unif_hint" else self._result_type(cmd, sig, header)
         slots = sig.inputs
         if cmd.kind in TYPES and decl.predicate:
             slots = type_section(self, cmd, header[cmd.parameters_start :], sig.typ, sig.record)

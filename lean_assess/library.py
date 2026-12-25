@@ -86,3 +86,29 @@ class Library:
 
 
 LIBRARY = Library.read()
+
+# Extracted from the pinned toolchain at release time. No import is executed here.
+STANDARD = frozenset(
+    Path(__file__).with_name("std-predicates.txt").read_text(encoding="utf-8").splitlines()
+)
+PUBLIC_NAMES = frozenset(
+    Path(__file__).with_name("public-names.txt").read_text(encoding="utf-8").splitlines()
+)
+PROPS = STANDARD | {
+    "!",
+    "decide",
+    "Bool.not",
+    "Option.isSome",
+    "Option.isNone",
+    "¬",
+    "Fact",
+    "Function.Injective",
+    "Function.Surjective",
+    "Function.Bijective",
+    "IsEmpty",
+    "IsEquiv",
+}
+
+INPUT_NAMES = {
+    label.rpartition(".")[2] for label, decl in LIBRARY.declarations.items() if decl.inputs
+}

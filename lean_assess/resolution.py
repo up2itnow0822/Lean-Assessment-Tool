@@ -5,11 +5,10 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from itertools import chain
-from pathlib import Path
 
 from .identifiers import KEYWORDS, canonical, first_component, parent_name
 from .lexer import BOOL_LITERALS
-from .library import LIBRARY
+from .library import INPUT_NAMES, LIBRARY, PROPS, PUBLIC_NAMES, STANDARD
 from .names import (
     Arity,
     Declaration,
@@ -26,28 +25,6 @@ from .names import (
 from .operations import COMPATIBILITY, CONSTANTS, IDENTITIES, PARTIAL
 from .syntax import Command
 from .visibility import ImportIndex, Visible
-
-# Extracted from the pinned toolchain at release time. No import is executed here.
-STANDARD = frozenset(
-    Path(__file__).with_name("std-predicates.txt").read_text(encoding="utf-8").splitlines()
-)
-PUBLIC_NAMES = frozenset(
-    Path(__file__).with_name("public-names.txt").read_text(encoding="utf-8").splitlines()
-)
-PROPS = STANDARD | {
-    "!",
-    "decide",
-    "Bool.not",
-    "Option.isSome",
-    "Option.isNone",
-    "¬",
-    "Fact",
-    "Function.Injective",
-    "Function.Surjective",
-    "Function.Bijective",
-    "IsEmpty",
-    "IsEquiv",
-}
 
 DATA = {
     "Nat",
@@ -119,9 +96,6 @@ PRIMITIVES = {
 STANDARD_SPACES = Namespaces()
 for _name in STANDARD | LIBRARY.declarations.keys() | CONSTANTS.keys():
     STANDARD_SPACES.add(parent_name(_name))
-INPUT_NAMES = {
-    label.rpartition(".")[2] for label, decl in LIBRARY.declarations.items() if decl.inputs
-}
 
 
 def _select(possible: set[Declaration], supplied: int | None) -> Declaration:
@@ -229,7 +203,7 @@ class Resolution:
 
     def nominal(self, name: str) -> str:
         """Keep an unambiguously declared receiver type in its defining scope."""
-        if name.startswith("_root_.") or name in self.variables:
+        if name.startswith("_root_.") or self.section_variable(name):
             return name
         prefix = canonical(self.namespace.removesuffix("."))
         while prefix:
@@ -292,8 +266,8 @@ class Resolution:
     def _call_inputs(self, name: str, local: Exports) -> Parameters:
         first = first_component(name)
         receiver = local.get(first)
-        if not receiver and first in self.variables:
-            receiver = self.variables[first][-1].declaration
+        if not receiver and (bound := self.section_variable(first)):
+            receiver = bound.declaration
         if receiver is None:
             if decl := self._find(name, None):
                 return decl.inputs
@@ -344,8 +318,8 @@ class Resolution:
             return ""
         first = first_component(name)
         receiver = local.get(first) if local else None
-        if not receiver and first in self.variables:
-            receiver = self.variables[first][-1].declaration
+        if not receiver and (bound := self.section_variable(first)):
+            receiver = bound.declaration
         if receiver and name != first:
             return self.field_operation(receiver, name[len(first) + 1 :])
         if decl := self._find(name, None):
@@ -360,9 +334,24 @@ class Resolution:
         part = name.rpartition(".")[2]
         return part if part in PARTIAL else ""
 
+    def section_variable(self, name: str) -> Variable | None:
+        """Lean re-elaborates section binders in the context of each command."""
+        bindings = self.variables.get(name)
+        if not bindings:
+            return None
+        current = bindings[-1]
+        # An inferred parameter in `variable [C α]` is needed only as long
+        # as α has no declaration. A written binder always takes precedence.
+        if current.generalized and self._constant(name, None) is not None:
+            return None
+        return current
+
     def _find(self, name: str, supplied: int | None) -> Declaration | None:
-        if name in self.variables:
-            return self.variables[name][-1].declaration
+        if bound := self.section_variable(name):
+            return bound.declaration
+        return self._constant(name, supplied)
+
+    def _constant(self, name: str, supplied: int | None) -> Declaration | None:
         if name.startswith("_root_."):
             return self._lookup(name[7:])
         qualified = first_component(name) != name

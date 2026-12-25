@@ -164,7 +164,9 @@ def _project_body(
 
 def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> Unit | None:
     typ, body = cmd.signature()
-    if cmd.kind in ACTIONS | META:
+    # The bracketed binders of a unification hint introduce real parameters
+    # for the constraints after `where`. Other macros use arbitrary syntax.
+    if cmd.kind in ACTIONS | META and cmd.kind != "unif_hint":
         body = cmd.head + 1
     semantic = _semantic_declaration(program.semantic, cmd, body)
     proof = _is_proof(cmd, typ, body, props) if semantic is None else semantic

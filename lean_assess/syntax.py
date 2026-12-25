@@ -37,7 +37,7 @@ META = {"macro", "macro_rules", "elab", "elab_rules", "syntax"} | {
 }
 EVAL = {"#eval", "#eval!", "#html"}
 ACTIONS = EVAL | {"initialize", "builtin_initialize", "run_cmd", "run_meta"}
-NAMED = VALUES | TYPES | PROOF_KINDS
+NAMED = VALUES | TYPES | PROOF_KINDS | {"unif_hint"}
 PROGRAM_KINDS = VALUES | TYPES | META | ACTIONS
 NAMED_PROGRAMS = (NAMED & PROGRAM_KINDS) - {"example"}
 CHECKS = {"#guard", "#guard_msg_kind", *GUARD_DIRECTIVES}
@@ -208,7 +208,8 @@ def _alias_allowed(tokens: list[Token], i: int, start: int) -> bool:
 def _after_operand(tokens: list[Token], i: int, start: int, check: Token) -> bool:
     # An extension such as "lemma" should end a check only with evidence
     # of a fresh declaration. A function application can cross lines.
-    if tokens[i].value not in ORDINARY:
+    # A hint already has a validated binder list, where and turnstile.
+    if tokens[i].value not in ORDINARY or tokens[i].value == "unif_hint":
         return True
     # Only an explicit proof extension at command indentation can
     # interrupt a check with a word that is also a legal Lean name.
@@ -324,6 +325,8 @@ def _boundaries(tokens: list[Token], guards: dict[int, int]) -> Iterator[tuple[i
 
 def _wrapped_command(tokens: list[Token], i: int) -> bool:
     t = tokens[i]
+    if t.value == "unif_hint":
+        return unification_hint(tokens, i)
     if t.value in ORDINARY:
         return t.value in PROOF_KINDS | {"constant"} and has_signature(tokens, i)
     if t.value == "@":
@@ -424,18 +427,22 @@ class Scope:
     def exposed(self, cmd: Command) -> bool:
         if not cmd.local_name() or {"private", "local"} & cmd.modifiers:
             return False
-        return self.public or "public" in cmd.modifiers
+        return self.public or "public" in cmd.modifiers or cmd.kind == "unif_hint"
 
     def exported_signature(self, cmd: Command) -> bool:
         if not self.module or cmd.kind not in NAMED:
             return False
         if cmd.modifiers & {"private", "local"}:
             return False
-        return "public" in cmd.modifiers or (self.public and cmd.kind != "example")
+        return (
+            cmd.kind == "unif_hint"
+            or "public" in cmd.modifiers
+            or (self.public and cmd.kind != "example")
+        )
 
     def exported_body(self, cmd: Command) -> bool:
         if "no_expose" in cmd.modifiers:
             return False
-        if cmd.kind in TYPES or cmd.kind in {"abbrev", "instance"}:
+        if cmd.kind in TYPES or cmd.kind in {"abbrev", "instance", "unif_hint"}:
             return True
         return "expose" in cmd.modifiers or (self.expose and cmd.kind == "def")

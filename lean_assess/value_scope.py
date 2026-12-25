@@ -119,8 +119,8 @@ class ValueScope(OpenScope):
         if not term or term[0].kind != "ident":
             return False
         name = canonical(term[0].value)
-        if len(term) == 1 and name not in local and name in self.variables:
-            return self.variables[name][-1].proof is True
+        if len(term) == 1 and name not in local and (bound := self.section_variable(name)):
+            return bound.proof is True
         decl = self._head(name, local)
         return decl.witness and _whole_application(term, decl)
 
@@ -128,10 +128,10 @@ class ValueScope(OpenScope):
         """A known proof spelling is only a fallback after lexical lookup."""
         if name in local:
             return local[name].witness
-        if name in self.variables:
-            return self.variables[name][-1].proof is True
+        if bound := self.section_variable(name):
+            return bound.proof is True
         first = first_component(name)
-        if first in local or first in self.variables or name in self.recursive:
+        if first in local or self.section_variable(first) or name in self.recursive:
             return False
         decl = self._find(name, None)
         return decl is None or decl.witness
@@ -142,8 +142,8 @@ class ValueScope(OpenScope):
         first = first_component(name)
         if first != name:
             source = binders.get(first) if binders else None
-            if not source and first in self.variables:
-                source = self.variables[first][-1].declaration
+            if not source and (bound := self.section_variable(first)):
+                source = bound.declaration
             if source:
                 return self._project(source, name[len(first) + 1 :])
             if declared := self._find(name, supplied):

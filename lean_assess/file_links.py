@@ -72,7 +72,7 @@ def _local_positions(
     for start in n.open_terms:
         selected.update(n.scope_at(start).opened.selections())
     for i, name in free:
-        if name in n.binders or name in n.props.variables or i in n.open_labels:
+        if name in n.binders or n.props.section_variable(name) or i in n.open_labels:
             continue
         local.discard(i)
         if name in selected or candidates[i].rpartition(".")[2] in n.props.names.leaves:
@@ -128,7 +128,7 @@ def _signature(body: ResultTerms, program: Program) -> None:
         key = first_component(name)
         if i in labels:
             program.local_tokens.add(n.tokens[i].start)
-        elif visible.get(key, n.body) <= i or key in n.props.variables:
+        elif visible.get(key, n.body) <= i or n.props.section_variable(key):
             program.local_tokens.add(n.tokens[i].start)
             if "." in name:
                 signature[i] = name

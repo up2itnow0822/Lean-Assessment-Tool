@@ -13,7 +13,7 @@ from .model import Token
 from .names import Arity, Declaration, Exports, Parameter, Parameters, Record, Variable
 from .section_vars import SectionSlots
 from .specialization import arity
-from .syntax import QUANTIFIERS, TYPES, VALUES, Command, signature_tokens
+from .syntax import NAMED_PROGRAMS, QUANTIFIERS, TYPES, Command, signature_tokens
 from .type_terms import ARROWS, arrow_domains, matching_pairs, typed_binders, ungroup
 
 
@@ -22,6 +22,8 @@ class ParameterScope(Protocol):
 
     variables: dict[str, list[Variable]]
     section_slots: SectionSlots
+
+    def section_variable(self, name: str) -> Variable | None: ...
 
     def nominal(self, name: str) -> str: ...
 
@@ -188,7 +190,7 @@ def declared_inputs(
     decl: Declaration, cmd: Command, header: list[Token], typ: list[Token], slots: Parameters
 ) -> Declaration:
     """Keep the arity of a direct alias when it introduces no inputs of its own."""
-    if cmd.kind not in TYPES and cmd.kind not in VALUES:
+    if cmd.kind not in NAMED_PROGRAMS:
         return decl
     if cmd.kind in TYPES:
         decl = _type_inputs(decl, header[cmd.parameters_start :])
@@ -219,8 +221,8 @@ def _class_uses(props: ParameterScope, typ: list[Token]) -> Iterator[tuple[str, 
 
 def _visibility(props: ParameterScope, key: str, depth: int, implicit: bool) -> None:
     """The command 'variable {α}' changes binder visibility in this scope."""
-    if prior := props.variables.get(key):
-        binding = prior[-1]._replace(depth=depth, implicit=implicit)
+    if prior := props.section_variable(key):
+        binding = prior._replace(depth=depth, implicit=implicit)
         props.section_slots.push(props.variables, key, binding)
 
 
@@ -230,7 +232,7 @@ def _generalize(props: ParameterScope, domain: list[Token], depth: int) -> None:
         return
     for key in _letters(domain):
         if key not in props.variables and props.auto_type(key):
-            var = Variable(depth, Declaration(False), True, None, (), domain[0].start)
+            var = Variable(depth, Declaration(False), True, None, (), domain[0].start, True)
             props.section_slots.push(props.variables, key, var)
 
 
@@ -246,7 +248,7 @@ def register_variables(props: ParameterScope, tokens: list[Token], depth: int) -
             continue
         domain = fields[0][1]
         _generalize(props, domain, depth)
-        deps = tuple(k for k in mentioned(domain) if k in props.variables)
+        deps = tuple(k for k in mentioned(domain) if props.section_variable(k))
         decl = props.binding(domain, local)
         item = Variable(depth, decl, implicit, props.role(domain, local), deps, domain[0].start)
         for label, _ in fields:
@@ -261,7 +263,7 @@ def register_variables(props: ParameterScope, tokens: list[Token], depth: int) -
 def _dependencies(
     props: ParameterScope, names: set[str], body: list[Token], required: set[tuple[str, str]]
 ) -> list[Parameter] | None:
-    used = {key for key in names if key in props.variables}
+    used = {key for key in names if props.section_variable(key)}
     if not used:
         return []
     if len(props.variables) > 192:
@@ -270,7 +272,7 @@ def _dependencies(
     while pending:
         current = props.variables[pending.pop()][-1]
         for dep in current.dependencies:
-            if dep not in used and dep in props.variables:
+            if dep not in used and props.section_variable(dep):
                 used.add(dep)
                 pending.append(dep)
     return props.section_slots.ordered(props.variables, used, body, required)
@@ -387,7 +389,7 @@ class _Binders:
 
     def infer(self, typ: list[Token]) -> None:
         for key in _letters(typ):
-            if key in self.local or key in self.scope.variables or key in self.inferred:
+            if key in self.local or self.scope.section_variable(key) or key in self.inferred:
                 continue
             if self.scope.auto_type(key):
                 self.inferred[key] = Parameter(key, None, implicit=True, generalized=True)
