@@ -5,7 +5,7 @@ import json
 import unittest
 from contextlib import redirect_stdout
 
-from tools import application_cases, number_cases
+from tools import application_cases, inference_cases, number_cases
 from tools.domain_study import HELPERS, answers, cases, check, declarations, emit, fingerprint
 
 FORMS = ["(k) = 7", "@Eq Nat k k", "k + 1 = 8", "keep k = 7"]
@@ -50,6 +50,16 @@ class DomainStudy(unittest.TestCase):
         self.assertIn("(if False then id (a := 0) else k) = 7", values)
         self.assertIn("(if False then @id Nat 0 else k) = 7", values)
         self.assertIn("(let f v := (v) = 7; f (v := k))", values)
+
+    def test_grouped_inputs_and_operators(self):
+        forms = list(inference_cases.cases())
+        self.assertEqual(len(forms), 3728)
+        self.assertEqual(len(set(forms)), len(forms))
+        earlier = set(cases()) | set(application_cases.cases()) | set(number_cases.cases())
+        self.assertEqual(len(earlier.union(forms)), 12538)
+        self.assertIn("(if True then ((fun (x : _) => x) 7) else k) = 7", forms)
+        self.assertIn("(if True then (7 ^ (7 : Nat)) else k) = 7", forms)
+        self.assertIn("(show _ from k) = 7", forms)
 
     def test_agreement_and_a_disagreement(self):
         rows = ["true", "false", "true", "true"]

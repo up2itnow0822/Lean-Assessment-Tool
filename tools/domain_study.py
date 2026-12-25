@@ -18,7 +18,7 @@ from lean_assess.call_groups import Supplied
 from lean_assess.model import Source
 from lean_assess.proofs import project
 from lean_assess.prop_types import PropNames
-from tools import application_cases, number_cases
+from tools import application_cases, inference_cases, number_cases
 
 HELPERS = """def keep {α : Sort u} (n : α) : α := n
 def choose (n : α) := n
@@ -253,12 +253,21 @@ def main() -> None:
     study.add_argument(
         "--numbers", action="store_true", help="use the numeric and ordered input study"
     )
+    study.add_argument(
+        "--inference",
+        action="store_true",
+        help="use grouped binders, powers and other numeric expressions",
+    )
     args = parser.parse_args()
     helpers = HELPERS
     generator = cases
-    if args.calls or args.numbers:
+    if args.calls or args.numbers or args.inference:
         helpers += application_cases.HELPERS
-        generator = number_cases.cases if args.numbers else application_cases.cases
+        generator = application_cases.cases
+    if args.numbers:
+        generator = number_cases.cases
+    elif args.inference:
+        generator = inference_cases.cases
     forms = list(dict.fromkeys(generator()))
     if args.action == "emit":
         print(emit(forms, helpers), end="")

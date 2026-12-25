@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 
-from .application_terms import actuals, atoms, pipeline, spine, split_at
+from .application_terms import actuals, pipeline, placeholder, read_binders, spine, split_at
 from .domain_names import free_references
 from .identifiers import canonical
 from .model import Token
@@ -25,6 +25,7 @@ from .type_terms import (
     group_indices,
     lambda_arrow,
     let_parts,
+    match_results,
     matching_pairs,
     ungroup,
 )
@@ -96,6 +97,12 @@ def _if_terms(
     start = 3 if first > 3 and term[2].value == ":" else 1
     yield term[start:first], Context.OPEN
     outcomes = [term[first + 1 : last], term[last + 1 :]]
+    yield from _choices(outcomes, context, numbers)
+
+
+def _choices(
+    outcomes: list[list[Token]], context: Context, numbers: NumberTypes
+) -> Iterator[tuple[list[Token], Context]]:
     if context == Context.FIXED:
         for item in outcomes:
             yield item, context
@@ -118,7 +125,12 @@ def _binding(
     elif head == "show":
         sep = next((i for i in outer if term[i].value == "from"), len(term))
         yield term[1:sep], Context.OPEN
-        yield term[sep + 1 :], Context.FIXED
+        mode = (
+            Context.INFER
+            if context != Context.FIXED and placeholder(term[1:sep])
+            else Context.FIXED
+        )
+        yield term[sep + 1 :], mode
     else:
         sep = next((i for i in outer if term[i].value in FUN_ARROWS | {","}), len(term))
         yield term[1:sep], Context.OPEN
@@ -196,15 +208,34 @@ class _Function:
                 yield arg, Context.FIXED
 
 
+def _early_uses(body: list[Token]) -> set[str]:
+    """Tactics run after inference and cannot supply a lambda's input type."""
+    pairs = matching_pairs(body)
+    ends = [len(body)]
+    deferred = set()
+    i = 0
+    while i < len(body):
+        if i == ends[-1]:
+            ends.pop()
+        elif i in pairs:
+            ends.append(pairs[i])
+        elif body[i].value == "by":
+            deferred.update(range(i, ends[-1]))
+            i = ends[-1]
+            continue
+        i += 1
+    return {key for i, key in free_references(body) if i not in deferred}
+
+
 def _function(head: list[Token], body: list[Token], reader: _Operands) -> _Function:
-    names = [canonical(p[0].value) if len(p) == 1 else "" for p in atoms(head)]
+    names, fixed = read_binders(head)
     bound = {
         canonical(t.value) for t, after in zip(body, body[1:], strict=False) if after.value == ":"
     }
-    usable = set(names) - bound - {"", "_"}
+    usable = set(names) - bound - fixed - {"", "_"}
     return _Function(
         names,
-        {key for _, key in free_references(body)},
+        _early_uses(body) | fixed,
         _inferred_formals(body, usable, Context.OPEN, reader),
         _inferred_formals(body, usable, Context.FIXED, reader),
         not any(t.value in _OPERANDS for t in body),
@@ -359,6 +390,8 @@ class _Operands:
             yield from _binding(term, outer, context, self)
         elif head == "if":
             yield from _if_terms(term, outer, context, self.numbers)
+        elif head == "match":
+            yield from _choices(match_results(term), context, self.numbers)
         elif head in {"¬", "!"}:
             yield term[1:], Context.OPEN
         elif head == "[" and pairs.get(0) == len(term) - 1:

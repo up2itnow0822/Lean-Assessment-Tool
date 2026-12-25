@@ -11,12 +11,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from .application_terms import actuals, atoms, pipeline, spine, split_at
+from .application_terms import actuals, pipeline, placeholder, read_binders, spine
 from .identifiers import canonical
 from .model import Token
 from .names import Declaration, TypeArguments
+from .number_operators import OPERATORS, expression_open
 from .syntax import LOCAL_BINDINGS
-from .type_arguments import matched_operands, result_operands, signature_of
+from .type_arguments import matched_operands, partition_arguments, result_operands, signature_of
 from .type_terms import (
     conditional_arms,
     group_indices,
@@ -30,21 +31,21 @@ from .type_terms import (
 @dataclass
 class _Closure:
     names: list[str]
+    fixed: set[str]
     body: list[Token]
     captured: dict[str, Value]
 
 
-Value = bool | TypeArguments | _Closure
+class _Inferred:
+    """An unannotated formal whose supplied argument later fixes its type."""
+
+
+Value = bool | TypeArguments | _Closure | _Inferred
 
 
 def _closure(head: list[Token], body: list[Token], env: dict[str, Value]) -> _Closure:
-    # An explicitly typed input cannot inherit an unconstrained numeral type.
-    names = [canonical(p[0].value) if len(p) == 1 else "" for p in atoms(head)]
-    return _Closure(names, body, env)
-
-
-def _placeholder(typ: list[Token]) -> bool:
-    return [t.value for t in ungroup(typ)] == ["_"]
+    names, fixed = read_binders(head)
+    return _Closure(names, fixed, body, env)
 
 
 @dataclass
@@ -79,7 +80,7 @@ class _Reader:
     def define(
         self, inputs: list[Token], typ: list[Token], value: list[Token], env: dict[str, Value]
     ) -> Value:
-        if typ and not _placeholder(typ):
+        if typ and not placeholder(typ):
             return False
         if inputs:
             return _closure(inputs, value, env)
@@ -94,22 +95,51 @@ class _Reader:
 
     def _applied(self, fn: _Closure, args: list[list[Token]], env: dict[str, Value]) -> bool:
         pairs = list(actuals(fn.names, args))
-        if len(pairs) != len(fn.names):
+        if not fn.names or len(pairs) != len(fn.names):
             return False
         inner = dict(fn.captured)
         for name, arg in pairs:
             if name:
-                inner[name] = self.open(arg, env)
+                if name in fn.fixed:
+                    inner[name] = False
+                else:
+                    inner[name] = True if self.open(arg, env) else _Inferred()
         return self.open(fn.body, inner)
 
     def _forwarded(
         self, fn: TypeArguments, args: list[list[Token]], explicit: bool, env: dict[str, Value]
     ) -> bool:
         for slot, arg in matched_operands(fn.slots, args, explicit):
-            if slot.implicit and slot.name == fn.direct_result and not _placeholder(arg):
+            if slot.implicit and slot.name == fn.direct_result and not placeholder(arg):
                 return False
         result = list(result_operands(fn, args, explicit))
         return bool(result) and all(self.open(arg, env) for arg in result)
+
+    def _standard(self, name: str, env: dict[str, Value]) -> bool:
+        if name in env:
+            return False
+        resolve = self.scope.resolve
+        if not resolve:
+            return True
+        decl = resolve(name)
+        return not (decl.arity or decl.inputs or decl.type_arguments)
+
+    def _core(self, name: str, args: list[list[Token]], env: dict[str, Value]) -> bool | None:
+        op = name.removeprefix("_root_.")
+        if op not in {"Id.run", "OfNat.ofNat"} or not self._standard(name, env):
+            return None
+        named, given = partition_arguments(args)
+        if "α" in named and not placeholder(named["α"]):
+            return False
+        if op == "OfNat.ofNat":
+            return True
+        return self._identity_run(list(given), env)
+
+    def _identity_run(self, values: list[list[Token]], env: dict[str, Value]) -> bool:
+        body = ungroup([t for value in values for t in value])
+        if body and body[0].value == "do":
+            body = body[1:]
+        return bool(body and body[0].value in {"return", "pure"} and self.open(body[1:], env))
 
     def _call(self, parts: list[list[Token]], env: dict[str, Value]) -> bool:
         if not parts:
@@ -125,6 +155,11 @@ class _Reader:
         if head[0].value in {"fun", "λ"}:
             fn = self.define([], [], head, env)
         else:
+            if (
+                not explicit
+                and (result := self._core(canonical(head[0].value), parts[1:], env)) is not None
+            ):
+                return result
             fn = self._lookup(head[0], env)
         if isinstance(fn, _Closure):
             return self._applied(fn, parts[1:], env)
@@ -140,20 +175,56 @@ class _Reader:
         item = self.define(head, typ, value, env)
         return self.open(body, env | {name: item})
 
+    def _show(self, term: list[Token], outer: list[int], env: dict[str, Value]) -> bool:
+        for i in outer:
+            if term[i].value in {"by", "from"}:
+                return placeholder(term[1:i]) and (
+                    term[i].value == "by" or self.open(term[i + 1 :], env)
+                )
+        return False
+
+    def _operation(self, term: list[Token], env: dict[str, Value]) -> bool:
+        # In a lambda the operator tree is elaborated before actual arguments
+        # fix the types of the unannotated formal parameters in its body.
+        early: dict[str, Value] = {
+            name: True if isinstance(v, _Inferred) else v for name, v in env.items()
+        }
+        return expression_open(term, lambda t: self.open(t, early))
+
+    def _method(self, term: list[Token], outer: list[int], env: dict[str, Value]) -> bool | None:
+        for i in outer:
+            if term[i].value == "." and i > 0:
+                end = i - 1 if term[i - 1].value == "|>" else i
+                return self.open(term[:end], env)
+        return None
+
     def _other(self, term: list[Token], outer: list[int], env: dict[str, Value]) -> bool:
         words = [term[i].value for i in outer]
-        if term[0].value == "show" and "from" in words:
-            index = outer[words.index("from")]
-            return _placeholder(term[1:index]) and self.open(term[index + 1 :], env)
-        if ":" in words:
+        if term[0].value == "show":
+            return self._show(term, outer, env)
+        if ":" in words and ":=" not in words[words.index(":") :]:
             index = outer[words.index(":")]
-            return _placeholder(term[index + 1 :]) and self.open(term[:index], env)
+            return placeholder(term[index + 1 :]) and self.open(term[:index], env)
+        # A tactic or match may be elaborated after the result type is known.
+        if term[0].value in {"by", "match"}:
+            return True
+        if (method := self._method(term, outer, env)) is not None:
+            return method
         if {"|>", "<|", "$"}.intersection(words):
             return self._call(pipeline(term, outer), env)
-        cuts = [i for i in outer if term[i].value in {"+", "-", "*", "/", "%", "^"}]
-        if cuts:
-            return all(self.open(item, env) for item in split_at(term, cuts))
+        if OPERATORS.intersection(words):
+            return self._operation(term, env)
         return self._call(spine(term), env)
+
+    def _single(self, head: Token, env: dict[str, Value]) -> bool:
+        if head.kind == "number" or head.value == "_":
+            return True
+        if head.kind != "ident":
+            return False
+        root, sep, _ = canonical(head.value).partition(".")
+        if sep and root in env:
+            return env[root] is True
+        return self._lookup(head, env) is True
 
     def open(self, term: list[Token], env: dict[str, Value]) -> bool:
         self.remaining -= 1
@@ -162,9 +233,7 @@ class _Reader:
             return False
         head = bare[0]
         if len(bare) == 1:
-            if head.kind == "number" or head.value == "_":
-                return True
-            return head.kind == "ident" and self._lookup(head, env) is True
+            return self._single(head, env)
         if head.value in LOCAL_BINDINGS:
             return self._binding(bare, env)
         outer = group_indices(bare, matching_pairs(bare), 0, len(bare))
