@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from bisect import bisect_left
+from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 
 from .declaration_header import typed_assignment
 from .local_terms import binding_separator
@@ -122,9 +124,29 @@ class LocalScopes:
                 return head[:j], head[j + 1 :], assign
         return head, [], assign
 
+    @cached_property
+    def openers(self) -> dict[int, int]:
+        return {stop: start for start, stop in self.n.pairs.items()}
+
+    def _preceding(self, first: int, i: int) -> Iterator[int]:
+        """Closed argument groups cannot end or introduce the surrounding binder.
+
+        In `let cost (n : Nat := base) (paid : True) := n`, the
+        assignment inside the first parameter is invisible at `paid`.
+        """
+        for _ in range(96):
+            if i <= first:
+                return
+            i -= 1
+            if self._word(i) in CLOSE:
+                i = self.openers.get(i, i)
+                if i < first:
+                    return
+            yield i
+
     def _binding_at(self, first: int, i: int) -> int | None:
         """A parameter or pattern can introduce a new local with this spelling."""
-        for j in range(i - 1, max(first, i - 96) - 1, -1):
+        for j in self._preceding(first, i):
             if j in self.fallbacks:
                 break
             v = self.t[j].value

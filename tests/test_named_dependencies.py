@@ -67,6 +67,62 @@ def localData : Nat :=
 #guard localData == 8
 """
 
+BALANCED = """set_option linter.unusedVariables false
+def base := 4
+def count := 3
+def fee := 2
+def route := 5
+def result := 7
+def first : Nat :=
+  let price (x : Nat := base) (fee : Nat) (count : Nat) := x + fee + count
+  price 1 2 3
+def second : Nat :=
+  let price (x : Nat := base) (fee : Nat) (count : Nat) := x + fee + count
+  price 1 2 3 + count + fee
+def third : Nat :=
+  let price (x : Nat := base) (fee : Nat) (count : Nat := fee) := x + fee + count
+  price 1 2
+def fourth : Nat :=
+  let price (x : Nat := base) (fee : Nat := fee) (count : Nat := fee) := x + fee + count
+  price 1
+def fifth : Nat :=
+  let price (x : Nat := base) (fee : Nat) (count : Nat := fee + 1) (route : Nat) := x + fee + count + route
+  price 1 2 (route := 4)
+def sixth : Nat :=
+  let price (x : Nat := (let fee := base; fee)) (count : Nat) (fee : Nat) := x + count + fee
+  price 1 2 3
+def seventh : Nat :=
+  let price (x : Nat := ((fun k => k + 1) base)) (count : Nat) (fee : Nat) := x + count + fee
+  price 1 2 3
+def eighth : Nat :=
+  let price (f : Nat → Nat := fun x => x + base) (count : Nat) (fee : Nat) := f count + fee
+  price (fun x => x) 2 3
+def ninth : Nat :=
+  let step (r : {x : Nat // x = x} := ⟨base, rfl⟩) (route : Nat) (result : Nat) :=
+    r.val + route + result
+  step ⟨1, rfl⟩ 2 3
+def tenth : Nat :=
+  let step (r : Nat := base) (route : Nat) (result : Nat) :=
+    r + route + result
+  let count := step 1 2 3
+  count + route
+def flatRate : Nat := let price (x : Nat := base) (fee : Nat) := x + fee; price 1 2 + fee
+def eighthInline : Nat :=
+  let price (f : Nat → Nat := fun x => x + base) (count : Nat) (fee : Nat) := f count + fee; price (fun x => x) 2 3 + count + fee
+#guard first == 6
+#guard second == 11
+#guard third == 5
+#guard fourth == 5
+#guard fifth == 10
+#guard sixth == 6
+#guard seventh == 6
+#guard eighth == 5
+#guard ninth == 6
+#guard tenth == 11
+#guard flatRate == 5
+#guard eighthInline == 10
+"""
+
 SLOT = "(valid := (rfl : (1 : Fin 4) = (1 : Fin 4)))"
 CERT = "(rfl : True.intro = True.intro)"
 PROOF_CHAIN = f"(valid := (rfl : {CERT} = {CERT}))"
@@ -164,7 +220,24 @@ class NamedDependencies(unittest.TestCase):
         self.assertEqual(locations(result), [(9, 17), (18, 17), (24, 17), (27, 17), (35, 17)])
         self.assertEqual(result["summary"]["uncertain_regions"], 0)
         self.assertEqual(result["summary"]["checks"], 9)
+        self.assertEqual(references(result)["localCost"], [])
+        self.assertEqual(references(result)["localData"], [])
         self.assertNotIn("_receiptTrace", render(result, "json"))
+
+    def local_names(self, reader):
+        report = reader(BALANCED)
+        self.assertEqual(locations(report), [])
+        self.assertEqual(report["summary"]["uncertain_regions"], 0)
+        self.assertEqual(report["summary"]["checks"], 12)
+        links = references(report)
+        self.assertEqual(sum(map(len, links.values())), 19)
+        for name in ("first", "third", "fifth", "sixth", "seventh", "eighth", "ninth"):
+            self.assertEqual(links[name], ["base"])
+        for name in ("second", "eighthInline"):
+            self.assertEqual(links[name], ["base", "count", "fee"])
+        for name in ("fourth", "flatRate"):
+            self.assertEqual(links[name], ["base", "fee"])
+        self.assertEqual(links["tenth"], ["base", "route"])
 
     def length(self, reader):
         short, long = reader(long_calls(0)), reader(long_calls(80))
@@ -184,6 +257,7 @@ class NamedDependencies(unittest.TestCase):
         self.compare(scan)
         self.length(scan)
         self.defaults(scan)
+        self.local_names(scan)
 
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_lean(self):
@@ -191,6 +265,7 @@ class NamedDependencies(unittest.TestCase):
         self.compare(evaluate)
         self.length(evaluate)
         self.defaults(evaluate)
+        self.local_names(evaluate)
 
     def test_exports_keep_the_remaining_argument_in_both_orders(self):
         library = f"""module

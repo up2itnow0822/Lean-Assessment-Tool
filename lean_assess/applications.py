@@ -62,7 +62,6 @@ class Applications(LocalScopes):
         super().__init__(projection)
         self.continuations = projection.open_terms.copy()
         self.do_indent: dict[int, int] = {}
-        self.openers: dict[int, int] = {}
 
     def _limit(self, first: int, end: int) -> int:
         if first >= end or self.t[first].value in STOP:
@@ -113,8 +112,6 @@ class Applications(LocalScopes):
 
     def _left_operand(self, first: int, pipe: int) -> int:
         """Include preceding applications in a left-associative pipeline."""
-        if not self.openers and self.n.pairs:
-            self.openers = {stop: start for start, stop in self.n.pairs.items()}
         i = pipe
         while i > first:
             self.remaining -= 1
