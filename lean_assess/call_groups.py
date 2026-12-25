@@ -34,14 +34,21 @@ class Supplied:
         """
         if not self.named:
             return set()
-        labels = set(self.named)
-        earlier: dict[str, int] = {}
-        inferred: set[int] = set()
+        # Walk back through the types of inferred arguments too. For
+        # (n : Nat) (i : Fin n) (valid : i = i), the elaborated equality
+        # mentions Fin n. A named valid therefore supplies both i and n.
+        first: dict[str, int] = {}
         for i, p in enumerate(inputs):
-            if p.name in labels:
-                labels.remove(p.name)
-                inferred.update(earlier[k] for k in p.depends_on if k in earlier)
-            earlier[p.name] = i
+            first.setdefault(p.name, i)
+        needed: set[str] = set()
+        inferred: set[int] = set()
+        for i in reversed(range(len(inputs))):
+            p = inputs[i]
+            if p.name in needed:
+                needed.remove(p.name)
+                inferred.add(i)
+            if i in inferred or (p.name in self.named and first[p.name] == i):
+                needed.update(p.depends_on)
         return inferred
 
     def _positions(
