@@ -24,13 +24,12 @@ from .recursion import RecursiveGroups
 from .references import record_operations
 from .resolution import DATA
 from .result_bodies import ResultBodies
-from .show_terms import explicit_results, shown_initializer_end, shown_proof
-from .syntax import LOCAL_BINDINGS, outer_indices
+from .show_terms import explicit_results, shown_proof
+from .syntax import LOCAL_BINDINGS, RECURSION_HINTS, outer_indices
 from .term_opens import TermOpens
 from .type_terms import codomain, matching_pairs, value_range
 
 HTML_DATA = DATA | {"Html", "Lean.Html"}
-HINTS = {"decreasing_by", "termination_by", "termination_by?", "monotonicity_by"}
 
 
 def _within(spans: list[Span], tokens: list[Token]) -> list[Span]:
@@ -192,11 +191,7 @@ class Nested:
         # An unbraced tactic block owns its semicolons. With a grouped,
         # braced or plain term a semicolon can resume the enclosing program.
         t = self.tokens
-        if t[rhs].value == "show":
-            end = shown_initializer_end(self, rhs)
-            if end is not None:
-                return end
-        if t[rhs].value in {"fun", "λ", "match", "if", "let", "have"}:
+        if t[rhs].value in {"fun", "λ", "match", "if", "let", "have", "show"}:
             end = LocalScopes(self).body_end(start, rhs - 1)
             if end is not None:
                 return end
@@ -298,7 +293,7 @@ class Nested:
 
     def _step(self, i: int, bindings: RecursiveGroups) -> int:
         t = self.tokens[i]
-        if t.value in HINTS:
+        if t.value in RECURSION_HINTS:
             return _hint_end(self.tokens, i)
         if i in self.recursive:
             return i + 1

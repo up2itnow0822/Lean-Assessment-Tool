@@ -9,6 +9,7 @@ from .local_terms import binding_separator
 from .model import CLOSE, Token
 from .records import Projection
 from .recursive_layout import Body, Scope
+from .show_terms import show_separator
 from .syntax import BINDER_PREFIXES, FUN_ARROWS, LOCAL_BINDINGS, outer_indices
 from .tactic_names import INTRODUCTIONS, TACTIC_NAMES, tactic_head
 
@@ -57,7 +58,9 @@ class LocalScopes:
         return self.t[first].column
 
     def _body_start(self, separator: int) -> int:
-        first = separator + int(self._word(separator) in ASSIGNMENTS)
+        first = separator + int(
+            self._word(separator) in ASSIGNMENTS or self._word(separator) == "from"
+        )
         if self._word(first) == "by" and first + 1 < len(self.t):
             first += 1
         return min(first, len(self.t) - 1)
@@ -66,6 +69,12 @@ class LocalScopes:
         """Only a comma following the equation body can precede another helper."""
         # An inline "let rec" can be farther right than the entire next
         # line. Respect the first term or pattern before testing indentation.
+        if self._word(separator) in ASSIGNMENTS and self._word(separator + 1) == "show":
+            # A quantified type has its own commas. Measure the term after
+            # `from` or `by`, against the binder that owns the assignment.
+            split = show_separator(self.t, separator + 1, self.n.pairs)
+            if split is not None:
+                separator = split
         first = self._body_start(separator)
         column = min(self.t[base].column, self.t[first].column)
         body = Body(self.t[first], column)
@@ -207,7 +216,7 @@ class LocalScopes:
         return (i if self._word(binder + 1) == "rec" else first), stop
 
     def initializer_limits(self) -> dict[int, int]:
-        """A binding inside another initializer ends no later than that expression.
+        """A nested binding or shown value ends no later than its enclosing initializer.
 
         A nested lambda can have an indented body or share its line with
         the next outer statement. Track enclosing initializers independently
@@ -216,12 +225,17 @@ class LocalScopes:
         limits: dict[int, int] = {}
         active: list[int] = []
         for i in range(self.n.body, len(self.t)):
-            if self._word(i) not in LOCAL_NAMES or self._word(i - 1) in {"if", "unless"}:
+            show = self._word(i) == "show"
+            if not show and (
+                self._word(i) not in LOCAL_NAMES or self._word(i - 1) in {"if", "unless"}
+            ):
                 continue
             while active and active[-1] <= i:
                 active.pop()
             if active:
                 limits[i] = active[-1]
+            if show:
+                continue
             stop = self._after_initializer(i, i, len(self.t))
             if i < stop:
                 active.append(min(stop, active[-1]) if active else stop)

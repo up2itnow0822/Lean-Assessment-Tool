@@ -11,7 +11,7 @@ from .records import Projection
 from .recursion import RecursiveGroups
 from .recursive_layout import Scope
 from .result_helpers import ResultHelpers
-from .syntax import LOCAL_BINDINGS
+from .syntax import LOCAL_BINDINGS, RESULT_TAIL
 from .type_terms import lambda_arrow
 
 
@@ -33,8 +33,7 @@ class ResultBodies:
             first = self.pairs.get(first, first) + 1
 
     def expression_end(self, first: int, end: int) -> int:
-        tail = {"termination_by", "decreasing_by", "termination_by?", "monotonicity_by", "where"}
-        return next((i for i in self._outer(first, end) if self.t[i].value in tail), end)
+        return next((i for i in self._outer(first, end) if self.t[i].value in RESULT_TAIL), end)
 
     def _branches(self, first: int, end: int) -> Iterator[Span]:
         depth, start = 0, None

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from bisect import bisect_left
 from collections.abc import Iterator
 from typing import Protocol
 
@@ -11,7 +10,7 @@ from .names import Exports
 from .prop_types import PROOF_VALUES, PropNames
 from .records import Projection
 from .recursive_layout import Scope
-from .syntax import BINDER_PREFIXES, FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS
+from .syntax import BINDER_PREFIXES, FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS, RESULT_TAIL
 from .type_terms import group_span, matching_pairs, returned_binding, ungroup
 
 
@@ -53,7 +52,7 @@ def _separators(tokens: list[Token], pairs: dict[int, int], first: int, end: int
         i = pairs.get(i, i) + 1
 
 
-def _separator(tokens: list[Token], start: int, pairs: dict[int, int]) -> int | None:
+def show_separator(tokens: list[Token], start: int, pairs: dict[int, int]) -> int | None:
     """Lean accepts a show term followed by either fromTerm or byTactic."""
     i, pending = start + 1, 0
     # Bound lookahead and skip balanced groups. An unfinished show must
@@ -164,7 +163,7 @@ def shown_domain(terms: list[Token]) -> list[Token]:
     if not terms or terms[0].value != "show":
         return []
     pairs = matching_pairs(terms)
-    separator = _separator(terms, 0, pairs)
+    separator = show_separator(terms, 0, pairs)
     if separator is None or not _standalone(terms, pairs, separator + 1, len(terms)):
         return []
     return terms[1:separator]
@@ -207,30 +206,20 @@ def _ascribed_results(n: Projection, types: TermContext, native: bool) -> set[in
 
 
 def _shown_end(n: Projection, show: int, first: int) -> int:
-    """Stop before an enclosing continuation, branch, or tuple element."""
+    """An enclosing initializer bounds the term, even on a shared line.
+
+    Its own separators still matter. In particular a leading parenthesis
+    can open a tuple, with a comma before the matching close.
+    """
     tokens = n.tokens
-    if show and tokens[show - 1].value == "(" and show - 1 in n.pairs:
-        return n.pairs[show - 1]
-    if first >= len(tokens):
-        return len(tokens)
-    start = bisect_left(tokens, tokens[show].line, hi=show, key=lambda t: t.line)
-    scope = Scope(min(tokens[start].column + 1, tokens[first].column))
+    limit = n.initializer_limits.get(show, len(tokens))
+    scope = Scope(0)
     i = first
-    while i < len(tokens) and i - first <= 512:
-        if scope.ended(tokens[i], tokens[i - 1].value):
+    while i < limit and i - first <= 512:
+        if tokens[i].value in RESULT_TAIL or scope.ended(tokens[i], tokens[i - 1].value):
             break
         i = n.pairs.get(i, i) + 1
     return i
-
-
-def shown_initializer_end(n: Projection, show: int) -> int | None:
-    """The result can follow a quantified domain and include nested lets."""
-    separator = _separator(n.tokens, show, n.pairs)
-    if separator is None:
-        return None
-    first = separator + int(n.tokens[separator].value == "from")
-    end = _shown_end(n, show, first)
-    return end if first < end and end - first <= 512 else None
 
 
 def explicit_results(n: Projection, types: TermContext, native: bool) -> set[int]:
@@ -241,7 +230,7 @@ def explicit_results(n: Projection, types: TermContext, native: bool) -> set[int
     for i in range(n.body, len(t)):
         if i < covered or t[i].value != "show":
             continue
-        if (separator := _separator(t, i, n.pairs)) is None:
+        if (separator := show_separator(t, i, n.pairs)) is None:
             continue
         role = types.role(i, t[i + 1 : separator])
         first = separator + int(t[separator].value == "from")
