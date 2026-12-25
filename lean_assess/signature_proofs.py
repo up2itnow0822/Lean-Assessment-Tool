@@ -7,101 +7,166 @@ A function into Prop constructs a proposition. Its call stays visible.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from dataclasses import dataclass, replace
 
 from .identifiers import canonical
 from .input_roles import binder_fields, input_domain
+from .local_terms import proof_value
 from .model import Token
-from .names import Declaration, Exports
+from .names import Declaration, Exports, TypeArguments
 from .nested import Nested
-from .prop_types import PropNames
+from .signature_terms import (
+    COMPARISONS,
+    RELATIONS,
+    Call,
+    annotated,
+    application,
+    branches,
+    equations,
+    pieces,
+)
 from .type_arguments import matched_operands, result_operands, signature_of
-from .type_terms import group_indices, matching_pairs, ungroup
-
-_COMPARE = {"=", "≠", "≍"}
-_EXPLICIT = {"Eq", "Ne", "HEq"}
-
-
-def _parts(term: list[Token]) -> list[list[Token]]:
-    """Keep a labelled or parenthesized term in one argument position."""
-    pairs = matching_pairs(term)
-    return [term[i : pairs.get(i, i) + 1] for i in group_indices(term, pairs, 0, len(term))]
-
-
-def _operands(domain: list[Token]) -> Iterator[list[Token]]:
-    term = ungroup(domain)
-    groups = group_indices(term, matching_pairs(term), 0, len(term))
-    for i in groups:
-        if term[i].value in _COMPARE:
-            yield ungroup(term[:i])
-            yield ungroup(term[i + 1 :])
-            return
-    if not term:
-        return
-    app = _parts(term)
-    first = int(term[0].value == "@")
-    if len(app) > first + 2 and app[first][0].value.removeprefix("_root_.") in _EXPLICIT:
-        for arg in app[first + 1 :]:
-            yield ungroup(arg)
-
-
-def _carries_proof(term: list[Token], props: PropNames, local: Exports, depth: int = 0) -> bool:
-    if len(term) < 2 or depth > 12:
-        return False
-    first = int(term[0].value == "@")
-    if term[first].kind != "ident":
-        return False
-    name = canonical(term[first].value)
-    if name in local:
-        return False
-    signature = signature_of(name, props._head(name, local))
-    if signature is None or not signature.direct_result:
-        return False
-    for operand in result_operands(signature, _parts(term[first + 1 :]), bool(first)):
-        arg = ungroup(operand)
-        if len(arg) == 1 and props.proof_alias(arg, local):
-            return True
-        if _carries_proof(arg, props, local, depth + 1):
-            return True
-    return False
+from .type_terms import Binding, local_binding, typed_binders
 
 
 def _hole(arg: list[Token], n: Nested) -> None:
-    """Locate a direct placeholder with a known data goal in a signature."""
-    arg = ungroup(arg)
+    """Keep a tactic with a known data goal and locate a direct placeholder."""
+    if arg and arg[0].value == "by":
+        index = next(i for i, t in enumerate(n.tokens) if t.start == arg[0].start)
+        n.data.add(index)
     if not arg or arg[-1].value not in {"sorry", "admit"}:
         return
     words = [t.value for t in arg[:-1]]
     if words not in ([], ["by", "exact"], ["by"]):
         return
-    if words:
-        index = next(i for i, t in enumerate(n.tokens) if t.start == arg[0].start)
-        n.data.add(index)
     n.program.signature_holes.add(arg[-1].start)
 
 
-def _arguments(term: list[Token], n: Nested, local: Exports) -> None:
-    """Only a declared input role can establish a data goal without Lean."""
-    if len(term) < 2 or not any(t.value in {"sorry", "admit"} for t in term):
-        return
-    first = int(term[0].value == "@")
-    if term[first].kind != "ident":
-        return
-    inputs = n.props._head(canonical(term[first].value), local).inputs
-    if not inputs:
-        return
-    for slot, arg in matched_operands(inputs, _parts(term[first + 1 :]), bool(first)):
-        if slot.proof is False:
-            _hole(arg, n)
+def _type_input(signature: TypeArguments, call: Call) -> list[Token]:
+    """An explicit result type can settle a tactic goal without reading the tactic."""
+    for slot, arg in matched_operands(signature.slots, call.args, call.explicit):
+        if slot.implicit and slot.name == signature.direct_result:
+            return arg
+    return []
 
 
-def _evidence(domain: list[Token], n: Nested, local: Exports) -> None:
-    for operand in _operands(domain):
-        if _carries_proof(operand, n.props, local):
-            if not n.semantic.version:
-                n.spans.append((operand[0].start, operand[-1].end))
+def _key(term: list[Token]) -> tuple[int, int]:
+    return term[0].start, term[-1].end
+
+
+@dataclass
+class _Operands:
+    """Classify complete values before counting the calls nested in them.
+
+    A proof can contain numeric arguments. Exclusion of its whole span
+    takes precedence over every data input below that span.
+    """
+
+    n: Nested
+    local: Exports
+
+    def hide(self, tokens: list[Token]) -> None:
+        if tokens and not self.n.semantic.version:
+            self.n.spans.append(_key(tokens))
+
+    def _alias(self, binding: Binding, required: bool | None, depth: int) -> bool:
+        name, header, typ, value, body = binding
+        scope = self.n.props
+        inner = scope.helper_binders(header, self.local)
+        role = scope.role(typ, inner) if typ else None
+        rhs = _Operands(self.n, inner).read(value, role, depth)
+        if typ:
+            decl = scope.typed_value(typ, inner, header)
         else:
-            _arguments(operand, n, local)
+            decl = scope.inferred(value, inner)
+            if rhs:
+                decl = replace(decl, witness=True)
+        env = self.local | {name: decl} if name else self.local
+        return _Operands(self.n, env).read(body, required, depth)
+
+    def _forwarded(
+        self, call: Call, sig: TypeArguments | None, required: bool | None, depth: int
+    ) -> dict[tuple[int, int], bool]:
+        """Use an explicitly supplied type for each input that returns unchanged."""
+        if not sig or not sig.direct_result:
+            return {}
+        typ = _type_input(sig, call)
+        role = self.n.props.role(typ, self.local) if typ else None
+        return {
+            _key(item): self.read(item, role if role is not None else required, depth)
+            for item in result_operands(sig, call.args, call.explicit)
+            if item
+        }
+
+    def _call(self, term: list[Token], call: Call, required: bool | None, depth: int) -> bool:
+        scope = self.n.props
+        if scope.proof_alias(term, self.local) or proof_value(term, scope, self.local):
+            return True
+        if not call.args:
+            return False
+        decl = scope._head(call.name, self.local)
+        sig = signature_of(call.name, decl) if call.name not in self.local else None
+        forwarded = self._forwarded(call, sig, required, depth)
+        if any(forwarded.values()):
+            return True
+        for slot, arg in matched_operands(decl.inputs, call.args, call.explicit):
+            if _key(arg) not in forwarded:
+                self.read(arg, slot.proof, depth)
+        return False
+
+    def _inspect(self, term: list[Token], required: bool | None, depth: int) -> bool:
+        if required is False:
+            _hole(term, self.n)
+        if local := local_binding(term):
+            return self._alias(local, required, depth)
+        if arms := branches(term):
+            results = [self.read(arm, required, depth) for arm in arms[1:]]
+            return all(results)
+        if [t.value for t in term[:2]] == ["by", "exact"]:
+            return self.read(term[2:], required, depth)
+        if units := list(pieces(term)):
+            for value in units:
+                self.read(value, None, depth)
+            return False
+        if call := application(term):
+            return self._call(term, call, required, depth)
+        return False
+
+    def read(self, tokens: list[Token], required: bool | None = None, depth: int = 0) -> bool:
+        if not tokens or depth >= 24:
+            return False
+        term, typ = annotated(tokens)
+        if typ and (role := self.n.props.role(typ, self.local)) is not None:
+            required = role
+        proof = required is True or self._inspect(term, required, depth + 1)
+        if proof and required is not False:
+            self.hide(tokens)
+            return True
+        return False
+
+    def _bound(self, binders: tuple[list[Token], ...]) -> _Operands:
+        if not binders:
+            return self
+        inner = dict(self.local)
+        for binder in binders:
+            for name, typ in typed_binders(binder, bare=True):
+                inner[canonical(name)] = self.n.props.typed_value(typ, inner)
+        return _Operands(self.n, inner)
+
+    def domain(self, domain: list[Token]) -> None:
+        for eq in equations(domain):
+            visible = self._bound(eq.binders)
+            shared = (
+                self.n.props.role(eq.domain, visible.local)
+                if eq.domain and eq.homogeneous
+                else None
+            )
+            results = [visible.read(term, shared) for term in eq.terms]
+            # Both sides of Eq or Ne inhabit the same type. HEq allows two
+            # different types, so a known proof cannot decide its other side.
+            if eq.homogeneous and any(results):
+                for term in eq.terms:
+                    self.hide(term)
 
 
 def signature_proofs(n: Nested, result: list[Token]) -> None:
@@ -109,7 +174,7 @@ def signature_proofs(n: Nested, result: list[Token]) -> None:
     head = n.tokens[n.parameters_start : n.parameters_end]
     if len(head) + len(result) > 192:
         return
-    if not any(t.value in _COMPARE | _EXPLICIT for t in head + result):
+    if not any(t.value in COMPARISONS | RELATIONS for t in head + result):
         return
     if n.semantic.version and not any(t.value in {"sorry", "admit"} for t in head + result):
         return
@@ -119,8 +184,8 @@ def signature_proofs(n: Nested, result: list[Token]) -> None:
             break
         domain, _ = input_domain(n.props, fields[0][1], local)
         if domain:
-            _evidence(domain, n, local)
+            _Operands(n, local).domain(domain)
         value = n.props.typed_value(domain, local) if domain else Declaration(False)
         for label, _ in fields:
             local[canonical(label)] = value
-    _evidence(result, n, local)
+    _Operands(n, local).domain(result)

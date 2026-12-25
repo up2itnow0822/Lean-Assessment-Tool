@@ -139,7 +139,10 @@ def generic_inputs(
     return TypeArguments(tuple(slots), *_outputs(direct, result, body))
 
 
-def _supplies(args: list[list[Token]]) -> tuple[dict[str, list[Token]], Iterator[list[Token]]]:
+def partition_arguments(
+    args: list[list[Token]],
+) -> tuple[dict[str, list[Token]], Iterator[list[Token]]]:
+    """Remove argument labels without breaking parenthesized positional expressions."""
     positional = []
     named = {}
     for arg in args:
@@ -157,7 +160,7 @@ def matched_operands(
     slots: tuple[Slot, ...], args: list[list[Token]], explicit: bool
 ) -> Iterator[tuple[Slot, list[Token]]]:
     """Match labels first, then consume positions in order, including implicits with @."""
-    named, positional = _supplies(args)
+    named, positional = partition_arguments(args)
     for slot in slots:
         value = named.pop(slot.name, None)
         if value is None and (explicit or not slot.implicit):
