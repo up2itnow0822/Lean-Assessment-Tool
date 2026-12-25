@@ -7,7 +7,6 @@ from dataclasses import dataclass, field, replace
 from .cslib_syntax import judgment
 from .domain_names import shadows_type
 from .identifiers import canonical, first_component
-from .local_terms import PROOF_VALUES
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters, Record, Shape
 from .notation import SCALAR_TYPES, scalar_types
@@ -97,19 +96,19 @@ class PropNames(ValueScope):
             decl = replace(decl, arity=arity([], typ))
         return _receiver(self._collection(typ, decl, binders), typ, self)
 
-    def binders(self, tokens: list[Token], outer: Exports | None = None) -> Exports:
+    def binders(
+        self, tokens: list[Token], outer: Exports | None = None, *, evidence: bool = False
+    ) -> Exports:
         result = dict(outer or {})
         previous = None
         predicate = Declaration(False)
         for name, typ in typed_binders(tokens):
             if typ is not previous:
                 predicate = self.binding(typ, result)
+                if evidence and self.proposition(typ, result):
+                    predicate = replace(predicate, witness=True)
                 previous = typ
-            key = canonical(name)
-            if key in PROOF_VALUES and self.proposition(typ, result):
-                result[key] = replace(predicate, witness=True)
-            else:
-                result[key] = predicate
+            result[canonical(name)] = predicate
         return result
 
     def shape(self, name: str) -> Shape | None:
@@ -289,15 +288,6 @@ class PropNames(ValueScope):
             data_family=data and not predicate,
             receiver_type=receiver if not predicate else "",
         )
-
-    def proof_alias(self, rhs: list[Token], local: Exports) -> bool:
-        """A direct reference to an earlier proof may have no explicit type."""
-        if len(rhs) == 2 and rhs[0].value == "@":
-            rhs = rhs[1:]
-        if len(rhs) != 1 or rhs[0].kind != "ident":
-            return False
-        name = canonical(rhs[0].value)
-        return self._head(name, local).witness
 
     def proposition(
         self, tokens: list[Token], binders: Exports | None = None, depth: int = 0

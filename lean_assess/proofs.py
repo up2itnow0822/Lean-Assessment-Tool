@@ -51,7 +51,7 @@ def _is_proof(cmd: Command, typ: list[Token], body: int, props: PropNames) -> bo
         return is_predicate_type(typ)
     if cmd.kind not in VALUES:
         return False
-    local = props.binders(cmd.tokens[:body])
+    local = props.binders(cmd.tokens[:body], evidence=not typ)
     if typ or body >= len(cmd.tokens):
         return props.proposition(typ, local)
     return _inferred_proof(cmd, body, props, local)
@@ -60,7 +60,7 @@ def _is_proof(cmd: Command, typ: list[Token], body: int, props: PropNames) -> bo
 def _inferred_proof(cmd: Command, body: int, props: PropNames, local: Exports) -> bool:
     """Classify an unannotated result in the lexical scope of its first term."""
     props, rhs = props.opened_value(cmd.tokens[body:])
-    if proof_head(rhs) is not None or len(rhs) <= 2:
+    if proof_head(rhs) is not None or len(rhs) <= 96:
         start = cmd.head + 1 + bool(cmd.local_name())
         complete_binders(props, cmd.tokens[start:body], local)
     return (
@@ -121,7 +121,7 @@ def _nested(
     # The result type can bind names of its own. They are not parameters
     # of the expression implementing the function.
     header = cmd.header(sig.typ, body) if cmd.kind in VALUES else cmd.tokens[:body]
-    binders = props.binders(header)
+    binders = props.binders(header, evidence=cmd.kind in VALUES)
     start = cmd.head + 1 + bool(cmd.local_name())
     if cmd.kind in VALUES:
         complete_binders(props, header[start:], binders)

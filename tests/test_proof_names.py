@@ -105,3 +105,73 @@ class ProofNames(unittest.TestCase):
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_trusted(self):
         self.compare(evaluate(BINDINGS))
+
+
+NAMES = """def permission := True
+def manifest (ok : True) := open Nat in ok
+def raw (ok : True) := ok
+def escaped (ok : True) := (ok)
+def data (ok : Nat) := open Nat in ok
+def mirror (ok : True) := open Nat in (ok)
+def witness (h : 2 = 2) := h
+def typeArg (p : Prop) := p
+def dependent (p : Prop) (q : p) := open Nat in q
+def defaultTest (n : Nat) (h : n = n := by rfl) := h
+def checked (ok : permission) := ok
+def copyOf := checked True.intro
+def alias : Nat := let _proof := manifest True.intro; 1
+def ticket (ok : True) : Nat := let _proof := open Nat in ok; 1
+def nested : Nat := let h : True := (by sorry); let copy := h; 1
+def veryLocal : Nat := let h : True := (by sorry); let copy := open Nat in h; 1
+def subtotal (h : True) := (open Nat in PLift.up h, (sorry : Nat))
+def invert (h : True) := open Nat in h |> fun _ => (sorry : Nat)
+def grouped (h : True) := open Nat in (PLift.up h, (sorry : Nat))
+section
+variable (ok : True)
+def sectionTest := ok
+end
+#guard ticket True.intro == 1
+#guard nested == 1
+#guard veryLocal == 1
+#guard data 7 == 7
+#guard alias == 1
+"""
+
+
+class OrdinaryNames(unittest.TestCase):
+    def compare(self, report):
+        file = report["files"][0]
+        self.assertEqual(file["proof_ranges"], [[i, i] for i in (2, 3, 4, 6, 7, 9, 10, 11, 12, 22)])
+        self.assertEqual(
+            {u["line"] for u in file["declarations"]}, {1, 5, 8, 13, 14, 15, 16, 17, 18, 19}
+        )
+        self.assertFalse([u for u in file["declarations"] if u["references"]])
+        self.assertEqual(
+            [span for span in file["embedded_ranges"] if 13 <= span[0] <= 16],
+            [
+                [13, 20, 13, 54],
+                [14, 33, 14, 62],
+                [15, 21, 15, 48],
+                [15, 49, 15, 63],
+                [16, 24, 16, 51],
+                [16, 52, 16, 78],
+            ],
+        )
+        self.assertEqual(
+            [
+                (f["line"], f["column"], f["rule"])
+                for f in report["findings"]
+                if f["severity"] == "error"
+            ],
+            [(17, 54, "COR001"), (18, 53, "COR001"), (19, 53, "COR001")],
+        )
+        self.assertEqual(report["summary"]["checks"], 5)
+        self.assertFalse(report["summary"].get("unconfirmed_checks"))
+        self.assertFalse(report["summary"]["uncertain_regions"])
+
+    def test_source(self):
+        self.compare(assess({"Fares.lean": NAMES}))
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_trusted(self):
+        self.compare(evaluate(NAMES))

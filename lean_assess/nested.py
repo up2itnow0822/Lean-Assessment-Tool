@@ -14,7 +14,7 @@ from .domain_names import default_values
 from .free_names import Captures
 from .lexer import CLOSE
 from .local_scopes import LocalScopes
-from .local_terms import binding_separator, proof_head, proof_value, term_end, uncertain_hypothesis
+from .local_terms import binding_separator, proof_head, term_end, uncertain_hypothesis
 from .local_types import LocalTypes
 from .model import Program, Semantic, Span, Token, contains, merge_spans
 from .names import Exports, Record
@@ -207,28 +207,23 @@ class Nested:
                 return self.local_types.role(i, head[j + 1 :]) is True
         if self.tokens[assign].value == "|":
             return False
-        if contains(self.initial, rhs[0].start) or self._evidence_head(rhs):
+        if contains(self.initial, rhs[0].start) or self._evidence_head(assign + 1, rhs):
             return self._whole_evidence(assign + 1, self._proof_end(i, assign + 1))
         if not uncertain_hypothesis(self.tokens[i].value, rhs) or i in self.returned_data:
             return False
         self.program.uncertain += 1
         return True
 
-    def _evidence_head(self, rhs: list[Token]) -> bool:
+    def _evidence_head(self, first: int, rhs: list[Token]) -> bool:
         if proof_head(rhs) is not None or rhs[0].value in {"show", "open"}:
             return True
-        return (
-            bool(self.open_labels) and rhs[0].value == "(" and any(t.value == "open" for t in rhs)
-        )
+        if self.open_labels and rhs[0].value == "(" and any(t.value == "open" for t in rhs):
+            return True
+        return self.local_types.proof_reference(first, rhs, head_only=True)
 
     def proof_term(self, first: int, end: int) -> bool:
         """Resolve a proof head at its use, after intervening local bindings."""
-        term = self.tokens[first:end]
-        index = proof_head(term)
-        if index is None:
-            return False
-        local = self.local_types.context([term[index]])
-        return proof_value(term, self.scope_at(first + index), local)
+        return self.local_types.proof_reference(first, self.tokens[first:end])
 
     def _whole_evidence(self, first: int, end: int) -> bool:
         first, end = opened_span(self, first, end)

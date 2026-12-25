@@ -21,6 +21,14 @@ def _arguments(tokens: list[Token]) -> int | None:
     return len(args)
 
 
+def _whole_application(term: list[Token], decl: Declaration) -> bool:
+    """A proof operand of a pipe, rewrite or tuple has a different result."""
+    if len(term) == 1:
+        return True
+    count = _arguments(term)
+    return count is not None and decl.arity is not None and decl.arity.accepts(count)
+
+
 def _positional(tokens: list[Token]) -> int:
     pairs = matching_pairs(tokens)
     return sum(
@@ -94,6 +102,21 @@ class ValueScope(OpenScope):
         receiver = self._head(projection_name(section[1:end]), binders)
         field = projection_name(section[end + 2 :])
         return self._project(receiver, field).predicate
+
+    def proof_alias(self, rhs: list[Token], local: Exports) -> bool:
+        """Recognize a proof by its type, regardless of how its name is spelled."""
+        if len(rhs) > 96:
+            return False
+        term = ungroup(rhs)
+        if len(term) == 2 and term[0].value == "@":
+            term = term[1:]
+        if not term or term[0].kind != "ident":
+            return False
+        name = canonical(term[0].value)
+        if len(term) == 1 and name not in local and name in self.variables:
+            return self.variables[name][-1].proof is True
+        decl = self._head(name, local)
+        return decl.witness and _whole_application(term, decl)
 
     def proof_constant(self, name: str, local: Exports) -> bool:
         """A known proof spelling is only a fallback after lexical lookup."""
