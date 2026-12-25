@@ -107,6 +107,82 @@ FALLBACK = {
 }
 
 
+RECEIVERS = """namespace Inbox
+structure Packet where
+  length : Nat
+
+def start : Packet := ⟨1⟩
+def extend (n : Nat) : Packet := ⟨n + 1⟩
+def Packet.more (p : Packet) (n : Nat) : Packet := ⟨p.length + n⟩
+def Packet.read (p : Packet) : Nat := p.length
+def bytes : Nat :=
+  start
+  |>.more 10
+  |>.read
+def note : Nat := Id.run do
+  let p := start
+  return p.read
+
+end Inbox
+open Inbox renaming start → beginning, extend → initial in
+def received : Nat :=
+  beginning
+  |>.more 3
+  |>.read
+def quoted : Nat := open Inbox in (extend 4).read
+def made : Nat := open Inbox renaming extend → initial in (initial 4).read
+def moved : Nat := open Inbox in Id.run do
+  let p := start
+  return p.read
+#guard Inbox.bytes == 11
+#guard Inbox.note == 1
+#guard received == 4
+#guard quoted == 5
+#guard made == 5
+#guard moved == 1
+
+namespace Parcel
+inductive Status
+  | queued
+  | ready
+def ready := 99
+def queued := 7
+def Status.waiting : Status := .queued
+def waiting := 2
+def defaultStatus : Status := .waiting
+def first : Status := .ready
+def enqueue (state : Status := .queued) := state
+def choose (state : Status := .ready) :=
+  match state with
+  | .queued => queued
+  | .ready => 0
+def next (n : Nat) := n + ready
+#guard choose .queued == 7
+#guard choose == 0
+#guard next 1 == 100
+end Parcel
+"""
+
+MEMBERS = {
+    "Inbox.start": ["Inbox.Packet"],
+    "Inbox.extend": ["Inbox.Packet"],
+    "Inbox.Packet.more": ["Inbox.Packet"],
+    "Inbox.Packet.read": ["Inbox.Packet"],
+    "Inbox.bytes": ["Inbox.Packet.more", "Inbox.Packet.read", "Inbox.start"],
+    "Inbox.note": ["Inbox.Packet.read", "Inbox.start"],
+    "received": ["Inbox.Packet.more", "Inbox.Packet.read", "Inbox.start"],
+    "quoted": ["Inbox.Packet.read", "Inbox.extend"],
+    "made": ["Inbox.Packet.read", "Inbox.extend"],
+    "moved": ["Inbox.Packet.read", "Inbox.start"],
+    "Parcel.Status.waiting": ["Parcel.Status"],
+    "Parcel.defaultStatus": ["Parcel.Status", "Parcel.Status.waiting"],
+    "Parcel.first": ["Parcel.Status"],
+    "Parcel.enqueue": ["Parcel.Status"],
+    "Parcel.choose": ["Parcel.Status", "Parcel.queued"],
+    "Parcel.next": ["Parcel.ready"],
+}
+
+
 def linked(report):
     return {
         u["name"]: u["references"]
@@ -118,7 +194,12 @@ def linked(report):
 
 class ImportLinks(unittest.TestCase):
     def check(self, reader):
-        for text, expected in ((LOCAL, EXPECTED), (IMPORTED, NEARER), (NO_IMPORT, FALLBACK)):
+        for text, expected in (
+            (LOCAL, EXPECTED),
+            (IMPORTED, NEARER),
+            (NO_IMPORT, FALLBACK),
+            (RECEIVERS, MEMBERS),
+        ):
             with self.subTest(first=text.splitlines()[0]):
                 report = reader(text)
                 self.assertEqual(linked(report), expected)

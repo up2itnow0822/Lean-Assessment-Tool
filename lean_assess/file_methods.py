@@ -79,9 +79,17 @@ class MethodLinks(Receivers):
         if names:
             self.program.targets[self.t[i].start] = tuple(names)
 
+    def _selected(self, i: int, name: str) -> str:
+        """A unique selection still supplies a receiver for subsequent methods."""
+        targets = self.program.targets.get(self.t[i].start)
+        if targets is None:
+            return name
+        return targets[0] if len(targets) == 1 else ""
+
     def _file_value(self, i: int, name: str) -> None:
         """A declared name wins over a projection. Keep the constant and its methods."""
-        if self.t[i].start in self.program.targets or self._word(i - 1) in {"`", "."}:
+        name = self._selected(i, name)
+        if not name or self._word(i - 1) in {"`", "."}:
             return
         prefix = name
         for _ in range(13):
@@ -197,7 +205,7 @@ class MethodLinks(Receivers):
             decl = self.functions[first]
         elif self.t[first].start in self.program.local_tokens:
             return None
-        elif key := self._lookup(names[first]):
+        elif key := self._lookup(self._selected(first, names[first])):
             if key in self.ambiguous:
                 return None
             decl = self.table[key]

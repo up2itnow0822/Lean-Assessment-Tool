@@ -40,6 +40,11 @@ def _in_scope(scope: Resolution) -> bool:
 
 def _selection(n: Projection, i: int, name: str, program: Program) -> None:
     """Let type checking decide between competing root and opened names."""
+    if i and n.tokens[i - 1].value == ".":
+        # A leading dot asks for a member of the expected type. A known
+        # receiver or an elaborated term can still supply that member.
+        program.targets[n.tokens[i].start] = ()
+        return
     scope = n.scope_at(i)
     if not _in_scope(scope):
         return
@@ -82,7 +87,7 @@ def _checked_names(
 def _opened_types(body: ResultTerms, program: Program) -> None:
     """The enclosing namespace and opens also apply to the signature."""
     n = body.source
-    if not n.parameters_start or not _in_scope(n.props):
+    if not n.parameters_start:
         return
     selected = n.props.opened.selections()
     for i in range(n.parameters_start, min(n.body, len(n.tokens))):
