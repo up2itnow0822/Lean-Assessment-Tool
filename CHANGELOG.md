@@ -1,6 +1,6 @@
 # Change log
 
-## 1.21.0 — 2026-12-24
+## 1.21.0 — 2026-12-25
 
 - Use **Programs** to search the entire report by declaration or path.
   Filter by visibility, trace direct local references in either direction
@@ -18,6 +18,11 @@
   Read the result of a typed branch, match, helper or lambda even when
   the type has quantified binders. Keep method links and Boolean advice
   stable when a local proof precedes a result.
+- Follow scoped notation across explicit imports. Keep visible program
+  values when a field, alias or type family shares the spelling of a
+  predicate. Read common CSLib interfaces offline, even when assessing an
+  individual file. Selected modules take priority over the packaged index.
+  See [how to repeat the example study](docs/sources.md#cslib-program-boundaries).
 - Page through large scopes, missing files and added files. Jump
   directly to a result page by number. Print the current selection.
 - Flag an inverted Boolean condition (`CON007`) or a repeated simple

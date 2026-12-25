@@ -159,6 +159,8 @@ results in a project with a custom Lake layout.
 ## Compiler evidence
 
 Source mode reads text without running Lean, Lake, project scripts or macros.
+It can follow selected declarations, explicit imports and a pinned
+[CSLib interface](docs/sources.md#cslib-program-boundaries) offline.
 It cannot determine every type or parse every syntax extension. For a project
 you trust enough to build, run one of the following commands.
 
@@ -209,5 +211,5 @@ security. Inspect errors and important warnings before comparing scores.
 
 Licensed under the [Apache License, Version 2.0](LICENSE).
 See [NOTICE.md](NOTICE.md) for attribution and details of the indexes
-generated from Lean. The license covers the tool. Reviewing a program
+generated from Lean and CSLib. The license covers the tool. Reviewing a program
 does not change that program's license.

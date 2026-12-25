@@ -173,3 +173,33 @@ The reader also checks which operators are in scope. A colon that belongs
 to a locally opened operator has no bearing on whether the left side is
 a proof. Outside the open expression, an ordinary type annotation still
 follows the usual spacing rules.
+
+### When imports change the answer
+
+If a field or a symbol could return either a proposition or data, check
+which module defines it. Try this short example in a working copy.
+
+```lean
+structure Locker where
+  fits : Nat → Prop
+  Space : Nat → Type
+
+def small : Locker := ⟨fun n => n ≤ 8, fun n => Fin (n + 1)⟩
+example : small.fits 3 := by sorry
+example : small.Space 3 := by sorry
+```
+
+Only line 7 needs a program value. The first field asks for evidence.
+The second asks for an element of `Fin 4`. Replacing the last `by sorry`
+with `⟨2, by decide⟩` supplies the missing number. The example on line 6
+still needs a proof before the Lean file is complete.
+
+For your own project, include the defining module in the scan. Check
+the source roots in **Scope** and the namespace opened at the use.
+The reader can follow simple typed record values, chains of fields,
+aliases, compositions, direct calls and many scoped operators. It also
+knows a [pinned CSLib interface](sources.md#cslib-program-boundaries).
+A version mismatch, user-defined instance or more complex macro can
+change the interpretation. Check a disputed case with the matching Lean
+toolchain if the entire project is trusted. A source-only result is
+evidence for review, never authority to remove an implementation.

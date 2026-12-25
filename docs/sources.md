@@ -221,3 +221,57 @@ when its corresponding scope is active. `ℝ ≥ 0` remains a comparison when
 `ℝ` is a variable. The original positions remain intact. The regression
 suite uses local Lean notation with the same tokens and checks the
 imported-scope case independently, without loading Mathlib.
+
+## CSLib program boundaries
+
+A Lean `example` can request data. For example, an inductive derivation
+tree in `Type` can store a complete construction. The same `⇓` notation
+can also denote a proposition. The assessment uses evidence about the
+expected result, including imported notation and the visible instance.
+
+### Reproduce the classification study
+
+Use the repository root and the extracted [CSLib 4.38.0-rc2 release](https://github.com/leanprover/cslib/tree/347b3f4889e0aa5c21dd66865c61232ef60396d8).
+Set `CSLIB_SOURCE` to the directory containing `Cslib.lean` and `CslibTests`.
+
+```sh
+python3 -m tools.example_study "$CSLIB_SOURCE"
+python3 -m tools.export_cslib "$CSLIB_SOURCE" | cmp - lean_assess/cslib-scope.txt
+```
+
+The first command verifies the 401-file input manifest and checks the
+public report, once per file and once for the complete project. It exits
+unsuccessfully for a missing program, an unexpected example, a duplicate,
+or a proof without an exclusion range. The second independently rebuilds
+the interface and compares every byte. Neither command runs Lean code.
+
+A separate reviewer labeled the target sort of every `example` in the
+archive before seeing the assessor's results. The [published labels](../tools/cslib_examples.json)
+are paths and line numbers. Of 546 occurrences, 38 are in comments, 449
+request proofs and 59 request program values. Seven of the 508 commands
+are in expected-error guards. Classification says what the target asks
+for, regardless of whether the body compiles. The labels helped refine
+the reader, so agreement on this release is a regression check. It cannot
+predict accuracy on a new library.
+
+### What the package reads
+
+[The generator](../tools/export_cslib.py) reads just the 351 library
+modules. Its output records 6,616 public names and signatures and 86
+notation forms, with module dependencies and content digests. No example
+labels, test files, implementations or proofs are needed at runtime.
+The reader follows the selected sources first. A missing import can use
+the pinned public interface. Ambiguous local paths block that fallback.
+An incomplete project or a library from another release can have different
+types. For the strongest evidence, check a trusted build with the exact
+dependencies it uses.
+
+The recognition of type-dependent syntax relies on specific release
+contracts. For example, compare [the inference system's result sort](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/Cslib/Foundations/Logic/InferenceSystem/Defs.lean),
+[modal satisfaction](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/Cslib/Logics/Modal/Semantics.lean)
+and [linear-logic derivation trees](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/Cslib/Logics/LinearLogic/CLL/Basic.lean).
+For supported transition attributes, the reader recognizes the declared
+relation and generated names without executing the extension. Replacing
+a provider or introducing a competing instance can leave a result
+unresolved. See [Programs](programs.md#when-imports-change-the-answer)
+for a way to check a disputed result.

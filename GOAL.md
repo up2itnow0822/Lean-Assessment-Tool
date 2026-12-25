@@ -267,6 +267,7 @@ Verified `b8e952b`, merged as `5a50dbe`. See [the refactor study](docs/verificat
 - [ ] Expose every path in scope and both directions of the 90/91-file CSLib comparison. Verify keyboard, narrow layouts, accessible labels, print, editable and read-only views. Preserve saved JSON bytes.
 - [ ] Locate 80 inverted Boolean conditions and 72 repeated calculations in both modes. Keep 152 proof cases, shadowed names, longer expressions, observable tests and repairs free of those suggestions.
 - [ ] Locate 32 spacing outliers in 288 layout cases. Protect the 104 proofs, comments, ordinary formatting and all 216 executable checks. Demonstrate per-rule opt-out.
+- [ ] Retain 59 program examples and exclude 449 proofs in CSLib as separate files and as a project. Ignore 38 comment mentions. Locate all 48 missing program values and exclude the 48 matching proof markers in eight independently labeled Lean projects, with both readers.
 - [ ] Reassess 30 independent assignments, all six dimensions, 13 explicit requirements on review copies and the 9,246 source files. Verify CLI, web, exports, compatibility, installation, rollback, specialist reviews and protected GitHub checks.
 
 ## Review log
@@ -892,3 +893,18 @@ intermediate candidates, the review findings and the regression studies.
   opened syntax. Nine ordinary annotations after a scoped operator
   retain their spacing warnings. Repeat the full checks on the packaged
   version before deciding whether to release.
+
+- 2026-12-25 — Rejected the eighth archive. The comma in a quantified
+  hypothesis could end a surrounding namespace early and hide a program
+  hole. An ungrouped proof initializer could fail the gate and expose a
+  binder in exported evidence. Both readers now agree on 69 exact error
+  locations and 83 local references across six review files with 80
+  executable checks. Twelve separate source controls check the gate
+  and the absence of a proof marker from all five exports.
+- 2026-12-25 — A false reference from a transition proof prompted an
+  independent census of all 508 CSLib example commands. Separate files
+  and the project now agree with all 449 proof and 59 program labels.
+  Eight additional rail projects reverse each proof case into a program
+  case. Lean accepted all 96 expected sorts and rejected all 96
+  opposites. Both readers located the same 48 unfinished values.
+  Repeat the evidence on the installed archive and obtain both reviews.
