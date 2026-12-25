@@ -186,6 +186,26 @@ A default argument can contain its own local bindings. In
 `pickup` use the file's definition. A trailing `where` helper can also
 take precedence over a parameter throughout the body.
 
+### How a local type changes a link
+
+```lean
+abbrev Price := Nat
+abbrev Paid := Nat
+def invoice (base : Price) : let Paid := True; let Count := Nat; Paid → Count → Nat :=
+  fun _ count => base + count
+#guard invoice 3 True.intro 7 == 10
+```
+
+Open `invoice` in **Programs**. Under **Uses**, only `Price` should
+appear. The result type introduces its own `Paid`. That name stays in
+scope through `let Count` and the rest of the type. Renaming the local
+`Paid` and its use to `Accepted` keeps the same dependency count, score
+and gate decision.
+
+A field starts a fresh type. When the next field uses the file's `Paid`,
+that reference belongs in the report. A local declaration such as
+`let Paid := Paid` also uses the outer name on its right side.
+
 ### Names that look like proofs
 
 ```lean

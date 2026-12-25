@@ -986,3 +986,14 @@ intermediate candidates, the review findings and the regression studies.
   examples exercise fields and functions with type-level bindings. Both
   readers agree on the 22 missing values and seven executable guards.
   Repeat both reviews, the installed comparisons and the full test suite.
+- 2026-12-25 — Held the fifteenth archive. A later type binding ended
+  an earlier alias too soon. It could introduce an unused section
+  parameter, move a finding from a value to a proof or reverse a
+  cohesion gate. Both readers now agree on 94 missing values, 46
+  guards and 105 links in 22 files. Compare a wider set against fresh
+  compiler indexes. Check both the ten-dependency default and an
+  eleventh genuine use. Read parentheses around entire function values.
+  The offline CSLib interface also needed a refresh for 48 argument roles
+  and four parameter counts. Check regeneration from the pinned archive
+  and the 401-file study in the protected build. Repeat independent
+  reviews and all release checks on the resulting package.

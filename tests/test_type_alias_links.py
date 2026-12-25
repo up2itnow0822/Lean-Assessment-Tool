@@ -110,6 +110,24 @@ end
 """
 
 
+EXPENSES = """abbrev Paid := Nat
+def sorting : Nat := 1
+def packing : Nat := 2
+def fuel : Nat := 3
+def handling : Nat := 4
+def waiting : Nat := 5
+def delivery : Nat := 6
+def carrier : Nat := 7
+def deposit : Nat := 8
+def storage : Nat := 9
+def insurance : Nat := 10
+def total : let Paid := True; Nat → let Approval := Paid; Approval → Nat :=
+  fun n _ => n + sorting + packing + fuel + handling + waiting
+    + delivery + carrier + deposit + storage + insurance
+#guard total 10 True.intro == 65
+"""
+
+
 def scan(text, policy=None):
     return assess({"Invoice.lean": text}, policy=policy)
 
@@ -136,6 +154,24 @@ class TypeAliasLinks(unittest.TestCase):
             self.assertIn("COH002", [f["rule"] for f in result["findings"]])
             self.assertEqual(result["score"]["dimensions"]["cohesion"], 99)
             self.assertFalse(gate(result, thresholds={"cohesion": 100})["passed"])
+
+    def check_limit(self, reader):
+        renamed = EXPENSES.replace("let Paid", "let Accepted").replace(":= Paid;", ":= Accepted;")
+        extra = (
+            EXPENSES.replace("def total", "def toll : Nat := 1\ndef total")
+            .replace("storage + insurance", "storage + insurance + toll")
+            .replace("== 65", "== 66")
+        )
+        for text, count in ((EXPENSES, 10), (renamed, 10), (extra, 11)):
+            result = reader(text)
+            links = used(result)["total"]
+            self.assertNotIn("Paid", links)
+            self.assertEqual(len(links), count)
+            self.assertEqual(result["summary"]["checks"], 1)
+            self.assertEqual(locations(result), [])
+            warnings = [f["rule"] for f in result["findings"] if f["rule"] == "COH003"]
+            self.assertEqual(warnings, ["COH003"] if count == 11 else [])
+            self.assertEqual(gate(result, thresholds={"cohesion": 100})["passed"], count == 10)
 
     def check_fields(self, reader):
         result = reader(FIELDS)
@@ -170,11 +206,13 @@ class TypeAliasLinks(unittest.TestCase):
 
     def test_source(self):
         self.check_rename(scan)
+        self.check_limit(scan)
         self.check_fields(scan)
         self.check_section(scan)
 
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_compiler(self):
         self.check_rename(evaluate)
+        self.check_limit(evaluate)
         self.check_fields(evaluate)
         self.check_section(evaluate)

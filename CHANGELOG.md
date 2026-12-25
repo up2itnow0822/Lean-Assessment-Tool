@@ -26,6 +26,9 @@
   a proof passed through a pipeline from a missing input to the same
   calculation. Follow explicit parameters in record fields, section
   variables and short function types with local definitions.
+- Keep a type alias local through later bindings and stop it at the next
+  field. Count genuine outer uses for cohesion. Rebuild the bundled CSLib
+  interface in CI and verify all 401 labelled files.
 - Follow scoped notation across explicit imports. Keep visible program
   values when a field, alias or type family shares the spelling of a
   predicate. Read common CSLib interfaces offline, even when assessing an
