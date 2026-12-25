@@ -9,12 +9,12 @@ distinction matters when supplying only ok and saving the resulting function.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .domain_names import free_references
 from .identifiers import canonical
 from .model import Token
-from .names import Declaration
+from .names import Declaration, TypeArguments
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS
 from .type_arguments import Context, flexible, project_operands, signature_of
 from .type_terms import (
@@ -139,12 +139,14 @@ def _if_terms(
 
 
 def _binding(
-    term: list[Token], outer: list[int], context: Context
+    term: list[Token], outer: list[int], context: Context, reader: _Operands
 ) -> Iterator[tuple[list[Token], Context]]:
     head = term[0].value
     if head in LOCAL_BINDINGS:
         if parsed := let_parts(term):
-            _, _, typ, value, body = parsed
+            name, inputs, typ, value, body = parsed
+            if name:
+                reader.bind(name, inputs, typ, value, body)
             yield typ, Context.OPEN
             yield value, Context.FIXED if typ else Context.INFER
             yield body, context
@@ -184,7 +186,9 @@ def _comparison_formals(body: list[Token], names: set[str]) -> set[str] | None:
     return None
 
 
-def _inferred_formals(body: list[Token], names: set[str], context: Context) -> set[str]:
+def _inferred_formals(
+    body: list[Token], names: set[str], context: Context, reader: _Operands
+) -> set[str]:
     """A type can be fixed within the lambda before the operand is supplied.
 
     In fun z => z = (7 : Nat) the body fixes z to Nat. With z = 7 or
@@ -197,24 +201,37 @@ def _inferred_formals(body: list[Token], names: set[str], context: Context) -> s
         return {local} if context != Context.FIXED else set()
     if (shared := _comparison_formals(body, names)) is not None:
         return shared
-    return retained_types(body, names)
+    return _collect(body, names, reader.inside(names), context)
 
 
-def _lambda(
-    head: list[Token], args: list[list[Token]], context: Context
-) -> Iterator[tuple[list[Token], Context]]:
-    """Read the body in its own scope, then pass types through its untyped binders."""
-    arrow = lambda_arrow(head)
-    if not arrow:
-        return
-    names = [canonical(p[0].value) if len(p) == 1 else "" for p in _atoms(head[1:arrow])]
-    body = head[arrow + 1 :]
-    yield body, context
+@dataclass
+class _Function:
+    """A locally bound lambda with flexible inputs and a known lexical scope."""
+
+    names: list[str]
+    used: set[str]
+    open_inputs: set[str]
+    fixed_inputs: set[str]
+
+    def arguments(
+        self, args: list[list[Token]], context: Context
+    ) -> Iterator[tuple[list[Token], Context]]:
+        inputs = self.fixed_inputs if context == Context.FIXED else self.open_inputs
+        yield from _actuals(args, self.names, inputs, self.used)
+
+
+def _function(head: list[Token], body: list[Token], reader: _Operands) -> _Function:
+    names = [canonical(p[0].value) if len(p) == 1 else "" for p in _atoms(head)]
     bound = {
         canonical(t.value) for t, after in zip(body, body[1:], strict=False) if after.value == ":"
     }
-    inferred = _inferred_formals(body, set(names) - bound - {"", "_"}, context)
-    yield from _actuals(args, names, inferred, {key for _, key in free_references(body)})
+    usable = set(names) - bound - {"", "_"}
+    return _Function(
+        names,
+        {key for _, key in free_references(body)},
+        _inferred_formals(body, usable, Context.OPEN, reader),
+        _inferred_formals(body, usable, Context.FIXED, reader),
+    )
 
 
 def _actuals(
@@ -247,6 +264,51 @@ def _items(
 @dataclass
 class _Operands:
     resolve: Callable[[str], Declaration] | None
+    locals: dict[int, TypeArguments | _Function | None] = field(default_factory=dict)
+    functions: dict[int, _Function] = field(default_factory=dict)
+    formals: frozenset[str] = frozenset()
+
+    def inside(self, names: set[str]) -> _Operands:
+        return _Operands(self.resolve, self.locals, self.functions, frozenset(names))
+
+    def _function(self, head: list[Token], body: list[Token]) -> _Function:
+        # In nested lets, each initializer may occur in several analyses of its parent.
+        position = head[0].start
+        if position not in self.functions:
+            self.functions[position] = _function(head, body, self)
+        return self.functions[position]
+
+    def _lookup(self, token: Token) -> TypeArguments | _Function | None:
+        if token.start in self.locals:
+            return self.locals[token.start]
+        if token.kind != "ident":
+            return None
+        name = canonical(token.value)
+        return signature_of(name, self.resolve(name) if self.resolve else None)
+
+    def _helper(self, inputs: list[Token], value: list[Token]) -> TypeArguments | _Function | None:
+        if inputs:
+            return self._function(inputs, value)
+        term = ungroup(value)
+        if term and term[0].value in {"fun", "λ"} and (arrow := lambda_arrow(term)) and arrow > 1:
+            return self._function(term[1:arrow], term[arrow + 1 :])
+        if len(term) == 2 and term[0].value == "@":
+            term = term[1:]
+        return self._lookup(term[0]) if len(term) == 1 else None
+
+    def bind(
+        self,
+        name: str,
+        inputs: list[Token],
+        typ: list[Token],
+        value: list[Token],
+        body: list[Token],
+    ) -> None:
+        """Map only free uses in this body. A later binding cannot change the alias."""
+        target = None if typ else self._helper(inputs, value)
+        for i, ref in free_references(body):
+            if ref == name and canonical(body[i].value) == name:
+                self.locals[body[i].start] = target
 
     def _arguments(
         self, args: list[list[Token]], context: Context
@@ -256,17 +318,22 @@ class _Operands:
             return
         head = ungroup(args[0])
         if head and head[0].value in {"fun", "λ"}:
-            yield from _lambda(head, args[1:], context)
+            if (arrow := lambda_arrow(head)) and arrow > 1:
+                body = head[arrow + 1 :]
+                yield body, context
+                function = self._function(head[1:arrow], body)
+                yield from function.arguments(args[1:], context)
             return
         explicit = args[0][0].value == "@"
         if explicit:
             args = args[1:]
         if not args:
             return
-        name = canonical(args[0][0].value)
-        decl = self.resolve(name) if self.resolve and args[0][0].kind == "ident" else None
-        if signature := signature_of(name, decl):
-            yield from project_operands(signature, args[1:], context, explicit)
+        signature = self._lookup(args[0][0])
+        if isinstance(signature, _Function):
+            yield from signature.arguments(args[1:], context)
+        elif signature:
+            yield from project_operands(signature, args[1:], context, explicit, self.formals)
         else:
             for arg in args[1:]:
                 yield arg, Context.FIXED
@@ -314,7 +381,7 @@ class _Operands:
         pairs = matching_pairs(term)
         outer = group_indices(term, pairs, 0, len(term))
         if head in LOCAL_BINDINGS | QUANTIFIERS | {"λ", "fun", "show"}:
-            yield from _binding(term, outer, context)
+            yield from _binding(term, outer, context, self)
         elif head == "if":
             yield from _if_terms(term, outer, context)
         elif head in {"¬", "!"}:
@@ -335,14 +402,19 @@ def retained_types(
     """Inspect only free occurrences of a parameter carrying an initializer."""
     if len(domain) < 2 or len(domain) > 256:
         return set()
+    return _collect(domain, defaults, _Operands(resolve), Context.OPEN)
+
+
+def _collect(
+    domain: list[Token], defaults: set[str], reader: _Operands, initial: Context
+) -> set[str]:
     sources = {
         domain[i].start: name
         for i, name in free_references(domain)
         if name in defaults and canonical(domain[i].value) == name
     }
-    reader = _Operands(resolve)
     retained: set[str] = set()
-    pending = [(domain, Context.OPEN)]
+    pending = [(domain, initial)]
     while pending:
         term, context = pending.pop()
         term = ungroup(term)

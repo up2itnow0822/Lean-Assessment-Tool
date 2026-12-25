@@ -9,6 +9,7 @@ from functools import cache
 from pathlib import Path
 from typing import Protocol
 
+from .domain_names import free_references
 from .identifiers import canonical
 from .model import Token
 from .names import Declaration, TypeArguments, TypeSlot, Variable
@@ -157,12 +158,33 @@ def _matched(
             yield slot, value
 
 
+def _constraints(
+    matched: list[tuple[TypeSlot, list[Token]]], formals: frozenset[str]
+) -> Iterator[str]:
+    """Inside a lambda, a later concrete argument can fix a still unknown formal."""
+    for slot, value in matched:
+        if (
+            slot.variable
+            and not slot.implicit
+            and not flexible(value)
+            and not any(name in formals for _, name in free_references(value))
+        ):
+            yield slot.variable
+
+
 def project_operands(
-    signature: TypeArguments, args: list[list[Token]], context: Context, explicit: bool
+    signature: TypeArguments,
+    args: list[list[Token]],
+    context: Context,
+    explicit: bool,
+    formals: frozenset[str],
 ) -> Iterator[tuple[list[Token], Context]]:
     """Match ordinary and named arguments in the function's own binder order."""
     fixed = set(signature.result) if context == Context.FIXED else set()
-    for (label, implicit, key, nested), value in _matched(signature, args, explicit):
+    matched = list(_matched(signature, args, explicit))
+    if formals:
+        fixed.update(_constraints(matched, formals))
+    for (label, implicit, key, nested), value in matched:
         if implicit:
             if not flexible(value):
                 fixed.add(label)
