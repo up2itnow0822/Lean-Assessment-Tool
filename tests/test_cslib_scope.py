@@ -46,12 +46,19 @@ class CSLibScope(unittest.TestCase):
         self.assertEqual(len(flags), 119)
         self.assertEqual(sum(v is True for v in flags), 6)
         self.assertTrue(all(isinstance(v, bool) for v in flags))
+        self.assertIsNone(packaged("CslibTests/Reduction"))
+
+    def test_bundled_dependencies(self):
+        path = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"
+        _, *rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
         deps = {(sig[0], p[0]): p[6] for row in rows for sig in row[2] for p in sig[-1] if p[6]}
+        self.assertEqual(len({name for name, _ in deps}), 48)
         self.assertEqual(deps[("Cslib.WordRAM.State.init", "hlen")], ["input", "w"])
         module = packaged("Cslib/Computability/Machines/WordRAM/Defs")
+        if module is None:
+            self.fail("WordRAM definitions are absent from the package")
         state = module.names.public["Cslib.WordRAM.State.init"]
         self.assertEqual(state.inputs[-1].depends_on, ("input", "w"))
-        self.assertIsNone(packaged("CslibTests/Reduction"))
 
     def test_partial_wordram_initializers(self):
         source = """import Cslib.Computability.Machines.WordRAM.Defs

@@ -4,11 +4,12 @@ import shutil
 import unittest
 
 from lean_assess.engine import assess
+from lean_assess.policy import Policy
 from lean_assess.render import render
 from lean_assess.scoring import gate
 
 from .test_assertions import evaluate
-from .test_signature_order import locations
+from .test_signature_order import locations, references
 
 DATA = "(by exact sorry)"
 PROOF = "(by let _receiptTrace := 8; exact sorry)"
@@ -66,6 +67,19 @@ def pay : Nat :=
 #guard pay == 8
 end Local
 """
+
+
+COHESION = """def receipt : Nat := 11
+def issue (amount : Nat := 7) (_ok : True) : Nat := amount + 1
+def invoice : Nat :=
+  let applyFee := issue
+  applyFee (by let _valid := receipt; trivial)
+#guard invoice == 8
+"""
+
+
+def scan(code, policy=None):
+    return assess({"Fees.lean": code}, policy=policy)
 
 
 def paired(kind, domain, default, other, arg):
@@ -166,14 +180,29 @@ class FunctionDefaults(unittest.TestCase):
         self.assertEqual(report["summary"]["uncertain_regions"], 0)
         self.assertNotIn("_voucherMark", render(report, "json"))
 
+    def cohesion(self, reader):
+        plain = COHESION.replace("let _valid := receipt; ", "")
+        data = COHESION.replace("  applyFee (", "  receipt + applyFee (").replace("== 8", "== 19")
+        for text in (plain, COHESION, data):
+            report = reader(text, policy=Policy(dependencies=1))
+            links = ["issue", "receipt"] if text == data else ["issue"]
+            self.assertEqual(references(report)["invoice"], links)
+            self.assertEqual(report["summary"]["checks"], 1)
+            self.assertEqual(locations(report), [])
+            self.assertEqual(report["summary"]["uncertain_regions"], 0)
+            self.assertEqual(gate(report, thresholds={"cohesion": 100})["passed"], text != data)
+            self.assertNotIn("_valid", render(report, "json"))
+
     def test_source(self):
-        self.compare(lambda text: assess({"Fees.lean": text}))
-        self.explicit(lambda text: assess({"Fees.lean": text}))
+        self.compare(scan)
+        self.explicit(scan)
+        self.cohesion(scan)
 
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_lean(self):
         self.compare(evaluate)
         self.explicit(evaluate)
+        self.cohesion(evaluate)
 
     def test_cross_module_roles_are_stable_in_both_orders(self):
         library = """module
