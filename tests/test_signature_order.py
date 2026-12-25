@@ -4,7 +4,10 @@ import shutil
 import unittest
 from itertools import product
 
+from lean_assess.declaration_header import unification_hint
 from lean_assess.engine import assess
+from lean_assess.lexer import lex
+from lean_assess.model import Source
 from lean_assess.render import render
 
 from .test_assertions import evaluate
@@ -263,6 +266,13 @@ class SignatureOrder(unittest.TestCase):
         ordinary = reader(PLAIN)
         self.assertEqual(locations(ordinary), [])
         self.assertEqual(references(ordinary), {"unif_hint": [], "charge": ["unif_hint"]})
+
+    def test_turnstile(self):
+        for sep in ("|-", "⊢", "| -", "|/- x -/-", "def later := (⊢)"):
+            code = f"unif_hint n where {sep} n ≟ 1"
+            self.assertEqual(
+                unification_hint(lex(Source("Hint.lean", code)).tokens, 0), sep in {"|-", "⊢"}
+            )
 
     def test_source(self):
         self.check_reader(lambda text: assess({"Fees.lean": text}))

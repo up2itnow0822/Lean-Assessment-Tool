@@ -51,6 +51,21 @@ def has_signature(tokens: list[Token], i: int) -> bool:
     return False
 
 
+def _turnstile(tail: list[Token]) -> bool:
+    for j in outer_indices(tail):
+        token = tail[j]
+        if token.value == "⊢":
+            return True
+        if token.value in {"def", "theorem", "unif_hint", "where"}:
+            break
+        if token.value == "|" and j + 1 < len(tail):
+            # A separated minus can start a negative pattern in an equation.
+            other = tail[j + 1]
+            if other.value == "-" and token.end == other.start:
+                return True
+    return False
+
+
 def unification_hint(tokens: list[Token], i: int) -> bool:
     """Require the bracketed header, where clause and constraint turnstile."""
     head = tokens[i + 1 : i + 257]
@@ -60,10 +75,7 @@ def unification_hint(tokens: list[Token], i: int) -> bool:
     for j in outer_indices(head, start):
         word = head[j].value
         if word == "where":
-            tail = [t.value for t in head[j + 1 :]]
-            return "⊢" in tail or any(
-                a == "|" and b == "-" for a, b in zip(tail, tail[1:], strict=False)
-            )
+            return _turnstile(head[j + 1 :])
         if word not in OPEN and word not in CLOSE:
             break
     return False
