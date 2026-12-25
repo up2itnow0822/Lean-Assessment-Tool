@@ -256,6 +256,24 @@ to improve the reader. They measure regressions on the supported forms.
 For an example of how an inferred type affects an assessment, see
 [the two fields of an invoice](programs.md#which-field-of-a-pair-is-missing).
 
+### Grouped parameters, powers and delayed expressions
+
+The [fare example](programs.md#which-part-of-a-power-determines-the-price)
+depends on how Lean handles the exponent. Compare it to a base with an
+explicit type. Other cases vary the order of named and positional
+arguments, type placeholders in groups such as `(x y : _)`, and when
+Lean knows the type of a result in a branch.
+
+```sh
+python3 -m tools.domain_study emit --inference | lean --json --stdin | python3 -m tools.domain_study check --inference
+```
+
+Lean found 1,884 dependencies in 3,728 expressions. All 3,728 predictions
+matched. Across the four studies there are 12,538 distinct expressions.
+These are regression cases on the pinned compiler. Custom notation,
+type classes and macros can affect elaboration outside this sample.
+For code you trust, use `--trusted-lean` to check the actual declarations.
+
 ## Editor reference data
 
 The [reference comparison](../tools/reference_study.py) uses the matching

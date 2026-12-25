@@ -45,6 +45,11 @@
   Preserve the role of a proof passed through a typed helper. Account
   for numeric inference and named arguments supplied out of order when
   deciding which input of a saved function remains open.
+- Keep approval-only names out of comparisons that use local function
+  aliases and anonymous fields. Locate missing charges inside tuples,
+  lists, arrays and arithmetic. Follow grouped parameters and distinguish
+  the base of a [power](docs/programs.md#which-part-of-a-power-determines-the-price)
+  from its exponent when a price is inferred.
 - Read both sides of arithmetic inside branches and bindings. Distinguish
   a proof passed through a pipeline from a missing input to the same
   calculation. Follow explicit parameters in record fields, section

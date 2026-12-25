@@ -476,6 +476,53 @@ Lean retained the default in the type of that equality. An explicit
 `@Eq Nat k k` supplies a different type. For trusted code, use
 `--trusted-lean` to confirm an unfamiliar case.
 
+### Which part of a power determines the price?
+
+Save the following as `Rides.lean`. A weekend rate is two cubed.
+The other rate defaults to the base. The agreement fixes both rates at 8.
+
+```lean
+def fare (weekend : Bool) (base : Nat) (rate : Nat := base)
+    (agreed : (if weekend then 2 ^ (3 : Nat) else rate) = 8)
+    (approved : True) (fee : Nat) : Nat :=
+  base + rate + fee
+
+def trip (weekend : Bool) : Nat :=
+  let confirm := fare weekend
+    (agreed := (by cases weekend <;> rfl : (if weekend then 2 ^ (3 : Nat) else 8) = 8))
+  confirm (by exact sorry) (by exact sorry)
+```
+
+```sh
+lean-assess scan Rides.lean --fail-on error --bundle before-ride
+```
+
+The `Nat` annotation in `2 ^ (3 : Nat)` fixes the exponent. Lean can
+still infer the type of the base from the other branch. In this example
+that type carries the default. When `confirm` is saved, Lean has enough
+information to fill in the base and rate. Only an approval and fee remain.
+
+Expect one `COR001` at line 9, column 38. The first `sorry` stands for a
+proof of approval. The second stands for money. Replace line 9 with the
+following and add the two checks.
+
+```lean
+  confirm (by exact sorry) 5
+
+#guard trip false == 21
+#guard trip true == 21
+```
+
+```sh
+lean-assess scan Rides.lean --baseline before-ride/report.json --fail-on error --bundle after-ride
+```
+
+Open `after-ride/report.html` to see the error marked resolved.
+The two checks are counted in a source scan. To run them on this trusted
+example, use `lean-assess scan Rides.lean --trusted-lean --fail-on error`.
+Both trips cost 21. For another example of how the inferred type can
+matter, see [the explicit price](#can-a-type-annotation-change-the-missing-input).
+
 ### Which field of a pair is missing?
 
 Save this as `Fees.lean`. A shipment has an approval and a charge. The

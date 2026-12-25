@@ -1059,3 +1059,12 @@ intermediate candidates, the review findings and the regression studies.
   and verify proof-only edits, paired fields, real error locations and
   saved reports. Repeat the source study, installations, user journeys
   and independent reviews before proposing a merge.
+- 2026-12-25 — Held the twenty-third archive. A grouped parameter or
+  an exponent with an explicit type could move an error from a fee
+  into its approval and expose a proof-local name in print. An alias
+  for a function returning evidence changed the cohesion score.
+  In paired fields and collections the reader could miss an unfinished
+  charge or mark a proof as an error. Compare these cases with Lean,
+  check error positions and private names through saved and printed
+  copies, and repeat all tests, source comparisons and both independent
+  reviews before proposing a merge.
