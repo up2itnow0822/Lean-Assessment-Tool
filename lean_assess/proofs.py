@@ -123,10 +123,19 @@ def _nested(
     # of the expression implementing the function.
     header = cmd.header(sig.typ, body) if cmd.kind in VALUES else cmd.tokens[:body]
     binders = props.binders(header, evidence=cmd.kind in VALUES)
-    start = cmd.head + 1 + bool(cmd.local_name())
+    start = cmd.parameters_start
     if cmd.kind in VALUES:
         complete_binders(props, header[start:], binders)
-    return Nested(program, cmd.tokens, body, props, implementation, binders, parameters_start=start)
+    return Nested(
+        program,
+        cmd.tokens,
+        body,
+        props,
+        implementation,
+        binders,
+        parameters_start=start,
+        parameters_end=len(header),
+    )
 
 
 def _project_body(

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import Protocol
 
-from .domain_names import default_names, mentioned, parameter_group
+from .domain_names import Earlier, default_names, mentioned, parameter_group
 from .identifiers import canonical, parent_name
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameter, Parameters, Record, Variable
@@ -56,6 +56,16 @@ def _groups(head: list[Token]) -> Iterator[Group]:
         else:
             yield [], False
             return
+
+
+def binder_groups(head: list[Token]) -> list[Earlier]:
+    """Keep untyped binders and instance constraints in their written order."""
+    groups = []
+    for fields, _ in _groups(head):
+        if fields:
+            names = [canonical(name) for name, _ in fields if name != "_"]
+            groups.append(Earlier(names, fields[0][1]))
+    return groups
 
 
 def complete_binders(
@@ -181,8 +191,8 @@ def declared_inputs(
     if cmd.kind not in TYPES and cmd.kind not in VALUES:
         return decl
     if cmd.kind in TYPES:
-        decl = _type_inputs(decl, header[cmd.head + 2 :])
-    inputs = arity(header[cmd.head + 2 :], typ)
+        decl = _type_inputs(decl, header[cmd.parameters_start :])
+    inputs = arity(header[cmd.parameters_start :], typ)
     # Generalized section inputs precede written inputs, including optional ones.
     extra = sum(p.generalized and not p.implicit for p in slots)
     if extra:

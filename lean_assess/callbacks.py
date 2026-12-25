@@ -9,7 +9,7 @@ from .identifiers import canonical
 from .local_scopes import ASSIGNMENTS, Shadows
 from .model import Token
 from .names import Declaration, Exports, Parameter
-from .parameters import domains, lambda_binders
+from .parameters import binder_groups, domains, lambda_binders
 from .prop_types import PropNames
 from .recursive_inputs import Inputs, RecursiveInputs
 from .result_bodies import ResultBodies
@@ -80,14 +80,14 @@ class BinderScope:
         self.local: Exports = dict(outer or {})
         self.callbacks: dict[str, Signature] = {}
 
-    def extend(self, earlier: list[Earlier]) -> None:
+    def extend(self, earlier: list[Earlier], inferred: Exports | None = None) -> None:
         for names, typ in earlier:
             if typ:
                 self.props.infer_proposition(typ, self.local)
             decl = self.props.binding(typ, self.local) if typ else Declaration(False)
             signature = callback_signature(typ, self.props, self.local)
             for name in names:
-                self.local[name] = decl
+                self.local[name] = inferred.get(name, decl) if inferred and not typ else decl
                 if signature:
                     self.callbacks[name] = signature
                 else:
@@ -95,11 +95,25 @@ class BinderScope:
 
 
 class Callbacks(DirectCalls):
+    def _declared(self) -> dict[str, Signature]:
+        # Constraints such as [Decidable p] can infer an untyped p. They
+        # cannot bring a typed parameter into scope before its declaration.
+        n = self.n
+        groups = binder_groups(self.t[n.parameters_start : n.parameters_end])
+        declared = {name for names, _ in groups for name in names}
+        typed = {name for names, typ in groups if typ for name in names}
+        inferred = {k: d for k, d in n.binders.items() if k not in typed and d == Declaration(True)}
+        scope = BinderScope(n.props, {k: d for k, d in inferred.items() if k not in declared})
+        scope.extend(groups, inferred)
+        return scope.callbacks
+
     def _parameters(self, header: list[Token], at: int, *, bare: bool = False) -> BinderScope:
-        outer = self.n.binders if at == self.n.body else self.n.visible_types(header, at)
-        scope = BinderScope(self.n.scope_at(at), outer)
+        scope = BinderScope(self.n.scope_at(at), self.n.visible_types(header, at))
+        if not bare:
+            scope.extend(binder_groups(header))
+            return scope
         earlier: list[Earlier] = []
-        for name, typ in typed_binders(header, bare=bare):
+        for name, typ in typed_binders(header, bare=True):
             if not earlier or earlier[-1].typ is not typ:
                 earlier.append(Earlier([], typ))
             if name != "_":
@@ -280,7 +294,7 @@ class Callbacks(DirectCalls):
         if helpers:
             for member in group:
                 if member.separator is not None and not member.proof:
-                    params = self.bindings.parameters[member.name][0]
+                    params = self.bindings.parameters[member.name]
                     self._calls(member.separator, member.end, helpers, params)
             if start == self.bindings.where:
                 self._calls(self.n.body, start, helpers)
@@ -388,7 +402,7 @@ class Callbacks(DirectCalls):
             return
         base = self.n.body
         self._functions(typ)
-        signatures = self._parameters(self.t[:base], base).callbacks
+        signatures = self._declared()
         if self.bindings.where is not None:
             # Trailing helpers scope over the entire body, including
             # continuations introduced earlier in the source.

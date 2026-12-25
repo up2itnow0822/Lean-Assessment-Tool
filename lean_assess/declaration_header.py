@@ -49,3 +49,21 @@ def has_signature(tokens: list[Token], i: int) -> bool:
         if v not in OPEN and v not in CLOSE:
             return False
     return False
+
+
+def unification_hint(tokens: list[Token], i: int) -> bool:
+    """Require the bracketed header, where clause and constraint turnstile."""
+    head = tokens[i + 1 : i + 257]
+    if not head:
+        return False
+    start = int(head[0].kind == "ident" and head[0].value != "where")
+    for j in outer_indices(head, start):
+        word = head[j].value
+        if word == "where":
+            tail = [t.value for t in head[j + 1 :]]
+            return "⊢" in tail or any(
+                a == "|" and b == "-" for a, b in zip(tail, tail[1:], strict=False)
+            )
+        if word not in OPEN and word not in CLOSE:
+            break
+    return False

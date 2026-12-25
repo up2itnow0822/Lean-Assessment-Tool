@@ -7,6 +7,7 @@ from collections.abc import Collection
 from dataclasses import dataclass
 
 from .arguments import lambda_value
+from .domain_names import parameter_ranges
 from .identifiers import canonical
 from .lexer import CLOSE
 from .local_scopes import LocalScopes, Shadows
@@ -64,7 +65,8 @@ class RecursiveGroups(LocalScopes):
         self.pair_bodies: dict[int, tuple[int, Pair]] = {}
         self.where: int | None = None
         self.commas: set[int] = set()
-        self.parameters: dict[int, tuple[set[str], int]] = {}
+        self.parameters: dict[int, set[str]] = {}
+        self.introduced: dict[int, dict[str, int]] = {}
         self.local_names: dict[int, set[str]] = {}
 
     @property
@@ -169,36 +171,28 @@ class RecursiveGroups(LocalScopes):
 
     def index_parameters(self, name: int, separator: int, stop: int) -> None:
         """Index the local function's binders for queries from outer scopes."""
-        parameters = set()
-        j = name + 1
-        while j < separator and self.t[j].value != ":":
-            if j in self.n.pairs:
-                limit = min(separator, self.n.pairs[j])
-                for t in self.t[j + 1 : limit]:
-                    if t.value in {":", ":="}:
-                        break
-                    parameters.add(canonical(t.value))
-                j = limit + 1
-            else:
-                parameters.add(canonical(self.t[j].value))
-                j += 1
-        self.parameters[name] = parameters, stop
+        names: set[str] = set()
+        for i, visible in parameter_ranges(self.t, self.n.pairs, name + 1, separator):
+            key = canonical(self.t[i].value)
+            names.add(key)
+            # Mark the label, then activate the parameter at the closing
+            # delimiter. A scan starting at the body already has its own
+            # typed parameters and must not shadow them a second time.
+            self.introduced.setdefault(i, {})[key] = i + 1
+            self.introduced.setdefault(visible - 1, {})[key] = stop
+        self.parameters[name] = names
 
     def nested_parameters(self, j: int, names: Collection[str], shadowed: dict[str, int]) -> None:
         """A nested helper can reuse a proof name as a data parameter."""
-        # Every member of a recursive group is in scope from the first
-        # definition through the group's continuation. Resolve the end
-        # only if an enclosing scope actually uses one of those names.
-        if j in self.groups and j != self.where and j not in self.parameters:
+        # Recursive names cover the group and its continuation. Resolve
+        # that end only if an enclosing scope actually uses such a name.
+        if j in self.groups and j != self.where and j not in self.introduced:
             bound = self.local_names[j]
             if any(key in names for key in bound):
                 _, end = self.continuation(j, self.groups[j][-1].end, len(self.t))
-                self.parameters[j] = bound, end
-        if entry := self.parameters.get(j):
-            params, stop = entry
-            for key in params:
-                if key not in names:
-                    continue
+                self.introduced[j] = dict.fromkeys(bound, end)
+        for key, stop in self.introduced.get(j, {}).items():
+            if key in names:
                 shadowed[key] = max(stop, shadowed.get(key, 0))
 
     def _uses_in(self, names: set[str], first: int, end: int, scope: Scope | None = None) -> None:
@@ -231,7 +225,7 @@ class RecursiveGroups(LocalScopes):
         # Mutual recursion makes a proof available in earlier data bodies.
         for m in group:
             if not m.proof and m.separator is not None:
-                visible = names.difference(self.parameters[m.name][0])
+                visible = names.difference(self.parameters[m.name])
                 self._uses_in(visible, m.separator, m.end)
         if start == self.where:
             self._uses_in(names, self.n.body, start)

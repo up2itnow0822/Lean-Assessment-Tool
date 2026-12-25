@@ -320,6 +320,16 @@ def let_parts(tokens: list[Token]) -> Binding | None:
     )
 
 
+def local_binding(tokens: list[Token]) -> Binding | None:
+    """Recognize a short let or have expression, including a parenthesized one."""
+    if len(tokens) > 96:
+        return None
+    term = ungroup(tokens)
+    if not term or term[0].value not in LOCAL_BINDINGS:
+        return None
+    return let_parts(term)
+
+
 def returned_binding(tokens: list[Token]) -> list[Token]:
     """Return the initializer of `let x := val; x` or `have x := val; x`."""
     if not tokens or tokens[0].value not in LOCAL_BINDINGS:

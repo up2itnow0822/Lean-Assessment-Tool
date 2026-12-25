@@ -5,6 +5,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from collections.abc import Iterator
 
+from .domain_names import local_indices, parameter_ranges
 from .file_methods import MethodLinks
 from .free_names import Captures
 from .identifiers import KEYWORDS, canonical, first_component, parent_name
@@ -13,6 +14,7 @@ from .records import Projection
 from .recursion import RecursiveGroups
 from .resolution import Resolution
 from .result_terms import ResultTerms
+from .type_terms import matching_pairs
 
 
 def _link_targets(scope: Resolution, name: str) -> set[str]:
@@ -50,7 +52,7 @@ def _selection(n: Projection, i: int, name: str, program: Program) -> None:
     scope = n.scope_at(i)
     # Even a root-level default can refer to a name subsequently
     # shadowed by its own parameter or a later one. Resolve it here.
-    if n.parameters_start and not _in_scope(scope):
+    if n.parameters_start and not _in_scope(scope) and first_component(name) not in n.binders:
         return
     choices = _link_targets(scope, name)
     if choices:
@@ -103,14 +105,31 @@ def _header_names(body: ResultTerms) -> Iterator[tuple[int, str]]:
             yield i, canonical(t.value)
 
 
+def _signature_locals(n: Projection) -> tuple[set[int], dict[str, int]]:
+    """Separate nested names from parameters visible in later groups."""
+    start = n.parameters_start
+    head = n.tokens[start : n.body]
+    labels = {start + i for i in local_indices(head, matching_pairs(head))}
+    visible: dict[str, int] = {}
+    for i, first in parameter_ranges(n.tokens, n.pairs, start, n.parameters_end):
+        labels.add(i)
+        visible.setdefault(canonical(n.tokens[i].value), first)
+    return labels, visible
+
+
 def _signature(body: ResultTerms, program: Program) -> None:
     n = body.source
     if not n.parameters_start:
         return
     selected = n.props.opened.selections()
     signature: dict[int, str] = {}
+    labels, visible = _signature_locals(n)
     for i, name in _header_names(body):
-        if first_component(name) in n.binders:
+        key = first_component(name)
+        if i in labels:
+            program.local_tokens.add(n.tokens[i].start)
+        elif visible.get(key, n.body) <= i or key in n.props.variables:
+            program.local_tokens.add(n.tokens[i].start)
             if "." in name:
                 signature[i] = name
         elif name in selected or name.rpartition(".")[2] in n.props.names.leaves:

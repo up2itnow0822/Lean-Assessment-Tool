@@ -36,13 +36,19 @@ def _after_priority(tokens: list[Token], start: int) -> int:
     return len(tokens)
 
 
-def declaration_token(tokens: list[Token], head: int) -> Token | None:
-    """Locate a written name in a command that can introduce one."""
+def declaration_slot(tokens: list[Token], head: int) -> int:
+    """Find the position of a potential name after compound keywords and priorities."""
     kind, slot = tokens[head].value, head + 1
     if kind == "class" and slot < len(tokens) and tokens[slot].value in {"inductive", "abbrev"}:
         slot += 1
     elif kind == "instance":
         slot = _after_priority(tokens, slot)
+    return slot
+
+
+def declaration_token(tokens: list[Token], head: int) -> Token | None:
+    """Locate a written name in a command that can introduce one."""
+    slot = declaration_slot(tokens, head)
     if slot < len(tokens) and tokens[slot].kind == "ident":
         return tokens[slot]
     return None

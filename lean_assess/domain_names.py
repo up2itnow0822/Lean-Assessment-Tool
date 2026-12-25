@@ -53,20 +53,36 @@ def _names(t: list[Token], start: int, end: int) -> Iterator[int]:
         yield i
 
 
-def _ranges(
-    t: list[Token], pairs: dict[int, int], start: int, end: int
+def _labels(tokens: list[Token], first: int, close: int) -> Iterator[int]:
+    """An instance argument [C a] has no label. [x : C a] introduces x."""
+    if tokens[first].value == "[" and (first + 2 >= close or tokens[first + 2].value != ":"):
+        return
+    yield from _names(tokens, first + 1, close)
+
+
+def parameter_ranges(
+    tokens: list[Token],
+    pairs: dict[int, int],
+    first: int,
+    end: int,
+    *,
+    quantified: bool = False,
 ) -> Iterator[tuple[int, int]]:
-    """A binder is in scope only after its own domain has been read."""
-    i = start
-    while i < end:
-        if i in pairs and t[i].value in {"(", "{", "⦃", "["}:
-            close = pairs[i]
-            for k in _names(t, i + 1, close):
-                yield k, close + 1
-            i = close + 1
-        elif t[i].kind == "ident":
-            yield i, end + 1
-            i += 1
+    """Yield each parameter label and the first token that can refer to it."""
+    if first + 1 < end and tokens[first].value == "." and first + 1 in pairs:
+        first = pairs[first + 1] + 1  # universe arguments
+    while first < end:
+        word = tokens[first].value
+        if first in pairs and word in {"(", "{", "⦃", "["}:
+            close = pairs[first]
+            if close >= end:
+                break
+            for label_index in _labels(tokens, first, close):
+                yield label_index, close + 1
+            first = close + 1
+        elif tokens[first].kind == "ident" and word not in {"extends", "where", "deriving"}:
+            yield first, end + 1 if quantified else first + 1
+            first += 1
         else:
             break
 
@@ -92,7 +108,7 @@ def _quantified(t: list[Token], pairs: dict[int, int], i: int) -> Iterator[tuple
     delim = FUN_ARROWS if t[i].value in {"fun", "λ"} else frozenset({","})
     end = _separator(t, pairs, first, delim)
     if end is not None:
-        for k, visible in _ranges(t, pairs, first, end):
+        for k, visible in parameter_ranges(t, pairs, first, end, quantified=True):
             yield k, end + 1 if visible == end else visible
 
 

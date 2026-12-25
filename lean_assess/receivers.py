@@ -8,11 +8,16 @@ from .identifiers import canonical, first_component
 from .local_scopes import LocalScopes
 from .model import Token
 from .names import Declaration, Exports
+from .records import Projection
 from .syntax import FUN_ARROWS, outer_indices
 from .type_terms import ARROWS, arrow_domains, group_span
 
 
 class Receivers(LocalScopes):
+    def __init__(self, projection: Projection):
+        super().__init__(projection)
+        self.receiver_sites: dict[int, Token] = {}
+
     def _ascribed(self, a: int, b: int) -> Declaration | None:
         """Allow a receiver whose type is explicit inside a complete group."""
         if b - a > 96:
@@ -45,6 +50,7 @@ class Receivers(LocalScopes):
             a, b = group_span(self.t, self.n.pairs, i + 1, stop)
             if a + 1 == b and self.t[a].kind == "ident":
                 label = canonical(self._word(a) + "." + self._word(stop + 2))
+                self.receiver_sites[stop + 2] = self.t[a]
                 yield i, stop + 2, label, None
             elif receiver := self._ascribed(a, b):
                 yield i, stop + 2, canonical(self._word(stop + 2)), receiver
@@ -91,7 +97,9 @@ class Receivers(LocalScopes):
             stack = active.get(key)
             while stack and stack[-1][0] <= i:
                 stack.pop()
-            yield i, name, {key: stack[-1][1]} if stack else self.n.binders
+            site = self.receiver_sites.get(i, self.t[i])
+            owner = stack[-1][1] if stack else self.n.helper_parameter(site)
+            yield i, name, {key: owner} if owner else self.n.binders
 
     def resolve(self, uses: dict[int, str], typ: list[Token]) -> Iterator[tuple[int, str]]:
         for i, name, local in self.contexts(uses, typ):

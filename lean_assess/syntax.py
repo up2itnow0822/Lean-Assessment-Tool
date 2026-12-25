@@ -7,11 +7,11 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from .declaration_header import LOCAL_BINDINGS as LOCAL_BINDINGS
-from .declaration_header import has_signature
+from .declaration_header import has_signature, unification_hint
 from .declaration_header import outer_indices as outer_indices
 from .declaration_header import signature_tokens as signature_tokens
 from .headers import header_parts
-from .identifiers import canonical, components, declaration_token
+from .identifiers import canonical, components, declaration_slot, declaration_token
 from .lexer import CLOSE, GUARD_DIRECTIVES, OPEN
 from .model import Lexed, Token
 from .scoped import command_scopes, mark_expression_scopes
@@ -27,6 +27,7 @@ QUANTIFIERS = EXISTENTIALS | {"∀", "forall"}
 BINDER_PREFIXES = LOCAL_BINDINGS | LET_VARIANTS | QUANTIFIERS | {"rec", "mut", "fun", "λ"}
 TYPES = {"structure", "class", "inductive", "coinductive"}
 META = {"macro", "macro_rules", "elab", "elab_rules", "syntax"} | {
+    "unif_hint",
     "notation",
     "infix",
     "infixl",
@@ -55,6 +56,7 @@ ORDINARY = (PROOF_KINDS - {"theorem"}) | {
     "universes",
     "variable?",
     "initialize_simps_projections",
+    "unif_hint",
 }
 DIRECTIVES = {
     *CHECKS,
@@ -133,6 +135,11 @@ class Command:
         if self.kind not in NAMED or self.kind == "example":
             return None
         return declaration_token(self.tokens, self.head)
+
+    @property
+    def parameters_start(self) -> int:
+        """An instance can have a priority before its optional name."""
+        return declaration_slot(self.tokens, self.head) + int(self.name_token() is not None)
 
     def local_name(self) -> str:
         return t.value if (t := self.name_token()) else ""
@@ -229,6 +236,8 @@ def _after_bar(tokens: list[Token], i: int, start: int) -> bool:
 
 
 def _candidate(tokens: list[Token], i: int, start: int, after_check: Token | None) -> bool:
+    if tokens[i].value == "unif_hint" and not unification_hint(tokens, i):
+        return False
     if not _alias_allowed(tokens, i, start):
         return False
     if after_check and not _after_operand(tokens, i, start, after_check):

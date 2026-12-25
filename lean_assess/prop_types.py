@@ -6,9 +6,9 @@ from dataclasses import dataclass, field, replace
 
 from .cslib_syntax import judgment
 from .domain_names import shadows_type
-from .identifiers import canonical, first_component
+from .identifiers import canonical
 from .model import Token
-from .names import Arity, Declaration, Exports, Parameters, Record, Shape
+from .names import Declaration, Exports, Parameters, Record, Shape
 from .notation import SCALAR_TYPES, scalar_types
 from .parameters import (
     complete_binders,
@@ -23,12 +23,14 @@ from .section_vars import SectionSlots
 from .specialization import arity, declared_result, lambda_parts, specialized, type_argument
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, TYPES, VALUES, Command, Scope, outer_indices
 from .type_terms import (
+    Binding,
     applied_lambda,
     codomain,
     hoare_triple,
     is_predicate_type,
     known_result,
     let_parts,
+    local_binding,
     result_forms,
     typed_binders,
     ungroup,
@@ -164,7 +166,8 @@ class PropNames(ValueScope):
         term = ungroup(domain)
         if (
             len(term) == 1
-            and (decl := local.get(canonical(term[0].value)))
+            and term[0].kind == "ident"
+            and (decl := self._head(canonical(term[0].value), local))
             and (
                 decl.receiver_type.removeprefix("_root_.") == "Type"
                 or decl.data_family
@@ -221,7 +224,7 @@ class PropNames(ValueScope):
             return ()
         header = cmd.header(typ, body)
         return parameters(
-            self, canonical(scope.name(cmd)), header[cmd.head + 2 :], typ, visible, captured
+            self, canonical(scope.name(cmd)), header[cmd.parameters_start :], typ, visible, captured
         )
 
     def _signature(self, cmd: Command, sig: Registration) -> Declaration:
@@ -229,7 +232,7 @@ class PropNames(ValueScope):
         decl = self._result_type(cmd, sig, header)
         slots = sig.inputs
         if cmd.kind in TYPES and decl.predicate:
-            slots = type_section(self, cmd, header[cmd.head + 2 :], sig.typ, sig.record)
+            slots = type_section(self, cmd, header[cmd.parameters_start :], sig.typ, sig.record)
         return declared_inputs(decl, cmd, header, sig.typ, slots)
 
     def _result_type(self, cmd: Command, sig: Registration, header: list[Token]) -> Declaration:
@@ -241,14 +244,14 @@ class PropNames(ValueScope):
             else self._declared(typ, header, protected)
         )
         if cmd.kind in VALUES and not typ and body < len(cmd.tokens):
-            local = self._function_binders(header[cmd.head + 2 :])
+            local = self._function_binders(header[cmd.parameters_start :])
             rhs = cmd.tokens[body:]
             decl = self._collection(rhs, self.inferred(rhs, local, protected), local)
-            if len(header) == cmd.head + 3 and header[-1].value == ":=":
+            if len(header) == cmd.parameters_start + 1 and header[-1].value == ":=":
                 decl = self._alias_signature(rhs, decl)
         elif (
             cmd.kind == "abbrev"
-            and len(header) == cmd.head + 2
+            and len(header) == cmd.parameters_start
             and typ
             and typ[0].value in {"Type", "Sort"}
         ):
@@ -290,17 +293,19 @@ class PropNames(ValueScope):
                 return replace(decl, inputs=tuple(replace(p, receiver=False) for p in args))
         return decl
 
-    def _unapplied(self, tokens: list[Token], local: Exports | None) -> Arity | None:
-        """Aliases and relation arguments may pass the predicate function itself."""
-        arg = ungroup(tokens)
-        if len(arg) != 1 or arg[0].kind != "ident":
-            return None
-        name = canonical(arg[0].value)
-        # A method reference already supplies the receiver.
-        decl = local.get(name) if local and first_component(name) in local else self._resolve(name)
-        if decl and decl.predicate and decl.arity and decl.arity.required:
-            return decl.arity
-        return None
+    def _continuation(
+        self, parts: Binding, binders: Exports | None, depth: int
+    ) -> tuple[list[Token], Exports | None]:
+        """The final expression sees the local name. Its initializer does not."""
+        name, header, typ, value, body = parts
+        if not name:
+            return body, binders
+        inner = dict(binders or {})
+        if typ:
+            inner[name] = self.binding(typ, inner, header)
+        else:
+            inner[name] = self.inferred(value, binders, depth=depth + 1)
+        return body, inner
 
     def inferred(
         self, rhs: list[Token], local: Exports | None, protected: bool = False, depth: int = 0
@@ -314,6 +319,9 @@ class PropNames(ValueScope):
             if result.arity is not None:
                 inputs = inputs.followed_by(result.arity)
             return replace(result, arity=inputs)
+        if depth < 16 and (binding := local_binding(rhs)):
+            body, inner = self._continuation(binding, local, depth)
+            return self.inferred(body, inner, protected, depth + 1)
         inputs, data, receiver = self._alias_inputs(rhs, local)
         predicate = bool(self._unapplied(rhs, local)) or self.proposition(rhs, local, depth)
         return Declaration(
@@ -350,16 +358,7 @@ class PropNames(ValueScope):
         )
         if parts is None:
             return False
-        name, header, typ, value, body = parts
-        if not name:
-            return self.proposition(body, binders, depth + 1)
-        declaration = (
-            self._declared(typ, header, binders=binders)
-            if typ
-            else self.inferred(value, binders, depth=depth + 1)
-        )
-        inner = (binders or {}).copy()
-        inner[name] = declaration
+        body, inner = self._continuation(parts, binders, depth)
         return self.proposition(body, inner, depth + 1)
 
     def _proposition_result(

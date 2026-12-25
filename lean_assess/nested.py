@@ -17,7 +17,7 @@ from .local_scopes import LocalScopes
 from .local_terms import binding_separator, proof_head, term_end, uncertain_hypothesis
 from .local_types import LocalTypes
 from .model import Program, Semantic, Span, Token, contains, merge_spans
-from .names import Exports, Record
+from .names import Declaration, Exports, Record
 from .pair_fields import result_pair
 from .prop_types import PropNames
 from .recursion import RecursiveGroups
@@ -60,6 +60,7 @@ class Nested:
     spans: list[Span] = field(default_factory=list)
     data: set[int] = field(default_factory=set)
     parameters_start: int = 0
+    parameters_end: int = 0
     inherited: dict[str, Signature] | None = None
     deferred: bool = False
 
@@ -95,6 +96,10 @@ class Nested:
     def scope_at(self, index: int) -> PropNames:
         outer = self.props if index < self.body else self.implementation
         return self.expression_scopes.get(index, outer)
+
+    def helper_parameter(self, token: Token) -> Declaration | None:
+        """Parameters of a trailing helper are local to its own implementation."""
+        return self.local_types.parameters.get(token.start)
 
     def visible_types(self, term: list[Token], before: int) -> Exports:
         """Use lexical names at the annotation, before adding its own parameters."""

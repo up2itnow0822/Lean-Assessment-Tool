@@ -160,6 +160,18 @@ class ValueScope(OpenScope):
         supplied = None if tail[0] == "@" or "." in tail else len(tail) - 1
         return self._head(name, binders, supplied)
 
+    def _unapplied(self, tokens: list[Token], local: Exports | None) -> Arity | None:
+        """Aliases and relation arguments may pass the predicate function itself."""
+        arg = ungroup(tokens)
+        if len(arg) != 1 or arg[0].kind != "ident":
+            return None
+        name = canonical(arg[0].value)
+        # A method reference already supplies the receiver.
+        decl = local.get(name) if local and first_component(name) in local else self._resolve(name)
+        if decl and decl.predicate and decl.arity and decl.arity.required:
+            return decl.arity
+        return None
+
     def _alias_inputs(
         self, rhs: list[Token], local: Exports | None
     ) -> tuple[Arity | None, bool, str]:
