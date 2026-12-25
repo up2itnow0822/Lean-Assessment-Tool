@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 from typing import Protocol
 
 from .domain_names import mentioned, parameter_group
 from .identifiers import canonical, first_component
 from .model import Token
-from .names import Declaration, Exports, Parameter, Parameters
+from .names import Declaration, Exports, Parameter, Parameters, Variable
 from .specialization import optional_type
 from .syntax import LOCAL_BINDINGS, signature_tokens
 from .type_terms import (
@@ -23,6 +24,8 @@ from .type_terms import (
 
 
 class InputScope(Protocol):
+    def section_variable(self, name: str) -> Variable | None: ...
+
     def standard_optional(self, name: str) -> bool: ...
 
     def role(self, domain: list[Token], local: Exports) -> bool | None: ...
@@ -58,23 +61,56 @@ def function_type(
 
 def input_domain(
     scope: InputScope, domain: list[Token], local: Exports
-) -> tuple[list[Token], bool]:
+) -> tuple[list[Token], list[Token]]:
     """The first argument of optParam is the type, its default is a separate value."""
     if not optional_type(domain):
-        return domain, False
+        return domain, []
     body = ungroup(domain)
     name = canonical(body[0].value)
     if name in local or not scope.standard_optional(name):
-        return domain, False
+        return domain, []
     close = matching_pairs(body).get(1, 1)
-    return body[1 : close + 1], True
+    return body[1 : close + 1], body[close + 1 :]
 
 
-def domain_dependencies(domain: list[Token]) -> set[str]:
-    """Keep local binder labels out of the free names in an input's type."""
+def with_default(
+    scope: InputScope, decl: Declaration, default: list[Token], local: Exports
+) -> Declaration:
+    """Bind references where a default was written, before the new name enters scope."""
+    if not default or default[0].value == "by":
+        return decl
+    refs = sorted(k for k in mentioned(default) if k in local or scope.section_variable(k))
+    return replace(decl, default_references=tuple(refs)) if refs else decl
+
+
+def _type_source(domain: list[Token]) -> str:
+    """A comparison can infer its type from its first operand.
+
+    In `k = k` the compiler may insert `@Eq (optParam Nat n) k k`.
+    The n is absent from `@Eq Nat k k` or `Nat.lt k 5`.
+    """
+    body = ungroup(domain)
+    if len(body) < 3:
+        return ""
+    if body[0].value.removeprefix("_root_.") in {"Eq", "Ne", "LT.lt", "LE.le", "GT.gt", "GE.ge"}:
+        return canonical(body[1].value)
+    if body[1].value in {"=", "≠", "<", ">", "≤", "≥", "<=", ">=", "==", "!=", "+", "-", "*"}:
+        return canonical(body[0].value)
+    return ""
+
+
+def domain_dependencies(scope: InputScope, domain: list[Token], local: Exports) -> set[str]:
+    """Use free names and retained annotations, excluding the input's own default."""
     if len(domain) == 1 and domain[0].kind == "ident":
         return {first_component(canonical(domain[0].value))}
-    return mentioned(domain) if domain else set()
+    refs = mentioned(domain) if domain else set()
+    if (label := _type_source(domain)) in refs:
+        value = local.get(label)
+        if value is None and (section := scope.section_variable(label)):
+            value = section.declaration
+        if value:
+            refs.update(value.default_references)
+    return refs
 
 
 def local_inputs(
@@ -86,23 +122,31 @@ def local_inputs(
 
 
 def _resolve(
-    scope: InputScope, fields: list[tuple[str, list[Token]]], local: Exports, assigned: bool = False
+    scope: InputScope,
+    fields: list[tuple[str, list[Token]]],
+    local: Exports,
+    assigned: list[Token] | None = None,
 ) -> Parameters:
     inputs = []
     previous = None
     value = Declaration(False)
     role = None
     deps = ()
-    default = False
+    default: list[Token] = []
     for name, domain in fields:
         if domain is not previous:
             previous = domain
-            typ, default = input_domain(scope, domain, local)
+            typ, optional = input_domain(scope, domain, local)
+            default = assigned or optional
             role = scope.role(typ, local)
-            value = scope.binding(typ, local)
-            deps = tuple(sorted(domain_dependencies(typ).intersection(local))) if local else ()
+            value = with_default(scope, scope.binding(typ, local), default, local)
+            deps = (
+                tuple(sorted(domain_dependencies(scope, typ, local).intersection(local)))
+                if local
+                else ()
+            )
         name = canonical(name)
-        inputs.append(Parameter(name, role, defaulted=assigned or default, depends_on=deps))
+        inputs.append(Parameter(name, role, defaulted=bool(default), depends_on=deps))
         if name and name != "_":
             local[name] = value
     return tuple(inputs)
@@ -116,7 +160,17 @@ def binder_fields(head: list[Token]) -> Iterator[Group]:
         yield fields, implicit
 
 
-def binder_layout(head: list[Token]) -> Iterator[tuple[list[tuple[str, list[Token]]], bool, bool]]:
+def _assigned(group: list[Token]) -> list[Token]:
+    if group[0].value == "(":
+        for j, word in signature_tokens(group[1:-1], 0):
+            if word == ":=":
+                return group[j + 2 : -1]
+    return []
+
+
+def binder_layout(
+    head: list[Token],
+) -> Iterator[tuple[list[tuple[str, list[Token]]], bool, list[Token]]]:
     """Preserve defaults on explicit parameters without consuming type-local assignments."""
     pairs = matching_pairs(head)
     # Universe parameters such as f.{u,v} are not term arguments.
@@ -127,14 +181,13 @@ def binder_layout(head: list[Token]) -> Iterator[tuple[list[tuple[str, list[Toke
         if i in pairs and word in {"(", "{", "⦃", "["}:
             end = pairs[i] + 1
             group = head[i:end]
-            default = word == "(" and any(v == ":=" for _, v in signature_tokens(group[1:-1], 0))
-            yield parameter_group(group), word != "(", default
+            yield parameter_group(group), word != "(", _assigned(group)
             i = end
         elif head[i].kind == "ident":
-            yield [(word, [])], False, False
+            yield [(word, [])], False, []
             i += 1
         else:
-            yield [], False, False
+            yield [], False, []
             return
 
 

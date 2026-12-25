@@ -109,6 +109,9 @@ class Declaration:
     # Parameters after projection through an actual record. A direct
     # @Record.field call can have additional type and instance inputs.
     field_inputs: Parameters = ()
+    # Only on a bound value. Inferring a type from this value can
+    # retain references from an optParam annotation inside a later type.
+    default_references: tuple[str, ...] = ()
 
     @property
     def has_inputs(self) -> bool:

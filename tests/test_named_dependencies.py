@@ -21,6 +21,52 @@ def cost : Nat :=
 #guard cost == 5
 """
 
+ANNOTATIONS = """set_option linter.unusedVariables false
+def price (n : Nat) (k : Nat := n) (valid : k = k) (paid : True) := 8
+def receipt (n : True) (k : optParam True n) (valid : k = k) (amount : Nat) := 8
+def marked (n : Nat) (k : Nat := n) (valid : k < 10) (paid : True) := 8
+def fixed (n : Nat) (k : Nat := n) (valid : @Eq Nat k k) (paid : True) := 8
+def flat (n : Nat) (k : Nat := n) (valid : Nat.succ k = Nat.succ k) (paid : True) := 8
+def direct : Nat :=
+  let use := price (k := 7)
+  use (by exact sorry) rfl True.intro
+def indirect : Nat :=
+  let use := price (valid := (rfl : 7 = 7))
+  use (by let _receiptTrace := 4; exact sorry)
+def ticket : Nat :=
+  let use := receipt (k := True.intro)
+  use (by let _receiptTrace := 4; exact sorry) rfl 7
+def paid : Nat :=
+  let use := receipt (valid := (rfl : True.intro = True.intro))
+  use (by exact sorry)
+def valid : Nat :=
+  let use := marked (valid := (by decide : 6 < 10))
+  use (by let _receiptTrace := 4; exact sorry)
+def written : Nat :=
+  let use := fixed (valid := rfl)
+  use (by exact sorry) True.intro
+def named : Nat :=
+  let use := flat (valid := rfl)
+  use (by exact sorry) True.intro
+def localCost : Nat :=
+  let cost (n : Nat) (k : Nat := n) (valid : k = k) (paid : True) := 8
+  let use := cost (valid := (rfl : 4 = 4))
+  use (by let _receiptTrace := 4; exact sorry)
+def localData : Nat :=
+  let cost (n : True) (k : optParam True n) (valid : k = k) (amount : Nat) := 8
+  let use := cost (valid := (rfl : True.intro = True.intro))
+  use (by exact sorry)
+#guard direct == 8
+#guard indirect == 8
+#guard ticket == 8
+#guard paid == 8
+#guard valid == 8
+#guard written == 8
+#guard named == 8
+#guard localCost == 8
+#guard localData == 8
+"""
+
 SLOT = "(valid := (rfl : (1 : Fin 4) = (1 : Fin 4)))"
 CERT = "(rfl : True.intro = True.intro)"
 PROOF_CHAIN = f"(valid := (rfl : {CERT} = {CERT}))"
@@ -113,6 +159,13 @@ class NamedDependencies(unittest.TestCase):
             self.assertNotIn("_receiptTrace", render(report, "json"))
             self.assertEqual(gate(report, fail_on="error")["passed"], not expected)
 
+    def defaults(self, reader):
+        result = reader(ANNOTATIONS)
+        self.assertEqual(locations(result), [(9, 17), (18, 17), (24, 17), (27, 17), (35, 17)])
+        self.assertEqual(result["summary"]["uncertain_regions"], 0)
+        self.assertEqual(result["summary"]["checks"], 9)
+        self.assertNotIn("_receiptTrace", render(result, "json"))
+
     def length(self, reader):
         short, long = reader(long_calls(0)), reader(long_calls(80))
         self.assertEqual(locations(short), [(7, 30), (10, 22)])
@@ -130,9 +183,30 @@ class NamedDependencies(unittest.TestCase):
         self.projection(scan)
         self.compare(scan)
         self.length(scan)
+        self.defaults(scan)
 
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_lean(self):
         self.projection(evaluate)
         self.compare(evaluate)
         self.length(evaluate)
+        self.defaults(evaluate)
+
+    def test_exports_keep_the_remaining_argument_in_both_orders(self):
+        library = f"""module
+public def pay (n : Nat) (slot : Fin n) (valid : slot = slot) (_ok : True) := n
+public def fee (ready : True) (ok : ready = True.intro) (valid : ok = ok) (n : Nat) := n
+public def post := pay {SLOT}
+public def keep := fee {PROOF_CHAIN}
+"""
+        client = f"""import Store
+def total := post {PROOF}
+def amount := keep {DATA}
+#guard total == 4
+"""
+        files = [("Store.lean", library), ("Shop.lean", client)]
+        for order in (files, reversed(files)):
+            r = assess(dict(order))
+            self.assertEqual(locations(r), [(3, 30)])
+            self.assertEqual(r["summary"]["uncertain_regions"], 0)
+            self.assertNotIn("_receiptTrace", render(r, "json"))

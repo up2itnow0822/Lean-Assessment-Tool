@@ -18,6 +18,7 @@ from .input_roles import (
     domain_dependencies,
     function_inputs,
     input_domain,
+    with_default,
 )
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameter, Parameters, Record, Variable
@@ -32,8 +33,6 @@ class ParameterScope(InputScope, Protocol):
 
     variables: dict[str, list[Variable]]
     section_slots: SectionSlots
-
-    def section_variable(self, name: str) -> Variable | None: ...
 
     def nominal(self, name: str) -> str: ...
 
@@ -183,6 +182,34 @@ def _variable_declaration(
     return replace(decl, inputs=inputs) if inputs else decl
 
 
+def _section_input(
+    props: ParameterScope,
+    local: Exports,
+    domain: list[Token],
+    assigned: list[Token],
+    implicit: bool,
+    depth: int,
+) -> Variable:
+    """Keep names in the variable's type distinct from those in its default."""
+    _generalize(props, domain, depth)
+    typ, optional = input_domain(props, domain, local)
+    decl = _variable_declaration(props, typ, local)
+    default = assigned or optional
+    decl = with_default(props, decl, default, local)
+    used = domain_dependencies(props, typ, local)
+    deps = tuple(k for k in used.union(decl.default_references) if props.section_variable(k))
+    return Variable(
+        depth,
+        decl,
+        implicit,
+        props.role(typ, local),
+        deps,
+        domain[0].start,
+        defaulted=bool(default),
+        depends_on=tuple(sorted(used.intersection(deps))),
+    )
+
+
 def register_variables(props: ParameterScope, tokens: list[Token], depth: int) -> None:
     """Record dependencies on earlier variables, shared by a whole binder group."""
     local: Exports = {}
@@ -194,27 +221,14 @@ def register_variables(props: ParameterScope, tokens: list[Token], depth: int) -
                 _visibility(props, canonical(label), depth, implicit)
             continue
         domain = fields[0][1]
-        _generalize(props, domain, depth)
-        deps = tuple(k for k in mentioned(domain) if props.section_variable(k))
-        typ, optional = input_domain(props, domain, local)
-        decl = _variable_declaration(props, typ, local)
-        item = Variable(
-            depth,
-            decl,
-            implicit,
-            props.role(typ, local),
-            deps,
-            domain[0].start,
-            defaulted=assigned or optional,
-            depends_on=tuple(sorted(domain_dependencies(typ).intersection(deps))),
-        )
+        item = _section_input(props, local, domain, assigned, implicit, depth)
         for label, _ in fields:
             key = canonical(label)
             if key == "_" and implicit:
-                props.section_slots.anonymous(depth, domain, deps)
+                props.section_slots.anonymous(depth, domain, item.dependencies)
             elif key != "_":
                 props.section_slots.push(props.variables, key, item)
-                local[key] = decl
+                local[key] = item.declaration
 
 
 def _dependencies(
@@ -354,7 +368,7 @@ class _Binders:
     def dependencies(self, domain: list[Token]) -> tuple[str, ...]:
         if not self.local and not self.scope.variables:
             return ()
-        refs = domain_dependencies(domain)
+        refs = domain_dependencies(self.scope, domain, self.local)
         return tuple(sorted(k for k in refs if k in self.local or self.scope.section_variable(k)))
 
     def extend(self, typ: list[Token]) -> None:
@@ -364,7 +378,10 @@ class _Binders:
             self.add(fields, implicit)
 
     def add(
-        self, fields: list[tuple[str, list[Token]]], implicit: bool, assigned: bool = False
+        self,
+        fields: list[tuple[str, list[Token]]],
+        implicit: bool,
+        assigned: list[Token] | None = None,
     ) -> None:
         domain = fields[0][1]
         if len(domain) >= 3 and domain[0].value == "@" and domain[1].value == "&":
@@ -376,11 +393,14 @@ class _Binders:
         receiver = not implicit and _receiver_type(domain, self.owner, self.scope)
         decl = self.scope.binding(domain, self.local) if domain else Declaration(False)
         default = assigned or optional
+        decl = with_default(self.scope, decl, default, self.local)
         deps = self.dependencies(domain)
         for label, _ in fields:
             label = canonical(label)
             self.inputs.append(
-                Parameter(label, proof, implicit, receiver, defaulted=default, depends_on=deps)
+                Parameter(
+                    label, proof, implicit, receiver, defaulted=bool(default), depends_on=deps
+                )
             )
             if receiver:
                 receiver, self.owner = False, ""
