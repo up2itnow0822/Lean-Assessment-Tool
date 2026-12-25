@@ -13,7 +13,7 @@ from .receivers import Receivers
 from .records import Projection
 from .recursion import RecursiveGroups
 from .resolution import DATA
-from .type_terms import arrow_domains, typed_binders
+from .type_terms import arrow_domains, group_span, typed_binders
 
 
 def _next(inputs: Parameters, explicit: bool) -> Parameter | None:
@@ -175,18 +175,30 @@ class DirectCalls(Applications):
             j = end
         return None
 
+    def _alias_bounds(self, first: int, i: int) -> tuple[int, int, int] | None:
+        """Only parentheses around the entire initializer are transparent."""
+        head = i
+        while head > first and self._word(head - 1) == "(":
+            head -= 1
+        start = head - 3
+        if start < first or self._word(start) != "let" or self._word(head - 1) != ":=":
+            return None
+        stop = self.initializers.get(start, head)
+        call, end = group_span(self.t, self.n.pairs, head, stop)
+        return (start, end, stop) if call == i else None
+
     def _alias(
         self, first: int, i: int, signature: Signature, scopes: CallScopes | None = None
     ) -> bool:
         """Only a complete initializer can pass on the remaining inputs."""
-        start = i - 3
-        if start < first or self._word(start) != "let" or self._word(i - 1) != ":=":
+        bounds = self._alias_bounds(first, i)
+        if bounds is None:
             return False
+        start, limit, stop = bounds
         name = self.t[start + 1]
         if name.kind != "ident" or name.value == "_":
             return False
-        stop = self.initializers.get(start, i)
-        rest = self._residual(i, stop, signature)
+        rest = self._residual(i, limit, signature)
         if not rest:
             return False
         key = canonical(name.value)
@@ -197,7 +209,7 @@ class DirectCalls(Applications):
             scopes.names.add(key)
             scopes.bind(i, key, Binding(begin, end, {key: rest}))
         # Also check any arguments supplied by this initializer itself.
-        return stop == i + 1
+        return limit == i + 1
 
     def _index(self) -> dict[int, Binding]:
         """A later let can shadow a function without declaring its own type."""

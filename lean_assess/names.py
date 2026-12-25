@@ -199,6 +199,7 @@ class Record:
     implicit_fields: bool = False
     labels: set[int] = field(default_factory=set)
     field_starts: dict[str, int] = field(default_factory=dict)
+    field_types: dict[int, int] = field(default_factory=dict)
 
 
 @dataclass

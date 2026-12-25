@@ -127,35 +127,70 @@ def _dependent(t: list[Token], pairs: dict[int, int], i: int) -> Iterator[tuple[
                 break
 
 
-def _ends(t: list[Token], pairs: dict[int, int]) -> list[int]:
-    """Find each group's nearest type boundary in one reverse traversal."""
+def _type_lets(t: list[Token], start: int, fields: dict[int, int]) -> dict[int, int]:
+    """Map each local type definition to its continuation.
+
+    In a body, ordinary lets use expression layout. A written type
+    ends at its value assignment or at the end of its record field.
+    """
+    bodies: dict[int, int] = {}
+    typed_end = 0
+    for i in range(start, len(t)):
+        if i in fields:
+            typed_end = fields[i]
+        if t[i].value not in LOCAL_BINDINGS:
+            continue
+        end = min(i + LIMIT, typed_end) if i < typed_end else i + LIMIT
+        section = t[i:end]
+        if start and i >= typed_end:
+            if t[i - 1].value not in ARROWS | {":"}:
+                continue
+            pos = next((j for j, word in signature_tokens(section, 0) if word == ":="), None)
+            if pos is None:
+                continue
+            typed_end = i + pos
+            section = section[:pos]
+        parts = let_parts(section)
+        if parts:
+            bodies[i] = i + len(section) - len(parts[-1])
+    return bodies
+
+
+def _ends(
+    t: list[Token], pairs: dict[int, int], bodies: dict[int, int], boundaries: set[int]
+) -> list[int]:
+    """A nested let's assignment and separator both belong to the type."""
     stops = [len(t)] * (len(t) + 1)
     for i in range(len(t) - 1, -1, -1):
-        stops[i] = i if t[i].value in SEPARATORS else stops[pairs.get(i, i) + 1]
+        nxt = pairs.get(i, i) + 1
+        if i in bodies:
+            stops[i] = stops[bodies[i]]
+        elif t[i].value in SEPARATORS:
+            stops[i] = i
+        else:
+            stops[i] = nxt if nxt in boundaries else stops[nxt]
     return stops
 
 
 def _bindings(
-    t: list[Token], pairs: dict[int, int], i: int, domain: bool
+    t: list[Token], pairs: dict[int, int], i: int, domain: bool, bodies: dict[int, int]
 ) -> Iterator[tuple[int, int]]:
     word = t[i].value
     if word in QUANTIFIED or (domain and word in {"fun", "λ"}):
         yield from _quantified(t, pairs, i)
     elif i in pairs:
         yield from _dependent(t, pairs, i)
-    elif word in LOCAL_BINDINGS and (domain or (i and t[i - 1].value in ARROWS | {":"})):
-        # Type annotations in a program can contain local type aliases.
-        # A comma inside ∀ belongs to the type, and the following value
-        # starts at its own outer assignment.
-        section = t[i : i + LIMIT]
-        parts = let_parts(section)
-        if parts and parts[0]:
-            yield i + 1, i + len(section) - len(parts[-1])
+    elif i in bodies and t[i + 1].kind == "ident":
+        yield i + 1, bodies[i]
 
 
-def local_indices(t: list[Token], pairs: dict[int, int], start: int = 0) -> set[int]:
+def local_indices(
+    t: list[Token], pairs: dict[int, int], start: int = 0, fields: dict[int, int] | None = None
+) -> set[int]:
     """Match local names and uses, including in a single nested proof type."""
-    stops = _ends(t, pairs)
+    fields = fields or {}
+    bodies = _type_lets(t, start, fields)
+    stops = _ends(t, pairs, bodies, set(fields.values()))
     active: dict[str, int] = {}
     pending: dict[int, list[tuple[str, int]]] = {}
     local = set()
@@ -165,7 +200,7 @@ def local_indices(t: list[Token], pairs: dict[int, int], start: int = 0) -> set[
         token = t[i]
         if token.kind == "ident" and i < active.get(first_component(canonical(token.value)), 0):
             local.add(i)
-        for k, first in _bindings(t, pairs, i, start == 0):
+        for k, first in _bindings(t, pairs, i, start == 0, bodies):
             local.add(k)
             if first < len(t):
                 pending.setdefault(first, []).append((canonical(t[k].value), stops[first]))

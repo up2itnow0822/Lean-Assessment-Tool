@@ -22,6 +22,7 @@ class Projection(Protocol):
     parameters_start: int
     parameters_end: int
     default_ends: dict[int, int]
+    field_types: dict[int, int]
     pairs: dict[int, int]
     body: int
     result_end: int
@@ -179,6 +180,7 @@ def _fields(
         if start_token != a:
             record.implicit_fields = True
         record.field_starts[member.name] = b
+        record.field_types[start_token] = start_token + member.value - 1
         params[member.name] = member.declaration
         record.projections[name + "." + member.name] = _projection(
             member.declaration, cmd.kind == "class"

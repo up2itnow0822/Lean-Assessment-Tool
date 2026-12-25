@@ -79,6 +79,7 @@ class Nested:
         self._initializer_limits: dict[int, int] | None = None
         self.expression_scopes: dict[int, PropNames] = {}
         self.open_labels: set[int] = set()
+        self.field_types: dict[int, int] = {}
         self.open_terms: set[int] = set()
         TermOpens(self).index()
         self.result_end, helpers = len(self.tokens), None
@@ -407,11 +408,17 @@ class Nested:
             i = j
         return merge_spans(self.spans)
 
-    def regions(self, typ: list[Token], record: Record | None = None) -> list[Span]:
+    def _signature(self, typ: list[Token], record: Record | None) -> list[str]:
+        """Set the boundaries that both expression and reference readers use."""
+        self.field_types = record.field_types if record else {}
         self.defaults()
         tail = codomain(typ)
         if "×" in tail or tail[:1] == ["Prod"]:
             self._pair()
+        return tail
+
+    def regions(self, typ: list[Token], record: Record | None = None) -> list[Span]:
+        tail = self._signature(typ, record)
         bindings = RecursiveGroups(self, self.semantic)
         self.recursive = bindings.project()
         delayed = not self.semantic.version and any(

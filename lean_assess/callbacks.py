@@ -17,7 +17,7 @@ from .recursive_inputs import Inputs, RecursiveInputs
 from .result_bodies import ResultBodies
 from .statements import statements
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, outer_indices
-from .type_terms import ARROWS, lambda_arrow, matching_pairs, typed_binders
+from .type_terms import ARROWS, group_span, lambda_arrow, matching_pairs, typed_binders
 
 
 def explicit_domains(head: list[Token]) -> list[tuple[str, list[Token]]]:
@@ -273,7 +273,7 @@ class Callbacks(DirectCalls):
             sep = member.separator
             if sep is None:
                 continue
-            helpers.update(self._named(member.name, sep))
+            helpers.update(self._named(member.name, sep, member.end))
             if not member.proof:
                 self._member(member.name, sep, member.end)
         if helpers:
@@ -286,27 +286,28 @@ class Callbacks(DirectCalls):
             else:
                 self._following(start, group[-1].end, helpers)
 
-    def _closure(self, name: int, sep: int) -> dict[str, Signature]:
+    def _closure(self, name: int, sep: int, end: int) -> dict[str, Signature]:
         """A direct lambda supplies the roles of an unannotated local function."""
-        if self._word(sep) != ":=" or self._word(sep + 1) not in {"fun", "λ"}:
+        first, stop = group_span(self.t, self.n.pairs, sep + 1, end)
+        if self._word(sep) != ":=" or first >= stop or self._word(first) not in {"fun", "λ"}:
             return {}
-        head = self.t[sep + 2 : sep + 98]
+        head = self.t[first + 1 : min(first + 97, stop)]
         arrow = lambda_arrow(head)
         if not arrow or not (args := lambda_binders(head[:arrow])):
             return {}
-        props = self.n.scope_at(sep + 1)
+        props = self.n.scope_at(first)
         slots, _ = local_inputs(props, args, self.n.visible_types(head[:arrow], name))
         if not any(p.proof is not None for p in slots):
             return {}
         return {canonical(self.t[name].value): Signature(slots)}
 
-    def _named(self, name: int, sep: int) -> dict[str, Signature]:
+    def _named(self, name: int, sep: int, end: int) -> dict[str, Signature]:
         """An annotated local function can also be called directly."""
         if name >= sep or self.t[name].kind != "ident" or self._word(name) in {"_", "mut", "rec"}:
             return {}
         head = self.t[name + 1 : sep]
         if not head:
-            return self._closure(name, sep)
+            return self._closure(name, sep, end)
         colon = next((i for i in outer_indices(head) if head[i].value == ":"), len(head))
         fields = explicit_domains(head[:colon])
         if colon and not fields:
@@ -359,7 +360,7 @@ class Callbacks(DirectCalls):
             self.continuations.add(end)
             self.initializers[start] = end
             self._member(start + 1, assign, end)
-            named = self._named(start + 1, assign) if self._word(assign) in {":=", "|"} else {}
+            named = self._named(start + 1, assign, end) if self._word(assign) in {":=", "|"} else {}
             self.local(start, assign, named)
 
     def _local_scopes(self, base: int) -> None:
