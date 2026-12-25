@@ -7,6 +7,7 @@ from functools import cached_property
 from itertools import islice
 
 from .completed_calls import completed_calls
+from .expected_dot import wrapped_member
 from .identifiers import canonical, components, first_component, parent_name
 from .model import Program, Token
 from .names import Declaration, Exports
@@ -111,6 +112,10 @@ class MethodLinks(Receivers):
     def _leading(self, names: dict[int, str], typ: list[Token]) -> None:
         t = self.t
         starts = {self.body.first, *self.body.arms.values()}
+        if typ and (wrapped := wrapped_member(self.body, typ)):
+            start, expected_type = wrapped
+            if start in names:
+                self._target(start, expected_type, names[start])
         for i, name in names.items():
             if self._word(i - 1) != ".":
                 continue

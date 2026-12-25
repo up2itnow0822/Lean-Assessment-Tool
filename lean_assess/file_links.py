@@ -43,7 +43,8 @@ def _selection(n: Projection, i: int, name: str, program: Program) -> None:
     if i and n.tokens[i - 1].value == ".":
         # A leading dot asks for a member of the expected type. A known
         # receiver or an elaborated term can still supply that member.
-        program.targets[n.tokens[i].start] = ()
+        # A default argument was already visited as its own typed expression.
+        program.targets.setdefault(n.tokens[i].start, ())
         return
     scope = n.scope_at(i)
     if not _in_scope(scope):
@@ -137,7 +138,9 @@ def source_links(
     local = _local_positions(n, bindings, candidates, program)
     program.local_tokens.update(n.tokens[i].start for i in local)
     _checked_names(n, program, candidates, local)
-    if local or any("." in name for name in candidates.values()):
+    if local or any(
+        "." in name or (i and n.tokens[i - 1].value == ".") for i, name in candidates.items()
+    ):
         MethodLinks(body, program).record(candidates, local, typ)
 
 

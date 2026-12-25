@@ -197,11 +197,16 @@ def judgment(
     return _logical(scope, tokens, tail, test)
 
 
+def _connective(scope: OpenScope, marker: str) -> bool:
+    """Both the ordinary Lean connective and CSLib's version can have result Prop."""
+    return not scope.notation.defines(marker) or scope.notation.exclusive(marker, "Cslib.Logic.")
+
+
 def _logical(
     scope: OpenScope, tokens: list[Token], tail: list[str], test: Callable[[list[Token]], bool]
 ) -> bool:
     for marker in ("↔", "∨", "∧"):
-        if marker in tail and scope.notation.exclusive(marker, "Cslib.Logic."):
+        if marker in tail and _connective(scope, marker):
             i = next((j for j in outer_indices(tokens) if tokens[j].value == marker), 0)
             return bool(i) and test(tokens[:i]) and test(tokens[i + 1 :])
-    return tail[0] == "¬" and scope.notation.exclusive("¬", "Cslib.Logic.") and test(tokens[1:])
+    return tail[0] == "¬" and _connective(scope, "¬") and test(tokens[1:])
