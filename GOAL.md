@@ -1033,3 +1033,12 @@ intermediate candidates, the review findings and the regression studies.
   Lean. Repeat the repository checks, clean installs, complete source
   comparison, new user journeys and both independent reviews before
   proposing a merge.
+- 2026-12-25 — Held the twentieth archive. Both reviewers observed that
+  adding parentheses to a comparison exposed a private proof name and
+  hid a missing value. A later binder could also capture a default that
+  referred to an earlier argument. Resolve defaults in their original
+  scope. Compare inferred and explicit type arguments with Lean, including
+  project helpers and repeated names. Test missing amounts and completed
+  proofs in saved reports, print, the baseline comparison and the cohesion
+  gate. Repeat the full source study, installations and independent reviews
+  before proposing a merge.

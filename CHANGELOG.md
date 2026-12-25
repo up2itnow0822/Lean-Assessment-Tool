@@ -33,6 +33,10 @@
   Follow simple methods and functions bound by a match, including when
   a previous arm contains a proof. Use the type of each argument in
   equations that match more than one value.
+- Keep the original meaning of a default when a later input reuses its
+  name. Follow inferred argument types through grouped expressions and
+  project helpers. The [credit example](docs/programs.md#which-value-does-the-caller-still-owe)
+  shows why only one of two unfinished terms needs a program value.
 - Read both sides of arithmetic inside branches and bindings. Distinguish
   a proof passed through a pipeline from a missing input to the same
   calculation. Follow explicit parameters in record fields, section

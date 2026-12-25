@@ -476,6 +476,59 @@ Lean retained the default in the type of that equality. An explicit
 `@Eq Nat k k` supplies a different type. For trusted code, use
 `--trusted-lean` to confirm an unfamiliar case.
 
+### Which value does the caller still owe?
+
+Save this example as `Credit.lean`. Both functions return an amount. Each
+`finish` has just one input left, and the two inputs have different jobs.
+
+```lean
+def matchesRate {α : Sort u} (x y : α) : Prop := x = y
+
+def quote (base : Nat) (rate : Nat := base)
+    (fixed : (rate) = 7) (approved : True) : Nat := base + rate
+
+def refund (sent : True) (paid : True := sent)
+    (fixed : matchesRate paid True.intro) (amount : Nat) : Nat := amount
+
+def charge : Nat :=
+  let finish := quote (fixed := (rfl : 7 = 7))
+  finish (by let _proofNote := 1; exact sorry)
+
+def credit : Nat :=
+  let finish := refund (fixed := (by rfl : matchesRate True.intro True.intro))
+  finish (by exact sorry)
+
+#guard charge == 14
+```
+
+```sh
+lean-assess scan Credit.lean --fail-on error --bundle before
+```
+
+The command exits with code 1. Open `before/report.html` and look for
+`COR001` at line 15, column 20. In `credit`, the named argument identifies
+the earlier inputs to `refund`. The remaining argument is the refund amount.
+In `charge`, the remaining argument is a proof of approval. The note in
+that proof and the first `sorry` stay out of the findings.
+
+Replace line 15 with `  finish 7` and add `#guard credit == 7` at the end.
+Run the comparison from the same directory.
+
+```sh
+lean-assess scan Credit.lean --baseline before/report.json --fail-on error --bundle after
+```
+
+The second command exits with code 0 and shows the missing amount as
+resolved. The first proof is still unfinished. A passing code assessment
+says nothing about whether that proof is complete.
+
+The source reader recognizes common comparisons, arithmetic, type
+annotations and helpers whose input directly determines a type argument.
+Changing `(rate) = 7` to `rate = 7` leaves the result unchanged. A helper
+with its own notation, an inferred coercion or a type computed by a
+metaprogram can change the inputs Lean supplies. Use the matching Lean
+toolchain to confirm those cases on a trusted project.
+
 ### Is the second error new?
 
 Save a baseline for this file as `Ledger.lean`.

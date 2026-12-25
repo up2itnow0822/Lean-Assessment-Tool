@@ -177,6 +177,38 @@ studies evaluated this instrument or validated its weights.
   is a reason to inspect the code. The clarity score cannot measure
   what a particular Lean programmer understands.
 
+## How a named input changes the remaining arguments
+
+The [credit example](programs.md#which-value-does-the-caller-still-owe)
+has two calls with different jobs for the last input. To check how the
+reader distinguishes these cases, start in a trusted checkout of this
+repository with Lean 4.38.0-rc2 and Python 3.11 or later.
+
+```sh
+python3 -m tools.domain_study emit | lean --json --stdin | python3 -m tools.domain_study check
+```
+
+The [study](../tools/domain_study.py) emits a fixed collection of small
+Lean definitions. The middle command runs Lean on this generated file.
+The last command reads the compiler's replies and runs the source reader.
+It rejects compiler errors, missing or repeated replies, and results from
+a different set of examples. Use only the supplied examples in a trusted
+checkout. A normal source scan never runs this command.
+
+Each case starts with `(n : Nat) (k : Nat := n)` and ends with
+`(fixed : …) (proof : True)`. For the third input, Lean inspects the
+elaborated domain directly using `Expr.hasLooseBVar 1`. Here index zero
+is `k` and index one is `n`. If the domain contains `n`, supplying
+`fixed` by name can determine `n` as well. The reader must then leave
+only `proof`. Otherwise it must leave `n` and `proof`.
+
+Lean found this dependency in 878 of 1,534 distinct expressions. The
+reader returned the expected input list in all 1,534 cases. These
+examples cover grouping, arithmetic, written types, local functions
+and project helpers. They test which positions remain. They do not
+establish that a caller can construct every proposed argument or that
+arbitrary syntax extensions have the same behavior.
+
 ## Editor reference data
 
 The [reference comparison](../tools/reference_study.py) uses the matching

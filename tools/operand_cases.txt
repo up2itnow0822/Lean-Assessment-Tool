@@ -1,0 +1,367 @@
+k = 7
+(k) = 7
+((k)) = 7
+7 = k
+(k : Nat) = 7
+(show Nat from k) = 7
+Eq k 7
+Eq (k) 7
+Eq (α := Nat) k 7
+@Eq Nat k 7
+@Eq _ k 7
+(Eq) k 7
+k = k
+@Eq Nat k k
+Nat.succ k = 8
+k.succ = 8
+(k : Nat).succ = 8
+id k = 7
+@id Nat k = 7
+@id _ k = 7
+k + 1 = 8
+1 + k = 8
+k * 1 = 7
+(k : Nat) + 1 = 8
+Nat.add k 1 = 8
+7 < k
+k < 8
+k > 2
+2 > k
+k ≥ 2
+2 ≥ k
+LT.lt k 8
+Nat.lt k 8
+k ≤ 8
+k ≠ 8
+Ne (k) 8
+k == 7
+7 == k
+(k == 7) = true
+k ∈ [7]
+7 ∈ [k]
+k ∣ 14
+True ∧ k = 7
+k = 7 ∨ False
+¬ (k = 7)
+Not (k = 7)
+(k < 4) → False
+∀ (j : Nat), j = k
+∀ (j : Nat), k = j
+2 = 2 ∧ (k < 8)
+(k,7) = (7,7)
+[k] = [7]
+[7,k] = [7,7]
+some k = some 7
+Option.some (k) = some 7
+Nat.beq k 7
+decide (k = 7)
+let x := k; x = 7
+let x : Nat := k; x = 7
+let x := id k; x = 7
+if k = 7 then True else False
+k % 2 = 1
+k ^ 2 = 49
+2 ^ k = 128
+k &&& 7 = 7
+min k 7 = 7
+max 7 k = 7
+(k + 1) < 9
+k = (7 : Nat)
+(7 : Nat) = k
+(k : _) = 7
+@Eq (optParam Nat n) k 7
+k != 4
+Eq 7 k
+0 < k + 1
+Nat.succ (k + 1) = 9
+(k == 7) && (k == 8)
+7 ≠ k
+7 ≤ k
+7 ∣ k
+k ∉ [7]
+k ∈ ([7] : List Nat)
+7 ∈ [7,k]
+[7] = [k]
+(k : Nat) == 7
+7 = (k : Nat)
+Nat.succ k = k
+k = Nat.succ k
+id (k : Nat) = k
+7 = id k
+some 7 = some k
+id (Nat.succ k) = 8
+let r := (k : Nat); r = 7
+let r := Nat.succ k; r = 8
+let r : Nat := id k; r = 7
+k == k
+k + k = k
+@Eq _ 7 k
+Eq 7 (k : Nat)
+Eq (Nat.succ k) k
+Eq k (Nat.succ k)
+Eq (α := _) k 7
+@LT.lt _ _ 2 k
+LT.lt 2 k
+Nat.le k 7
+@LT.lt Nat _ k 7
+7 + k = 14
+1 - k = 0
+7 % k = 0
+14 / k = 2
+1 &&& k = 1
+@HAdd.hAdd Nat Nat Nat _ k 1 = 8
+HAdd.hAdd k 1 = 8
+Nat.min k 7 = 7
+max (Nat.succ k) k = 8
+min (2 : Nat) (k) = 2
+k < 8 ∧ 7 ≥ k
+(@id Nat k) = 7
+id (α := Nat) k = 7
+(@Eq Nat) k k
+(@Eq _) k k
+((@Eq Nat) k) k
+(7,k) = (7,7)
+(7,7) = (7,k)
+[7,7] = [7,k]
+((k : Nat) : Nat) = 7
+show Prop from k = 7
+show Prop from Eq k 7
+BEq.beq k 7
+BEq.beq 7 k
+decide (7 = k)
+((fun (a : Nat) => a) k) = 7
+(fun z => z = 7) k
+Nat.succ (id k) = 8
+(7 : Nat) + (k : Nat) = 14
+List.length [k] = 1
+([k] : List Nat) = [7]
+[k,7].length = 2
+[k].head? = some 7
+((fun (k : Nat) => k) k) = 7
+if k < 4 then True else k = 7
+¬ k > 7
+@Eq Nat (id k) 7
+@Eq _ (id k) 7
+@Eq Nat (k + 1) 8
+7 = (k + 0)
+Nat.beq k k
+Nat.ble k 7
+(Nat.succ <| k) = 8
+id <| k = 7
+(k |> id) = 7
+k = 7 ∧ True
+Eq (α := Nat) 7 k
+(k) = (7 : Nat)
+(id) k = 7
+7 = (id k)
+Nat.succ k = id k
+Prod.mk k 7 = (7,7)
+(k + 1 : Nat) = 8
+k != k
+Nat.add (id k) 1 = 8
+7 = if True then k else k
+(if True then k else k) = 7
+(if True then k else 7) = 7
+(if True then 7 else k) = 7
+k = (if True then 7 else k)
+@Eq Nat (k : Nat) 7
+(id k : Nat) = 7
+(@id _ k : Nat) = 7
+((k : Nat)) = 7
+7 = (@id _ k)
+id (show Nat from k) = 7
+Eq (α := _) 7 k
+@Eq Nat (id k) (id k)
+Nat.succ (@id _ k) = 8
+Nat.succ (if True then k else 1) = 8
+Nat.succ (let r := k; r) = 8
+@Eq Nat (if True then k else k) k
+@Eq Nat (k+1) 8
+@Eq (List Nat) [k] [7]
+some k = some k
+@Eq (Option Nat) (some k) (some k)
+(7 : Nat) ∣ k
+7 ∣ (k : Nat)
+2 ∣ (id k)
+k ∈ ([] : List Nat)
+2 ∈ [(7 : Nat),k]
+@List.cons Nat k [] = [7]
+List.cons k [] = [7]
+k :: [] = [7]
+k ≍ 7
+@HEq Nat k Nat 7
+k == 7 && 1 == 1
+min 2 k = 2
+max k k = k
+7 < Nat.succ k
+7 < Nat.succ (k + 2)
+min k (Nat.succ k) = 7
+Eq 7 (id k)
+Nat.succ k = (show Nat from k)
+Nat.succ (id (k+1)) = 9
+[7,k,7] = [7,7,7]
+[(7 : Nat),k] = [7,7]
+[7,k].length = 2
+(7, k).2 = 7
+if True then k = 7 else 7 = k
+7 = (let r := k; r)
+((let r := k; r) : Nat) = 7
+k = k ∧ True
+Nat.succ k = 8 ∧ (∀ k : Nat, k = k)
+Nat.succ k = 8 ∧ (∀ n : Nat, ((k)) = n)
+Nat.succ k = 8 ∧ (let k := 4; k = k)
+Nat.succ k = 8 ∧ (let k := k; k = k)
+(7 = k) ∧ (k = 7)
+7 = k + 0
+7 = (show Nat from k + 0)
+k != (7 : Nat)
+@Eq Nat k (Nat.succ k)
+@Eq _ k (Nat.succ k)
+LT.lt (Nat.succ k) k
+LT.lt k (Nat.succ k)
+(7 >= k) ∧ True
+2 % k = 2
+k <<< 1 = 14
+1 <<< k = 128
+k >>> 1 = 3
+(k).succ = 8
+(k).add 1 = 8
+( (id k) : Nat).succ = 8
+k.succ = k.succ
+Nat.le (k : Nat) k
+k = Nat.add k 0
+(id k).succ = 8
+k |> Nat.succ |> Eq 8
+(let r := k; True)
+Nat.succ (k : Nat) = 8
+Nat.succ (show Nat from id k) = 8
+(k,7) = (7, k)
+Nat.add 1 k = Nat.succ k
+(fun z => True) k
+(fun z => Nat.succ z = 8) k
+(fun z => z = z) k
+(fun z => z) k = 7
+(fun (z : Nat) => z = 7) k
+(fun z => z+1 = 8) k
+(fun z => z < 8) k
+(λ z => z = 7) k
+(fun x y => x = y) k k
+(fun x y => x = y) 7 k
+(fun x (y : Nat) => x = y) k 7
+(fun x (y : Nat) => x = x) k k
+((fun z => z = 7) k) ∧ True
+(fun z => k = 7 ∧ z = z) 2
+(fun (k : Nat) => k = 1) 1 ∧ Nat.succ k = 8
+(fun z => k = z) 2
+(fun z => z = k) 2
+((fun _ => k = 7) True.intro)
+Eq k <| 7
+Eq 7 <| k
+k |> Eq 7
+k |> Eq (7 : Nat)
+7 = (k |> id)
+(7 = k) |> id
+id (α := Prop) (k = 7)
+(k |> Nat.succ) = 8
+let a := k; Nat.succ a = 8
+let a : Nat := k; a = 7
+let a := (k : Nat); True
+let a : Nat := k + 1; True
+let a := id k; True
+let a := 7; a = k
+let a := k.succ; a = 8
+((k : Nat) : _) = 7
+(id k : _) = 7
+(id k : optParam Nat n) = 7
+(@Eq Nat) ((k : Nat) : Nat) k
+@Eq _ (k) k
+Eq (α := _) (k) k
+7 = k.succ - 1
+k = (id (k : Nat))
+Eq.symm (rfl : k = k) = rfl
+1 < (k : Nat)
+7 ∈ [k] ∧ k = 7
+List.length [id k] = 1
+(#[k] : Array Nat).size = 1
+#[k].size = 1
+#[(k : Nat)].size = 1
+#[k] = #[7]
+(k :: []).length = 1
+([k] : List Nat).length = 1
+List.replicate 2 k = [7,7]
+List.replicate k 2 = [2]
+(Prod.mk k 7).1 = 7
+Sum.inl (β := Nat) k = Sum.inl 7
+Option.isSome (some k) = true
+Nat.gcd k 7 = 7
+Nat.max k k = 7
+2 ∣ k
+k = 7 ∨ k = 8
+k == 7 || k == 8
+Nat.succ k = 8 ∨ (k = 7)
+(0 < k) → k = 7
+k ≍ (7 : Nat)
+keep k = 7
+7 = keep k
+keep (k) = 7
+keep (k : Nat) = 7
+@keep _ k = 7
+@keep Nat k = 7
+keep (α := Nat) k = 7
+keep (α := _) k = 7
+keep (n := k) = 7
+Nat.succ (keep k) = 8
+@Eq Nat (keep k) k
+id (keep k) = 7
+Nat.succ (keep (k+1)) = 9
+choose k = 7
+7 = choose k
+Nat.succ (choose k) = 8
+@choose _ k = 7
+@choose Nat k = 7
+yes k 7
+yes 7 k
+yes (7 : Nat) k
+yes k (7 : Nat)
+yes (m := k) 7
+yes (n := k) 7
+yes (α := Nat) k k
+@yes _ k k
+@yes Nat k k
+echo k k
+echo 7 k
+echo (7 : Nat) k
+@echo Nat k k
+asks k 1
+asks 1 k
+asks k k
+asks (v := k) 1
+asks (n := k) 1
+stored k = 7
+Nat.succ (stored k) = 8
+send k 7
+send 7 k
+@send Nat _ k k
+@send Nat Nat k k
+@send _ Nat k k
+send (β := Nat) k k
+send (α := Nat) k k
+limited k = 7
+limited (id k) = 7
+limited (k + 1) = 8
+holds (some k)
+holds (α := Nat) (some k)
+singleton k = some 7
+copied k
+order k k
+order k (k + 1)
+selectFirst k 7 = 7
+selectFirst 7 k = 7
+Nat.succ (selectFirst 7 k) = 8
+duo k 7 = 7
+Nat.succ (duo 7 k) = 8
+Nat.succ (duo k 7) = 8
+keep k < 9
+keep (id k) = 7
+keep (Nat.succ k) = 8
+yes 7 (Nat.succ k)
