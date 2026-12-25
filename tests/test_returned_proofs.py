@@ -1,5 +1,6 @@
 """Proof results keep their role through ordinary term constructors."""
 
+import re
 import shutil
 import unittest
 
@@ -109,3 +110,76 @@ class ReturnedProofs(unittest.TestCase):
     def test_lean(self):
         self.inspect(evaluate(RESULTS))
         self.controls(evaluate(CONTROLS))
+
+
+PATHS = [
+    "{p}",
+    "let k := {p}; k",
+    "fun (_ : Nat) => {p}",
+    "id ({p})",
+    "if flag then {p} else {p}",
+    "if flag then id ({p}) else ({p})",
+    "by exact {p}",
+    "open Nat in {p}",
+    "let k := id ({p}); k",
+    "let k := {p}; let u := k; u",
+    "let k := {p}; (fun (_ : Nat) => k)",
+    "let _ := 1; {p}",
+    "fun (_ : Nat) => id ({p})",
+    "match flag with | true => {p} | false => {p}",
+    "match flag with\n    | true => id ({p})\n    | false => {p}",
+    "let k := {p}; if flag then k else {p}",
+]
+VALUES = [
+    ("h", "n"),
+    ("trivial", "6"),
+    ("(sorry : True)", "(sorry : Nat)"),
+    ("show True from sorry", "show Nat from sorry"),
+    ("cert h", "amount n"),
+    ("open Nat in h", "open Nat in n"),
+]
+
+
+def cases():
+    """Label declaration names and placeholder positions before either reader runs."""
+    lines = ["def amount (n : Nat) := n", "def cert (ok : True) := ok"]
+    programs = ["amount"]
+    holes = []
+    for i, path in enumerate(PATHS):
+        for j, (witness, value) in enumerate(VALUES):
+            for is_data, expression in enumerate((witness, value)):
+                name = f"sample{i}v{j}r{is_data}"
+                decl = f"def {name} (flag : Bool) (n : Nat) (h : True) := " + path.format(
+                    p=expression
+                )
+                if is_data:
+                    programs.append(name)
+                for line in decl.splitlines():
+                    lines.append(line)
+                    if is_data:
+                        holes.extend(
+                            (len(lines), m.start() + 1) for m in re.finditer("sorry", line)
+                        )
+    return "\n".join(lines) + "\n", programs, holes
+
+
+class ForwardedResults(unittest.TestCase):
+    def check_paths(self, read):
+        source, programs, holes = cases()
+        self.assertEqual(len(programs), 97)
+        self.assertEqual(len(holes), 42)
+        report = read(source)
+        file = report["files"][0]
+        self.assertEqual([d["name"] for d in file["declarations"]], programs)
+        self.assertEqual(file["proofs_excluded"], 97)
+        self.assertEqual(
+            [(d["line"], d["column"]) for d in report["findings"] if d["severity"] == "error"],
+            holes,
+        )
+
+    def test_source(self):
+        self.check_paths(lambda text: assess({"Flow.lean": text}))
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_lean(self):
+        self.check_paths(evaluate)

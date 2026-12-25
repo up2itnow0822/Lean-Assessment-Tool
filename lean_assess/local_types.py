@@ -10,6 +10,8 @@ from .identifiers import KEYWORDS, canonical, first_component
 from .local_terms import proof_head, proof_value
 from .model import Token
 from .names import Declaration, Exports
+from .prop_types import PropNames
+from .records import Projection
 from .show_terms import ascribed_domain, shown_domain
 from .specialization import arity
 from .syntax import FUN_ARROWS
@@ -19,6 +21,14 @@ from .type_terms import group_indices, group_span, is_predicate_type, matching_p
 
 class LocalTypes(Captures):
     """Look up written types and short type aliases without elaborating user code."""
+
+    def __init__(self, projection: Projection, helpers: set[str] | None = None):
+        super().__init__(projection)
+        self.binders = projection.binders
+        if helpers:
+            # A trailing where declaration is visible from the beginning
+            # of the body. Its arguments belong to the helper's own type.
+            self.binders = self.binders | dict.fromkeys(helpers, Declaration(False))
 
     def _starts(self) -> dict[int, list[tuple[str, int, int]]]:
         # Visit binders backwards so adjacent declarations can share their
@@ -61,14 +71,14 @@ class LocalTypes(Captures):
             index = self._uses.get(t.start)
             if index is not None and index in known:
                 extra[first_component(canonical(t.value))] = known[index]
-        return self.n.binders | extra if extra else self.n.binders
+        return self.binders | extra if extra else self.binders
 
-    def _wrapper(self, i: int, term: list[Token], local: Exports) -> int:
+    @staticmethod
+    def _wrapper(scope: PropNames, term: list[Token], local: Exports) -> int:
         """Only standard identity applications can forward their argument's role."""
         name = canonical(term[0].value)
         if first_component(name) in local:
             return 0
-        scope = self.n.scope_at(i)
         if name in {"id", "_root_.id"} and scope.operation(name, local) == "id":
             return 1
         if (
@@ -83,15 +93,18 @@ class LocalTypes(Captures):
         scope = self.n.scope_at(i)
         # Initializers are bounded by _value. Each step consumes a wrapper,
         # leaving a single complete argument and its written type intact.
+        scope, rhs = scope.opened_value(rhs)
         term = ungroup(rhs)
-        while term and (start := self._wrapper(i, term, local)):
+        while term and (start := self._wrapper(scope, term, local)):
             if matching_pairs(term).get(start, start) != len(term) - 1:
                 break
-            rhs = term[start:]
+            scope, rhs = scope.opened_value(term[start:])
             term = ungroup(rhs)
         if typ := ascribed_domain(rhs) or shown_domain(term):
-            return scope.binding(typ, local)
+            return scope.typed_value(typ, local)
         decl = scope.inferred(term, local)
+        if proof_value(term, scope, local) or scope.proof_alias(term, local):
+            return replace(decl, witness=True)
         if term and term[-1].value in {"Prop", "0"} and is_predicate_type(term):
             return replace(decl, predicate_domain=arity([], term))
         return decl
@@ -108,9 +121,6 @@ class LocalTypes(Captures):
                 rhs = self.t[assign + 1 : end]
                 local = self._context(rhs, known)
                 value = self._inferred(i, rhs, local)
-                actual, term = scope.opened_value(rhs)
-                if proof_value(term, actual, local) or actual.proof_alias(term, local):
-                    value = replace(value, witness=True)
                 if not head:
                     return value
                 inputs = arity(head, [])
@@ -148,6 +158,26 @@ class LocalTypes(Captures):
             return scope.proof_alias([term[index]], local)
         return proof_value(term, scope, local) or scope.proof_alias(term, local)
 
+    def evidence_head(self, first: int, rhs: list[Token]) -> bool:
+        """Only examine a full initializer if it can begin a proof result."""
+        head = next((t.value for t in rhs if t.value != "("), "")
+        if head in {
+            "show",
+            "open",
+            "if",
+            "bif",
+            "match",
+            "fun",
+            "λ",
+            "by",
+            "let",
+            "have",
+            "id",
+            "_root_.id",
+        }:
+            return True
+        return self.proof_reference(first, rhs, head_only=True)
+
     def _results(self, start: int, end: int) -> list[tuple[int, int]]:
         """Only the continuation of a binding determines the sort of the result."""
         word = self._word(start)
@@ -161,23 +191,36 @@ class LocalTypes(Captures):
                     return [(i + 1, end)]
         elif word == "by" and self._word(start + 1) == "exact":
             return [(start + 2, end)]
-        elif word in {"if", "bif"}:
+        elif word in {"if", "bif", "match"}:
             return self._alternatives(start, end)
         elif canonical(word) in {"id", "_root_.id"}:
             local = self.context([self.t[start]])
             if self.n.pairs.get(start + 1, start + 1) == end - 1 and self._wrapper(
-                start, self.t[start:end], local
+                self.n.scope_at(start), self.t[start:end], local
             ):
                 return [(start + 1, end)]
         return []
 
     def _alternatives(self, start: int, end: int) -> list[tuple[int, int]]:
         indices = group_indices(self.t, self.n.pairs, start + 1, end)
+        if self._word(start) == "match":
+            return self._cases(indices, end)
         parts = [i for i in indices if self._word(i) in {"if", "bif", "then", "else"}]
         if [self._word(i) for i in parts] == ["then", "else"]:
             left, right = parts
             return [(left + 1, right), (right + 1, end)]
         return []
+
+    def _cases(self, indices: list[int], end: int) -> list[tuple[int, int]]:
+        """Recognize complete, flat match alternatives with a body for every pattern."""
+        markers = [i for i in indices if self._word(i) in {"match", "with", "|"} | FUN_ARROWS]
+        if len(markers) < 3 or self._word(markers[0]) != "with" or len(markers) % 2 == 0:
+            return []
+        if any(self._word(i) != "|" for i in markers[1::2]):
+            return []
+        if any(self._word(i) not in FUN_ARROWS for i in markers[2::2]):
+            return []
+        return [(i + 1, j) for i, j in zip(markers[2::2], markers[3::2] + [end], strict=True)]
 
     def returned_proof(self, first: int, end: int) -> bool:
         """Follow short result paths under their original lexical bindings.
@@ -190,6 +233,12 @@ class LocalTypes(Captures):
         pending = [(first, end)]
         while pending:
             start, stop = opened_span(self.n, *pending.pop())
+            term = self.t[start:stop]
+            typ = ascribed_domain(term) or shown_domain(ungroup(term))
+            if typ:
+                if self.role(start, typ) is not True:
+                    return False
+                continue
             start, stop = group_span(self.t, self.n.pairs, start, stop)
             if start >= stop:
                 return False

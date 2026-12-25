@@ -60,7 +60,7 @@ class RecursiveGroups(LocalScopes):
         """Names bound over the whole declaration by a trailing where group."""
         return self.local_names.get(self.where, set()) if self.where is not None else set()
 
-    def _member(self, base: int, first: int) -> Member | None:
+    def _member(self, base: int, first: int, *, outline: bool = False) -> Member | None:
         name = first
         if self._word(first) == "@" and first + 1 in self.n.pairs:
             name = self.n.pairs[first + 1] + 1
@@ -79,6 +79,8 @@ class RecursiveGroups(LocalScopes):
         end = self.body_end(base, sep)
         if end is None or end <= sep + 1:
             return None
+        if outline:
+            return Member(first, name, end, False)
         typ = self.t[colon:sep]
         proof, data = self._result(base, typ, sep, end)
         if not proof and (shape := result_pair(typ, self.n.scope_at(base))):
@@ -250,7 +252,7 @@ class RecursiveGroups(LocalScopes):
             first = block.end + 1
         return group
 
-    def _where_group(self, start: int) -> list[Member]:
+    def _where_group(self, start: int, *, outline: bool = False) -> list[Member]:
         """Lean expands a trailing where into a recursive group before the body."""
         first = start + 1
         if first >= len(self.t):
@@ -258,7 +260,7 @@ class RecursiveGroups(LocalScopes):
         indent = self.t[first].column
         group = []
         while first < len(self.t) and self._word(first) != "finally":
-            block = self._member(first, first)
+            block = self._member(first, first, outline=outline)
             if block is None or block.end <= first:
                 break
             group.append(block)
@@ -286,13 +288,27 @@ class RecursiveGroups(LocalScopes):
                 continue
             if group := self._group(i - 1):
                 self._register(i - 1, group)
+        if trailing := self._trailing():
+            self.where, group = trailing
+            self._register(self.where, group)
+
+    def _trailing(self, *, outline: bool = False) -> tuple[int, list[Member]] | None:
         # "def x where" constructs a record. The helpers instead follow
         # a body or equations. A quoted where inside a group is local.
         for i in outer_indices(self.t, self.n.body):
-            if self._word(i) == "where" and (group := self._where_group(i)):
-                self.where = i
-                self._register(i, group)
-                break
+            if self._word(i) == "where" and (group := self._where_group(i, outline=outline)):
+                return i, group
+        return None
+
+    def leading_names(self) -> set[str]:
+        """Index trailing declarations before inferring sorts of their callers.
+
+        A let rec or sibling can call a later helper that shadows a parameter.
+        Only read headers and layout in this pass, never resolve a result.
+        """
+        if trailing := self._trailing(outline=True):
+            return {canonical(self.t[m.name].value) for m in trailing[1]}
+        return set()
 
     def project(self) -> set[int]:
         """Identify groups already handled before ordinary let bindings."""

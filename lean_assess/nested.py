@@ -74,7 +74,10 @@ class Nested:
         self.open_labels: set[int] = set()
         self.open_terms: set[int] = set()
         TermOpens(self).index()
-        self.local_types = LocalTypes(self)
+        helpers = None
+        if any(t.value == "where" for t in self.tokens):
+            helpers = RecursiveGroups(self, self.semantic).leading_names()
+        self.local_types = LocalTypes(self, helpers)
         self.hypotheses = LocalScopes(self)
         self.permutations: list[list[tuple[int, int]]] = []
         self.recursive: set[int] = set()
@@ -209,7 +212,7 @@ class Nested:
             return False
         if contains(self.initial, rhs[0].start) or proof_head(rhs) is not None:
             return self._whole_evidence(assign + 1, self._proof_end(i, assign + 1))
-        if self._evidence_head(assign + 1, rhs) and self._whole_evidence(
+        if self.local_types.evidence_head(assign + 1, rhs) and self._whole_evidence(
             assign + 1, self._proof_end(i, assign + 1)
         ):
             return True
@@ -217,24 +220,6 @@ class Nested:
             return False
         self.program.uncertain += 1
         return True
-
-    def _evidence_head(self, first: int, rhs: list[Token]) -> bool:
-        head = next((t.value for t in rhs if t.value != "("), "")
-        if head in {
-            "show",
-            "open",
-            "if",
-            "bif",
-            "fun",
-            "λ",
-            "by",
-            "let",
-            "have",
-            "id",
-            "_root_.id",
-        }:
-            return True
-        return self.local_types.proof_reference(first, rhs, head_only=True)
 
     def proof_term(self, first: int, end: int) -> bool:
         """Resolve a proof head at its use, after intervening local bindings."""
