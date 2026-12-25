@@ -21,8 +21,10 @@ FIRST = (
     "have _ok : ∃ i : Nat, i = 3 := by exact ⟨3, rfl⟩",
     "have _ok : ∃ i : Nat, i = 3 := by { exists 3 }",
     "let _ok : ∃ i : Nat, i = 3 := by exists 3",
+    "let _ok : ∃ i : Nat, i = 3 := ⟨3, rfl⟩;",
+    "let _ok : ∃ i : Nat, i = 3 := (by exact ⟨3, rfl⟩)",
     "have _ok : exists i : Nat, i = 3 := by exists 3",
-    "have _ok : ∃ i j : Nat, i + j = 5 := by exists 3, 2",
+    "have _ok : ∃ i j : Nat, i + j = 5 := by exists 3, Pricing.rate",
     "have _ok : ∃ i : Nat, i = 2 := by exists Pricing.rate",
     "have _ok : ∃ i : Nat, i = 3 := by\n      exists 3",
     "have _ok : ∃ i : Nat, i = 3 := by\n      skip\n      exists 3",
@@ -63,6 +65,16 @@ class WitnessCommas(unittest.TestCase):
         self.assertFalse(r["summary"]["uncertain_regions"])
         costs = [u for u in r["files"][0]["declarations"] if u["name"].startswith("cost")]
         self.assertEqual(len(costs), total)
+        for row in costs:
+            first = row["line"] + 2
+            last = row["end_line"] - 2
+            first_text = source.splitlines()[first - 1]
+            last_text = source.splitlines()[last - 1]
+            with self.subTest(unit=row["name"]):
+                self.assertIn(
+                    [first, first_text.index(first_text.strip()) + 1, last, len(last_text) + 1],
+                    r["files"][0]["embedded_ranges"],
+                )
         for unit in costs:
             self.assertIn("rate", unit["references"], unit["name"])
             self.assertNotIn("Pricing.rate", unit["references"], unit["name"])

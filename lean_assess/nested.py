@@ -75,6 +75,7 @@ class Nested:
         self.open_terms: set[int] = set()
         TermOpens(self).index()
         self.local_types = LocalTypes(self)
+        self.hypotheses = LocalScopes(self)
         self.permutations: list[list[tuple[int, int]]] = []
         self.recursive: set[int] = set()
         self.captured: set[str] = set()
@@ -189,16 +190,11 @@ class Nested:
         return i + 1
 
     def _proof_end(self, start: int, rhs: int) -> int:
-        # An unbraced tactic block owns its semicolons. With a grouped,
-        # braced or plain term a semicolon can resume the enclosing program.
-        t = self.tokens
-        if t[rhs].value in {"fun", "λ", "match", "if", "let", "have", "show", "open"}:
-            end = LocalScopes(self).body_end(start, rhs - 1)
-            if end is not None:
-                return end
-        if t[rhs].value == "by" and rhs + 1 < len(t) and t[rhs + 1].value != "{":
-            return term_end(t, rhs)
-        return term_end(t, start, local=True)
+        # Begin at the assignment. A comma in a quantified hypothesis
+        # belongs to its type. The value can have commas of its own,
+        # including witness lists, braced tactics and constructor terms.
+        end = self.hypotheses.body_end(start, rhs - 1)
+        return rhs - 1 if end is None else end
 
     def _binding_is_proof(self, i: int, assign: int) -> bool:
         head = self.tokens[i + 1 : assign]
