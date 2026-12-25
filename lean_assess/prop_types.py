@@ -163,18 +163,7 @@ class PropNames(ValueScope):
             return True
         # A type variable introduced by (α : Type) requires a program
         # value. A bare Sort u can still be Prop and must stay unresolved.
-        term = ungroup(domain)
-        if (
-            len(term) == 1
-            and term[0].kind == "ident"
-            and (decl := self._head(canonical(term[0].value), local))
-            and (
-                decl.receiver_type.removeprefix("_root_.") == "Type"
-                or decl.data_family
-                and decl.arity
-                and decl.arity.accepts(0)
-            )
-        ):
+        if self._data_application(ungroup(domain), local):
             return False
         return False if known_result(scalar_types(domain, self._scope_active), DATA_TYPES) else None
 

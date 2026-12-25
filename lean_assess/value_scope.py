@@ -160,6 +160,18 @@ class ValueScope(OpenScope):
         supplied = None if tail[0] == "@" or "." in tail else len(tail) - 1
         return self._head(name, binders, supplied)
 
+    def _data_application(self, term: list[Token], local: Exports) -> bool:
+        """A known type family must receive the arguments in its declaration."""
+        if not term or len(term) > 96 or term[0].kind != "ident":
+            return False
+        decl = self._head(canonical(term[0].value), local)
+        if len(term) == 1 and decl.receiver_type.removeprefix("_root_.") == "Type":
+            return True
+        if not decl.data_family or not decl.arity:
+            return False
+        count = _arguments(term)
+        return count is not None and decl.arity.accepts(count)
+
     def _unapplied(self, tokens: list[Token], local: Exports | None) -> Arity | None:
         """Aliases and relation arguments may pass the predicate function itself."""
         arg = ungroup(tokens)

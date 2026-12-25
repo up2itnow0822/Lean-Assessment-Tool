@@ -127,6 +127,26 @@ def charge (n : Nat) :=
 """
 
 
+FAMILIES = """set_option linter.unusedVariables false
+structure Ticket (α : Type) where
+  fee : α
+abbrev Price (n : Nat) := Fin (n+1)
+abbrev Cost := Price
+def Item (n : Nat) : Type := Vector Nat n
+def Paid (n : Nat) : Prop := n > 0
+abbrev Eligible := Paid
+def sell (f : Ticket Nat → Nat) (Ticket : Prop) := f (by exact sorry)
+def charge (f : Price 3 → Nat) (Price : Prop) := f (by exact sorry)
+def debit (f : Cost 2 → Nat) (Cost : Prop) := f (by exact sorry)
+def bill (f : Item 3 → Nat) (Item : Prop) := f (by exact sorry)
+def count (f : Ticket (List Nat) → Nat) := f (by exact sorry)
+def check (f : Paid 3 → Nat) (Paid : Type) := f (by exact sorry)
+def collect (f : Eligible 3 → Nat) (Eligible : Type) := f (by exact sorry)
+#guard check (fun _ => 8) Nat == 8
+#guard collect (fun _ => 8) Nat == 8
+"""
+
+
 def locations(report):
     return [(f["line"], f["column"]) for f in report["findings"] if f["severity"] == "error"]
 
@@ -155,6 +175,21 @@ class SignatureOrder(unittest.TestCase):
             ],
         )
         self.assertEqual(results["summary"]["checks"], 3)
+        families = reader(FAMILIES)
+        self.assertEqual(
+            locations(families),
+            [
+                (i, line.index("sorry") + 1)
+                for i, line in enumerate(FAMILIES.splitlines(), 1)
+                if 9 <= i <= 13
+            ],
+        )
+        self.assertEqual(families["summary"]["checks"], 2)
+        self.assertEqual(families["summary"]["uncertain_regions"], 0)
+        self.check_methods(reader)
+        self.check_hints(reader)
+
+    def check_methods(self, reader):
         methods = reader(METHODS)
         self.assertEqual(
             locations(methods),
@@ -173,6 +208,7 @@ class SignatureOrder(unittest.TestCase):
         for unit in ("sample", "sampleWhere", "grouped"):
             self.assertEqual(graph[unit], ["Entry", "Entry.check"])
 
+    def check_hints(self, reader):
         hints = reader(HINTS)
         self.assertEqual(locations(hints), [])
         self.assertEqual(
