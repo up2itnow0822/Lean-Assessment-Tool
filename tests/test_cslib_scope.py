@@ -9,6 +9,7 @@ from pathlib import Path
 
 from lean_assess.bundled import packaged
 from lean_assess.engine import assess
+from lean_assess.names import Arity
 
 MODULE = "Cslib.Logics.Modal.Semantics"
 DEFS = "Cslib.Foundations.Logic.InferenceSystem.Defs"
@@ -33,7 +34,7 @@ class CSLibScope(unittest.TestCase):
         path = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"
         self.assertEqual(
             hashlib.sha256(path.read_bytes()).hexdigest(),
-            "6d66947b5e8027c6867665733572b922589869a48b114cad970a78a51d54b458",
+            "03cdd555f2a7ae3464984384d261b9b71188f74de2d9a7668ffb08dd010cb155",
         )
         header, *rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
         self.assertEqual(header[::2], ["cslib-4.38.0-rc2", 351])
@@ -42,6 +43,37 @@ class CSLibScope(unittest.TestCase):
         self.assertTrue(all(k == "Cslib" or k.startswith("Cslib/") for k in keys))
         self.assertTrue(all(packaged(k) for k in keys))
         self.assertIsNone(packaged("CslibTests/Reduction"))
+
+    def test_captured_parameters_and_shadowing(self):
+        # The outer program, system and mapping are additional explicit
+        # inputs. Functional declares its own system under the same name.
+        for module, name, arity in (
+            ("Computability/URM/Execution", "URM.Steps", 3),
+            ("Foundations/Semantics/Frame/LTS", "LTS.toFrame", 1),
+            ("Logics/HML/Basic", "Logic.Modal.propositions", 1),
+            ("Foundations/Semantics/LTS/Basic", "LTS.Functional", 1),
+        ):
+            with self.subTest(name=name):
+                item = packaged("Cslib/" + module)
+                if item is None:
+                    self.fail(f"Missing CSLib module {module}")
+                self.assertEqual(item.names.public["Cslib." + name].arity, Arity(arity, arity))
+
+    def test_history_needs_both_an_execution_and_its_evidence(self):
+        source = """import Cslib.Computability.Distributed.Consistency.Execution
+def view :=
+  Cslib.DistributedConsistency.ConcreteExecution.history
+    (by exact sorry) (by let _checkHistory := 1; exact sorry)
+"""
+        result = assess({"History.lean": source})
+        errors = [
+            (row["line"], row["column"], row["rule"])
+            for row in result["findings"]
+            if row["severity"] == "error"
+        ]
+        self.assertEqual(errors, [(4, 15, "COR001")])
+        self.assertEqual(result["summary"]["uncertain_regions"], 0)
+        self.assertNotIn("_checkHistory", json.dumps(result))
 
     def test_a_whole_application_is_required(self):
         source = f"import {MODULE}\n" + OPEN
