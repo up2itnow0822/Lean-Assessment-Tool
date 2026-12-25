@@ -38,15 +38,16 @@ class TermOpens(LocalScopes):
         # Keep the lexical depth of the surrounding line for a wrapped body.
         indent = self._indent(start) + int(self.t[start].column > self._indent(start))
         limit = self.n.initializer_limits.get(start, len(self.t))
-        stop = self._scope_end(first, first - 1, limit, Scope(indent))
+        parent = self.n.scope_at(start)
+        scope = parent.inside_open(self.t[start + 1 : split])
+        notation = scope.notation if scope.notation is not parent.notation else None
+        stop = self._scope_end(first, first - 1, limit, Scope(indent), notation)
         self.remaining -= stop - start
         if self.remaining < 0 or stop <= first:
             return
-        parent = self.n.scope_at(start)
-        scope = parent.inside_open(self.t[start + 1 : split])
-        if scope.notation is not parent.notation:
+        if notation:
             local = self.t[first:stop]
-            scope.notation.mark_colons(local)
+            notation.mark_punctuation(local)
             self.t[first:stop] = local
         self.n.open_labels.update(range(start, first))
         self.n.open_terms.add(first)

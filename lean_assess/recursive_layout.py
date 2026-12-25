@@ -14,6 +14,29 @@ RESULT_TAIL = RECURSION_HINTS | {"where"}
 # In the core library these are alternatives of tactics. Unlike match
 # patterns, their bodies start immediately after the vertical bar.
 CHOICES = {"first", "solve", "first_par", "attempt_all", "attempt_all_par"}
+# Tactic sequences admitted by Init/Tactics and Init/TacticsExtra. A binder
+# following a colon still uses the term grammar even inside a tactic block.
+TACTIC_SEQUENCES = {
+    "|",
+    ";",
+    "=>",
+    "try",
+    "focus",
+    "all_goals",
+    "any_goals",
+    "repeat",
+    "repeat'",
+    "repeat1'",
+    "iterate",
+    "fail_if_success",
+    "show_term",
+    "classical",
+    "with_reducible",
+    "with_reducible_and_instances",
+    "with_implicit",
+    "with_unfolding_all",
+    "with_unfolding_none",
+}
 NEEDS_TERM = LOCAL_BINDINGS | {
     "by",
     "from",
@@ -59,8 +82,9 @@ class BinderCommas:
 
     count: int = 0
 
-    def consumes(self, word: str) -> bool:
-        if word in QUANTIFIERS:
+    def consumes(self, token: Token) -> bool:
+        word = token.value
+        if word in QUANTIFIERS and not token.operator_part:
             self.count += 1
         if word == "," and self.count:
             self.count -= 1
@@ -125,7 +149,7 @@ class Body:
         previous, t = tokens[i - 1], tokens[i]
         if t.value in CLOSE or self.line_ends(tokens, i):
             return True
-        if self._in_tactic(t, previous) or self.binders.consumes(t.value):
+        if self._in_tactic(t, previous) or self.binders.consumes(t):
             return False
         following = tokens[i + 1].value if i + 1 < len(tokens) else ""
         return self._term_ends(t.value, previous.value, following)
@@ -201,7 +225,7 @@ class Scope:
             t.value in {";", "|", "<;>"} or (t.line > start.line and t.column <= start.column)
         ):
             self.witnesses = None
-        if t.value == "exists" and self._tactic_start(t, previous):
+        if t.value == "exists" and not t.operator_part and self._tactic_start(t, previous):
             self.witnesses = t
             return True
         return t.value == "," and self.witnesses is not None
@@ -211,7 +235,8 @@ class Scope:
             return True
         if not (self.block or self.nested):
             return False
-        if previous in {"|", ";", "=>", "try", "focus", "all_goals", "any_goals"}:
+        # iterate can also take an explicit step count before its tactic.
+        if previous in TACTIC_SEQUENCES or previous.isdecimal():
             return True
         first = self.nested
         return first is not None and t.line > first.line and t.column == first.column
@@ -241,7 +266,7 @@ class Scope:
         self._observe(v)
         if self._witnesses(t, previous):
             return False
-        return not self.binders.consumes(v) and self._delimiter(v)
+        return not self.binders.consumes(t) and self._delimiter(v)
 
     def _observe(self, v: str) -> None:
         if v in {"match", "match?", "cases", "induction", "case", "case'"}:

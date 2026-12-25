@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from bisect import bisect_right
+from contextlib import suppress
 from dataclasses import replace
 from functools import cached_property
+from graphlib import CycleError, TopologicalSorter
 
 from .free_names import Captures
 from .identifiers import KEYWORDS, canonical, first_component
@@ -12,6 +15,7 @@ from .model import Token
 from .names import Declaration, Exports
 from .prop_types import PropNames
 from .records import Projection
+from .recursion import Helper
 from .show_terms import ascribed_domain, shown_domain
 from .specialization import arity
 from .syntax import FUN_ARROWS
@@ -22,13 +26,62 @@ from .type_terms import group_indices, group_span, is_predicate_type, matching_p
 class LocalTypes(Captures):
     """Look up written types and short type aliases without elaborating user code."""
 
-    def __init__(self, projection: Projection, helpers: set[str] | None = None):
+    def __init__(self, projection: Projection, helpers: list[Helper] | None = None):
         super().__init__(projection)
         self.binders = projection.binders
+        self.parameters: dict[int, Declaration] = {}
+        self._separators = [h.separator for h in helpers] if helpers else []
+        self._known: dict[int, Declaration] = {}
         if helpers:
-            # A trailing where declaration is visible from the beginning
-            # of the body. Its arguments belong to the helper's own type.
-            self.binders = self.binders | dict.fromkeys(helpers, Declaration(False))
+            self.binders = self.binders | dict.fromkeys(
+                (h.name for h in helpers), Declaration(False)
+            )
+            self._prepare_helpers(helpers)
+
+    def _prepare_helpers(self, helpers: list[Helper]) -> None:
+        """A helper is visible everywhere, its parameters only within that helper."""
+        pending = {}
+        for h in helpers:
+            scope = self.n.scope_at(h.separator)
+            local = scope.helper_binders(h.head, self.n.binders)
+            if h.head:
+                self._helper_parameters(h, local)
+            if h.typ:
+                self.binders[h.name] = scope.typed_value(h.typ, local, h.head)
+            elif self._word(h.separator) == ":=" and h.end - h.separator <= 97:
+                pending[h.name] = h
+        if pending:
+            self._infer_helpers(pending)
+
+    def _helper_parameters(self, h: Helper, local: Exports) -> None:
+        for token in self.t[h.separator + 1 : h.end]:
+            if token.kind != "ident":
+                continue
+            name = first_component(canonical(token.value))
+            if name in local and local[name] is not self.n.binders.get(name):
+                self.parameters[token.start] = local[name]
+
+    def _infer_helpers(self, pending: dict[str, Helper]) -> None:
+        """Resolve short, acyclic aliases independently of their declaration order."""
+        order: TopologicalSorter[str] = TopologicalSorter()
+        for name, h in pending.items():
+            reads = {
+                canonical(t.value)
+                for t in self.t[h.separator + 1 : h.end]
+                if t.kind == "ident" and t.start not in self.parameters
+            }
+            order.add(name, *reads.intersection(pending))
+        # A cycle leaves those results unknown. TopologicalSorter can
+        # still return independent helpers and their callers.
+        with suppress(CycleError):
+            order.prepare()
+        while order.is_active():
+            ready = order.get_ready()
+            for name in ready:
+                h = pending[name]
+                if self.returned_proof(h.separator + 1, h.end):
+                    self.binders[name] = Declaration(False, witness=True, arity=arity(h.head, []))
+            order.done(*ready)
 
     def _starts(self) -> dict[int, list[tuple[str, int, int]]]:
         # Visit binders backwards so adjacent declarations can share their
@@ -71,6 +124,8 @@ class LocalTypes(Captures):
             index = self._uses.get(t.start)
             if index is not None and index in known:
                 extra[first_component(canonical(t.value))] = known[index]
+            elif bound := self.parameters.get(t.start):
+                extra[first_component(canonical(t.value))] = bound
         return self.binders | extra if extra else self.binders
 
     @staticmethod
@@ -114,12 +169,12 @@ class LocalTypes(Captures):
         if signature := self._binding_signature(i):
             head, typ, assign = signature
             if typ:
-                local = self._context(typ, known)
+                local = scope.helper_binders(head, self._context(head + typ, known))
                 return scope.typed_value(typ, local, head)
             end = self.initializers.get(i - 1, i)
             if assign + 1 < end <= assign + 97:
                 rhs = self.t[assign + 1 : end]
-                local = self._context(rhs, known)
+                local = scope.helper_binders(head, self._context(head + rhs, known))
                 value = self._inferred(i, rhs, local)
                 if not head:
                     return value
@@ -133,15 +188,23 @@ class LocalTypes(Captures):
         return Declaration(False)
 
     @cached_property
-    def _values(self) -> dict[int, Declaration]:
-        # A long chain of aliases costs one bounded pass, with no recursion.
-        known: dict[int, Declaration] = {}
+    def _remaining(self) -> dict[int, list[int]]:
+        # An alias in the caller can depend on a helper that has yet to be
+        # classified. Keep one work list per body, in lexical binding order.
+        groups: dict[int, list[int]] = {}
         for i in sorted(set(self._uses.values())):
-            known[i] = self._value(i, known)
-        return known
+            groups.setdefault(bisect_right(self._separators, i), []).append(i)
+        return groups
 
     def context(self, domain: list[Token]) -> Exports:
-        return self._context(domain, self._values)
+        if self._remaining:
+            for t in domain:
+                i = self._uses.get(t.start)
+                if i is not None and i not in self._known:
+                    group = bisect_right(self._separators, i)
+                    for index in self._remaining.pop(group, []):
+                        self._known[index] = self._value(index, self._known)
+        return self._context(domain, self._known)
 
     def proof_reference(self, first: int, term: list[Token], *, head_only: bool = False) -> bool:
         """An ordinary name can be a definition, parameter, or nearer local value."""

@@ -13,9 +13,7 @@ def _spaced_operator(prev: Token, t: Token, nxt: Token) -> bool:
     """The colon in a notation atom is part of the spelling."""
     if t.value == ":":
         return (
-            not t.operator_colon
-            and nxt.value != ")"
-            and prev.value not in {"+", "-", "$", "%", "."}
+            not t.operator_part and nxt.value != ")" and prev.value not in {"+", "-", "$", "%", "."}
         )
     return t.value == ":="
 

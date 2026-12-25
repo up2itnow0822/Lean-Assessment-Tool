@@ -11,9 +11,9 @@ from .cslib_syntax import register as register_syntax
 from .identifiers import canonical, parent_name
 from .lexer import lex
 from .literals import LiteralScope
-from .local_terms import proof_head, proof_value
+from .local_terms import proof_value
 from .model import Lexed, Program, Semantic, Source, Span, Token, Unit, contains, merge_spans
-from .names import Exports, Parameters
+from .names import Parameters
 from .nested import Nested
 from .parameters import complete_binders
 from .prop_types import PropNames, Registration
@@ -51,23 +51,24 @@ def _is_proof(cmd: Command, typ: list[Token], body: int, props: PropNames) -> bo
         return is_predicate_type(typ)
     if cmd.kind not in VALUES:
         return False
-    local = props.binders(cmd.tokens[:body], evidence=not typ)
-    if typ or body >= len(cmd.tokens):
-        return props.proposition(typ, local)
-    return _inferred_proof(cmd, body, props, local)
+    if not typ:
+        return False
+    return props.proposition(typ, props.binders(cmd.tokens[:body]))
 
 
-def _inferred_proof(cmd: Command, body: int, props: PropNames, local: Exports) -> bool:
-    """Classify an unannotated result in the lexical scope of its first term."""
-    props, rhs = props.opened_value(cmd.tokens[body:])
-    if proof_head(rhs) is not None or len(rhs) <= 96:
-        start = cmd.head + 1 + bool(cmd.local_name())
-        complete_binders(props, cmd.tokens[start:body], local)
+def _inferred_proof(cmd: Command, nested: Nested) -> bool:
+    """Classify the complete unannotated result only after indexing its helpers."""
+    first, end = nested.body, nested.result_end
+    if first >= end:
+        return False
+    scope, rhs = nested.implementation.opened_value(cmd.tokens[first:end])
+    local = nested.local_types.binders
     return (
-        proof_value(rhs, props, local)
-        or props.proof_alias(rhs, local)
-        or shown_proof(rhs, props, local)
+        proof_value(rhs, scope, local)
+        or scope.proof_alias(rhs, local)
+        or shown_proof(rhs, scope, local)
         or (cmd.kind == "example" and rhs[0].value == "by")
+        or nested.local_types.returned_proof(first, end)
     )
 
 
@@ -140,13 +141,7 @@ def _project_body(
     """Use the written signature for recursion, then publish the program's inputs."""
     inputs = props.inputs(cmd, scope, sig.typ, sig.body, [], set())
     nested = _nested(program, cmd, sig, scope, props, inputs)
-    if (
-        infer
-        and not sig.typ
-        and cmd.kind in VALUES
-        and sig.body < len(cmd.tokens)
-        and nested.local_types.returned_proof(sig.body, len(cmd.tokens))
-    ):
+    if infer and not sig.typ and cmd.kind in VALUES and _inferred_proof(cmd, nested):
         return [], 0, [], replace(sig, witness=True)
     for start, end, evidence in sig.record.defaults:
         nested.argument(start, end, evidence)
@@ -320,7 +315,7 @@ def project(
     for cmd in commands(lexed, program.semantic.guards):
         scope.update(cmd)
         props.update(cmd, scope)
-        props.notation.mark_colons(cmd.tokens)
+        props.notation.mark_punctuation(cmd.tokens)
         if cmd.kind in PROGRAM_KINDS | PROOF_KINDS:
             _record(program, cmd, scope, props, literals)
         elif cmd.kind == "#guard":

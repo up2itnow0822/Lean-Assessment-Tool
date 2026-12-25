@@ -22,9 +22,10 @@ from .notation_forms import (
     covered_operators,
 )
 from .precedence import LEVELS, Binding, Operator, Product, binding, classify_chain, level, spells
-from .syntax import EXISTENTIALS, Command, Scope
+from .syntax import EXISTENTIALS, QUANTIFIERS, Command, Scope
 from .type_terms import existential, group_indices, matching_pairs
 
+LAYOUT_SYMBOLS = QUANTIFIERS | {":"}
 ATOMS = {"num", "ident", "str", "char"}
 
 
@@ -339,24 +340,28 @@ class Judgments:
         child.active = self.active | opened.scopes()
         return child
 
-    def mark_colons(self, tokens: list[Token]) -> None:
-        """Mark only contiguous occurrences of a visible, multi-token atom.
+    def joint_end(self, tokens: list[Token], i: int) -> int:
+        """End of the longest visible contiguous operator starting at i."""
+        word = tokens[i].value
+        if word not in self.forms and word not in self.scoped:
+            return i
+        stop = i
+        for form in self._candidates([word]):
+            atom = form.operator.symbol
+            if len(atom) > 1 and spells(tokens, i, atom):
+                stop = max(stop, i + len(atom))
+        return stop
 
-        Retain every token for precedence and exact source positions. A
-        colon inside such a spelling cannot also annotate the left operand.
-        """
+    def mark_punctuation(self, tokens: list[Token]) -> None:
+        """Retain exact locations without treating an operator as a binder or type annotation."""
         if not self.forms and not self.scoped:
             return
+        stop = 0
         for i, token in enumerate(tokens):
-            if token.value not in self.forms and token.value not in self.scoped:
-                continue
-            for form in self._candidates([token.value]):
-                atom = form.operator.symbol
-                if len(atom) < 2 or ":" not in atom or not spells(tokens, i, atom):
-                    continue
-                for j, word in enumerate(atom, i):
-                    if word == ":":
-                        tokens[j] = replace(tokens[j], operator_colon=True)
+            if i >= stop:
+                stop = self.joint_end(tokens, i)
+            if i < stop and token.value in LAYOUT_SYMBOLS:
+                tokens[i] = replace(token, operator_part=True)
 
     def binder_operators(self, tokens: list[Token]) -> frozenset[int] | None:
         """Check visible lexical atoms before an existential can consume the rest of a type."""

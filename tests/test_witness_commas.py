@@ -29,6 +29,26 @@ FIRST = (
     "have _ok : ∃ i : Nat, i = 3 := by\n      exists 3",
     "have _ok : ∃ i : Nat, i = 3 := by\n      skip\n      exists 3",
     "have _ok : ∃ i : Nat, i = 3 := by first | exists 3 | exact ⟨3, rfl⟩",
+    *(
+        f"have _ok : ∃ i : Nat, i = 3 := by\n      {prefix} exists 3"
+        for prefix in (
+            "repeat",
+            "repeat'",
+            "repeat1'",
+            "iterate",
+            "iterate 1",
+            "try repeat",
+            "focus",
+            "all_goals",
+            "any_goals",
+            "with_reducible",
+            "with_reducible_and_instances",
+            "with_unfolding_all",
+            "with_unfolding_none",
+            "show_term",
+            "classical",
+        )
+    ),
 )
 OTHER = (
     "let _p : Claim := sorry; rate",
@@ -143,3 +163,46 @@ class ProofContinuations(unittest.TestCase):
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_trusted(self):
         self.check(evaluate)
+
+
+SYMBOLS = ("∃+", "∀+", "+∃", "+∀", "exists+", "forall+")
+
+
+def joined():
+    operators = "".join(f'scoped infix:65 " {op} " => Nat.add\n' for op in SYMBOLS)
+    text = START.replace("end Pricing", operators + "end Pricing")
+    holes = []
+    for i, symbol in enumerate((*SYMBOLS, "+")):
+        for j, second in enumerate(OTHER):
+            name = f"sum{i}_{j}"
+            text += f"def {name} : Nat × Nat :=\n  (open Pricing in\n    1 {symbol} 2,\n"
+            line = f"    ({second}))"
+            if "Amount" in second:
+                holes.append((name, text.count("\n") + 1, line.index("sorry") + 1))
+            text += line + f"\n#guard {name} == (3, 5)\n"
+    return text, holes
+
+
+class OperatorCommas(unittest.TestCase):
+    def verify(self, read):
+        text, expected = joined()
+        r = read(text)
+        errors = [
+            (d["declaration"], d["line"], d["column"])
+            for d in r["findings"]
+            if d["severity"] == "error"
+        ]
+        self.assertEqual(errors, expected)
+        units = [d for d in r["files"][0]["declarations"] if d["name"].startswith("sum")]
+        self.assertEqual(len(units), 35)
+        self.assertEqual(r["summary"]["checks"], 35)
+        self.assertTrue(
+            all("rate" in d["references"] and "Pricing.rate" not in d["references"] for d in units)
+        )
+
+    def test_source(self):
+        self.verify(lambda src: assess({"Operators.lean": src}))
+
+    @unittest.skipUnless(shutil.which("lean"), "needs Lean")
+    def test_trusted(self):
+        self.verify(evaluate)

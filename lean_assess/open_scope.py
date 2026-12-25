@@ -65,5 +65,5 @@ class OpenScope(Resolution):
             return self, tokens
         result = tokens[first:end]
         if scope.notation is not self.notation:
-            scope.notation.mark_colons(result)
+            scope.notation.mark_punctuation(result)
         return scope, result

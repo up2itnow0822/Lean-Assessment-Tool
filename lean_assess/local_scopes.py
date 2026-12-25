@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from bisect import bisect_left
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .local_terms import binding_separator
 from .model import CLOSE, Token
+from .notation import Judgments
 from .records import Projection
 from .recursive_layout import Body, Scope
 from .show_terms import show_separator
-from .syntax import BINDER_PREFIXES, FUN_ARROWS, LOCAL_BINDINGS, outer_indices
+from .syntax import BINDER_PREFIXES, FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS, outer_indices
 from .tactic_names import INTRODUCTIONS, TACTIC_NAMES, tactic_head
 
 ASSIGNMENTS = {":=", "←", "<-"}
@@ -285,12 +286,22 @@ class LocalScopes:
         )
         return self._scope_end(binder + 1, i, end, scope)
 
-    def _scope_end(self, j: int, i: int, end: int, scope: Scope) -> int:
+    def _scope_end(
+        self, j: int, i: int, end: int, scope: Scope, notation: Judgments | None = None
+    ) -> int:
+        # Resolve scoped atoms as we walk. Marking the entire tail before
+        # finding the boundary could change the grammar of a sibling.
+        stop = j
         while j < end:
             self.remaining -= 1
             if self.remaining < 0:
                 return end
-            if j > i and scope.ended(self.t[j], self._word(j - 1)):
+            token = self.t[j]
+            if notation and j >= stop:
+                stop = notation.joint_end(self.t, j)
+            if j < stop and token.value in QUANTIFIERS:
+                token = replace(token, operator_part=True)
+            if j > i and scope.ended(token, self._word(j - 1)):
                 break
             j = self.n.pairs.get(j, j) + 1
         return j

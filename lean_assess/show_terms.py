@@ -47,7 +47,7 @@ def _separators(tokens: list[Token], pairs: dict[int, int], first: int, end: int
         # Bare patterns do not bind a colon. A pipe can also start a
         # tactic such as `first | exact ...` with no following arrow.
         elif word in {"▸", "|>"} or (
-            word == ":" and header in {"", "|"} and not tokens[i].operator_colon
+            word == ":" and header in {"", "|"} and not tokens[i].operator_part
         ):
             yield i
         i = pairs.get(i, i) + 1

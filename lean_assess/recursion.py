@@ -29,6 +29,17 @@ class Member:
     known_data: bool = False
 
 
+@dataclass(frozen=True)
+class Helper:
+    """A trailing declaration whose parameters belong only to its own body."""
+
+    name: str
+    head: list[Token]
+    typ: list[Token]
+    separator: int
+    end: int
+
+
 def _header(tokens: list[Token], first: int) -> tuple[int, int] | None:
     """A colon inside a parameter group does not introduce the return type."""
     head = tokens[first : first + 97]
@@ -300,15 +311,23 @@ class RecursiveGroups(LocalScopes):
                 return i, group
         return None
 
-    def leading_names(self) -> set[str]:
-        """Index trailing declarations before inferring sorts of their callers.
-
-        A let rec or sibling can call a later helper that shadows a parameter.
-        Only read headers and layout in this pass, never resolve a result.
-        """
-        if trailing := self._trailing(outline=True):
-            return {canonical(self.t[m.name].value) for m in trailing[1]}
-        return set()
+    def leading_bindings(self) -> tuple[int, list[Helper]]:
+        """A caller ends before its helpers but sees the whole group."""
+        trailing = self._trailing(outline=True)
+        if not trailing:
+            return len(self.t), []
+        start, group = trailing
+        helpers = []
+        for member in group:
+            header = _header(self.t, member.name + 1)
+            if not header:
+                continue
+            colon, sep = header
+            typ = self.t[colon:sep]
+            head = self.t[member.name + 1 : colon - int(bool(typ))]
+            name = canonical(self._word(member.name))
+            helpers.append(Helper(name, head, typ, sep, member.end))
+        return start, helpers
 
     def project(self) -> set[int]:
         """Identify groups already handled before ordinary let bindings."""

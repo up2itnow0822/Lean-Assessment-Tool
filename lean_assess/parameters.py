@@ -58,7 +58,9 @@ def _groups(head: list[Token]) -> Iterator[Group]:
             return
 
 
-def complete_binders(props: ParameterScope, head: list[Token], local: Exports) -> None:
+def complete_binders(
+    props: ParameterScope, head: list[Token], local: Exports, *, shadow: bool = False
+) -> None:
     """Supply names and simple constraints omitted from ordinary typed binders."""
     for group, _ in _groups(head):
         if not group:
@@ -69,8 +71,8 @@ def complete_binders(props: ParameterScope, head: list[Token], local: Exports) -
             continue
         for name, _ in group:
             key = canonical(name)
-            if key != "_":
-                local.setdefault(key, Declaration(False))
+            if key != "_" and (shadow or key not in local):
+                local[key] = Declaration(False)
 
 
 def _arrows(typ: list[Token]) -> Iterator[Group]:

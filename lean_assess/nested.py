@@ -74,9 +74,9 @@ class Nested:
         self.open_labels: set[int] = set()
         self.open_terms: set[int] = set()
         TermOpens(self).index()
-        helpers = None
+        self.result_end, helpers = len(self.tokens), None
         if any(t.value == "where" for t in self.tokens):
-            helpers = RecursiveGroups(self, self.semantic).leading_names()
+            self.result_end, helpers = RecursiveGroups(self, self.semantic).leading_bindings()
         self.local_types = LocalTypes(self, helpers)
         self.hypotheses = LocalScopes(self)
         self.permutations: list[list[tuple[int, int]]] = []

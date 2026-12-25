@@ -10,7 +10,13 @@ from .identifiers import canonical, first_component
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters, Record, Shape
 from .notation import SCALAR_TYPES, scalar_types
-from .parameters import declared_inputs, parameters, register_variables, type_section
+from .parameters import (
+    complete_binders,
+    declared_inputs,
+    parameters,
+    register_variables,
+    type_section,
+)
 from .precedence import Product, relations_in
 from .resolution import DATA, Resolution
 from .section_vars import SectionSlots
@@ -117,6 +123,14 @@ class PropNames(ValueScope):
                 previous = typ
             result[canonical(name)] = predicate
         return result
+
+    def helper_binders(self, head: list[Token], outer: Exports) -> Exports:
+        """A local function checks its own signature before inferring its result."""
+        if not head:
+            return outer
+        local = self.binders(head, outer, evidence=True)
+        complete_binders(self, head, local, shadow=True)
+        return local
 
     def shape(self, name: str) -> Shape | None:
         return self._resolve(canonical(name)).shape
