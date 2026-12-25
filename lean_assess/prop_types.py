@@ -8,7 +8,7 @@ from .cslib_syntax import judgment
 from .domain_names import shadows_type
 from .identifiers import canonical
 from .model import Token
-from .names import Declaration, Exports, Parameters, Record, Shape
+from .names import Arity, Declaration, Exports, Parameters, Record, Shape, as_value
 from .notation import SCALAR_TYPES, scalar_types
 from .parameters import (
     complete_binders,
@@ -275,15 +275,26 @@ class PropNames(ValueScope):
         term = ungroup(rhs)
         if term and term[-1].value in {"Prop", "0"} and is_predicate_type(term):
             return replace(decl, predicate_domain=arity([], term))
-        if len(term) == 2 and term[0].value == "@":
+        explicit = len(term) == 2 and term[0].value == "@"
+        if explicit:
             term = term[1:]
         if len(term) == 1 and term[0].kind == "ident":
             name = canonical(term[0].value)
             if domain := self._resolve(name).predicate_domain:
                 return replace(decl, predicate_domain=domain)
             if args := self.call(name, {}):
-                return replace(decl, inputs=tuple(replace(p, receiver=False) for p in args))
+                return self._function_alias(decl, args, explicit)
         return decl
+
+    @staticmethod
+    def _function_alias(decl: Declaration, args: Parameters, explicit: bool) -> Declaration:
+        """The type of `def g := f` has already consumed f's defaults."""
+        inputs = tuple(replace(p, receiver=False) for p in as_value(args, explicit))
+        shape = decl.arity
+        if len(inputs) != len(args):
+            count = sum(not p.implicit for p in inputs)
+            shape = Arity(count, count)
+        return replace(decl, arity=shape, inputs=inputs)
 
     def binding_result(
         self, parts: Binding, binders: Exports | None, depth: int

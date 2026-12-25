@@ -72,6 +72,17 @@ class Parameter:
 Parameters = tuple[Parameter, ...]
 
 
+def as_value(inputs: Parameters, explicit: bool = False) -> Parameters:
+    """Lean fills defaults on a function value, even for a bare initializer.
+
+    Parentheses close the inner application. An explicit `@` applies
+    only inside that group and keeps its unused slots available.
+    """
+    if explicit:
+        return inputs
+    return tuple(p for p in inputs if not p.defaulted)
+
+
 @dataclass(frozen=True, slots=True)
 class Declaration:
     predicate: bool

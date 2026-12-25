@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .applications import Signature, Supplied, as_value
+from .applications import Signature, Supplied
 from .function_values import FunctionValues
 from .identifiers import canonical, first_component
 from .model import Token
-from .names import Exports, Parameter, Parameters
+from .names import Exports, Parameter, Parameters, as_value
 from .receivers import Receivers
 from .records import Projection
 from .recursion import RecursiveGroups

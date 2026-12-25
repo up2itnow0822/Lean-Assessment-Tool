@@ -7,7 +7,7 @@ from .declaration_header import typed_assignment
 from .direct_calls import DirectCalls
 from .domain_names import Earlier
 from .identifiers import canonical
-from .input_roles import domains, function_inputs, lambda_binders, local_inputs
+from .input_roles import domains, explicit_inputs, function_inputs, lambda_binders, local_inputs
 from .local_scopes import ASSIGNMENTS, Shadows
 from .model import Token
 from .names import Declaration, Exports, Parameters
@@ -17,26 +17,7 @@ from .recursive_inputs import Inputs, RecursiveInputs
 from .result_bodies import ResultBodies
 from .statements import statements
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, outer_indices
-from .type_terms import ARROWS, group_span, lambda_arrow, matching_pairs, typed_binders
-
-
-def explicit_domains(head: list[Token]) -> list[tuple[str, list[Token]]]:
-    """Only count positions whose order follows from the written signature."""
-    if len(head) > 96 or any(t.value == ":=" for t in head):
-        return []
-    fields = []
-    pairs = matching_pairs(head)
-    i = 0
-    while i < len(head):
-        if head[i].value != "(" or i not in pairs:
-            return []
-        stop = pairs[i] + 1
-        group = list(typed_binders(head[i:stop]))
-        if not group:
-            return []
-        fields.extend(group)
-        i = stop
-    return fields
+from .type_terms import ARROWS, group_span, lambda_arrow, typed_binders
 
 
 def callback_signature(
@@ -309,11 +290,11 @@ class Callbacks(DirectCalls):
         if not head:
             return self._closure(name, sep, end)
         colon = next((i for i in outer_indices(head) if head[i].value == ":"), len(head))
-        fields = explicit_domains(head[:colon])
-        if colon and not fields:
-            return {}
         scope = self.n.scope_at(name)
-        slots, local = local_inputs(scope, fields, self.n.visible_types(head, name))
+        inputs = explicit_inputs(scope, head[:colon], self.n.visible_types(head, name))
+        if inputs is None:
+            return {}
+        slots, local = inputs
         sig = callback_signature(head[colon + 1 :], scope, local, slots)
         return {canonical(self.t[name].value): sig} if sig else {}
 

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from .atoms import atom_end
 from .local_scopes import LocalScopes
 from .model import Span
-from .names import Parameter, Parameters
+from .names import Parameter, Parameters, as_value
 from .records import Projection
 from .recursive_layout import Scope
 from .syntax import FUN_ARROWS
@@ -21,17 +21,6 @@ HEAD |= {"|||", "&&&", "^^^", "<<<", ">>>", "^"}
 HEAD |= {"if", "bif", "unless", "match", "match?", "from", "while", "in", "do", "refine"}
 HEAD |= {"<-", "|>", "$", "!", "¬", "=", "≠", ">=", "<=", "∧", "∨", "∈", "::"}
 STOP = {"by", "do", "if", "then", "else", "fun", "λ", "match", "with", "let", "have"}
-
-
-def as_value(inputs: Parameters, explicit: bool = False) -> Parameters:
-    """Lean fills defaults on a function value, even for a bare initializer.
-
-    Parentheses close the inner application. An explicit `@` applies
-    only inside that group and keeps its unused slots available.
-    """
-    if explicit:
-        return inputs
-    return tuple(p for p in inputs if not p.defaulted)
 
 
 @dataclass

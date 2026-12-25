@@ -86,7 +86,7 @@ def local_inputs(
 
 
 def _resolve(
-    scope: InputScope, fields: list[tuple[str, list[Token]]], local: Exports
+    scope: InputScope, fields: list[tuple[str, list[Token]]], local: Exports, assigned: bool = False
 ) -> Parameters:
     inputs = []
     previous = None
@@ -102,7 +102,7 @@ def _resolve(
             value = scope.binding(typ, local)
             deps = tuple(sorted(domain_dependencies(typ).intersection(local))) if local else ()
         name = canonical(name)
-        inputs.append(Parameter(name, role, defaulted=default, depends_on=deps))
+        inputs.append(Parameter(name, role, defaulted=assigned or default, depends_on=deps))
         if name and name != "_":
             local[name] = value
     return tuple(inputs)
@@ -136,6 +136,21 @@ def binder_layout(head: list[Token]) -> Iterator[tuple[list[tuple[str, list[Toke
         else:
             yield [], False, False
             return
+
+
+def explicit_inputs(
+    scope: InputScope, head: list[Token], outer: Exports
+) -> tuple[Parameters, Exports] | None:
+    """Carry written defaults through a local helper's typed binder groups."""
+    if len(head) > 96:
+        return None
+    slots = []
+    local = dict(outer)
+    for fields, implicit, default in binder_layout(head):
+        if implicit or not fields or not all(typ for _, typ in fields):
+            return None
+        slots.extend(_resolve(scope, fields, local, default))
+    return tuple(slots), local
 
 
 def _domains(
