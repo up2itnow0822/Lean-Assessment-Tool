@@ -956,3 +956,12 @@ intermediate candidates, the review findings and the regression studies.
   Across 9,246 files the sole change from the last attempt concerns
   six proof arguments in Lean's range iterators. Confirm with the
   installed wheel, rerun the full checks and repeat independent review.
+- 2026-12-25 — Rejected the twelfth archive. A later parameter named
+  `Pass` changed how an earlier fee calculation was graded. Review the
+  types in order, including inside callbacks, type families and helpers.
+  The source reader and Lean now agree on 105 missing values and 71
+  links in the 11-file replay. Across 152 additional cases both located
+  120 unfinished values and left 32 proofs out of the score. The new
+  fare example reports line 5 only, and both repairs give 9. Also
+  isolate unification hints and trace direct calls to untyped helpers.
+  Repeat the corpus comparison, independent reviews and installed checks.

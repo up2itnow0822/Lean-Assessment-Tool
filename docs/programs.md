@@ -94,6 +94,17 @@ Use a caller's source to check a link before acting on it. Rebuild both
 sides of a comparison with the same version and mode, since the number
 of links and connected groups can change cohesion findings.
 
+When a `where` helper receives a record, look at the value supplied
+by its caller. In `go other where go row := row.charge 4` the method
+belongs to the type of `other`. A parameter named `row` outside `go`
+can have an entirely different type. For a helper with no written
+parameter types, source analysis follows a single direct call with
+simple names. A local binding or multiple calls can leave the link open.
+
+A `unif_hint` command lets Lean use a constraint to guide type inference.
+**Programs** gives the command its own row so that a name in the
+constraint cannot create a link from the preceding program.
+
 ### Check coverage before comparing
 
 **Files** includes a short summary of the first 100 declarations per file.
@@ -223,6 +234,34 @@ propositions. In `(sorry : if b then Nat else Unit)` both branches require
 a program value. A named condition such as `if h : b then …` introduces
 a name for the test. The colon after `h` alone cannot tell you the
 result type.
+
+### Can a later parameter change the fee?
+
+Read the type of `fee` at the point it appears.
+
+```lean
+abbrev Hours := Nat
+abbrev Pass := True
+
+def byTime (fee : Hours → Nat) (Hours : Prop) : Nat :=
+  fee (by exact sorry)
+
+def byPass (fee : Pass → Nat) (Pass : Type) : Nat :=
+  fee (by exact sorry)
+```
+
+On line 4, `Hours` still means `Nat`. **Correctness** reports the
+unfinished number on line 5. On line 7, `Pass` still means `True`,
+so the proof on line 8 has no effect on the score. Renaming the two
+later parameters leaves both results unchanged.
+
+Replace the first `by exact sorry` with `3` and the second with
+`True.intro`. In trusted mode, check both prices with these additions.
+
+```lean
+#guard byTime (fun n => n * 3) True == 9
+#guard byPass (fun _ => 9) Nat == 9
+```
 
 ### Finding the unfinished calculation
 
