@@ -101,7 +101,9 @@ class FunctionValues(Applications):
         stop = self.initializers.get(start, head)
         if start < first or self._word(start) != "let" or self._word(head - 1) != ":=":
             return None
-        if stop <= i or stop - head > 65:
+        # _collect charges one step per argument and skips matched
+        # groups. An enclosed proof can be long even for a single input.
+        if stop <= i:
             return None
         layers.append((after, stop))
         return start, stop, layers

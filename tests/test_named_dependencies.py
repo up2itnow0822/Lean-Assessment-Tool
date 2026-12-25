@@ -61,6 +61,28 @@ def decisions():
     yield "#guard b == 8"
 
 
+def long_calls(skips):
+    marker = "(approved := (by " + "skip; " * skips + "trivial))"
+    return f"""set_option linter.unusedVariables false
+def price (n : Nat := 7) (approved : True) (ok : True) := n
+def fee (ok : True := True.intro) (approved : True) (n : Nat) := 7
+def getPrice := id (price {marker})
+def getFee := (fee {marker})
+def invoice := getPrice {PROOF}
+def cost := getFee {DATA}
+def total : Nat :=
+  let applyFee := (fee {marker})
+  applyFee {DATA}
+def finalPrice : Nat :=
+  let applyPrice := id (price {marker})
+  applyPrice {PROOF}
+#guard invoice == 7
+#guard cost == 7
+#guard total == 7
+#guard finalPrice == 7
+"""
+
+
 class NamedDependencies(unittest.TestCase):
     def projection(self, reader):
         clean = PROJECTION.replace("let _receiptTrace := receipt; exact sorry", "trivial")
@@ -91,14 +113,26 @@ class NamedDependencies(unittest.TestCase):
             self.assertNotIn("_receiptTrace", render(report, "json"))
             self.assertEqual(gate(report, fail_on="error")["passed"], not expected)
 
+    def length(self, reader):
+        short, long = reader(long_calls(0)), reader(long_calls(80))
+        self.assertEqual(locations(short), [(7, 30), (10, 22)])
+        self.assertEqual(locations(short), locations(long))
+        self.assertEqual(short["score"], long["score"])
+        self.assertEqual(references(short), references(long))
+        self.assertEqual(long["summary"]["uncertain_regions"], 0)
+        self.assertEqual(long["summary"]["checks"], 4)
+        self.assertNotIn("_receiptTrace", render(long, "json"))
+
     def test_source(self):
         def scan(code):
             return assess({"Dispatch.lean": code})
 
         self.projection(scan)
         self.compare(scan)
+        self.length(scan)
 
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_lean(self):
         self.projection(evaluate)
         self.compare(evaluate)
+        self.length(evaluate)

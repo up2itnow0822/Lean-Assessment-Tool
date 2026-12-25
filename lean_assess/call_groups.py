@@ -9,7 +9,7 @@ from .identifiers import canonical
 from .model import Span, Token
 from .names import Parameter, Parameters, as_value
 from .resolution import Resolution
-from .type_terms import group_indices, matching_pairs, ungroup
+from .type_terms import group_indices, group_span, matching_pairs
 
 
 class ArgumentTarget(Protocol):
@@ -92,10 +92,10 @@ class Supplied:
         return rest
 
 
-def _arguments(term: list[Token], start: int, pairs: dict[int, int]) -> Supplied | None:
+def _arguments(term: list[Token], pairs: dict[int, int], start: int, limit: int) -> Supplied | None:
     """Require an entire sequence of atoms. Reject infix terms and ambiguous groups."""
     args = Supplied()
-    for i in group_indices(term, pairs, start, len(term)):
+    for i in group_indices(term, pairs, start, limit):
         end = pairs.get(i, i) + 1
         if end > i + 3 and term[i].value == "(" and term[i + 2].value == ":=":
             name = canonical(term[i + 1].value)
@@ -109,42 +109,43 @@ def _arguments(term: list[Token], start: int, pairs: dict[int, int]) -> Supplied
     return args
 
 
-def _head(
-    scope: Resolution, term: list[Token], pairs: dict[int, int], explicit: bool
-) -> tuple[Parameters, int]:
-    """A grouped callee or the standard identity can itself yield a function."""
-    i = int(explicit)
-    if i >= len(term):
-        return (), i
-    if term[i].value == "(" and i in pairs:
-        return _value(scope, term[i + 1 : pairs[i]]), pairs[i] + 1
-    if term[i].kind != "ident":
-        return (), i
-    name = canonical(term[i].value)
-    if name in {"id", "_root_.id"} and scope.operation(name) == "id":
-        first = i + 1 + int(explicit)
-        if first >= len(term) or (explicit and term[i + 1].value != "_"):
-            return (), first
-        after = pairs.get(first, first) + 1
-        return _value(scope, term[first:after]), after
-    return scope.call(name, {}), i + 1
+@dataclass
+class _Initializer:
+    scope: Resolution
+    term: list[Token]
+    pairs: dict[int, int]
 
+    def _head(self, i: int, end: int, explicit: bool, depth: int) -> tuple[Parameters, int]:
+        """A grouped callee or the standard identity can itself yield a function."""
+        if i >= end:
+            return (), i
+        if self.term[i].value == "(" and i in self.pairs:
+            close = self.pairs[i]
+            return self.value(i + 1, close, depth), close + 1
+        if self.term[i].kind != "ident":
+            return (), i
+        name = canonical(self.term[i].value)
+        if name in {"id", "_root_.id"} and self.scope.operation(name) == "id":
+            first = i + 1 + int(explicit)
+            if first >= end or (explicit and self.term[i + 1].value != "_"):
+                return (), first
+            after = self.pairs.get(first, first) + 1
+            return self.value(first, after, depth), after
+        return self.scope.call(name, {}), i + 1
 
-def _value(scope: Resolution, term: list[Token]) -> Parameters:
-    term = ungroup(term)
-    if not term:
-        return ()
-    pairs = matching_pairs(term)
-    explicit = term[0].value == "@"
-    inputs, start = _head(scope, term, pairs, explicit)
-    if not inputs or start == len(term):
-        return as_value(inputs, explicit)
-    args = _arguments(term, start, pairs)
-    return args.residual(inputs, explicit) if args else ()
+    def value(self, start: int, end: int, depth: int = 0) -> Parameters:
+        """Bound nested applications, independently of the text inside a supplied argument."""
+        i, end = group_span(self.term, self.pairs, start, end)
+        if i >= end or depth >= 32:
+            return ()
+        explicit = self.term[i].value == "@"
+        inputs, start = self._head(i + int(explicit), end, explicit, depth + 1)
+        if not inputs or start == end:
+            return as_value(inputs, explicit)
+        args = _arguments(self.term, self.pairs, start, end)
+        return args.residual(inputs, explicit) if args else ()
 
 
 def partial_inputs(scope: Resolution, rhs: list[Token]) -> Parameters:
-    """Bound the work for a module-level function such as `def sale := price 3`."""
-    if len(rhs) > 65:
-        return ()
-    return _value(scope, rhs)
+    """Pair delimiters once for a module-level function such as `def sale := price 3`."""
+    return _Initializer(scope, rhs, matching_pairs(rhs)).value(0, len(rhs))
