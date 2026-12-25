@@ -21,6 +21,7 @@ from .names import (
     Shape,
     TypeParameter,
     Variable,
+    projected_member,
 )
 from .operations import COMPATIBILITY, CONSTANTS, IDENTITIES, PARTIAL
 from .syntax import Command
@@ -45,6 +46,7 @@ PROPS = STANDARD | {
     "Function.Surjective",
     "Function.Bijective",
     "IsEmpty",
+    "IsEquiv",
 }
 
 DATA = {
@@ -145,7 +147,7 @@ class Resolution:
     recursive: dict[str, Parameters] = field(default_factory=dict)
 
     def import_module(self, module: str, public: bool, include_private: bool) -> None:
-        if source := self.index.modules.get(module):
+        if source := self.index.view(module):
             self.imported.include(source, public, include_private)
         else:
             self.imported.library_import(module, public)
@@ -204,8 +206,7 @@ class Resolution:
         if label in PRIMITIVES:
             return PRIMITIVES[label]
         if label in BOOL_LITERALS:
-            # Init.Prelude exports both constructors. Keep their existing
-            # proposition classification independent of reference tracking.
+            # Keep the Init.Prelude constructors independent of reference tracking.
             return Declaration(True, operation="Bool." + label.rpartition(".")[2])
         if label in PROPS:
             return Declaration(True)
@@ -269,7 +270,7 @@ class Resolution:
             if not receiver.receiver_type:
                 break
             part = first_component(path)
-            member = self._find(receiver.receiver_type + "." + part, None)
+            member = projected_member(self._find, receiver.receiver_type, part)
             if member is None:
                 break
             receiver = member
@@ -400,8 +401,7 @@ class Resolution:
         return decl
 
     def _bindings(self, label: str) -> Iterator[str]:
-        # Alias visibility does not grant access to its underlying definition.
-        # Store the target name and look it up at the point of use.
+        # Recheck target visibility at the point of alias use.
         mask = self.imported.public if self.exporting else self.imported.internal
         local = self.names.aliases.get(label, ())
         return chain(local, self.index.exports(label, mask))

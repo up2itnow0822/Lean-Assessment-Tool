@@ -115,6 +115,7 @@ def _doctor() -> int:
         "report-v1.schema.json",
         "std-predicates.txt",
         "std-inputs.txt",
+        "cslib-scope.txt",
         "public-names.txt",
         "keywords.txt",
         *(f"ui/{name}" for name in RESOURCES),

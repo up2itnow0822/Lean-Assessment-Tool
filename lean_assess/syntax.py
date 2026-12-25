@@ -246,6 +246,11 @@ def _candidate(tokens: list[Token], i: int, start: int, after_check: Token | Non
         return _after_bar(tokens, i, start)
     if prev.value in {"`", ".", "class", "deriving", "syntax"}:
         return False
+    return _fresh_command(tokens, i, start, bool(after_check))
+
+
+def _fresh_command(tokens: list[Token], i: int, start: int, after_check: bool) -> bool:
+    prev = tokens[start - 1]
     if prev.line < tokens[start].line or prev.value == "in":
         return True
     return tokens[i].value in (AFTER_CHECK if after_check else SAME_LINE)

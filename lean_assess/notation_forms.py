@@ -21,6 +21,8 @@ class Form(NamedTuple):
     joints: frozenset[int]
 
     def marker(self) -> str:
+        if self.pattern[:4] == (None, "[", None, "]") and len(self.pattern) > 4:
+            return self.pattern[4] or ""
         fixed = next((p for p in self.pattern if p is not None), "")
         if fixed == ";" and len(self.operator.symbol) > 1:
             return fixed
@@ -149,11 +151,37 @@ def binder_operators(tokens: list[Token], forms: dict[str, list[Form]]) -> froze
     return frozenset(result)
 
 
+def _combine(
+    item: Covered, form: Form, covered: dict[int, Covered], patterns: dict[int, Pattern]
+) -> bool:
+    """Two parses must agree on the operator and the operand boundaries.
+
+    A transition may have a longer version with one explicit label. In
+    that case prefer the labeled spelling when both carry the same sort.
+    """
+    previous = covered.get(item.start)
+    if previous and previous != item:
+        if previous.operator != item.operator:
+            return False
+        old, new = patterns[item.start], form.pattern
+        short, long = sorted((old, new), key=len)
+        if short not in ((None, "[", None, "]", "⭢", None), (None, "[", None, "]", "↠", None)):
+            return False
+        if len(long) != 7 or long[:5] != short[:5] or long[-1] is not None:
+            return False
+        if previous.end > item.end:
+            return True
+    covered[item.start] = item
+    patterns[item.start] = form.pattern
+    return True
+
+
 def covered_operators(
     forms: list[Form], tokens: list[Token], pairs: dict[int, int], top: list[int]
 ) -> dict[int, Covered] | None:
     """Match delimited operators per occurrence. Keep the trailing operand in the chain."""
     covered: dict[int, Covered] = {}
+    patterns: dict[int, Pattern] = {}
     remaining = MAX_CHAIN
     for form in forms:
         if form.operator.symbol:
@@ -165,8 +193,7 @@ def covered_operators(
             remaining -= 1
             if remaining < 0:
                 return None
-            if item := _match(form, tokens, pairs, index):
-                if item.start in covered:
-                    return None
-                covered[item.start] = item
+            item = _match(form, tokens, pairs, index)
+            if item and not _combine(item, form, covered, patterns):
+                return None
     return covered

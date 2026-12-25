@@ -1,0 +1,192 @@
+"""Carry named record values and their projections through result types."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+from .identifiers import canonical, first_component, parent_name
+from .model import Token
+from .names import Arity, Declaration, Exports
+from .open_scope import OpenScope
+from .syntax import outer_indices
+from .type_terms import group_indices, matching_pairs, projection_name, ungroup
+
+
+def _arguments(tokens: list[Token]) -> int | None:
+    """Count atomic arguments without mistaking infix notation for a call."""
+    pairs = matching_pairs(tokens)
+    args = group_indices(tokens, pairs, 1, len(tokens))
+    if any(i not in pairs and tokens[i].kind not in {"ident", "number"} for i in args):
+        return None
+    return len(args)
+
+
+def _positional(tokens: list[Token]) -> int:
+    pairs = matching_pairs(tokens)
+    return sum(
+        not (tokens[i].value == "(" and pairs.get(i, i) > i + 3 and tokens[i + 2].value == ":=")
+        for i in group_indices(tokens, pairs, 1, len(tokens))
+    )
+
+
+class ValueScope(OpenScope):
+    def _family_alias(self, rhs: list[Token], decl: Declaration) -> Declaration:
+        if len(rhs) > 96:
+            return decl
+        term = ungroup(rhs)
+        if len(term) == 1 and term[0].kind == "ident":
+            target = self.nominal(canonical(term[0].value))
+            if target.startswith("_root_.") and self._resolve(target).data_family:
+                return replace(decl, alias_of=target)
+        return decl
+
+    def _collection(
+        self, body: list[Token], decl: Declaration, local: Exports | None
+    ) -> Declaration:
+        """Remember the nominal element type of a simple container or container alias."""
+        if len(body) < 2 or len(body) > 96:
+            return decl
+        name = canonical(body[0].value)
+        if name not in {"List", "Array", "Multiset", "Finset", "Set"}:
+            return decl
+        if (local and name in local) or self._visible(name) or _arguments(body) != 1:
+            return decl
+        item = ungroup(body[1:])
+        if not item or item[0].kind != "ident":
+            return decl
+        key = self.nominal(canonical(item[0].value))
+        return replace(decl, element_type=key) if key.startswith("_root_.") else decl
+
+    def _membership(self, tokens: list[Token], local: Exports | None) -> Exports | None:
+        """Resolve ∀ x ∈ items, x.property using the container's known element type."""
+        if len(tokens) < 6 or tokens[0].value not in {"∀", "forall"}:
+            return local
+        if tokens[2].value != "∈" or tokens[4].value != ",":
+            return local
+        if tokens[1].kind != "ident" or tokens[3].kind != "ident":
+            return local
+        container = self._head(canonical(tokens[3].value), local)
+        item = container.element_type
+        if not item and container.receiver_type:
+            item = self._resolve(container.receiver_type).element_type
+        bound = (local or {}).copy()
+        bound[canonical(tokens[1].value)] = Declaration(False, receiver_type=item)
+        return bound
+
+    def _record_value(self, name: str) -> Declaration:
+        """Find the longest named value before following its fields."""
+        prefix = parent_name(name)
+        for _ in range(12):
+            if not prefix or prefix == "_root_":
+                break
+            if owner := self._find(prefix, None):
+                if owner.receiver_type and (owner.arity is None or owner.arity.accepts(0)):
+                    return self._project(owner, name[len(prefix) + 1 :])
+                break
+            prefix = parent_name(prefix)
+        return Declaration(False)
+
+    def _method_result(self, section: list[Token], binders: Exports | None) -> bool:
+        """Recognize (f x).test when both the result type and the method are known."""
+        end = matching_pairs(section).get(0, len(section))
+        if end < 2 or end + 2 >= len(section) or section[1].kind != "ident":
+            return False
+        receiver = self._head(projection_name(section[1:end]), binders)
+        field = projection_name(section[end + 2 :])
+        return self._project(receiver, field).predicate
+
+    def _head(self, name: str, binders: Exports | None, supplied: int | None = None) -> Declaration:
+        if binders and name in binders:
+            return binders[name]
+        first = first_component(name)
+        if first != name:
+            source = binders.get(first) if binders else None
+            if not source and first in self.variables:
+                source = self.variables[first][-1].declaration
+            if source:
+                return self._project(source, name[len(first) + 1 :])
+            if declared := self._find(name, supplied):
+                return declared
+            return self._record_value(name)
+        return self._resolve(name, supplied)
+
+    def _call_head(
+        self, section: list[Token], tail: list[str], binders: Exports | None
+    ) -> Declaration:
+        # A dot call may have supplied the receiver. For ordinary calls,
+        # use arity to distinguish opened data types and predicates.
+        name = projection_name(section[1:] if tail[0] == "@" and len(tail) > 1 else section)
+        supplied = None if tail[0] == "@" or "." in tail else len(tail) - 1
+        return self._head(name, binders, supplied)
+
+    def _alias_inputs(
+        self, rhs: list[Token], local: Exports | None
+    ) -> tuple[Arity | None, bool, str]:
+        """An abbreviation of List takes a type. An abbreviation of List Nat does not."""
+        if len(rhs) > 96:
+            return None, False, ""
+        body = ungroup(rhs)
+        if not body or body[0].kind != "ident":
+            return None, False, ""
+        args = _arguments(body)
+        if args is None:
+            return None, False, ""
+        name = canonical(body[0].value)
+        # A method reference already supplies the receiver.
+        if local and first_component(name) in local and name not in local:
+            return None, False, ""
+        target = self._head(name, local, args)
+        return self._alias_result(target, body, args)
+
+    def _alias_result(
+        self, target: Declaration, body: list[Token], args: int
+    ) -> tuple[Arity | None, bool, str]:
+        if target.receiver_type and args and target.arity == Arity(0, 0):
+            # A generated value can have named implicit parameters, e.g. (defs := …).
+            args = _positional(body)
+        arity = target.arity.applied(args) if target.arity else None
+        if not args or (arity is not None and arity.accepts(0)):
+            return arity, target.data_family, target.receiver_type
+        return arity, target.data_family, ""
+
+    def _applied_test(self, fn: list[Token], binders: Exports | None) -> bool:
+        """A composition or pipe supplies the final explicit argument."""
+        fn = ungroup(fn)
+        if not fn or fn[0].kind != "ident":
+            return False
+        args = _arguments(fn)
+        if args is None:
+            return False
+        name = canonical(fn[0].value)
+        count = args + 1
+        head = self._head(name, binders, count)
+        if not head.predicate:
+            return False
+        # Field notation may have already supplied the receiver.
+        return "." in name or not head.arity or head.arity.accepts(count)
+
+    def _pipeline(
+        self, tokens: list[Token], tail: list[str], binders: Exports | None
+    ) -> bool | None:
+        if len(tokens) > 128:
+            return None
+        if "|>" in tail and not self.notation.defines("|"):
+            for i in reversed(list(outer_indices(tokens))):
+                if tokens[i].value == "|>":
+                    return self._applied_test(tokens[i + 1 :], binders)
+            return None
+        if len(tail) != 2 or tail[0] != "(":
+            return None
+        return self._composition(tokens, binders)
+
+    def _composition(self, tokens: list[Token], binders: Exports | None) -> bool | None:
+        if not any(t.value == "∘" for t in tokens):
+            return None
+        end = matching_pairs(tokens).get(0)
+        if not end or self.notation.defines("∘"):
+            return None
+        chain = tokens[1:end]
+        for i in outer_indices(chain):
+            if chain[i].value == "∘" and i + 1 < len(chain):
+                return self._applied_test(chain[:i], binders)
+        return None

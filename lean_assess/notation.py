@@ -253,13 +253,33 @@ def _expansion(kind: str, lhs: list[Token], rhs: list[Token], known: Resolve) ->
 
 
 class Judgments:
-    """File-local notation whose declared expansion is a direct application."""
+    """Recognize direct applications in visible definitions of notation."""
 
     def __init__(self):
         self.forms: dict[str, dict[int, Form]] = {}
         self.locals: dict[int, list[tuple[str, int]]] = {}
         self.scoped: dict[str, dict[str, list[Form]]] = {}
         self.active: set[str] = set()
+        self.exported: list[tuple[str, Form]] = []
+        self.numeric_derivation: bool | None = None
+
+    def include(self, namespace: str, form: Form) -> None:
+        marker = form.marker()
+        if namespace:
+            self.scoped.setdefault(marker, {}).setdefault(namespace, []).append(form)
+        else:
+            # Negative keys cannot collide with local source offsets.
+            group = self.forms.setdefault(marker, {})
+            group[-len(group) - 1] = form
+
+    def exclusive(self, marker: str, namespace: str, count: int = 1) -> bool:
+        """A library-specific interpretation requires the exact, unshadowed forms."""
+        group = self.scoped.get(marker, {})
+        return (
+            namespace in self.active
+            and len(group.get(namespace, ())) == count
+            and len(self._candidates([marker])) == count
+        )
 
     def _close(self, depth: int) -> None:
         for previous in tuple(self.locals):
@@ -291,9 +311,11 @@ class Judgments:
         form = _expansion(cmd.kind, rest[:split], rest[split + 1 :], known)
         if form is None or not (marker := form.marker()):
             return
-        if "scoped" in cmd.modifiers:
-            scopes = self.scoped.setdefault(marker, {})
-            scopes.setdefault(canonical(scope.namespace), []).append(form)
+        namespace = canonical(scope.namespace) if "scoped" in cmd.modifiers else ""
+        if (scope.public or "public" in cmd.modifiers) and not cmd.modifiers & {"local", "private"}:
+            self.exported.append((namespace, form))
+        if namespace:
+            self.include(namespace, form)
             return
         self.forms.setdefault(marker, {})[cmd.keyword.start] = form
         if "local" in cmd.modifiers:
@@ -344,6 +366,9 @@ class Judgments:
     def _candidates(self, words: list[str]) -> list[Form]:
         # One extra entry distinguishes an exact fit from a truncated lookup.
         return list(islice(self._visible(words), MAX_FORMS + 1))
+
+    def defines(self, symbol: str) -> bool:
+        return bool(self._candidates([symbol]))
 
     def argument(self, tokens: list[Token]) -> bool:
         """Only a complete leading form can occupy this argument slot."""

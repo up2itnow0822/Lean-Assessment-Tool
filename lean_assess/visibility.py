@@ -5,9 +5,11 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
+from .bundled import packaged
 from .identifiers import parent_name
 from .library import LIBRARY
 from .names import Declaration, ModuleNames, Namespaces
+from .notation_forms import Form
 
 
 @dataclass(slots=True)
@@ -46,10 +48,40 @@ class ImportIndex:
     aliases: dict[str, dict[str, int]] = field(default_factory=dict)
     namespaces: Namespaces = field(default_factory=Namespaces)
     inputs: set[str] = field(default_factory=set)
+    syntax: dict[int, list[tuple[str, Form]]] = field(default_factory=dict)
+    grammar: int = 0
+    releases: dict[str, int] = field(default_factory=dict)
+    selected: frozenset[str] = frozenset()
+    next_slot: int = 0
 
-    def provide(self, names: ModuleNames, ordinal: int) -> Visible:
+    def view(self, module: str) -> Visible | None:
+        """Use selected text first, including incomplete and cyclic projects."""
+        if module in self.selected or module in self.modules:
+            return self.modules.get(module)
+        entry = packaged(module)
+        if entry is None:
+            return None
+        view = self.provide(entry.names, self.next_slot, module)
+        self.next_slot += 1
+        self.modules[module] = view
+        for target in entry.imports:
+            if dependency := self.view(target):
+                view.include(dependency, True, False)
+            else:
+                view.library_import(target, True)
+        return view
+
+    def provide(self, names: ModuleNames, ordinal: int, release: str = "") -> Visible:
         shared = 1 << (2 * ordinal)
         private = shared << 1
+        if release:
+            self.releases[release] = shared
+        if names.syntax:
+            self.syntax[shared] = names.syntax
+            self.grammar |= shared
+            for namespace, _ in names.syntax:
+                if namespace:
+                    self.namespaces.add(namespace.removesuffix("."), shared)
         for name, decl in names.internal.items():
             if decl.inputs:
                 self.inputs.add(name.rpartition(".")[2])
@@ -63,6 +95,14 @@ class ImportIndex:
             for target in targets:
                 bindings[target] = bindings.get(target, 0) | shared
         return Visible(shared, shared | private)
+
+    def notation(self, mask: int) -> Iterator[tuple[str, Form]]:
+        """Only visit newly visible modules that export notation."""
+        bits = mask & self.grammar
+        while bits:
+            key = bits & -bits
+            yield from self.syntax[key]
+            bits ^= key
 
     def exports(self, label: str, mask: int) -> Iterator[str]:
         if mask and label in self.aliases:

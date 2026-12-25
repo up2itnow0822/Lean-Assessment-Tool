@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
+from .cslib_syntax import judgment
 from .domain_names import shadows_type
 from .identifiers import canonical, first_component
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters, Record, Shape
 from .notation import SCALAR_TYPES, scalar_types
-from .open_scope import OpenScope
 from .parameters import declared_inputs, parameters, register_variables, type_section
 from .precedence import Product, relations_in
 from .resolution import DATA, Resolution
@@ -19,17 +19,15 @@ from .syntax import FUN_ARROWS, LOCAL_BINDINGS, TYPES, VALUES, Command, Scope, o
 from .type_terms import (
     applied_lambda,
     codomain,
-    group_indices,
     hoare_triple,
     is_predicate_type,
     known_result,
     let_parts,
-    matching_pairs,
-    projection_name,
     result_forms,
     typed_binders,
     ungroup,
 )
+from .value_scope import ValueScope
 
 DATA_TYPES = DATA.union(SCALAR_TYPES)
 
@@ -64,7 +62,7 @@ class Registration:
 
 
 @dataclass
-class PropNames(OpenScope):
+class PropNames(ValueScope):
     section_slots: SectionSlots = field(default_factory=SectionSlots)
 
     def bool_visible(self, binders: Exports | None = None) -> bool:
@@ -93,7 +91,10 @@ class PropNames(OpenScope):
         self, typ: list[Token], binders: Exports, header: list[Token] | None = None
     ) -> Declaration:
         """Remember a simple nominal type for later dot notation."""
-        return _receiver(self._declared(typ, header, binders=binders), typ, self)
+        decl = self._declared(typ, header, binders=binders)
+        if decl.predicate and not decl.arity and len(typ) > 1:
+            decl = replace(decl, arity=arity([], typ))
+        return _receiver(self._collection(typ, decl, binders), typ, self)
 
     def binders(self, tokens: list[Token], outer: Exports | None = None) -> Exports:
         result = dict(outer or {})
@@ -203,7 +204,7 @@ class PropNames(OpenScope):
         if cmd.kind in VALUES and not typ and body < len(cmd.tokens):
             local = self._function_binders(header[cmd.head + 2 :])
             rhs = cmd.tokens[body:]
-            decl = self.inferred(rhs, local, protected)
+            decl = self._collection(rhs, self.inferred(rhs, local, protected), local)
             if len(header) == cmd.head + 3 and header[-1].value == ":=":
                 decl = self._alias_signature(rhs, decl)
         elif (
@@ -231,6 +232,8 @@ class PropNames(OpenScope):
             decl = replace(decl, witness=True)
         if not decl.predicate and (cmd.kind in TYPES or decl.receiver_type == "_root_.Type"):
             decl = replace(decl, data_family=True)
+        if cmd.kind == "abbrev" and decl.data_family:
+            decl = self._family_alias(cmd.tokens[body:], decl)
         self.names.register(name, decl, record.projections, scope.exposed(cmd))
 
     def _alias_signature(self, rhs: list[Token], decl: Declaration) -> Declaration:
@@ -272,29 +275,15 @@ class PropNames(OpenScope):
             if result.arity is not None:
                 inputs = inputs.followed_by(result.arity)
             return replace(result, arity=inputs)
-        inputs, data = self._alias_inputs(rhs, local)
+        inputs, data, receiver = self._alias_inputs(rhs, local)
         predicate = bool(self._unapplied(rhs, local)) or self.proposition(rhs, local, depth)
-        return Declaration(predicate, protected, arity=inputs, data_family=data and not predicate)
-
-    def _alias_inputs(self, rhs: list[Token], local: Exports | None) -> tuple[Arity | None, bool]:
-        """An abbreviation of List takes a type. An abbreviation of List Nat does not."""
-        if len(rhs) > 96:
-            return None, False
-        body = ungroup(rhs)
-        if not body or body[0].kind != "ident":
-            return None, False
-        pairs = matching_pairs(body)
-        args = group_indices(body, pairs, 1, len(body))
-        if any(i not in pairs and body[i].kind not in {"ident", "number"} for i in args):
-            return None, False
-        name = canonical(body[0].value)
-        # A method reference already supplies the receiver.
-        if local and first_component(name) in local and name not in local:
-            return None, False
-        target = self._head(name, local, len(args))
-        if target.arity is None:
-            return None, False
-        return target.arity.applied(len(args)), target.data_family
+        return Declaration(
+            predicate,
+            protected,
+            arity=inputs,
+            data_family=data and not predicate,
+            receiver_type=receiver if not predicate else "",
+        )
 
     def proof_alias(self, rhs: list[Token], header: list[Token]) -> bool:
         """A direct reference to an earlier proof may have no explicit type."""
@@ -311,6 +300,7 @@ class PropNames(OpenScope):
         if not tokens or depth > 16:
             return False
         tokens = scalar_types(tokens, self._scope_active)
+        binders = self._membership(tokens, binders)
         operators = self.notation.binder_operators(tokens)
         if operators is None:
             return False
@@ -356,9 +346,19 @@ class PropNames(OpenScope):
         if isinstance(decision, Product):
             return self._product(decision.arguments(section), binders, depth)
         if decision is not None:
-            return decision
+            return decision or judgment(
+                self, section, tail, lambda terms: self.proposition(terms, binders, depth + 1)
+            )
         if relations or self._standard_relation(tail):
             return True
+        return self._result_call(section, tail, binders, depth)
+
+    def _result_call(
+        self, section: list[Token], tail: list[str], binders: Exports | None, depth: int
+    ) -> bool:
+        pipeline = self._pipeline(section, tail, binders)
+        if pipeline is not None:
+            return pipeline
         if tail[0] == "(":
             if tail[1:2] == ["."]:
                 return self._method_result(section, binders)
@@ -375,27 +375,6 @@ class PropNames(OpenScope):
 
     def _scope_active(self, prefix: str) -> bool:
         return canonical(self.namespace).startswith(prefix) or prefix in self.opened.scopes()
-
-    def _method_result(self, section: list[Token], binders: Exports | None) -> bool:
-        """Recognize (f x).test when both the result type and the method are known."""
-        end = matching_pairs(section).get(0, len(section))
-        if end < 2 or end + 2 >= len(section) or section[1].kind != "ident":
-            return False
-        receiver = self._head(projection_name(section[1:end]), binders)
-        field = projection_name(section[end + 2 :])
-        return self._project(receiver, field).predicate
-
-    def _head(self, name: str, binders: Exports | None, supplied: int | None = None) -> Declaration:
-        if binders and name in binders:
-            return binders[name]
-        first = first_component(name)
-        if first != name:
-            source = binders.get(first) if binders else None
-            if not source and first in self.variables:
-                source = self.variables[first][-1].declaration
-            if source and source.receiver_type:
-                return self._project(source, name[len(first) + 1 :])
-        return self._resolve(name, supplied)
 
     def _target_relation(self, arg: list[Token], binders: Exports | None, depth: int) -> bool:
         if not arg:
@@ -414,15 +393,6 @@ class PropNames(OpenScope):
         return len(domains) == 2 and all(
             self.proposition(domain, binders, depth + 1) for domain in domains
         )
-
-    def _call_head(
-        self, section: list[Token], tail: list[str], binders: Exports | None
-    ) -> Declaration:
-        # A dot call may have supplied the receiver. For ordinary calls,
-        # use arity to distinguish opened data types and predicates.
-        name = projection_name(section[1:] if tail[0] == "@" and len(tail) > 1 else section)
-        supplied = None if tail[0] == "@" or "." in tail else len(tail) - 1
-        return self._head(name, binders, supplied)
 
     def _application(
         self, section: list[Token], tail: list[str], binders: Exports | None, depth: int

@@ -7,6 +7,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import replace
 
 from .catalog import Catalog, module_key
+from .cslib_syntax import register as register_syntax
 from .identifiers import canonical, parent_name
 from .lexer import lex
 from .literals import LiteralScope
@@ -154,6 +155,7 @@ def _project(program: Program, cmd: Command, scope: Scope, props: PropNames) -> 
     # An instance called C.T must not shadow the class T in its own type.
     if cmd.local_name():
         props.register(cmd, scope, sig)
+    register_syntax(props, cmd, scope, typ, body, props.proposition)
     if excluded:
         program.proofs.append((cmd.tokens[0].start, cmd.tokens[-1].end))
         return None
@@ -185,7 +187,11 @@ def _imports(cmd: Command, program: Program, props: PropNames) -> None:
     if cmd.imports_all:
         form += " all"
     program.imports.append(t)
+    previous = props.imported.internal
     props.import_module(module_key(t.value), "public" in cmd.modifiers, cmd.imports_all)
+    added = props.imported.internal & ~previous
+    for namespace, syntax in props.index.notation(added):
+        props.notation.include(namespace, syntax)
     program.import_forms[t.start] = form
 
 
@@ -299,6 +305,8 @@ def project(
         elif cmd.kind == "#guard":
             _guard(program, cmd, props)
         elif cmd.kind in {"variable", "variable?", "namespace", "end", "open", "attribute"}:
+            if cmd.kind == "attribute":
+                register_syntax(props, cmd, scope, [], 0, props.proposition)
             literals.directive(cmd, scope)
         elif cmd.kind == "import":
             _imports(cmd, program, props)
@@ -306,5 +314,6 @@ def project(
             cmd.kind not in COMMANDS and not cmd.kind.startswith("#")
         ):
             program.unknown.append(cmd.keyword.line)
+    props.names.syntax = props.notation.exported
     _scope(program, lexed)
     return program

@@ -25,6 +25,17 @@ in `tools/` filter and transform that information for offline assessment.
 | `std-inputs.txt` | `InputOracle.lean` |
 | `std-predicates.txt` | `ExportPredicates.lean` |
 
+## CSLib metadata
+
+`lean_assess/cslib-scope.txt` is a transformed index of public names, type
+information, module dependencies and notation. The project generated it
+with `tools/export_cslib.py` from [CSLib 4.38.0-rc2](https://github.com/leanprover/cslib/tree/347b3f4889e0aa5c21dd66865c61232ef60396d8).
+The underlying work is copyright its [listed authors](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/AUTHORS.md),
+distributed under the [Apache License, Version 2.0](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/LICENSE).
+No implementations, proof texts or test cases are included in the index.
+
+## Other software
+
 The Lean compiler, Lake, Python, browsers and development tools are separate
 software with their own licenses. Programs submitted for assessment remain
 subject to their respective terms.

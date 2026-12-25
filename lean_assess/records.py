@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from .identifiers import canonical
 from .lexer import CLOSE
 from .model import Token
-from .names import Declaration, Exports, Record, Shape
+from .names import Arity, Declaration, Exports, Record, Shape
 from .prop_types import PropNames
+from .specialization import arity
 from .syntax import Command, Scope, outer_indices, signature_tokens
-from .type_terms import is_predicate_type, typed_binders
+from .type_terms import is_predicate_type, matching_pairs, typed_binders
 
 
 class Projection(Protocol):
@@ -114,29 +115,57 @@ def _member(t: list[Token], params: Exports, props: PropNames) -> Member | None:
     typ = t[colon + 1 : end]
     local = props.binders(header, params)
     decl = props.binding(typ, local, header)
+    if decl.predicate and header:
+        decl = replace(decl, arity=arity(header, []).followed_by(decl.arity or Arity(0, 0)))
     return Member(canonical(t[0].value), decl, props.proposition(typ, local), end + 1)
 
 
+def _bounds(t: list[Token], a: int, b: int) -> tuple[int, int]:
+    """A named instance or implicit field still contributes to a class's universe."""
+    if t[a].value in {"[", "{", "⦃"} and matching_pairs(t[a:b]).get(0) == b - a - 1:
+        return a + 1, b - 1
+    return a, b
+
+
+def _projection(decl: Declaration, is_class: bool) -> Declaration:
+    """Record projections take the receiver explicitly. Classes infer the instance."""
+    if not decl.predicate or is_class:
+        return decl
+    explicit = Arity(1, 1).followed_by(decl.arity or Arity(0, 0))
+    return replace(decl, arity=explicit)
+
+
 def _fields(
-    t: list[Token], start: int, params: Exports, props: PropNames, name: str, record: Record
+    cmd: Command,
+    start: int,
+    params: Exports,
+    props: PropNames,
+    name: str,
+    record: Record,
 ) -> list[tuple[str, bool]] | None:
     """Only a complete sequence determines a constructor's argument positions."""
+    t = cmd.tokens
     fields = []
     complete = True
     for index, (a, b) in enumerate(entries(t, start, len(t))):
         if index >= 256:
             return None
-        member = _member(t[a:b], params, props)
+        start_token, stop_token = _bounds(t, a, b)
+        member = _member(t[start_token:stop_token], params, props)
         if member is None:
             complete = False
             continue
-        record.labels.add(a)
+        record.labels.add(start_token)
+        if start_token != a:
+            record.implicit_fields = True
         record.field_starts[member.name] = b
         params[member.name] = member.declaration
-        record.projections[name + "." + member.name] = member.declaration
+        record.projections[name + "." + member.name] = _projection(
+            member.declaration, cmd.kind == "class"
+        )
         fields.append((member.name, member.proof))
-        if a + member.value < b:
-            record.defaults.append((a + member.value, b, member.proof))
+        if start_token + member.value < stop_token:
+            record.defaults.append((start_token + member.value, stop_token, member.proof))
     return fields if complete else None
 
 
@@ -151,6 +180,8 @@ def _parent_is_proof(parent: list[Token], params: Exports, props: PropNames) -> 
 
 def _inheritance(header: list[Token], params: Exports, props: PropNames) -> bool | None:
     """None means no inheritance. A single data-bearing parent disqualifies inference."""
+    if not any(t.value == "extends" for t in header):
+        return None
     start = None
     end = len(header) - int(header[-1].value in {"where", ":="})
     for i in outer_indices(header):
@@ -177,23 +208,37 @@ def _set_shape(
         record.shape = Shape(tuple(fields), names, constructor)
 
 
+def _constructor_value(record: Record, name: str, first: Token, proof: bool) -> None:
+    """The result of a complete record constructor application can receive methods."""
+    shape = record.shape
+    if not shape or first.value in {"private", "protected"}:
+        return
+    count = len(shape.fields)
+    witness = proof or record.inferred
+    record.projections[name + "." + shape.constructor] = Declaration(
+        False,
+        arity=Arity(count, count),
+        witness=witness,
+        receiver_type="" if witness else "_root_." + name,
+    )
+
+
 def _describe(cmd: Command, typ: list[Token], body: int, props: PropNames, name: str) -> Record:
     record = Record()
     if cmd.kind not in {"structure", "class"} or cmd.rest[0].value == "inductive":
         return record
-    header = cmd.tokens[:body]
+    header = cmd.tokens[cmd.head : body]
     params = props.binders(header)
-    inherited = (
-        _inheritance(header, params, props) if any(t.value == "extends" for t in header) else None
-    )
+    inherited = _inheritance(header, params, props)
     constructor, start = _constructor(cmd.tokens, body)
-    fields = _fields(cmd.tokens, start, params, props, name, record)
+    fields = _fields(cmd, start, params, props, name, record)
     if fields is None:
         return record
     eligible = bool(fields) and not typ if inherited is None else inherited
     record.inferred = eligible and all(is_proof for _, is_proof in fields)
-    if fields and inherited is None:
+    if fields and inherited is None and not record.implicit_fields:
         _set_shape(record, name, fields, header, constructor)
+        _constructor_value(record, name, cmd.tokens[body], is_predicate_type(typ))
     return record
 
 

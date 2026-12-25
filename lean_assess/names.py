@@ -8,6 +8,7 @@ from typing import NamedTuple
 
 from .identifiers import canonical, components, first_component, parent_name
 from .model import Token
+from .notation_forms import Form
 from .syntax import Command
 
 
@@ -86,6 +87,24 @@ class Declaration:
     predicate_domain: Arity | None = None
     polymorphic_product: bool = False
     data_family: bool = False
+    # Preserve the written owner. Consult a reducible type alias only
+    # when the namespace of that owner has no matching member.
+    alias_of: str = ""
+    element_type: str = ""
+
+
+def projected_member(
+    find: Callable[[str, int | None], Declaration | None], owner: str, label: str
+) -> Declaration | None:
+    """Bound the work even if an unfinished file has cyclic aliases."""
+    for _ in range(12):
+        if direct := find(owner + "." + label, None):
+            return direct
+        decl = find(owner, None)
+        if not decl or not decl.alias_of:
+            return None
+        owner = decl.alias_of
+    return None
 
 
 Exports = dict[str, Declaration]
@@ -136,6 +155,7 @@ class ModuleNames:
     inputs: set[str] = field(default_factory=set)
     ambiguous: set[str] = field(default_factory=set)
     leaves: set[str] = field(default_factory=set)
+    syntax: list[tuple[str, Form]] = field(default_factory=list)
 
     def register(self, key: str, decl: Declaration, fields: Exports, public: bool) -> None:
         if key in self.internal:
@@ -159,6 +179,7 @@ class Record:
     defaults: list[tuple[int, int, bool]] = field(default_factory=list)
     shape: Shape | None = None
     inferred: bool = False
+    implicit_fields: bool = False
     labels: set[int] = field(default_factory=set)
     field_starts: dict[str, int] = field(default_factory=dict)
 
