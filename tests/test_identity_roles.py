@@ -47,6 +47,30 @@ def witness : id (Nat → True) := by let _signed := stamp; exact sorry
 """
 
 
+def wrapped():
+    lines = ["set_option linter.unusedVariables false", "def code := 19"]
+    for i, body in enumerate(
+        [
+            "X |> id",
+            "id <| X",
+            "(id) X",
+            "(id (α := K)) X",
+            "X |> _root_.id",
+            "((@id K) X)",
+            "(fun (x : _) => id x) X",
+            "(fun (x : _) => x) <| X",
+            "(fun (x : _) => x) X",
+            "X |> (fun x => id x)",
+            "(id X) |> id",
+        ]
+    ):
+        prop = body.replace("X", "True").replace("K", "Prop")
+        typ = body.replace("X", "Nat").replace("K", "Type")
+        lines.append(f"def paid{i} : {prop} := by let _signed := code; exact sorry")
+        lines.append(f"def cost{i} : {typ} := by exact sorry")
+    return "\n".join(lines) + "\n"
+
+
 class IdentityRoles(unittest.TestCase):
     def check_reader(self, reader):
         program_sites = [
@@ -64,6 +88,19 @@ class IdentityRoles(unittest.TestCase):
         self.assertFalse(any("stamp" in row for row in references(report).values()))
         for kind in ("json", "html", "text", "sarif", "markdown"):
             self.assertNotIn("_signed", render(report, kind))
+
+        source = wrapped()
+        wrapped_report = reader(source)
+        self.assertEqual(
+            locations(wrapped_report),
+            [
+                (i, s.index("sorry") + 1)
+                for i, s in enumerate(source.splitlines(), 1)
+                if s.startswith("def cost")
+            ],
+        )
+        self.assertEqual(wrapped_report["summary"]["proofs_excluded"], 11)
+        self.assertNotIn("_signed", render(wrapped_report, "json"))
 
     def test_source(self):
         self.check_reader(lambda text: assess({"Identity.lean": text}))

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from .application_terms import Call, application
 from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical, first_component, parent_name
 from .model import Token
@@ -11,7 +12,7 @@ from .names import Arity, Declaration, Exports
 from .open_scope import OpenScope
 from .syntax import outer_indices
 from .type_arguments import result_operands, signature_of
-from .type_terms import atoms, codomain, group_indices, matching_pairs, projection_name, ungroup
+from .type_terms import codomain, group_indices, matching_pairs, projection_name, ungroup
 
 
 def _arguments(tokens: list[Token]) -> int | None:
@@ -59,20 +60,30 @@ class ValueScope(OpenScope):
             return replace(decl, receiver_type=self.nominal(canonical(result[0])))
         return decl
 
+    def _identity_call(self, section: list[Token]) -> Call | None:
+        if not 2 <= len(section) <= DOMAIN_LIMIT:
+            return None
+        # Check the callee after flattening parentheses and pipes. A bar
+        # inside a custom operator need not be Lean's application syntax.
+        if not any(t.value in {"id", "_root_.id"} or "«" in t.value for t in section):
+            return None
+        if self.notation.defines("|") and any(t.value == "|>" for t in section):
+            return None
+        call = application(section)
+        if not call or call.name not in {"id", "_root_.id"}:
+            return None
+        return call
+
     def _identity(self, section: list[Token], binders: Exports | None) -> list[Token]:
         """Only a complete core identity preserves the sort of its argument."""
-        explicit = section[0].value == "@"
-        if len(section) < 2 + int(explicit) or len(section) > DOMAIN_LIMIT:
+        if not (call := self._identity_call(section)):
             return []
-        name = canonical(section[int(explicit)].value)
-        if name not in {"id", "_root_.id"}:
-            return []
+        name = call.name
         if name == "id" and ((binders and name in binders) or self.section_variable(name)):
             return []
         if self.operation(name, binders) != "id" or not (signature := signature_of(name, None)):
             return []
-        args = atoms(section[1 + int(explicit) :])
-        return next(result_operands(signature, args, explicit), [])
+        return next(result_operands(signature, call.args, call.explicit), [])
 
     def _family_alias(self, rhs: list[Token], decl: Declaration) -> Declaration:
         if len(rhs) > 96 or not (decl.data_family or decl.predicate):

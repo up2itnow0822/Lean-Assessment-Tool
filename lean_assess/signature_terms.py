@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import NamedTuple
 
-from .application_terms import DATA_OPERATORS, atoms, pipeline, placeholder, spine, split_at
+from .application_terms import DATA_OPERATORS, atoms, placeholder, split_at
+from .application_terms import Call as Call
+from .application_terms import application as application
 from .case_terms import Arm, arms, destructured
-from .identifiers import canonical
 from .model import Token
 from .show_terms import ascribed_domain, shown_domain
 from .syntax import QUANTIFIERS
@@ -26,12 +27,6 @@ RELATIONS = {"Eq", "Ne", "HEq"}
 _LOGIC = {"∧", "∨", "↔", "<->", "→", "->"}
 
 
-class Call(NamedTuple):
-    name: str
-    args: list[list[Token]]
-    explicit: bool
-
-
 Binders = tuple[list[Token] | Arm, ...]
 
 
@@ -40,22 +35,6 @@ class Equation(NamedTuple):
     homogeneous: bool
     domain: list[Token]
     binders: Binders = ()
-
-
-def application(term: list[Token]) -> Call | None:
-    """Flatten applications such as (keep price) amount, preserving argument groups."""
-    term = ungroup(term)
-    outer = group_indices(term, matching_pairs(term), 0, len(term))
-    if any(term[i].value in {"|>", "<|", "$"} for i in outer):
-        parts = pipeline(term, outer)
-    else:
-        parts = spine(term)
-    explicit = bool(parts and parts[0][0].value == "@")
-    if explicit:
-        parts = parts[1:]
-    if not parts or parts[0][0].kind != "ident":
-        return None
-    return Call(canonical(parts[0][0].value), parts[1:], explicit)
 
 
 def annotated(term: list[Token]) -> tuple[list[Token], list[Token]]:

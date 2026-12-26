@@ -376,7 +376,11 @@ def _head_expression(domain: list[Token]) -> list[Token]:
 
 
 def retained_types(
-    domain: list[Token], defaults: set[str], resolve: Callable[[str], Declaration] | None = None
+    domain: list[Token],
+    defaults: set[str],
+    resolve: Callable[[str], Declaration] | None = None,
+    *,
+    bound: frozenset[str] = frozenset(),
 ) -> set[str]:
     """Inspect only free occurrences of a parameter carrying an initializer."""
     if len(domain) < 2 or len(domain) > DOMAIN_LIMIT:
@@ -385,7 +389,16 @@ def retained_types(
     if not term:
         return set()
     root = term[0].start, term[-1].end
-    return _collect(domain, defaults, _Operands(resolve, root=root), Context.OPEN)
+    reader = _Operands(resolve, root=root)
+    # Earlier inputs are already in scope. A callback named id or some
+    # must not inherit the standard function's inferred type arguments.
+    if bound:
+        for i, name in free_references(domain):
+            if name in bound:
+                position = domain[i].start
+                reader.locals[position] = None
+                reader.numbers.bindings[position] = False
+    return _collect(domain, defaults, reader, Context.OPEN)
 
 
 def _collect(

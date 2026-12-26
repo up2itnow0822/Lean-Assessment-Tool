@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from .application_terms import applied_lambda, data_result, piped_lambda
+from .application_terms import applied_lambda, data_result, piped_lambda, placeholder
 from .call_groups import partial_inputs
 from .cslib_syntax import judgment
 from .domain_names import DOMAIN_LIMIT, shadows_type
@@ -357,7 +357,7 @@ class PropNames(ValueScope):
             for name, typ, value in arguments:
                 inner[name] = (
                     self.binding(typ, inner)
-                    if typ
+                    if typ and not placeholder(typ)
                     else self.inferred(value, binders, depth=depth + 1)
                 )
             binders = inner

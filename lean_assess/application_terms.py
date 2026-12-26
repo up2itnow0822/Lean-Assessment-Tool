@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from typing import NamedTuple
 
 from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical
@@ -55,6 +56,28 @@ def pipeline(term: list[Token], outer: list[int]) -> list[list[Token]]:
     if 0 < left < len(term) - 1:
         return [*spine(term[:left]), term[left + 1 :]]
     return []
+
+
+class Call(NamedTuple):
+    name: str
+    args: list[list[Token]]
+    explicit: bool
+
+
+def application(term: list[Token]) -> Call | None:
+    """Flatten applications such as (keep price) amount, preserving argument groups."""
+    term = ungroup(term)
+    outer = group_indices(term, matching_pairs(term), 0, len(term))
+    if any(term[i].value in {"|>", "<|", "$"} for i in outer):
+        parts = pipeline(term, outer)
+    else:
+        parts = spine(term)
+    explicit = bool(parts and parts[0][0].value == "@")
+    if explicit:
+        parts = parts[1:]
+    if not parts or parts[0][0].kind != "ident":
+        return None
+    return Call(canonical(parts[0][0].value), parts[1:], explicit)
 
 
 def piped_lambda(term: list[Token]) -> list[Token]:

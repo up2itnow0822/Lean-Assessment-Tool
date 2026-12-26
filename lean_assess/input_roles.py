@@ -107,7 +107,9 @@ def domain_dependencies(
             if value.initializer.names:
                 defaults.add(name)
     retained = (
-        retained_types(domain, defaults, lambda head: scope._head(head, local))
+        retained_types(
+            domain, defaults, lambda head: scope._head(head, local), bound=frozenset(bound)
+        )
         if defaults
         else set()
     )
