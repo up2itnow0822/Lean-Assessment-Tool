@@ -50,6 +50,13 @@ def _named(tokens: list[Token], equalities: list[Token]) -> list[Token]:
     return tokens
 
 
+def _wrapped_pattern(head: list[Token]) -> bool:
+    end = matching_pairs(head).get(0, len(head))
+    if head[1].value in {"⟨", ".", "{", "@"} or len(separate(head[1:end])) > 1:
+        return True
+    return end > 2 and head[1].kind == "ident" and first_component(head[1].value) != head[1].value
+
+
 def _pattern(head: list[Token]) -> bool:
     """A bare name followed by parameters is a local function."""
     if not head or len(head) == 1 and head[0].value == "(":
@@ -57,8 +64,7 @@ def _pattern(head: list[Token]) -> bool:
     if head[0].value in {"⟨", "{", ".", "["}:
         return True
     if head[0].value == "(":
-        end = matching_pairs(head).get(0, len(head))
-        return len(separate(head[1:end])) > 1 or head[1].value in {"⟨", ".", "{"}
+        return _wrapped_pattern(head)
     return len(head) > 1 and head[1].value == "@"
 
 
@@ -206,14 +212,15 @@ def pattern_parts(pattern: list[Token]) -> tuple[str, list[list[Token]]]:
 
 
 def _fields(term: list[Token]) -> tuple[str, list[list[Token]]]:
-    first = int(term[0].value == ".")
+    first = int(term[0].value in {".", "@"})
     if len(term) <= first:
         return "", []
     pairs = matching_pairs(term)
     fields = [
         term[i : pairs.get(i, i) + 1] for i in group_indices(term, pairs, first + 1, len(term))
     ]
-    return term[first].value, fields
+    prefix = "@" if term[0].value == "@" else ""
+    return prefix + canonical(term[first].value), fields
 
 
 def pattern_label(term: list[Token]) -> Token | None:

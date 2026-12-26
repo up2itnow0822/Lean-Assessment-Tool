@@ -4,51 +4,43 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from .application_terms import atoms, data_result, placeholder
-from .case_terms import Arm, pattern_label, pattern_parts, separate
+from .application_terms import applied_lambda, atoms, data_result, placeholder
+from .case_fields import (
+    _DATA,
+    _FIELDS,
+    _PROOF,
+    _UNKNOWN,
+    CONSTRUCTORS,
+    FAMILIES,
+    _container,
+    _field,
+    _introduce,
+    _sequence,
+    accessor_arguments,
+    select,
+)
+from .case_terms import Arm, alternatives, separate
 from .identifiers import canonical, components, first_component
 from .local_terms import proof_value
 from .model import Token
 from .names import Declaration, Exports, TypeArguments
-from .prop_types import PropNames
+from .prop_types import DATA_TYPES, PropNames
 from .signature_terms import Call, annotated, application, tactic_result
 from .type_arguments import matched_operands, result_operands, signature_of
-from .type_terms import matching_pairs, ungroup
-
-# Only the core constructors below carry their type arguments injectively.
-# A reducible user function can wrap or discard its parameter entirely.
-CONSTRUCTORS = {
-    "PLift.up": "PLift",
-    "ULift.up": "ULift",
-    "some": "Option",
-    "Option.some": "Option",
-    "Prod.mk": "Prod",
-    "PProd.mk": "PProd",
-    "Sum.inl": "Sum",
-    "Sum.inr": "Sum",
-    "PSum.inl": "PSum",
-    "PSum.inr": "PSum",
-    "List.cons": "List",
-}
-FAMILIES = set(CONSTRUCTORS.values()) | {"Array"}
-
-_UNKNOWN = Declaration(False)
-_DATA = Declaration(False, data_result=True)
-_PROOF = Declaration(False, witness=True)
-
-
-def _container(name: str, fields: list[Declaration]) -> Declaration:
-    return Declaration(False, receiver_type=name, data_result=True, components=tuple(fields))
+from .type_terms import local_binding, matching_pairs, ungroup
 
 
 def declared(
     scope: PropNames, typ: list[Token], env: Exports, header: list[Token] | None = None
 ) -> Declaration:
     """Remember the types of nested fields, in their original lexical scope."""
+    term = ungroup(typ)
+    while inner := scope._identity(term, env):
+        typ = inner
+        term = ungroup(inner)
     decl = scope.typed_value(typ, env, header)
     if not typ or header or decl.witness:
         return decl
-    term = ungroup(typ)
     if len(parts := separate(term, "×")) > 1:
         return _container("Prod", [declared(scope, t, env) for t in parts])
     fields = atoms(term)
@@ -110,7 +102,91 @@ def subject(scope: PropNames, env: Exports, tokens: list[Token], depth: int = 0)
     return _value(scope, env, term, depth)
 
 
+def _local(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Declaration | None:
+    """Read the selected subject under the names available at that exact position."""
+    if len(term) < 2:
+        return None
+    if choices := list(alternatives(term)):
+        values = []
+        for choice in choices:
+            inner = env | introductions(choice, scope, env, depth)
+            values.append(subject(scope, inner, choice.result, depth))
+        return _common(values)
+    if binding := local_binding(term):
+        name, head, typ, rhs, body = binding
+        if not name or head:
+            return _UNKNOWN
+        bound = (
+            declared(scope, typ, env)
+            if typ and not placeholder(typ)
+            else subject(scope, env, rhs, depth)
+        )
+        return subject(scope, env | {name: bound}, body, depth)
+    return _apply(scope, env, term, depth)
+
+
+def _apply(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Declaration | None:
+    if term[0].value == "(" and (fn := applied_lambda(term, scope.notation.argument)):
+        params, body = fn
+        inner = dict(env)
+        for name, typ, value in params:
+            inner[name] = (
+                declared(scope, typ, inner)
+                if typ and not placeholder(typ)
+                else subject(scope, env, value, depth)
+            )
+        return subject(scope, inner, body, depth)
+    return None
+
+
+def _common(values: list[Declaration]) -> Declaration:
+    """Keep roles shared by every alternative, down to each individual field."""
+    # Two copies of an existing pair need only one comparison. Keep this
+    # cache local so identity keys live no longer than their input objects.
+    memo: dict[tuple[int, ...], Declaration] = {}
+
+    def merge(parts: tuple[Declaration, ...]) -> Declaration:
+        first = parts[0]
+        if all(v is first for v in parts):
+            return first
+        key = tuple(map(id, parts))
+        if key in memo:
+            return memo[key]
+        if len(memo) >= 256:
+            return _UNKNOWN
+        memo[key] = _UNKNOWN
+        if all(v.witness for v in parts):
+            result = _PROOF
+        elif _same_container(parts):
+            fields = zip(*(v.components for v in parts), strict=True)
+            result = _container(first.receiver_type, [merge(column) for column in fields])
+        elif all(map(_data_member, parts)):
+            result = _DATA
+        else:
+            result = _UNKNOWN
+        memo[key] = result
+        return result
+
+    return merge(tuple(values))
+
+
+def _data_member(value: Declaration) -> bool:
+    return value.data_result or value.receiver_type.removeprefix("_root_.") in DATA_TYPES
+
+
+def _same_container(parts: tuple[Declaration, ...]) -> bool:
+    first = parts[0]
+    owner = first.receiver_type.removeprefix("_root_.")
+    return bool(first.components) and all(
+        v.receiver_type.removeprefix("_root_.") == owner
+        and len(v.components) == len(first.components)
+        for v in parts
+    )
+
+
 def _value(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Declaration:
+    if bound := _local(scope, env, term, depth + 1):
+        return bound
     if result := projected(scope, env, term, depth):
         return result
     if scope.proof_alias(term, env) or proof_value(term, scope, env):
@@ -127,67 +203,6 @@ def _value(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Dec
     return _constructor(scope, env, call, decl, depth) if call.args else decl
 
 
-def _items(value: Declaration, tag: str, size: int) -> tuple[Declaration, ...]:
-    if tag == "@":
-        return (value,) * size
-    owner = value.receiver_type.removeprefix("_root_.")
-    fields = value.components
-    if owner in {"Sum", "PSum"}:
-        index = int(tag.rpartition(".")[-1] == "inr")
-        return fields[index : index + 1]
-    if owner == "List":
-        item = fields[0] if fields else _DATA
-        return (item, value) if tag in {"::", "List.cons", "cons"} else (item,) * size
-    if len(fields) == size:
-        return fields
-    if owner in {"Prod", "Option", "ULift"}:
-        return (_DATA,) * size
-    if owner == "Subtype":
-        return _DATA, _PROOF
-    return ()
-
-
-_ELEMENT = {"head!", "getLast!", "back!"}
-_OPTION = {"head?", "getLast?", "back?"}
-
-
-def _sequence(value: Declaration, name: str) -> Declaration:
-    # List and Array elements live in Type. A lifted element can itself
-    # contain a proof, so preserve its fields for subsequent projections.
-    item = value.components[0] if value.components else _DATA
-    if not item.data_result:
-        item = replace(item, data_result=True)
-    return _container("Option", [item]) if name in _OPTION | {"?"} else item
-
-
-def _field(value: Declaration, name: str) -> Declaration:
-    owner = value.receiver_type.removeprefix("_root_.")
-    if owner in {"List", "Array"} and name in _ELEMENT | _OPTION:
-        return _sequence(value, name)
-    if owner in {"PProd", "Prod"} and name in {"fst", "snd", "1", "2"}:
-        index = int(name in {"snd", "2"})
-        if len(value.components) >= 2:
-            return value.components[index]
-        if owner == "Prod":
-            return _DATA
-    if owner in {"PLift", "ULift"} and name in {"1", "down"} and value.components:
-        return value.components[0]
-    if owner == "Subtype":
-        return {"1": _DATA, "val": _DATA, "2": _PROOF, "property": _PROOF}.get(name, _UNKNOWN)
-    return _UNKNOWN
-
-
-_FIELDS = {
-    "List": _ELEMENT | _OPTION,
-    "Array": _ELEMENT | _OPTION,
-    "Prod": {"fst", "snd"},
-    "PProd": {"fst", "snd"},
-    "ULift": {"down"},
-    "PLift": {"down"},
-    "Subtype": {"val", "property"},
-}
-
-
 def _prefix(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Declaration | None:
     """In prefix syntax, require both a core accessor and its matching receiver."""
     if len(term) < 2 or term[0].kind != "ident":
@@ -196,32 +211,25 @@ def _prefix(scope: PropNames, env: Exports, term: list[Token], depth: int) -> De
     owner, _, field = name.removeprefix("_root_.").rpartition(".")
     if field not in _FIELDS.get(owner, ()) or first_component(name) in env or scope._visible(name):
         return None
-    args = atoms(term[1:])
-    if len(args) != 1:
+    arg = accessor_arguments(owner, field, atoms(term[1:]))
+    if not arg:
         return None
-    receiver = subject(scope, env, args[0], depth + 1)
+    receiver = subject(scope, env, arg, depth + 1)
     if receiver.receiver_type.removeprefix("_root_.") == owner:
         return _field(receiver, field)
     return None
 
 
-def _suffix(
-    scope: PropNames, env: Exports, receiver: list[Token], depth: int
-) -> Declaration | None:
-    if len(receiver) != 1:
-        return subject(scope, env, receiver, depth + 1)
-    name = canonical(receiver[0].value)
+def _suffix(env: Exports, term: list[Token]) -> Declaration | None:
+    """Resolve one dotted token, including any arguments to its last selector."""
+    name = canonical(term[0].value)
     base = first_component(name)
-    if name == base:
-        return scope._head(name, env)
-    if base not in env:
+    if base == name or base not in env:
         return None
     value = env[base]
     if value.receiver_type.removeprefix("_root_.") not in _FIELDS:
         return None
-    for part in components(name[len(base) + 1 :]):
-        value = _field(value, part)
-    return value
+    return select(value, list(components(name[len(base) + 1 :])), atoms(term[1:]))
 
 
 def _indexed(
@@ -249,6 +257,17 @@ def _indexed(
     return _sequence(value, marker)
 
 
+def _receiver_end(term: list[Token], pairs: dict[int, int]) -> int:
+    """An index or its optional marker belongs to the receiver of the next dot."""
+    first = int(term[0].value == "#")
+    end = pairs.get(first, first) + 1
+    if end < len(term) and term[end].value == "[" and end in pairs:
+        end = pairs[end] + 1
+        if end < len(term) and term[end].value in {"!", "?"}:
+            end += 1
+    return end
+
+
 def projected(
     scope: PropNames, env: Exports, term: list[Token], depth: int = 0
 ) -> Declaration | None:
@@ -256,64 +275,43 @@ def projected(
     if not term or depth >= 24:
         return None
     if len(term) == 1:
-        if "." not in term[0].value:
-            return None
-        return _suffix(scope, env, term, depth)
+        return _suffix(env, term) if "." in term[0].value else None
     pairs = matching_pairs(term)
     if any(t.value == "[" for t in term) and (result := _indexed(scope, env, term, pairs, depth)):
         return result
-    end = pairs.get(0, 0) + 1
-    if end + 1 >= len(term) or term[end].value != ".":
-        return _prefix(scope, env, term, depth)
-    return _chain(scope, env, term, end, depth)
+    end = _receiver_end(term, pairs)
+    if end + 1 < len(term) and term[end].value == ".":
+        return _chain(scope, env, term, end, depth)
+    return _suffix(env, term) or _prefix(scope, env, term, depth)
 
 
 def _chain(
     scope: PropNames, env: Exports, term: list[Token], end: int, depth: int
 ) -> Declaration | None:
     """Do not apply a selector to the head of a larger expression."""
-    if (len(term) - end) % 2 or any(term[i].value != "." for i in range(end, len(term), 2)):
-        return None
-    value = _suffix(scope, env, term[:end], depth)
-    if not value:
-        return _UNKNOWN
-    for t in term[end + 1 :: 2]:
-        for part in components(canonical(t.value)):
-            value = _field(value, part)
-    return value
+    value = subject(scope, env, term[:end], depth + 1)
+    fields = []
+    while end + 1 < len(term) and term[end].value == ".":
+        fields.extend(components(canonical(term[end + 1].value)))
+        end += 2
+    return select(value, fields, atoms(term[end:]))
 
 
-def _introduce(pattern: list[Token], value: Declaration, bound: Exports) -> None:
-    """Even an unknown field shadows an outer declaration with the same name."""
-    pending = [(pattern, value)]
-    while pending:
-        part, field = pending.pop()
-        term = ungroup(part)
-        if label := pattern_label(term):
-            bound[canonical(label.value)] = field
-        else:
-            tag, parts = pattern_parts(term)
-            if tag == "{":
-                pending.extend((item, _field(field, item[0].value)) for item in parts if item)
-                continue
-            fields = _items(field, tag, len(parts))
-            for i, child in enumerate(parts):
-                pending.append((child, fields[i] if i < len(fields) else _UNKNOWN))
-
-
-def _subjects(arm: Arm, scope: PropNames, env: Exports) -> list[Declaration]:
+def _subjects(arm: Arm, scope: PropNames, env: Exports, depth: int) -> list[Declaration]:
     inputs = []
     for i, item in enumerate(arm.subjects):
         typ = arm.annotations[i] if i < len(arm.annotations) else []
         inputs.append(
-            declared(scope, typ, env) if typ and not placeholder(typ) else subject(scope, env, item)
+            declared(scope, typ, env)
+            if typ and not placeholder(typ)
+            else subject(scope, env, item, depth)
         )
     return inputs
 
 
-def introductions(arm: Arm, scope: PropNames, env: Exports) -> Exports:
+def introductions(arm: Arm, scope: PropNames, env: Exports, depth: int = 0) -> Exports:
     """Grouped alternatives must agree on any name used by their common result."""
-    inputs = _subjects(arm, scope, env)
+    inputs = _subjects(arm, scope, env, depth)
     proof = {canonical(t.value): _PROOF for t in arm.equations}
     rows = []
     for patterns in arm.alternatives:
@@ -323,5 +321,5 @@ def introductions(arm: Arm, scope: PropNames, env: Exports) -> Exports:
         rows.append(bound)
     for name in {name for row in rows for name in row}:
         values = [row.get(name, _UNKNOWN) for row in rows]
-        proof[name] = values[0] if all(v == values[0] for v in values) else _UNKNOWN
+        proof[name] = _common(values)
     return proof

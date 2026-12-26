@@ -11,6 +11,7 @@ from .open_scope import ARITHMETIC
 from .resolution import DATA
 from .scoped import operand_start
 from .syntax import outer_indices
+from .type_terms import matching_pairs
 from .value_scope import ValueScope
 
 PROOF_VALUES = {"rfl", "trivial", "True.intro", "Eq.refl", "And.intro", "Or.inl", "Or.inr"}
@@ -31,6 +32,14 @@ def proof_value(tokens: list[Token], scope: ValueScope, local: Exports) -> bool:
     start = proof_head(tokens)
     if start is None or not scope.proof_constant(canonical(tokens[start].value), local):
         return False
+    # A proof can be the receiver of a call returning data, as in
+    # (Eq.refl Nat).mp amount. Only selectors after the proof matter.
+    if any(t.value == "(" for t in tokens[:start]):
+        pairs = matching_pairs(tokens)
+        for i in range(start):
+            end = pairs.get(i, len(tokens))
+            if end + 1 < len(tokens) and tokens[end + 1].value == ".":
+                return False
     return not any(tokens[i].value in {"|>", "▸", ","} for i in outer_indices(tokens, start))
 
 

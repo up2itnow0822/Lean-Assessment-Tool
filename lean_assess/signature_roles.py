@@ -10,8 +10,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .application_terms import applied_lambda, atoms, data_result, placeholder
+from .case_fields import CONSTRUCTORS, FAMILIES
 from .case_terms import alternatives
-from .case_values import CONSTRUCTORS, FAMILIES, declared, introductions, projected, subject
+from .case_values import declared, introductions, projected, subject
 from .identifiers import canonical, first_component
 from .local_terms import proof_value
 from .model import Span, Token
