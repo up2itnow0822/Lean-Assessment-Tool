@@ -1154,3 +1154,21 @@ intermediate candidates, the review findings and the regression studies.
   and ran the repaired guard. The CSLib interface rebuilt identically.
   Keep the merge on hold for fresh packaged checks and independent
   review of the exact revision.
+- 2026-12-26 — Held candidate 31 (`c71c3b8`). The code and security
+  reviews reproduced missing program findings and proof-only names in
+  reports after an optional lookup, a vector index, a default argument
+  or a copied callback. A shadowed name also changed a method link.
+- 2026-12-26 — Replayed 17 code and 20 security groups in source mode.
+  Checked 560 compiler-accepted ways to use a saved function. A separate
+  study changed the order of the proof and distance in lists, arrays,
+  vectors and options. Corrected 46 mismatches and matched all 288
+  positions. Comparing the changes with Lean's index exposed a false
+  method link in Lake. Require a known result before linking a call
+  through a function parameter.
+- 2026-12-26 — Ran [the delivery](docs/programs.md#which-value-is-missing-after-a-map)
+  and [price](docs/programs.md#why-does-the-report-flag-just-one-missing-input)
+  exercises with both readers. The first missing distance was at line
+  8, column 52 and the second at line 6, column 41. Checked the error
+  gates before and after entering six miles, all 60 exports and both
+  repaired calculations. Installed testing and independent review of
+  the proposed revision remain open.

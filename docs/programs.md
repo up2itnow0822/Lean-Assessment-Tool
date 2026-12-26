@@ -746,6 +746,46 @@ change the interpretation. Check a disputed case with the matching Lean
 toolchain if the entire project is trusted. A source-only result is
 evidence for review, never authority to remove an implementation.
 
+### Which value is missing after a map?
+
+Save the following program as `Rates.lean`. A delivery service stores an
+optional rate. Its driver enters the distance first, so `reorder` adapts
+the original rate to that order.
+
+```lean
+abbrev Rate := True → Nat → Nat
+abbrev ByDistance := Nat → True → Nat
+def van : Rate := fun _ miles => miles + 3
+def reorder : Rate → ByDistance := fun rate miles ok => rate ok miles
+def current : Option Rate := some van
+
+def estimate : Nat :=
+  ((current.map reorder).map (fun charge => charge sorry sorry)).getD 0
+```
+
+```sh
+lean-assess scan Rates.lean --fail-on error --bundle pending-rates
+```
+
+Open `pending-rates/report.html`. In **Programs**, follow `estimate` to
+`reorder`. The result type `ByDistance` takes the number first. **COR001**
+points to the first `sorry` on line 8, column 52. Replace `charge sorry sorry`
+with `charge 6 sorry` and check the saved result.
+
+```sh
+lean-assess scan Rates.lean --baseline pending-rates/report.json --fail-on error
+```
+
+The missing distance clears. The remaining `sorry` supplies a proof.
+Finish the Lean file with `charge 6 True.intro` and append
+`#guard estimate == 9`. Run `lean Rates.lean` to check the calculation.
+
+A program can use a local name like `id` for a different operation.
+Read its type before assuming the inputs stayed in the same order.
+When a custom method or an overloaded operator leaves the result type
+unclear, the source reader may omit a link. Check the original program
+with Lean in a trusted project before relying on that part of the graph.
+
 ### Why does the report flag just one missing input?
 
 Save this as `Prices.lean`. Each price needs approval and a distance.
