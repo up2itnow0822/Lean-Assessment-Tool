@@ -7,8 +7,8 @@ from .call_values import Value, choice, remaining
 from .identifiers import canonical
 from .input_roles import function_inputs
 from .model import Token
-from .names import Declaration, Exports, Parameters, Signature
-from .type_arguments import partition_arguments, result_operands, signature_of
+from .names import Declaration, Exports, Parameters, Signature, TypeArguments
+from .type_arguments import matched_operands, partition_arguments, result_operands, signature_of
 from .type_terms import arrow_domains, codomain
 from .value_scope import ValueScope
 
@@ -48,20 +48,26 @@ def identity_value(
     return (value, list(args)) if value and not named else None
 
 
-def returned_argument(
+def returned_call(sig: TypeArguments, call: Call) -> tuple[list[Token], list[list[Token]]] | None:
+    """Split a complete polymorphic prefix from arguments to its returned value."""
+    if not sig.direct_result or not call.args:
+        return None
+    count = len(list(matched_operands(sig.slots, call.args, call.explicit)))
+    prefix = call.args[:count]
+    values = list(result_operands(sig, prefix, call.explicit))
+    if len(values) != 1:
+        return None
+    return values[0], call.args[count:]
+
+
+def forwarded(
     scope: ValueScope, local: Exports, decl: Declaration, call: Call
-) -> list[Token]:
-    """A complete polymorphic call can return its argument's type."""
-    if not call.args:
-        return []
-    if call.name in {"id", "_root_.id"} and scope.operation(call.name, local) != "id":
-        return []
+) -> tuple[list[Token], list[list[Token]]] | None:
+    """Keep the call on a forwarded value separate from its polymorphic prefix."""
+    if call.name in {"id", "_root_.id"}:
+        return identity_value(scope, local, call)
     signature = decl.type_arguments if call.name in local else signature_of(call.name, decl)
-    if signature and signature.direct_result:
-        values = list(result_operands(signature, call.args, call.explicit))
-        if len(values) == 1:
-            return values[0]
-    return []
+    return returned_call(signature, call) if signature else None
 
 
 def common_inputs(possible: list[Parameters]) -> Parameters:

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from .application_terms import Call, application
+from bisect import bisect_left
+
+from .application_terms import Call, application, direct_hole
 from .call_groups import function_alias
 from .case_values import subject
 from .identifiers import canonical, first_component
 from .input_roles import local_inputs
-from .model import Token
+from .model import Span, Token
 from .names import Declaration, Exports, Parameter, Parameters, TypeArguments
 from .nested import Nested
 from .prop_types import PropNames
@@ -142,13 +144,24 @@ def mark_hole(arg: list[Token], n: Nested) -> None:
     if arg and arg[0].value == "by":
         index = next(i for i, t in enumerate(n.tokens) if t.start == arg[0].start)
         n.data.add(index)
-    if (
-        not arg
-        or arg[-1].value not in {"sorry", "admit"}
-        or (n.body < len(n.tokens) and arg[-1].start >= n.tokens[n.body].start)
+    if (hole := direct_hole(arg)) and (
+        n.body >= len(n.tokens) or hole.start < n.tokens[n.body].start
     ):
+        n.program.signature_holes.add(hole.start)
+
+
+def field_arguments(n: Nested, matched: list[tuple[Parameter, list[Token]]]) -> None:
+    """Translate only contiguous operands back to their original source positions."""
+    if n.semantic.version:
         return
-    words = [t.value for t in arg[:-1]]
-    if words not in ([], ["by", "exact"], ["by"]):
-        return
-    n.program.signature_holes.add(arg[-1].start)
+    for slot, arg in matched:
+        if not slot.shape or not arg or arg[0].value not in {"⟨", "{", "("}:
+            continue
+        first = bisect_left(n.tokens, arg[0].start, key=lambda t: t.start)
+        end = first + len(arg)
+        if end <= len(n.tokens) and n.tokens[first:end] == arg:
+            n.argument(first, end, False, slot.shape)
+
+
+def term_span(term: list[Token]) -> Span:
+    return term[0].start, term[-1].end

@@ -15,6 +15,7 @@ from .case_terms import separate
 from .identifiers import canonical
 from .model import Token
 from .names import TypeSlot
+from .sequence_literals import PREFIXES, opener
 from .type_arguments import matched_operands, partition_arguments, signature_of
 from .type_terms import matching_pairs
 
@@ -98,7 +99,7 @@ def _sequences(term: list[Token], inspect: Inspect) -> State | None:
 
 def literal(term: list[Token], inspect: Inspect) -> State | None:
     """Only a literal occupying the entire operand determines its outer shape."""
-    start = int(term[0].value == "#")
+    start = opener(term)
     if (
         len(term) > start
         and term[start].value == "["
@@ -106,7 +107,7 @@ def literal(term: list[Token], inspect: Inspect) -> State | None:
     ):
         terms = separate(term[start + 1 : -1])
         item = common(inspect(t) for t in terms if t)
-        return Fields("Array" if start else "List", (item,))
+        return Fields(PREFIXES.get(term[0].value, "List"), (item,))
     return _product_or_sequence(term, inspect)
 
 
@@ -122,13 +123,13 @@ def _product_or_sequence(term: list[Token], inspect: Inspect) -> State | None:
 
 
 def _arrays(args: list[list[Token]]) -> list[list[Token]]:
-    """Join a literal's adjacent # and [ into one positional argument."""
+    """Join an adjacent literal prefix and [ into one positional argument."""
     joined: list[list[Token]] = []
     for arg in args:
         if (
             joined
             and len(joined[-1]) == 1
-            and joined[-1][0].value == "#"
+            and joined[-1][0].value in PREFIXES
             and arg
             and arg[0].value == "["
             and joined[-1][0].end == arg[0].start

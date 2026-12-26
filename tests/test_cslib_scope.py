@@ -34,7 +34,7 @@ class CSLibScope(unittest.TestCase):
         path = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"
         self.assertEqual(
             hashlib.sha256(path.read_bytes()).hexdigest(),
-            "9bb39fd0c35cb381fd70881d8d0090a7f9189da21422f16be48e7ff66ce73b90",
+            "f9d7fc6624e985d1f4303c83200a550c478038e2e90b7263c54ca5db1c6f545a",
         )
         header, *rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
         self.assertEqual(header[::2], ["cslib-4.38.0-rc2", 351])

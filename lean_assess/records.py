@@ -8,18 +8,20 @@ from typing import Protocol
 
 from .call_groups import ArgumentTarget
 from .domain_names import TypeScopes
-from .identifiers import canonical
+from .identifiers import KEYWORDS, canonical
 from .input_roles import (
     Group,
     arrow_groups,
     binder_fields,
     function_inputs,
+    input_shape,
     lambda_binders,
     local_inputs,
 )
 from .lexer import CLOSE
 from .model import Token
 from .names import Arity, Declaration, Exports, PatternFields, Record, Shape
+from .parent_fields import Parent, extended_shape, parent_fields
 from .prop_types import PropNames
 from .specialization import arity
 from .syntax import Command, Scope, outer_indices, signature_tokens
@@ -54,17 +56,12 @@ class Projection(ArgumentTarget, Protocol):
     def hide(self, a: int, b: int) -> None: ...
 
 
-def _starts_field(t: list[Token], start: int, end: int, names: Collection[str]) -> bool:
-    """Only break a tactic or quantified term at a plausible initializer."""
-    if start >= end:
-        return True
-    if canonical(t[start].value) not in names:
-        return False
-    if start + 1 == end or t[start + 1].value in {",", ";", ":"}:
-        return True
-    # Method binders can be plain identifiers, wildcards or bracketed groups.
+def _assigned_field(t: list[Token], start: int, end: int) -> bool:
+    """Check just this entry. A later assignment cannot turn `; simp` into a field."""
     for i in outer_indices(t, start + 1):
         if i >= end:
+            break
+        if t[i].line > t[i - 1].line and t[i].layout_column <= t[start].layout_column:
             break
         if t[i].value in {":=", "|"}:
             return True
@@ -73,8 +70,30 @@ def _starts_field(t: list[Token], start: int, end: int, names: Collection[str]) 
     return False
 
 
+def _starts_field(
+    t: list[Token], start: int, end: int, names: Collection[str], partial: bool
+) -> bool:
+    """Only break a tactic or quantified term at a plausible initializer."""
+    if start >= end:
+        return True
+    known = canonical(t[start].value) in names
+    # A tactic like `have saved := n` or `let saved := n` also contains
+    # an assignment. Quoted field names remain distinct from keywords.
+    if t[start].value in KEYWORDS or (not known and not partial):
+        return False
+    if start + 1 == end or t[start + 1].value in {",", ";", ":"}:
+        return known
+    return _assigned_field(t, start, end)
+
+
 def entries(
-    t: list[Token], start: int, end: int, separator: str = "", names: Collection[str] = ()
+    t: list[Token],
+    start: int,
+    end: int,
+    separator: str = "",
+    names: Collection[str] = (),
+    *,
+    partial: bool = False,
 ) -> Iterator[tuple[int, int]]:
     """Declarations use indentation. Braces allow commas and where allows semicolons."""
     if start >= end:
@@ -84,7 +103,7 @@ def entries(
     for i in outer_indices(t, start):
         if i >= end:
             break
-        if t[i].value == separator and _starts_field(t, i + 1, end, names):
+        if t[i].value == separator and _starts_field(t, i + 1, end, names, partial):
             if first < i:
                 yield first, i
             first = i + 1
@@ -104,8 +123,13 @@ def entries(
 class Member:
     name: str
     declaration: Declaration
-    proof: bool
+    role: bool | None
     value: int
+    owner: str
+
+    @property
+    def proof(self) -> bool:
+        return self.role is True
 
 
 def _constructor(t: list[Token], start: int) -> tuple[str, int]:
@@ -120,7 +144,7 @@ def _constructor(t: list[Token], start: int) -> tuple[str, int]:
 
 def _field_type(
     header: list[Token], typ: list[Token], params: Exports, props: PropNames
-) -> tuple[Declaration, bool]:
+) -> tuple[Declaration, bool | None]:
     """A field can take arguments after the projection has supplied the record."""
     local = props.binders(header, params)
     decl = props.binding(typ, local, header)
@@ -132,7 +156,13 @@ def _field_type(
         rest, _ = function_inputs(props, typ, local)
         if first or rest:
             decl = replace(decl, field_inputs=first + rest)
-    return decl, props.proposition(typ, local)
+    return decl, props.role(typ, local)
+
+
+def _field_record(decl: Declaration, typ: list[Token], params: Exports, props: PropNames) -> str:
+    if decl.receiver_type.startswith("_root_.") and input_shape(props, typ, params):
+        return decl.receiver_type
+    return ""
 
 
 def _member(t: list[Token], params: Exports, props: PropNames) -> Member | None:
@@ -147,8 +177,11 @@ def _member(t: list[Token], params: Exports, props: PropNames) -> Member | None:
             break
     if colon is None or colon + 1 >= end:
         return None
-    decl, proof = _field_type(t[1:colon], t[colon + 1 : end], params, props)
-    return Member(canonical(t[0].value), decl, proof, end + 1)
+    typ = t[colon + 1 : end]
+    decl, role = _field_type(t[1:colon], typ, params, props)
+    # Keep nominal types instead of recursively copying entire record layouts.
+    owner = _field_record(decl, typ, params, props) if colon == 1 and not role else ""
+    return Member(canonical(t[0].value), decl, False if owner else role, end + 1, owner)
 
 
 def _bounds(t: list[Token], a: int, b: int) -> tuple[int, int]:
@@ -173,7 +206,7 @@ def _fields(
     props: PropNames,
     name: str,
     record: Record,
-) -> list[tuple[str, bool]] | None:
+) -> list[Member] | None:
     """Only a complete sequence determines a constructor's argument positions."""
     t = cmd.tokens
     fields = []
@@ -195,7 +228,7 @@ def _fields(
         record.projections[name + "." + member.name] = _projection(
             member.declaration, cmd.kind == "class"
         )
-        fields.append((member.name, member.proof))
+        fields.append(member)
         if start_token + member.value < stop_token:
             record.defaults.append((start_token + member.value, stop_token, member.proof))
     return fields if complete else None
@@ -230,20 +263,22 @@ def _inheritance(header: list[Token], params: Exports, props: PropNames) -> bool
 
 
 def _set_shape(
-    record: Record, name: str, fields: list[tuple[str, bool]], header: list[Token], constructor: str
+    record: Record, name: str, members: list[Member], header: list[Token], constructor: str
 ) -> None:
     """Numeric projections are reliable for a complete, unextended record."""
+    fields = tuple((m.name, m.role) for m in members)
     for i, (label, _) in enumerate(fields, 1):
         record.projections[f"{name}.{i}"] = record.projections[name + "." + label]
     if not any(v.value in {"{", "⦃", "["} for v in header):
         names = tuple(canonical(k) for k, _ in typed_binders(header))
-        record.shape = Shape(tuple(fields), names, constructor)
+        owners = tuple(m.owner for m in members)
+        record.shape = Shape(fields, names, constructor, owners if any(owners) else ())
 
 
 def _constructor_value(record: Record, name: str, first: Token, proof: bool) -> None:
     """The result of a complete record constructor application can receive methods."""
     shape = record.shape
-    if not shape or first.value in {"private", "protected"}:
+    if not shape or not shape.constructor or first.value in {"private", "protected"}:
         return
     count = len(shape.fields)
     witness = proof or record.inferred
@@ -255,6 +290,27 @@ def _constructor_value(record: Record, name: str, first: Token, proof: bool) -> 
     )
 
 
+def _layout(
+    record: Record,
+    members: list[Member],
+    parents: list[Parent | None],
+    header: list[Token],
+    name: str,
+    constructor: str,
+) -> None:
+    if members and not parents and not record.implicit_fields:
+        _set_shape(record, name, members, header, constructor)
+    if record.shape is None:
+        slots = [(m.name, m.role, m.owner) for m in members]
+        record.shape = extended_shape(
+            parents,
+            slots,
+            header,
+            constructor,
+            header[0].value == "structure" and not record.implicit_fields,
+        )
+
+
 def _describe(cmd: Command, typ: list[Token], body: int, props: PropNames, name: str) -> Record:
     record = Record()
     if cmd.kind not in {"structure", "class"} or cmd.rest[0].value == "inductive":
@@ -262,14 +318,15 @@ def _describe(cmd: Command, typ: list[Token], body: int, props: PropNames, name:
     header = cmd.tokens[cmd.head : body]
     params = props.binders(header)
     inherited = _inheritance(header, params, props)
+    parents = parent_fields(header, params, props)
     constructor, start = _constructor(cmd.tokens, body)
     fields = _fields(cmd, start, params, props, name, record)
     if fields is None:
         return record
     eligible = bool(fields) and not typ if inherited is None else inherited
-    record.inferred = eligible and all(is_proof for _, is_proof in fields)
-    if fields and inherited is None and not record.implicit_fields:
-        _set_shape(record, name, fields, header, constructor)
+    record.inferred = eligible and all(m.proof for m in fields)
+    _layout(record, fields, parents, header, name, constructor)
+    if record.shape and body < len(cmd.tokens):
         _constructor_value(record, name, cmd.tokens[body], is_predicate_type(typ))
     return record
 

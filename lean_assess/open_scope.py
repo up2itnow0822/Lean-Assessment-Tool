@@ -16,8 +16,8 @@ from .type_terms import group_span, matching_pairs
 
 ARITHMETIC_CLASSES = {"+": "HAdd", "-": "HSub", "*": "HMul", "/": "HDiv", "%": "HMod", "^": "HPow"}
 ARITHMETIC = frozenset(ARITHMETIC_CLASSES)
-_OPERATORS = ARITHMETIC | {"++"}
-_OPERATOR_CLASSES = frozenset(ARITHMETIC_CLASSES.values()) | {"HAppend"}
+_OPERATORS = ARITHMETIC | {"++", "::"}
+_OPERATOR_CLASSES = frozenset(ARITHMETIC_CLASSES.values()) | {"HAppend", "OfNat"}
 APPEND_ARITIES = {"Vector": 2, "Array": 1, "List": 1, "String": 0}
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .model import Token
 from .records import Projection
+from .sequence_literals import opener
 
 
 def _prefix(op: Token, arg: Token) -> bool:
@@ -24,7 +25,7 @@ def _primary(n: Projection, start: int, end: int) -> int:
         return close + 1 if close < end else start
     if start + 1 < end:
         arg = n.tokens[start + 1]
-        if token.value == "#" and arg.value in {"[", "{"}:
+        if opener(n.tokens, start) > start or (token.value == "#" and arg.value == "{"):
             close = n.pairs.get(start + 1, end)
             return close + 1 if close < end else start
         if _prefix(token, arg):

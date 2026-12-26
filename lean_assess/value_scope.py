@@ -11,6 +11,7 @@ from .identifiers import canonical, first_component, parent_name
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters
 from .open_scope import OpenScope
+from .sequence_literals import PREFIXES, opener
 from .syntax import outer_indices
 from .type_arguments import matched_operands, result_operands, signature_of
 from .type_terms import (
@@ -24,21 +25,21 @@ from .type_terms import (
 )
 
 
-def literal_type(scope: OpenScope, array: bool) -> Declaration | None:
-    if scope.notation.defines("#[]" if array else "[]"):
+def literal_type(scope: OpenScope, prefix: str) -> Declaration | None:
+    if scope.notation.defines(prefix + "[]"):
         return None
-    return Declaration(False, receiver_type="_root_.Array" if array else "_root_.List")
+    return Declaration(False, receiver_type="_root_." + PREFIXES.get(prefix, "List"))
 
 
 def literal_receiver(scope: OpenScope, tokens: list[Token]) -> Declaration | None:
-    """Only complete list and array literals fix the receiver without a type."""
+    """Only complete list, array and vector literals fix the receiver without a type."""
     term = ungroup(tokens)
-    start = int(bool(term) and term[0].value == "#")
+    start = opener(term)
     if len(term) <= start or term[start].value != "[":
         return None
     if matching_pairs(term).get(start) != len(term) - 1:
         return None
-    return literal_type(scope, bool(start))
+    return literal_type(scope, term[0].value if start else "")
 
 
 def _arguments(tokens: list[Token]) -> int | None:
@@ -214,9 +215,9 @@ class ValueScope(OpenScope, ABC):
 
     def _method_result(self, section: list[Token], binders: Exports | None) -> bool | None:
         """Recognize a test on a complete grouped receiver in a type."""
-        if section[0].value not in {"(", "[", "#"}:
+        if section[0].value not in {"(", "[", *PREFIXES}:
             return None
-        start = int(section[0].value == "#")
+        start = opener(section)
         end = matching_pairs(section).get(start, len(section)) + 1
         if end >= len(section):
             return None

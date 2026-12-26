@@ -8,7 +8,7 @@ from .call_groups import Supplied
 from .input_links import as_value
 from .input_roles import function_inputs
 from .model import Token
-from .names import Exports, Parameters, Signature
+from .names import Exports, Parameters, Shape, Signature
 from .type_arguments import partition_arguments
 from .value_scope import ValueScope
 
@@ -46,10 +46,12 @@ def component(value: Value, part: str) -> Value:
     return UNKNOWN
 
 
-def _roles(sig: Signature | None) -> tuple[bool, tuple[tuple[bool | None, bool], ...]] | None:
+def _roles(
+    sig: Signature | None,
+) -> tuple[bool, tuple[tuple[bool | None, bool, Shape | None], ...]] | None:
     if sig is None:
         return None
-    return sig.proves, tuple((p.proof, p.implicit) for p in sig.inputs)
+    return sig.proves, tuple((p.proof, p.implicit, p.shape) for p in sig.inputs)
 
 
 def choice(values: list[Value]) -> Value:

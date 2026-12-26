@@ -123,15 +123,12 @@ def record_arguments(n: Nested, record: Record, name: str) -> None:
     visible = _type_parameters(n)
     if not record.field_types or n.semantic.version:
         return
-    callbacks = {key for key, value in visible.items() if value.inputs}
     for start, end in record.field_types.items():
         label = canonical(n.tokens[start].value)
         signature = n.tokens[start + 1 : end]
-        if any(canonical(t.value) in callbacks for t in signature if t.kind == "ident"):
-            colon = next((i for i, w in signature_tokens(signature, 0) if w == ":"), len(signature))
-            inner = n.props.helper_binders(signature[:colon], visible)
-            OperandReader(n, inner).domain(signature[colon + 1 :])
+        # A domain can call a project function, one of its own parameters,
+        # or a field introduced earlier. Keep the parameters local to it.
+        colon = next((i for i, w in signature_tokens(signature, 0) if w == ":"), len(signature))
+        _signature(n, signature[:colon], signature[colon + 1 :], dict(visible))
         decl = record.projections.get(name + "." + label, Declaration(False))
-        visible[label] = decl
-        if decl.field_inputs:
-            callbacks.add(label)
+        visible[label] = replace(decl, inputs=decl.field_inputs) if decl.field_inputs else decl

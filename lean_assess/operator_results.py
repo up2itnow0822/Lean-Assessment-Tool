@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from .application_terms import application
+from .application_terms import application, split_at
 from .identifiers import first_component
 from .local_terms import standard_arithmetic
 from .model import Token
@@ -69,25 +69,50 @@ def operator_result(
     """An operator on known data can supply the type for a later dot."""
     if not 3 <= len(term) <= 96:
         return None
-    if term[-1].kind == "number" and term[-2].value in ARITHMETIC_CLASSES:
+    if any(t.value == "++" for t in term) and (value := _appended(scope, env, term, read)):
+        return value
+    if any(t.value in ARITHMETIC_CLASSES for t in term):
         return _numeric_result(scope, term, read)
-    if any(t.value == "++" for t in term):
-        return _appended(scope, env, term, read)
     return None
+
+
+def numeral(scope: ValueScope, term: list[Token]) -> bool:
+    """A decimal natural can take the default type when context leaves it free."""
+    value = ungroup(term)
+    return (
+        len(value) == 1
+        and value[0].kind == "number"
+        and value[0].value.replace("_", "").isdecimal()
+        and not scope.competing("instance OfNat")
+    )
+
+
+def _operators(scope: ValueScope, term: list[Token]) -> list[int]:
+    outside = group_indices(term, matching_pairs(term), 0, len(term))
+    cuts = [i for i in outside if term[i].value in ARITHMETIC_CLASSES]
+    for i in cuts:
+        if not standard_arithmetic(term, i, scope):
+            return []
+        if scope.competing("instance " + ARITHMETIC_CLASSES[term[i].value]):
+            return []
+    return cuts
 
 
 def _numeric_result(scope: ValueScope, term: list[Token], read: Reader) -> Declaration | None:
-    """Recognize a natural number followed by a standard operation on a numeral.
+    """Require a known Nat operand and check every operand at the same depth.
 
-    A numeral on its own is overloaded. Require an established left type
-    and no competing syntax or heterogeneous arithmetic instance.
+    Numerals are overloaded. A Nat exponent alone says nothing about
+    the base. Neither inference applies through user-defined operators.
     """
-    op = len(term) - 2
-    if not standard_arithmetic(term, op, scope):
+    if not (cuts := _operators(scope, term)):
         return None
-    if scope.competing("instance " + ARITHMETIC_CLASSES[term[op].value]):
-        return None
-    value = read(term[:op])
-    if value.receiver_type == "_root_.Nat" and not value.inputs and not value.witness:
-        return Declaration(False, receiver_type=value.receiver_type, data_result=True)
-    return None
+    known = False
+    for index, part in enumerate(split_at(term, cuts)):
+        if numeral(scope, part):
+            continue
+        value = read(part)
+        if value.receiver_type != "_root_.Nat" or value.inputs or value.witness:
+            return None
+        if index == 0 or term[cuts[index - 1]].value != "^":
+            known = True
+    return Declaration(False, receiver_type="_root_.Nat", data_result=True) if known else None

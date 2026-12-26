@@ -331,8 +331,23 @@ class RecursiveGroups(LocalScopes):
             helpers.append(Helper(name, member.first, head, typ, sep, member.end))
         return start, helpers
 
+    def _field_parameters(self, record: Record) -> None:
+        """Use the same field scope for free names and argument classification.
+
+        A label cannot hide a global in its own declaration. Its parameters
+        end after its default, while the field is available in later fields.
+        """
+        for start, end in record.field_types.items():
+            key = canonical(self.t[start].value)
+            stop = record.field_starts[key]
+            self.index_parameters(start, end, stop)
+            self.introduced.setdefault(start, {})[key] = start + 1
+            self.introduced.setdefault(stop, {})[key] = len(self.t)
+
     def project(self, record: Record | None = None) -> set[int]:
         """Identify groups already handled before ordinary let bindings."""
+        if record and record.field_types:
+            self._field_parameters(record)
         if record and record.constructors:
             # Each constructor owns a separate telescope. A field name
             # becomes visible after its own type, until the next case.

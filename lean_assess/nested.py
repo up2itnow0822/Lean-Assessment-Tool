@@ -6,6 +6,7 @@ from bisect import bisect_right
 from copy import copy
 from dataclasses import dataclass, field, replace
 
+from .application_terms import direct_hole
 from .applications import Signature
 from .argument_defaults import initializers, local_defaults
 from .arguments import Arguments, lambda_value
@@ -24,7 +25,7 @@ from .local_terms import (
 )
 from .local_types import LocalTypes
 from .model import Program, Semantic, Span, Token, contains, merge_spans, within
-from .names import Declaration, Exports, Record
+from .names import Declaration, Exports, Record, Shape
 from .pair_fields import result_pair
 from .prop_types import PropNames
 from .recursion import RecursiveGroups
@@ -148,12 +149,16 @@ class Nested:
             )
             self.spans.extend(sub.regions(typ, Record()))
 
-    def argument(self, first: int, end: int, proof: bool) -> None:
+    def argument(self, first: int, end: int, proof: bool, shape: Shape | None = None) -> None:
         if first >= end:
             return
         if proof:
             self.hide(first, end)
             return
+        if end <= self.body and (hole := direct_hole(self.tokens[first:end])):
+            self.program.signature_holes.add(hole.start)
+        if shape and self.tokens[first].value in {"⟨", "{", "("}:
+            Arguments(self, term_end).supplied(first, end, shape)
         while first < end and self.tokens[first].value == "(":
             first += 1
         if first < end:

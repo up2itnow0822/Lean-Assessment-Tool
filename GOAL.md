@@ -1199,3 +1199,26 @@ intermediate candidates, the review findings and the regression studies.
   Lean's reference index confirmed both calls to `Vector.cast`, one
   from each padding function. Full installed validation and independent
   review of the revised head remain open.
+
+- 2026-12-26 — Held `cc4f07d` after independent code and security
+  reviews found misplaced errors, incorrect method links and proof
+  text in exported reports. Reproduced all five code findings and
+  three security findings. Rechecked 257 locations in 18 groups, 46
+  gate cases, 215 expressions in four forms and 350 exported files
+  during development. The security threshold now distinguishes a
+  process reference in a proof from the same reference in a program.
+- 2026-12-26 — In both readers, located all 480 missing amounts inside
+  returned collections and checked all 480 repaired calculations.
+  Replayed [the fare and seat exercise](docs/returned-collections.md)
+  through both readers and all 40 exports. Only the trusted run
+  executed the checks and detected the deliberately wrong seat.
+  Compared 96,763 generated expressions for changes to type references.
+- 2026-12-26 — Compared changes in the treatment of inherited fields
+  and nested constructors with version 1.20. Lean confirmed that 108
+  previously flagged placeholders in 15 files lie in proofs. It also
+  confirmed that the comma at line 41 of `tests/elab/6354.lean` belongs
+  to a proof. Added tests for unknown field types and a proof step that
+  looked like a record assignment. Regenerated the 351-module CSLib
+  signature table and checked it byte for byte. Anvil quality passed
+  across 358 files. Installed verification, a whole-collection comparison
+  and independent reviews of the new revision remain open.

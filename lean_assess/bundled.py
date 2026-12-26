@@ -39,7 +39,7 @@ def _index() -> dict[str, list]:
     return result
 
 
-def _shape(fields: list, implicits: list, constructor: str) -> Shape:
+def _shape(fields: list, implicits: list, constructor: str | None) -> Shape:
     return Shape(tuple((name, flag) for name, flag in fields), tuple(implicits), constructor)
 
 

@@ -7,6 +7,7 @@ from collections.abc import Collection, Iterator
 from .identifiers import canonical
 from .lexer import CLOSE, OPEN
 from .model import Token
+from .sequence_literals import opener
 from .syntax import EXISTENTIALS, FUN_ARROWS, LOCAL_BINDINGS, outer_indices, signature_tokens
 
 ARROWS = {"→", "->"}
@@ -276,17 +277,12 @@ def typed_binders(tokens: list[Token], *, bare: bool = False) -> Iterator[tuple[
 
 
 def atoms(term: list[Token]) -> list[list[Token]]:
-    """Keep an adjacent array prefix with its literal. An index follows a value."""
+    """Keep array and vector prefixes with their literals. An index follows a value."""
     pairs = matching_pairs(term)
     result: list[list[Token]] = []
     for i in group_indices(term, pairs, 0, len(term)):
         start = i
-        if (
-            i
-            and term[i].value == "["
-            and term[i - 1].value == "#"
-            and term[i - 1].end == term[i].start
-        ):
+        if i and opener(term, i - 1) == i:
             result.pop()
             start -= 1
         result.append(term[start : pairs.get(i, i) + 1])
@@ -419,3 +415,13 @@ def projection_name(tokens: list[Token]) -> str:
             break
         parts.append(t.value)
     return canonical("".join(parts).removesuffix("."))
+
+
+def subtype_carrier(t: list[Token]) -> list[Token] | None:
+    """A missing annotation leaves the carrier unknown but still supplies a property."""
+    if not t or t[0].value != "{" or (pairs := matching_pairs(t)).get(0) != len(t) - 1:
+        return None
+    for i in group_indices(t, pairs, 1, len(t) - 1):
+        if t[i].value == "/" and t[i + 1].value == "/" and t[i].end == t[i + 1].start:
+            return t[3:i] if i > 3 and t[2].value == ":" else []
+    return None

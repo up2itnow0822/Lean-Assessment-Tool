@@ -81,9 +81,9 @@ def collection_syntax(cmd: Command) -> Form | None:
     An operand before the bracket, as in `xs "[" i "]"`, rules out a literal.
     """
     symbol = _syntax_head(cmd, cmd.rest)
-    if symbol not in {"[", "[]", "#[", "#[]"}:
+    if symbol not in {"[", "[]", "#[", "#[]", "#v[", "#v[]"}:
         return None
-    key = "#[]" if symbol.startswith("#") else "[]"
+    key = symbol.partition("[")[0] + "[]"
     return Form((key,), Operator((key,), None, False), frozenset())
 
 

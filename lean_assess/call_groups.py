@@ -8,7 +8,7 @@ from typing import Protocol
 from .identifiers import canonical
 from .input_links import as_value, linked
 from .model import Span, Token
-from .names import Arity, Declaration, Parameter, Parameters
+from .names import Arity, Declaration, Parameter, Parameters, Shape
 from .resolution import Resolution
 from .type_terms import group_indices, group_span, matching_pairs
 
@@ -16,7 +16,7 @@ from .type_terms import group_indices, group_span, matching_pairs
 class ArgumentTarget(Protocol):
     """A consumer of resolved arguments and their positional order."""
 
-    def argument(self, first: int, end: int, proof: bool) -> None: ...
+    def argument(self, first: int, end: int, proof: bool, shape: Shape | None = None) -> None: ...
     def reorder(self, fields: list[Span]) -> None: ...
 
 
@@ -90,7 +90,7 @@ class Supplied:
             target.reorder([span for _, span in supplied])
         for p, (a, b) in supplied:
             if p.proof is not None:
-                target.argument(a, b, p.proof)
+                target.argument(a, b, p.proof, p.shape)
         return rest
 
 

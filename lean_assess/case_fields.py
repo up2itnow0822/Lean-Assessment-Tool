@@ -193,3 +193,26 @@ def _introduce(pattern: list[Token], value: Declaration, bound: Exports) -> None
         else:
             tag, parts = pattern_parts(term)
             pending.extend(_children(field, tag, parts))
+
+
+def _plain_value(value: Declaration) -> bool:
+    return (
+        not value.components
+        and not value.inputs
+        and not value.witness
+        and not value.predicate
+        and (not value.arity or value.arity.accepts(0))
+    )
+
+
+def same_receiver(parts: tuple[Declaration, ...]) -> bool:
+    """Compare the type and remaining inputs, ignoring the origin of plain values."""
+    first = parts[0]
+    # Avoid structural equality on containers. They can share subtrees.
+    if any(v.components or v.receiver_type != first.receiver_type for v in parts):
+        return False
+    if first.inputs:
+        return all(not v.witness and v.inputs == first.inputs for v in parts)
+    if not first.receiver_type:
+        return False
+    return all(v == first for v in parts) or all(map(_plain_value, parts))

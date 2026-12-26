@@ -225,10 +225,21 @@ requires access to its original declaration. A definition under `_root_`
 keeps the surrounding scope for its type. Ambiguous names, generated aliases
 and custom commands can still require trusted compiler review.
 
-Source mode recognizes simple records with explicit field types in the same
-file or a visible selected source. Constructor order and field visibility can
-vary for inherited structures, implicit arguments or extensions. Method detection is
-limited to [known receivers and supported function inputs](function-inputs.md).
+Source mode recognizes explicit field types in a local record or visible
+selected source. A named field can come from a parent. With one known
+explicit structure parent, the first constructor argument can itself be
+a record. For classes, implicit parents or multiple inheritance, the
+reader can use known labels even when the order of arguments is unclear.
+An unrecognized field type can leave an uncertain region in the report.
+Inspect these regions before using a score to make a decision.
+
+The [fare and seat exercise](returned-collections.md) follows a function
+inside a returned option and a row number inside a record. Source mode
+also recognizes nested constructors for fixed-width integers and direct
+elements of standard list, array and vector literals. Custom notation can
+change their meaning. Method detection is limited to
+[known receivers and supported function inputs](function-inputs.md).
+
 An unparenthesized lambda used as a predicate argument, for example in a
 `GetElem` instance, does not by itself turn an implementation into a proof.
 For simple conditional and match result types, every branch must be recognized

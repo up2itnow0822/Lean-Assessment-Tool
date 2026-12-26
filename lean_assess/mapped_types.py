@@ -4,21 +4,28 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from .application_terms import Call, Inputs, application, applied_lambda
+from .application_terms import (
+    Call,
+    Inputs,
+    actuals,
+    application,
+    applied_lambda,
+    atomic_arguments,
+    atoms,
+)
 from .call_values import Value
 from .case_terms import Arm, arms, bound_labels, separate
 from .domain_names import DOMAIN_LIMIT
 from .forwarded_inputs import infer_lambda
 from .identifiers import canonical
-from .input_roles import lambda_binders, local_inputs
+from .input_roles import explicit_inputs, lambda_binders, local_inputs
 from .mapped_calls import (
     apply_inputs,
     common_inputs,
     declared_inputs,
-    identity_value,
-    returned_argument,
+    forwarded,
 )
-from .mapped_wrappers import empty, standard, unwrapped
+from .mapped_wrappers import empty, matched_item, projected_item, standard, unwrapped
 from .model import Token
 from .names import Declaration, Exports, Parameters, Signature
 from .signature_terms import annotated, tactic_result
@@ -61,11 +68,18 @@ class Mapping:
 
     def _binding(self, binding: Binding, depth: int) -> Parameters:
         name, header, typ, rhs, body = binding
-        if not name or header:
+        if not name:
             return ()
-        if len(body) == 1 and canonical(body[0].value) == name and not typ:
+        if header:
+            if not (params := explicit_inputs(self.scope, header, self.local)):
+                return ()
+            inputs, visible = params
+            result = replace(self, local=visible)._saved(typ, rhs, depth)
+            value = Declaration(False, inputs=inputs + result.inputs)
+        elif len(body) == 1 and canonical(body[0].value) == name and not typ:
             return self.read(rhs, depth)
-        value = self._saved(typ, rhs, depth)
+        else:
+            value = self._saved(typ, rhs, depth)
         inner = self.local | {name: value}
         return replace(self, local=inner).read(body, depth)
 
@@ -123,8 +137,8 @@ class Mapping:
         choices = list(arms(term))
         if choices:
             return self._arms(choices, depth)
-        if term[0].value == "(" and (fn := applied_lambda(term, self.scope.notation.argument)):
-            return self._apply(fn, depth)
+        if term[0].value == "(" and (group := self._group(term, depth)) is not None:
+            return group
         if (
             self.wrapper
             and self.element is None
@@ -137,10 +151,50 @@ class Mapping:
             return ()
         return self._call(call, depth)
 
+    def _group(self, term: list[Token], depth: int) -> Parameters | None:
+        end = matching_pairs(term).get(0, len(term))
+        if end + 1 >= len(term):
+            return None
+        inner = ungroup(term[: end + 1])
+        if end + 3 == len(term) and term[end + 1].value == ".":
+            item = projected_item(self.scope, term, inner, self.wrapper)
+            return self.read(item, depth)
+        if fn := applied_lambda(term, self.scope.notation.argument):
+            return self._apply(fn, depth)
+        args = atoms(term[end + 1 :])
+        if not inner or not atomic_arguments(args):
+            return None
+        if self.element is not None and (parts := lambda_parts(inner)):
+            return self._partial(parts, args, depth)
+        if not self.wrapper and inner[0].value in {"if", "match", "let", "show", "by"}:
+            return self._supplied(self._value().read(inner, depth), Call("", args, False))
+        return None
+
+    def _partial(
+        self, parts: tuple[list[Token], list[Token]], args: list[list[Token]], depth: int
+    ) -> Parameters:
+        """A map can supply the last input left open by a partially applied lambda."""
+        fields = lambda_binders(parts[0])
+        if len(fields) != len(args) + 1:
+            return ()
+        name, typ = fields.pop()
+        given = list(actuals([key for key, _ in fields], args))
+        if len(given) != len(fields) or any(not key for key, _ in given):
+            return ()
+        visible = dict(self.local)
+        for (key, domain), (_, arg) in zip(fields, given, strict=True):
+            visible[key] = self._saved(domain, arg, depth)
+        slots = declared_inputs(self.scope, visible, typ) if typ else self.element
+        visible[name] = Declaration(False, inputs=slots or ())
+        return replace(self, local=visible, element=None).read(parts[1], depth)
+
     def _arms(self, choices: list[Arm], depth: int) -> Parameters:
         possible = []
         for arm in choices:
             locals_ = {canonical(t.value): Declaration(False) for t in bound_labels(arm)}
+            if binding := matched_item(self.scope, self.local, arm):
+                name, value = binding
+                locals_[name] = self._saved([], value, depth)
             inner = replace(self, local=self.local | locals_) if locals_ else self
             if self.wrapper and empty(
                 self.scope, inner.local, annotated(arm.result)[0], self.wrapper
@@ -173,9 +227,10 @@ class Mapping:
             given = self._value().read(term[end + 1 :], depth)
         if given is None or not 2 <= len(pieces) <= 12:
             return ()
-        for step in reversed(pieces):
-            given = replace(self, element=given).read(step, depth)
-        return given
+        # Only the outermost function must supply the collection wrapper.
+        for step in reversed(pieces[1:]):
+            given = replace(self, element=given, wrapper="").read(step, depth)
+        return replace(self, element=given).read(pieces[0], depth)
 
     def _wrapped_result(self, call: Call, decl: Declaration) -> Parameters:
         """Read the declared result of an ordinary project mapper."""
@@ -197,19 +252,20 @@ class Mapping:
             ):
                 return self.element
         decl = self.scope._head(call.name, self.local)
-        if inner := returned_argument(self.scope, self.local, decl, call):
-            return self.read(inner, depth)
+        if pair := forwarded(self.scope, self.local, decl, call):
+            if not pair[1]:
+                return self.read(pair[0], depth)
+            if self.wrapper:
+                return ()
+            return self._supplied(
+                self._value().read(pair[0], depth), Call(call.name, pair[1], False)
+            )
         if self.wrapper:
             return self._wrapped_result(call, decl)
-        return self._remaining(call, decl, depth)
+        return self._supplied(callable_inputs(self.scope, decl), call)
 
-    def _remaining(self, call: Call, decl: Declaration, depth: int) -> Parameters:
+    def _supplied(self, slots: Parameters, call: Call) -> Parameters:
         """Apply written arguments and then the collection's implicit supply."""
-        if (pair := identity_value(self.scope, self.local, call)) and pair[1]:
-            slots = self._value().read(pair[0], depth)
-            call = Call(call.name, pair[1], False)
-        else:
-            slots = callable_inputs(self.scope, decl)
         slots = apply_inputs(slots, call)
         if self.element is None or _section(call):
             return slots

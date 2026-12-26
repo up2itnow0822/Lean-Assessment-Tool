@@ -10,6 +10,7 @@ from .application_terms import Call as Call
 from .application_terms import application as application
 from .case_terms import Arm, arms, destructured
 from .model import Token
+from .sequence_literals import opener
 from .syntax import QUANTIFIERS
 from .tactic_names import WRAPPERS
 from .type_arguments import partition_arguments
@@ -289,7 +290,7 @@ def pieces(term: list[Token]) -> Iterator[tuple[list[Token], bool | None]]:
     if len(term) < 2:
         return
     pairs = matching_pairs(term)
-    start = int(term[0].value == "#" and term[1].value == "[")
+    start = opener(term)
     first = term[start].value
     if first in {"[", "⟨"} and pairs.get(start) == len(term) - 1:
         role = False if first == "[" else None

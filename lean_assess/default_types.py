@@ -20,6 +20,7 @@ from .identifiers import canonical
 from .model import Span, Token
 from .names import Declaration, TypeArguments
 from .number_types import NumberTypes
+from .sequence_literals import opener
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS
 from .type_arguments import Context, project_operands, signature_of
 from .type_terms import (
@@ -327,7 +328,7 @@ class _Operands:
             yield term[: outer[words.index(".")]], Context.OPEN
         elif {"|>", "<|", "$"}.intersection(words):
             yield from self._arguments(pipeline(term, outer), context, whole)
-        elif term[0].value == "#" and term[1].value == "[":
+        elif opener(term):
             yield term[1:], context
         else:
             yield from self._arguments(spine(term), context, whole)

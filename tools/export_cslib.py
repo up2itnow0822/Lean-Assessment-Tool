@@ -42,6 +42,9 @@ def _input(p: Parameter) -> list:
 
 
 def signature(name: str, value: Declaration) -> tuple:
+    # The compact interface stores a single layout. Inherited fields are
+    # safe to consume by name without storing positional parent metadata.
+    shape = (value.shape.named or value.shape) if value.shape else None
     return (
         name,
         int(value.predicate),
@@ -52,9 +55,7 @@ def signature(name: str, value: Declaration) -> tuple:
         int(value.witness),
         value.alias_of,
         value.element_type,
-        [value.shape.fields, value.shape.implicits, value.shape.constructor]
-        if value.shape
-        else None,
+        [shape.fields, shape.implicits, shape.constructor] if shape else None,
         [_input(p) for p in value.inputs] if any(p.proof for p in value.inputs) else [],
     )
 

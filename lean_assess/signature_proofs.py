@@ -26,9 +26,11 @@ from .signature_context import (
     DATA_RELATIONS,
     callback_locals,
     consumed,
+    field_arguments,
     mark_hole,
     primitive_inputs,
     remember_receiver,
+    term_span,
     type_input,
 )
 from .signature_functions import (
@@ -57,10 +59,6 @@ from .signature_terms import (
 from .specialization import lambda_parts
 from .type_arguments import matched_operands, partition_arguments, result_operands, signature_of
 from .type_terms import Binding, local_binding, typed_binders
-
-
-def _key(term: list[Token]) -> Span:
-    return term[0].start, term[-1].end
 
 
 @dataclass
@@ -97,14 +95,14 @@ class OperandReader:
         if not decl or not (item := self.origins.get(id(decl))):
             return
         _, origin, value = item
-        key = _key(value), required
+        key = term_span(value), required
         if key not in self.visited:
             self.visited.add(key)
             origin.read(value, required, depth + 1)
 
     def hide(self, tokens: list[Token]) -> None:
         if tokens and self.focus is None and not self.n.semantic.version:
-            self.n.spans.append(_key(tokens))
+            self.n.spans.append(term_span(tokens))
 
     def _binding(self, binding: Binding, depth: int) -> OperandReader:
         name, header, typ, value, _ = binding
@@ -129,7 +127,7 @@ class OperandReader:
         typ = type_input(sig, call)
         role = self.n.props.role(typ, self.local) if typ else None
         return {
-            _key(item): self.read(item, role if role is not None else required, depth)
+            term_span(item): self.read(item, role if role is not None else required, depth)
             for item in result_operands(sig, call.args, call.explicit)
             if item
         }
@@ -141,7 +139,7 @@ class OperandReader:
             slot.name: self.n.props.role(arg, self.local) for slot, arg in matched if slot.implicit
         }
         return {
-            _key(arg): role
+            term_span(arg): role
             for slot, arg in matched
             if not slot.nested and (role := types.get(slot.variable)) is not None
         }
@@ -158,6 +156,8 @@ class OperandReader:
         self, slots: Parameters, call: Call, receiver: list[Token] | None = None
     ) -> list[tuple[Parameter, list[Token]]]:
         matched = list(matched_operands(slots, call.args, call.explicit))
+        if self.focus is None:
+            field_arguments(self.n, matched)
         if accepts_element(slots):
             self._bind_element(call, receiver, slots, matched)
         else:
@@ -210,15 +210,15 @@ class OperandReader:
         list is available. A nested call still has its own local signature.
         """
         roles = {
-            _key(arg): slot.proof
+            term_span(arg): slot.proof
             for slot, arg in self._arguments(self._parameters(call, decl), call)
         }
         if sig:
             roles.update(self._typed_slots(call, sig))
         named, positional = partition_arguments(call.args)
         for arg in (*positional, *named.values()):
-            if _key(arg) not in forwarded and (len(arg) > 1 or _key(arg) in roles or sig):
-                self.read(arg, roles.get(_key(arg)), depth)
+            if term_span(arg) not in forwarded and (len(arg) > 1 or term_span(arg) in roles or sig):
+                self.read(arg, roles.get(term_span(arg)), depth)
 
     def _identity(self, call: Call, depth: int) -> bool:
         """For id f arg the type of f determines whether arg is a proof."""
@@ -382,7 +382,7 @@ class OperandReader:
         term, typ = annotated(tokens)
         remember_receiver(self.n.props, self.local, self.n.receiver_bindings, term)
         if required is None:
-            required = self.roles.get(_key(tokens))
+            required = self.roles.get(term_span(tokens))
         if typ and (role := self.n.props.role(typ, self.local)) is not None:
             required = role
         if required is not None and self.origins:

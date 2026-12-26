@@ -15,16 +15,20 @@ from .model import Token
 from .names import Parameter, Shape
 from .records import Projection, entries
 from .resolution import DATA
+from .scoped import operand_start
+from .sequence_literals import prefix
 from .syntax import FUN_ARROWS, outer_indices
 from .type_terms import (
     ARROWS,
     codomain,
+    group_indices,
     lambda_arrow,
     matching_pairs,
     result_forms,
     typed_binders,
     ungroup,
 )
+from .value_scope import literal_type
 
 BRANCH = FUN_ARROWS | {"then", "else", "exact", "refine", "refine'", "return"}
 
@@ -179,9 +183,17 @@ class Arguments:
             return self.end(self.t, i)
         return atom_end(self.n, i, len(self.t))
 
+    def _fields(self, shape: Shape) -> tuple[Parameter, ...]:
+        """Resolve the original field types only when a constructor is supplied."""
+        types = shape.field_types or ("",) * len(shape.fields)
+        return tuple(
+            Parameter(key, proof, shape=self.n.props.shape(owner) if owner else None)
+            for (key, proof), owner in zip(shape.fields, types, strict=True)
+        )
+
     def _apply(self, i: int, shape: Shape, explicit: bool) -> None:
         inputs = tuple(Parameter(k, None, implicit=True) for k in shape.implicits)
-        inputs += tuple(Parameter(k, role) for k, role in shape.fields)
+        inputs += self._fields(shape)
         supplied = Supplied()
         for _ in inputs:
             if (end := self._limit(i)) <= i:
@@ -196,11 +208,21 @@ class Arguments:
             i = end
         supplied.bind(inputs, explicit, self.n)
 
+    def supplied(self, first: int, end: int, shape: Shape) -> None:
+        """A complete anonymous constructor inherits its parameter's field roles."""
+        if end - first > 256:
+            return
+        while self._word(first) == "(" and self.pairs.get(first) == end - 1:
+            first += 1
+            end -= 1
+        if self._word(first) in {"⟨", "{"} and self.pairs.get(first) == end - 1:
+            self._expected(first, shape, "")
+
     def _tuple(self, i: int, shape: Shape) -> None:
         if i not in self.pairs:
             return
         end = self.pairs[i]
-        if self._converted(i):
+        if self._converted(i) or not shape.constructor:
             return
         starts = [i + 1]
         for j in outer_indices(self.t, i + 1):
@@ -210,33 +232,74 @@ class Arguments:
                 starts.append(j + 1)
         if len(starts) != len(shape.fields):
             return
-        for a, b, (_, proof) in zip(
-            starts, [z - 1 for z in starts[1:]] + [end], shape.fields, strict=True
+        for a, b, slot in zip(
+            starts, [z - 1 for z in starts[1:]] + [end], self._fields(shape), strict=True
         ):
-            self.n.argument(a, b, proof)
+            self._slot(a, b, slot)
+
+    def _slot(self, a: int, b: int, slot: Parameter) -> None:
+        # A field can have an unresolved projection type or sort. In that
+        # case the surrounding record alone cannot determine its role.
+        if slot.proof is not None:
+            self.n.argument(a, b, slot.proof, slot.shape)
+
+    def _initializer(self, first: int, end: int) -> int | None:
+        """A method can bind parameters before the assignment."""
+        for i in outer_indices(self.t, first):
+            if i >= end:
+                return None
+            if self._word(i) == ":=":
+                return i + 1
+        return None
 
     def _record(self, first: int, end: int, shape: Shape) -> None:
-        fields = dict(shape.fields)
+        shape = shape.named or shape
+        fields = {slot.name: slot for slot in self._fields(shape)}
         positions = {}
         separator = ";" if self._word(first - 1) == "where" else ","
         if self._word(first + 1) == "with":
             first += 2
-        for a, b in entries(self.t, first, end, separator, fields):
+        for a, b in entries(
+            self.t, first, end, separator, fields, partial=shape.constructor is None
+        ):
             key = canonical(self._word(a))
-            if key not in fields:
-                continue
-            # A method can bind parameters before the assignment.
-            for i in outer_indices(self.t, a + 1):
-                if i >= b:
-                    break
-                if self._word(i) == ":=":
-                    positions[key] = (i + 1, b)
-                    self.n.argument(i + 1, b, fields[key])
-                    break
-        self.n.reorder([positions[key] for key in fields if key in positions])
+            if key in fields and (start := self._initializer(a + 1, b)):
+                slot = fields[key]
+                positions[key] = (start, b)
+                self._slot(start, b, slot)
+        if shape.constructor:
+            self.n.reorder([positions[key] for key in fields if key in positions])
+
+    def _items(self, i: int) -> None:
+        """An entire element of a standard List, Array or Vector has sort Type."""
+        end = self.pairs.get(i)
+        if end is None or end <= i + 1:
+            return
+        marker = prefix(self.t, i)
+        # An index or the lemma list of a tactic can have a different role.
+        if not marker and not operand_start(self.t, i):
+            return
+        if not literal_type(self.n.scope_at(i), marker):
+            return
+        first = i + 1
+        for j in group_indices(self.t, self.pairs, first, end) + [end]:
+            if j == end or self._word(j) == ",":
+                self._element(first, j)
+                first = j + 1
+
+    def _element(self, first: int, end: int) -> None:
+        # In `[(by ..) ▸ n]` it is only the complete transport that supplies
+        # data. Pass through parentheses only if they enclose the whole item.
+        while self._word(first) == "(" and self.pairs.get(first) == end - 1:
+            first += 1
+            end -= 1
+        if first < end and self._word(first) in {"by", "sorry", "admit"}:
+            self.n.argument(first, end, False)
 
     def _known(self, i: int, name: str) -> None:
-        if name == "'" and self._word(i - 1) == "]":
+        if name == "[":
+            self._items(i)
+        elif name == "'" and self._word(i - 1) == "]":
             self.n.argument(i + 1, self._limit(i + 1), True)
         elif vector_suffix(self.t, i, len(self.t)):
             if name == "#":

@@ -5,11 +5,19 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
+from .init_shapes import BUILTINS
 from .model import Token
 from .prop_types import PropNames
 from .records import Projection
-from .resolution import BUILTINS
-from .type_terms import ARROWS, LOW_PRECEDENCE, group_indices, matching_pairs, result_forms, ungroup
+from .type_terms import (
+    ARROWS,
+    LOW_PRECEDENCE,
+    group_indices,
+    matching_pairs,
+    result_forms,
+    subtype_carrier,
+    ungroup,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,14 +25,6 @@ class Pair:
     first: Pair | None = None
     second: Pair | None = None
     property: bool = False
-
-
-def _carrier(t: list[Token], indices: list[int]) -> list[Token] | None:
-    """A missing annotation leaves the carrier unknown but still supplies a property."""
-    for i in indices:
-        if t[i].value == "/" and t[i + 1].value == "/" and t[i].end == t[i + 1].start:
-            return t[3:i] if i > 3 and t[2].value == ":" else []
-    return None
 
 
 def _pair(t: list[Token], props: PropNames, depth: int) -> Pair | None:
@@ -40,10 +40,8 @@ def _pair(t: list[Token], props: PropNames, depth: int) -> Pair | None:
     for i in outer:
         if t[i].value == "×":
             return Pair(_pair(t[:i], props, depth + 1), _pair(t[i + 1 :], props, depth + 1))
-    if t[0].value == "{" and pairs.get(0) == len(t) - 1:
-        carrier = _carrier(t, group_indices(t, pairs, 1, len(t) - 1))
-        if carrier is not None:
-            return Pair(_pair(carrier, props, depth + 1), property=True)
+    if (carrier := subtype_carrier(t)) is not None:
+        return Pair(_pair(carrier, props, depth + 1), property=True)
     name = t[0].value.removeprefix("_root_.")
     if name in {"Fin", "Subtype"} and props.shape(t[0].value) == BUILTINS[name]:
         return Pair(property=True)

@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from .application_terms import Call
+from .application_terms import Call, application
 from .call_groups import function_alias, partial_inputs
-from .identifiers import canonical
+from .identifiers import canonical, first_component
+from .input_links import linked
 from .input_roles import function_domain
 from .model import Token
-from .names import Arity, Declaration, Parameter, Parameters
+from .names import Arity, Declaration, Exports, Parameter, Parameters
 from .specialization import arity
 from .type_terms import codomain, is_predicate_type, ungroup
 from .value_scope import ValueScope, complete_application
@@ -115,3 +116,53 @@ def called_alias(scope: ValueScope, decl: Declaration, call: Call) -> Declaratio
         owner = alias.function_result
         alias = scope._head(owner, None)
     return Declaration(False)
+
+
+def bound_method(decl: Declaration) -> Declaration | None:
+    """Drop a supplied dot receiver, keeping the arity before the result alias."""
+    if not decl.receiver_type or decl.predicate or decl.witness:
+        return None
+    if not any(slot.receiver for slot in decl.inputs):
+        return None
+    slots = tuple(slot for slot in linked(decl.inputs) if not slot.receiver)
+    shape = decl.arity
+    if shape and shape.total:
+        shape = Arity(max(0, shape.required - 1), shape.total - 1)
+    return replace(decl, inputs=slots, arity=shape)
+
+
+def method_value(scope: ValueScope, decl: Declaration, call: Call) -> Declaration | None:
+    """A method can return another callable, even when no more arguments are written."""
+    if not (bound := bound_method(decl)):
+        return None
+    if result := called_alias(scope, bound, call):
+        return result
+    if (
+        not bound.inputs
+        and not call.args
+        or complete_application(bound.inputs, call.args, call.explicit)
+    ):
+        return replace(bound, arity=None, inputs=(), data_result=True)
+    return None
+
+
+def dot_result(
+    scope: ValueScope, env: Exports, call: Call, decl: Declaration
+) -> Declaration | None:
+    """Distinguish a method from the full declaration named in prefix notation."""
+    if "." not in call.name or not decl.receiver_type or call.explicit:
+        return None
+    if first_component(call.name) not in env and scope._find(call.name, None) is decl:
+        return None
+    return method_value(scope, decl, call)
+
+
+def applied_local(scope: ValueScope, rhs: list[Token], local: Exports | None) -> Declaration | None:
+    """Keep the result type when a local application is saved for a later dot."""
+    if not local or not 1 <= len(rhs) <= 96 or first_component(rhs[0].value) not in local:
+        return None
+    if not (call := application(rhs)) or not call.args:
+        return None
+    head = scope._head(call.name, local)
+    called = dot_result(scope, local, call, head) or called_alias(scope, head, call)
+    return called if called and called.receiver_type else None

@@ -31,7 +31,9 @@ def bound_value(binding: Binding, scope: PropNames, inner: Exports) -> Declarati
     _, header, typ, value, _ = binding
     if typ and not placeholder(typ):
         decl = typed_callback(scope, typ, inner, header)
-        return with_inputs(scope, decl, inner, header, []) if header else decl
+        if header and not decl.result_element_inputs:
+            return with_inputs(scope, decl, inner, header, [])
+        return decl
     decl = scope.inferred(value, inner) if header else _alias(scope, inner, value)
     return with_inputs(scope, decl, inner, header, value)
 

@@ -10,7 +10,7 @@ from .default_types import retained_types
 from .domain_names import mentioned, parameter_group
 from .identifiers import canonical, first_component
 from .model import Token
-from .names import Declaration, Exports, Parameter, Parameters, Uses, Variable
+from .names import Declaration, Exports, Parameter, Parameters, Shape, Uses, Variable
 from .specialization import optional_parts
 from .syntax import LOCAL_BINDINGS, signature_tokens
 from .type_terms import (
@@ -18,8 +18,10 @@ from .type_terms import (
     Binding,
     arrow_domains,
     codomain,
+    group_indices,
     local_binding,
     matching_pairs,
+    subtype_carrier,
     typed_binders,
     ungroup,
 )
@@ -114,6 +116,32 @@ def domain_dependencies(
     return Uses(tuple(bound), tuple(sorted(retained)))
 
 
+def _subtype_shape(scope: InputScope, local: Exports, carrier: list[Token]) -> Shape | None:
+    shape = scope._head("_root_.Subtype", None).shape
+    if shape and carrier and scope.role(carrier, local) is True:
+        return replace(shape, fields=(("val", True), ("property", True)))
+    return shape
+
+
+def input_shape(scope: InputScope, typ: list[Token], local: Exports) -> Shape | None:
+    """Retain the constructor of a direct data parameter, never its arrow result."""
+    if not 1 <= len(typ) <= 96:
+        return None
+    term = ungroup(typ)
+    if not term:
+        return None
+    if (carrier := subtype_carrier(term)) is not None:
+        return _subtype_shape(scope, local, carrier)
+    if term[0].kind != "ident":
+        return None
+    shape = scope._head(canonical(term[0].value), local).shape
+    if shape and len(term) > 1:
+        for i in group_indices(term, matching_pairs(term), 1, len(term)):
+            if term[i].kind == "symbol" and term[i].value not in {"(", "{"}:
+                return None
+    return shape
+
+
 def local_inputs(
     scope: InputScope, fields: list[tuple[str, list[Token]]], outer: Exports
 ) -> tuple[Parameters, Exports]:
@@ -132,6 +160,7 @@ def _resolve(
     previous = None
     value = Declaration(False)
     role = None
+    shape = None
     deps = Uses()
     default: list[Token] = []
     for name, domain in fields:
@@ -140,12 +169,18 @@ def _resolve(
             typ, optional = input_domain(scope, domain, local)
             default = assigned or optional
             role = scope.role(typ, local)
+            shape = input_shape(scope, typ, local) if role is False else None
             value = with_default(scope, scope.binding(typ, local), default, local)
             deps = domain_dependencies(scope, typ, local, section=False) if local else Uses()
         name = canonical(name)
         inputs.append(
             Parameter(
-                name, role, defaulted=bool(default), domain=deps, initializer=value.initializer
+                name,
+                role,
+                defaulted=bool(default),
+                domain=deps,
+                initializer=value.initializer,
+                shape=shape,
             )
         )
         if name and name != "_":

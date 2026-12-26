@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .application_terms import applied_lambda, data_result, piped_lambda, placeholder
-from .collection_types import callable_elements, collection_value
+from .collection_types import callable_elements, collection_alias, collection_value
 from .cslib_syntax import judgment
 from .domain_names import DOMAIN_LIMIT, shadows_type
 from .identifiers import canonical
@@ -35,10 +35,11 @@ from .type_terms import (
     let_parts,
     local_binding,
     result_forms,
+    subtype_carrier,
     typed_binders,
     ungroup,
 )
-from .typed_aliases import alias_signature
+from .typed_aliases import alias_signature, applied_local
 from .value_scope import ValueScope
 
 DATA_TYPES = DATA.union(SCALAR_TYPES)
@@ -78,8 +79,7 @@ class PropNames(ValueScope):
         if decl.predicate and not decl.arity and len(typ) > 1:
             decl = replace(decl, arity=arity([], typ))
         result = self._receiver(self._collection(typ, decl, binders), typ)
-        if not header:
-            result = callable_elements(self, ungroup(typ), binders, result)
+        result = callable_elements(self, ungroup(typ), binders, result, header)
         # A supplied family such as (Payload : Prop → Type) returns a
         # data type after its last argument, whatever its local name.
         if result.receiver_type == "_root_.Type" and len(typ) > 1:
@@ -149,7 +149,7 @@ class PropNames(ValueScope):
             return True
         # A type variable introduced by (α : Type) requires a program
         # value. A bare Sort u can still be Prop and must stay unresolved.
-        if self._data_application(term, local):
+        if self._data_application(term, local) or subtype_carrier(term) is not None:
             return False
         return False if known_result(scalar_types(domain, self._scope_active), DATA_TYPES) else None
 
@@ -261,6 +261,7 @@ class PropNames(ValueScope):
             decl = replace(decl, data_family=True)
         if cmd.kind == "abbrev" and not sig.inputs:
             decl = self._family_alias(cmd.tokens[body:], decl)
+            decl = collection_alias(self, cmd.tokens[body:], decl)
         self.names.register(name, decl, record.projections, scope.exposed(cmd))
 
     def binding_result(
@@ -293,7 +294,14 @@ class PropNames(ValueScope):
             body, inner = self.binding_result(binding, local, depth)
             return self.inferred(body, inner, protected, depth + 1)
         if collection := collection_value(self, rhs, local, self.binding):
-            return replace(collection, protected=protected, arity=Arity(0, 0))
+            return replace(collection, protected=protected, arity=collection.arity or Arity(0, 0))
+        if called := applied_local(self, rhs, local):
+            return replace(called, protected=protected, arity=Arity(0, 0))
+        return self._inferred_alias(rhs, local, protected, depth)
+
+    def _inferred_alias(
+        self, rhs: list[Token], local: Exports | None, protected: bool, depth: int
+    ) -> Declaration:
         inputs, data, receiver = self._alias_inputs(rhs, local)
         predicate = bool(self._unapplied(rhs, local)) or self.proposition(rhs, local, depth)
         return Declaration(

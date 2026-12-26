@@ -194,9 +194,12 @@ def _arguments(
         return [values]
     if len(args) != count:
         return []
-    if any(len(v) == 1 and v[0].kind == "symbol" for v in args):
-        return []
-    return args
+    return args if atomic_arguments(args) else []
+
+
+def atomic_arguments(args: list[list[Token]]) -> bool:
+    """Avoid consuming an infix or a following projection as a function argument."""
+    return all(len(v) != 1 or v[0].kind != "symbol" for v in args)
 
 
 Inputs = list[tuple[str, list[Token], list[Token]]]
@@ -223,3 +226,14 @@ def applied_lambda(
         return None
     inputs = [(name, typ, value) for (name, typ), (_, value) in zip(params, given, strict=True)]
     return inputs, tokens[3 + arrow : end]
+
+
+def direct_hole(tokens: list[Token]) -> Token | None:
+    """Return the site of a bare or tactic-wrapped data placeholder."""
+    if not 1 <= len(tokens) <= 96:
+        return None
+    term = ungroup(tokens)
+    if not term or term[-1].value not in {"sorry", "admit"}:
+        return None
+    words = [t.value for t in term[:-1]]
+    return term[-1] if words in ([], ["by", "exact"], ["by"]) else None

@@ -17,6 +17,10 @@
   Track the arguments that remain after an explicit fee replaces a
   default. Check inputs in constructor fields, including the numbers
   that set a finite bound. Try [the trip exercise](docs/function-results.md).
+- Trace a function inside a returned list, option, array or vector.
+  Follow nested calls and distinguish the row number in a `Fin` field
+  from its proof. Keep field labels and proof-only references out of
+  **Uses**. Try [the fare and seat exercise](docs/returned-collections.md).
 - Follow a selected function's proof and program arguments through
   named types, list and array operations, and option lookups. Keep
   missing amounts visible inside callbacks and simple tactic wrappers.

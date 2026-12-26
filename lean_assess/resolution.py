@@ -7,6 +7,7 @@ from dataclasses import dataclass, field, replace
 from itertools import chain
 
 from .identifiers import KEYWORDS, canonical, first_component, parent_name
+from .init_shapes import BUILTINS
 from .input_links import linked
 from .lexer import BOOL_LITERALS
 from .library import INPUT_NAMES, LIBRARY, PROPS, PUBLIC_NAMES, STANDARD
@@ -18,7 +19,6 @@ from .names import (
     Namespaces,
     OpenNames,
     Parameters,
-    Shape,
     TypeParameter,
     Variable,
     named_receiver,
@@ -48,6 +48,8 @@ DATA = {
     "Array",
     "Option",
     "Fin",
+    "BitVec",
+    "Setoid",
     "IO",
     "EIO",
     "Except",
@@ -66,18 +68,25 @@ DATA = {
 }
 
 
-BUILTINS = {
-    "Char": Shape((("val", False), ("isValidChar_val", True))),
-    "Fin": Shape((("val", False), ("isLt", True)), ("n",)),
-    "String": Shape((("toByteArray", False), ("isValidUTF8", True)), constructor="ofByteArray"),
-    "Subtype": Shape((("val", False), ("property", True)), ("α", "p")),
-}
-
 # Ordinary type arguments of the primitive data names above. For example
 # Subtype takes the property explicitly and infers the carrier.
 DATA_INPUTS = dict.fromkeys(DATA, 0)
 DATA_INPUTS.update(
-    dict.fromkeys(("Array", "Decidable", "Fin", "IO", "Inhabited", "List", "Option", "Subtype"), 1)
+    dict.fromkeys(
+        (
+            "Array",
+            "BitVec",
+            "Decidable",
+            "Fin",
+            "IO",
+            "Inhabited",
+            "List",
+            "Option",
+            "Setoid",
+            "Subtype",
+        ),
+        1,
+    )
 )
 DATA_INPUTS.update(dict.fromkeys(("EIO", "Except", "Prod", "PProd", "PSum", "Vector"), 2))
 # In iterator methods, Total names an enclosing structure. Std.Total

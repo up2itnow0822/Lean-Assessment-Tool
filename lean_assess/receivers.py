@@ -12,6 +12,7 @@ from .names import Declaration, Exports
 from .pattern_fields import matched_fields
 from .receiver_values import grouped_owner, inferred_member, inferred_members
 from .records import Projection
+from .sequence_literals import prefix
 from .syntax import FUN_ARROWS, outer_indices
 from .type_terms import ARROWS, arrow_domains, group_span
 from .value_scope import literal_receiver, literal_type
@@ -120,12 +121,13 @@ class Receivers(LocalScopes):
         for i, stop in self.n.pairs.items():
             if i < start or self._word(i) != "[":
                 continue
-            left = i - int(i > start and self._word(i - 1) == "#")
+            marker = prefix(self.t, i) if i > start else ""
+            left = i - int(bool(marker))
             if left == i and self._indexing(i, start):
                 continue
             if (dot := self._dot(start, left, stop)) is None:
                 continue
-            if owner := literal_type(self.n.scope_at(i), left != i):
+            if owner := literal_type(self.n.scope_at(i), marker):
                 yield left, dot + 1, canonical(self._word(dot + 1)), owner
 
     def grouped_receivers(self, start: int) -> Iterator[tuple[int, int, str, Declaration | None]]:

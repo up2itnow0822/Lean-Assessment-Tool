@@ -440,7 +440,7 @@ predict accuracy on a new library.
 ### What the package reads
 
 [The generator](../tools/export_cslib.py) reads just the 351 library
-modules. Its output records 6,616 public names and signatures and 86
+modules. Its output records 6,636 public names and signatures and 86
 notation forms, with module dependencies and content digests. No example
 labels, test files, implementations or proofs are needed at runtime.
 The reader follows the selected sources first. A missing import can use

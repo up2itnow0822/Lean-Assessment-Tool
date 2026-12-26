@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from .application_terms import applied_lambda, atoms, data_result, placeholder
+from .application_terms import applied_lambda, atomic_arguments, atoms, data_result, placeholder
 from .case_fields import (
     _DATA,
     _FIELDS,
@@ -17,6 +17,7 @@ from .case_fields import (
     _introduce,
     _sequence,
     accessor_arguments,
+    same_receiver,
     select,
 )
 from .case_terms import Arm, alternatives, separate
@@ -24,15 +25,17 @@ from .collection_types import transformed
 from .identifiers import canonical, components, first_component
 from .input_links import as_value
 from .local_terms import proof_value
-from .mapped_calls import identity_value
+from .mapped_calls import returned_call
 from .model import Token
 from .names import Declaration, Exports, TypeArguments
-from .operator_results import operator_result
+from .operator_results import numeral, operator_result
 from .prop_types import DATA_TYPES, PropNames
+from .sequence_literals import opener
 from .signature_terms import Call, annotated, application, tactic_result
-from .type_arguments import matched_operands, result_operands, signature_of
+from .type_arguments import matched_operands, signature_of
 from .type_terms import group_indices, local_binding, matching_pairs, ungroup
-from .typed_aliases import called_alias
+from .typed_aliases import called_alias, dot_result, method_value
+from .value_scope import complete_application, literal_receiver
 
 
 def declared(
@@ -76,6 +79,13 @@ def _called_value(scope: PropNames, env: Exports, call: Call, decl: Declaration)
     # result. The variable's own namespace does not carry through the call.
     if decl is env.get(call.name) and decl.receiver_type and not decl.arity:
         return _UNKNOWN
+    if (
+        decl.receiver_type
+        and not decl.witness
+        and not decl.predicate
+        and complete_application(decl.inputs, call.args, call.explicit)
+    ):
+        return replace(decl, arity=None, inputs=(), data_result=True)
     return decl
 
 
@@ -88,11 +98,12 @@ def _constructor(
     if not sig:
         return _called_value(scope, env, call, decl)
     if sig.direct_result:
-        if (pair := identity_value(scope, env, call)) and pair[1]:
-            fn = subject(scope, env, pair[0], depth + 1)
-            return called_alias(scope, fn, Call(name, pair[1], False)) or _UNKNOWN
-        values = list(result_operands(sig, call.args, call.explicit))
-        return subject(scope, env, values[0], depth + 1) if len(values) == 1 else decl
+        if not (pair := returned_call(sig, call)):
+            return decl
+        fn = subject(scope, env, pair[0], depth + 1)
+        if not pair[1]:
+            return fn
+        return _called_value(scope, env, Call(name, pair[1], False), fn)
     owner = CONSTRUCTORS.get(name.removeprefix("_root_."))
     if not owner or shadowed or scope._visible(name):
         return decl
@@ -150,7 +161,9 @@ def _local(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Dec
 
 
 def _apply(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Declaration | None:
-    if term[0].value == "(" and (fn := applied_lambda(term, scope.notation.argument)):
+    if term[0].value != "(":
+        return None
+    if fn := applied_lambda(term, scope.notation.argument):
         params, body = fn
         inner = dict(env)
         for name, typ, value in params:
@@ -160,7 +173,22 @@ def _apply(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Dec
                 else subject(scope, env, value, depth)
             )
         return subject(scope, inner, body, depth)
-    return None
+    return _annotated_call(scope, env, term)
+
+
+def _annotated_call(scope: PropNames, env: Exports, term: list[Token]) -> Declaration | None:
+    if len(term) > 96 or not any(t.value == ":" for t in term):
+        return None
+    end = matching_pairs(term).get(0, len(term))
+    if end + 1 >= len(term) or not (typ := annotated(term[: end + 1])[1]):
+        return None
+    args = atoms(term[end + 1 :])
+    fn = declared(scope, typ, env)
+    return (
+        called_alias(scope, fn, Call("", args, False))
+        if fn.inputs and atomic_arguments(args)
+        else None
+    )
 
 
 def _common(values: list[Declaration]) -> Declaration:
@@ -181,7 +209,7 @@ def _common(values: list[Declaration]) -> Declaration:
         memo[key] = _UNKNOWN
         if all(v.witness for v in parts):
             result = _PROOF
-        elif _same_receiver(parts):
+        elif same_receiver(parts):
             result = first
         elif _same_container(parts):
             fields = zip(*(v.components for v in parts), strict=True)
@@ -194,12 +222,6 @@ def _common(values: list[Declaration]) -> Declaration:
         return result
 
     return merge(tuple(values))
-
-
-def _same_receiver(parts: tuple[Declaration, ...]) -> bool:
-    # Avoid structural equality on containers. They can share subtrees.
-    first = parts[0]
-    return bool(first.receiver_type) and all(not v.components and v == first for v in parts)
 
 
 def _data_member(value: Declaration) -> bool:
@@ -216,6 +238,16 @@ def _same_container(parts: tuple[Declaration, ...]) -> bool:
     )
 
 
+def _product(scope: PropNames, env: Exports, items: list[list[Token]], depth: int) -> Declaration:
+    fields = [
+        Declaration(False, receiver_type="_root_.Nat", data_result=True)
+        if numeral(scope, x)
+        else subject(scope, env, x, depth + 1)
+        for x in items
+    ]
+    return _container("Prod", fields)
+
+
 def _value(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Declaration:
     if bound := _local(scope, env, term, depth + 1):
         return bound
@@ -224,7 +256,7 @@ def _value(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Dec
     if scope.proof_alias(term, env) or proof_value(term, scope, env):
         return _PROOF
     if len(items := separate(term)) > 1:
-        return _container("Prod", [subject(scope, env, x, depth + 1) for x in items])
+        return _product(scope, env, items, depth)
     if result := operator_result(
         scope, env, term, lambda part: subject(scope, env, part, depth + 1)
     ):
@@ -242,6 +274,8 @@ def _applied_value(scope: PropNames, env: Exports, call: Call, depth: int) -> De
     decl = scope._head(call.name, env)
     if result := transformed(scope, env, call, decl):
         return result
+    if direct := dot_result(scope, env, call, decl):
+        return direct
     if call.args:
         return _constructor(scope, env, call, decl, depth)
     # A value stored in a container is already evaluated. A bare name
@@ -283,7 +317,7 @@ def _suffix(env: Exports, term: list[Token]) -> Declaration | None:
 def _indexed(
     scope: PropNames, env: Exports, term: list[Token], pairs: dict[int, int], depth: int
 ) -> Declaration | None:
-    first = int(term[0].value == "#")
+    first = opener(term)
     end = pairs.get(first, first) + 1
     marker = term[-1].value if term[-1].value in {"!", "?"} else ""
     if end < len(term) and (
@@ -291,9 +325,12 @@ def _indexed(
     ):
         return None
     if term[first].value == "[" and first in pairs:
+        literal = literal_receiver(scope, term[:end])
+        if not literal:
+            return None
         item = separate(term[first + 1 : end - 1])[0]
         member = subject(scope, env, item, depth + 1)
-        value = _container("Array" if first else "List", [member])
+        value = _container(literal.receiver_type.removeprefix("_root_."), [member])
         if end == len(term):
             return value
     elif end < len(term):
@@ -307,7 +344,7 @@ def _indexed(
 
 def _receiver_end(term: list[Token], pairs: dict[int, int]) -> int:
     """An index or its optional marker belongs to the receiver of the next dot."""
-    first = int(term[0].value == "#")
+    first = opener(term)
     end = pairs.get(first, first) + 1
     if end < len(term) and term[end].value == "[" and end in pairs:
         end = pairs[end] + 1
@@ -355,11 +392,16 @@ def _chain(
         fields.extend(components(canonical(term[end + 1].value)))
         end += 2
     arguments = atoms(term[end:])
-    if len(fields) == 1 and value.components and value.receiver_type:
+    if len(fields) == 1 and value.receiver_type:
         path = fields[0]
         method = scope._project(value, path)
-        if item := transformed(scope, env, Call(path, arguments, False), method, value):
+        call = Call(path, arguments, False)
+        if (value.components or method.result_element_inputs) and (
+            item := transformed(scope, env, call, method, value)
+        ):
             return item
+        if result := method_value(scope, method, call):
+            return result
     return select(value, fields, arguments)
 
 

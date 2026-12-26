@@ -25,6 +25,7 @@ from .input_roles import (
     domain_dependencies,
     function_inputs,
     input_domain,
+    input_shape,
     named_inputs,
     with_default,
 )
@@ -386,6 +387,7 @@ class _Binders:
         self.infer(domain)
         self.scope.infer_proposition(domain, self.local)
         proof = self.scope.role(domain, self.local)
+        shape = input_shape(self.scope, domain, self.local) if proof is False else None
         receiver = not implicit and _receiver_type(domain, self.owner, self.scope)
         decl = self.scope.binding(domain, self.local) if domain else Declaration(False)
         default = assigned or optional
@@ -402,6 +404,7 @@ class _Binders:
                     defaulted=bool(default),
                     domain=deps,
                     initializer=decl.initializer,
+                    shape=shape,
                 )
             )
             if receiver:

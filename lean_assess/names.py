@@ -24,11 +24,13 @@ class TypeParameter:
 
 @dataclass(frozen=True, slots=True)
 class Shape:
-    """The explicit fields of a known data constructor, in declaration order."""
+    """Known fields. A missing constructor permits named initializers only."""
 
-    fields: tuple[tuple[str, bool], ...]
+    fields: tuple[tuple[str, bool | None], ...]
     implicits: tuple[str, ...] = ()
-    constructor: str = "mk"
+    constructor: str | None = "mk"
+    field_types: tuple[str, ...] = ()
+    named: Shape | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,6 +103,7 @@ class Parameter:
     domain: Uses = Uses()
     initializer: Uses = Uses()
     links: InputLinks | None = None
+    shape: Shape | None = None
 
     @property
     def depends_on(self) -> tuple[str, ...]:
@@ -137,15 +140,13 @@ class Declaration:
     # An alias for a type such as State → Prop is data. A value of
     # that type can be used as a predicate once its arguments are supplied.
     predicate_domain: Arity | None = None
-    # A name for a function type is itself a type. Only its inhabitants
-    # accept these arguments.
+    # Only inhabitants of a function type accept its arguments.
     function_domain: Parameters = ()
     # The result of a function alias may have its own method namespace.
     function_result: str = ""
     polymorphic_product: bool = False
     data_family: bool = False
-    # Preserve the written owner. Consult a reducible type alias only
-    # when the namespace of that owner has no matching member.
+    # Follow an alias only after checking the written owner for the method.
     alias_of: str = ""
     element_type: str = ""
     # Parameters after projection through an actual record. A direct

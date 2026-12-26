@@ -22,6 +22,7 @@ from .identifiers import canonical, first_component
 from .model import Token
 from .number_operators import OPERATORS
 from .number_types import NumberTypes
+from .sequence_literals import PREFIXES, opener
 from .type_arguments import matched_operands, result_operands, signature_of
 from .type_terms import (
     Binding,
@@ -80,7 +81,7 @@ def _index(
     receiver: list[Token], expr: list[Token], names: frozenset[str], when: _Time, right: bool
 ) -> Input | None:
     """An earlier operand can constrain GetElem before its instance is chosen."""
-    start = int(receiver[0].value == "#")
+    start = opener(receiver)
     if len(receiver) <= start or receiver[start].value != "[":
         return None
     end = matching_pairs(receiver).get(start)
@@ -211,7 +212,7 @@ class _Formal:
         if not any(k == name for _, k in free_references(body)):
             return self._read(value, _Time.CALL)
         bare = ungroup(value)
-        if bare and bare[0].value in {"[", "#"}:
+        if bare and bare[0].value in {"[", *PREFIXES}:
             index = _index(bare, body, self.names, when, right)
             return index
         if self._bare(value):

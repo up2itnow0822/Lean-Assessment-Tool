@@ -13,6 +13,7 @@ from .library import LIBRARY
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters
 from .prop_types import PropNames
+from .sequence_literals import opener
 from .type_arguments import signature_of
 from .type_terms import group_indices, matching_pairs, ungroup
 from .value_scope import complete_application, literal_receiver
@@ -74,7 +75,12 @@ class Receiver(NamedTuple):
         if self.owner or not self.term:
             return self.owner
         term = ungroup(self.term)
-        if len(term) == 1 and (prefix := parent_name(canonical(term[0].value))) and prefix in env:
+        if (
+            len(term) == 1
+            and (prefix := parent_name(canonical(term[0].value)))
+            and prefix in env
+            and not scope._head(canonical(term[0].value), env).result_element_inputs
+        ):
             return env[prefix]
         # Keep the complete (value : type) group, including its parentheses.
         return subject(scope, env, self.term)
@@ -98,8 +104,8 @@ def _element(
 ) -> Parameters:
     term = ungroup(receiver.term)
     if term and literal_receiver(scope, term):
-        start = 2 if term[0].value == "#" else 1
-        # Every element of a list or array has the same type.
+        start = opener(term) + 1
+        # Every element of a list, array or vector has the same type.
         for item in separate(term[start:-1]):
             if inputs := resolve(item):
                 return inputs
@@ -158,7 +164,7 @@ def indirect_head(tokens: list[Token], start: int, pairs: dict[int, int]) -> tup
     The first boundary ends the receiver. The second includes the method
     consuming it. A direct index already yields the selected function.
     """
-    first = start + int(tokens[start].value == "#")
+    first = opener(tokens, start)
     end = pairs.get(first, first) + 1
     if end >= len(tokens):
         return None
