@@ -56,6 +56,20 @@ def written_carrier(term: list[Token]) -> list[Token] | None:
     return bindings[0][1] if len(bindings) == 1 else None
 
 
+def product_fields(
+    scope: InputScope, local: Exports, term: list[Token]
+) -> tuple[list[Token], list[Token], bool | None, bool | None] | None:
+    """Use the domains of Lean's PProd in order, even when only one is a proof."""
+    head = canonical(term[0].value)
+    if not scope._head(head, local, 2).polymorphic_product:
+        return None
+    terms = atoms(term[1:])
+    if len(terms) != 2:
+        return None
+    a, b = terms
+    return a, b, scope.role(a, local), scope.role(b, local)
+
+
 @dataclass(slots=True)
 class Layout:
     scope: InputScope
@@ -77,7 +91,7 @@ class Layout:
 
     def _application(self, head: str, term: list[Token], outer: list[int], depth: int) -> FieldType:
         owner = head.removeprefix("_root_.")
-        if owner == "Prod":
+        if owner in {"Prod", "PProd"}:
             return self._named_product(head, term, depth)
         if (carrier := written_carrier(term)) is not None and (
             head == "{" or self._standard(head, "Subtype")
@@ -108,6 +122,16 @@ class Layout:
         return self._product(term[:comma], term[comma + 1 :], depth) if comma else None
 
     def _named_product(self, head: str, term: list[Token], depth: int) -> FieldType:
+        if head.removeprefix("_root_.") == "PProd" and (
+            pair := product_fields(self.scope, self.local, term)
+        ):
+            a, b, x, y = pair
+            return Shape(
+                (("fst", x), ("snd", y)),
+                ("α", "β"),
+                field_types=(self.read(a, depth + 1), self.read(b, depth + 1)),
+                polymorphic_product=True,
+            )
         if not self._standard(head, "Prod"):
             return self._record(head, term, depth)
         parts = atoms(term[1:])
@@ -170,6 +194,9 @@ def parameter_type(
     if role is True:
         return True, None
     shape = input_shape(scope, typ, local)
+    if shape and shape.polymorphic_product and any(proof is False for _, proof in shape.fields):
+        # The sort of PProd is the maximum. One data component suffices.
+        return False, shape
     if role is False or (shape and (shape.product or shape.callback)):
         return False, shape
     return None, None

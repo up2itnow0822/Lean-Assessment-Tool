@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
+from itertools import islice
 
 from .application_terms import Call, atomic_arguments, operands, outer_pipes
 from .case_fields import _FIELDS, _UNKNOWN, _container, _element, _field, _sequence
 from .case_terms import separate
-from .collection_types import pending_getter, transformed
+from .collection_types import pending_getter, pending_projection, transformed
+from .identifiers import components, first_component, parent_name
 from .mapped_calls import apply_inputs
 from .mapped_wrappers import available
 from .model import Token
@@ -33,6 +35,37 @@ def core_value(scope: ValueScope, value: Declaration) -> Declaration:
         if target.removeprefix("_root_.") in CONTAINERS | {"Prod"}:
             return replace(value, receiver_type=target)
     return value
+
+
+def _file_prefix(scope: ValueScope, name: str) -> tuple[str, Declaration] | None:
+    for _ in range(12):
+        name = parent_name(name)
+        if not name or name == "_root_":
+            break
+        if value := scope._find(name, None):
+            return (name, value) if value.components or value.value_shape else None
+    return None
+
+
+def selection_base(
+    scope: ValueScope, env: Exports, name: str
+) -> tuple[Declaration, list[str]] | None:
+    """A local shadows file values. Otherwise start at the longest declared prefix."""
+    base = first_component(name)
+    if base == name:
+        return None
+    value = env.get(base)
+    if not value and (bound := scope.section_variable(base)):
+        value = bound.declaration
+    if not value:
+        if scope._find(name, None) or not (entry := _file_prefix(scope, name)):
+            return None
+        base, value = entry
+    if value.arity and value.arity.required:
+        return None
+    if core_value(scope, value).receiver_type.removeprefix("_root_.") not in _FIELDS:
+        return None
+    return value, list(islice(components(name[len(base) + 1 :]), 25))
 
 
 def after_select(
@@ -223,11 +256,9 @@ def _projected_field(
 ) -> Declaration | None:
     if key.startswith("Prod.") and (signature := layouts().get(key)):
         match = match_layout(signature, call, None)
-        if (
-            match
-            and not match.missing
-            and (field := projected_product(scope, env, key, match, resolve))
-        ):
+        if match and (field := projected_product(scope, env, key, match, resolve)):
+            if match.missing:
+                return pending_projection(key, match, field)
             return after_select(scope, field, match.rest, resolve)
     return _plain_field(scope, call._replace(name=key), resolve)
 
@@ -323,15 +354,8 @@ def _last(
             return item
         if result := method_value(scope, method, call):
             return result
-        # A method with an inferred result still declares its own inputs.
-        # Its receiver is already filled, even when the method itself is saved.
-        if (
-            value.inputs
-            and not arguments
-            and not method.witness
-            and (slots := scope.method(value, path))
-        ):
-            return Declaration(False, inputs=slots)
+        if result := _remaining_method(scope, value, method, call):
+            return result
     receiver = core_value(scope, value)
     owner = receiver.receiver_type.removeprefix("_root_.")
     if _element(owner, path):
@@ -339,6 +363,18 @@ def _last(
         args = match_layout(layouts()[key], Call(key, arguments, False), [])
         return _element_result(scope, env, receiver, key, args, resolve) if args else None
     return after_select(scope, _field(receiver, path), arguments, resolve)
+
+
+def _remaining_method(
+    scope: ValueScope, value: Declaration, method: Declaration, call: Call
+) -> Declaration | None:
+    """An inferred result still has written inputs, even on a non-callable field."""
+    if method.witness or not (method.arity or value.inputs or method.field_inputs):
+        return None
+    slots = scope.method(value, call.name)
+    if call.args:
+        slots = apply_inputs(slots, call) if atomic_arguments(call.args) else ()
+    return Declaration(False, inputs=slots) if slots else None
 
 
 def indexed(

@@ -22,7 +22,10 @@ def _goals(layout: Pair) -> dict[str, Field]:
         # Lean's constructor solves independent goals first. The
         # property depends on the metavariable for the actual value.
         return {"property": Field(None, True), "val": Field(layout.first, layout.first_proof)}
-    return {"fst": Field(layout.first), "snd": Field(layout.second)}
+    return {
+        "fst": Field(layout.first, layout.first_proof),
+        "snd": Field(layout.second, layout.second_proof),
+    }
 
 
 class PairSteps(Steps):

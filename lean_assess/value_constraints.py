@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from .application_terms import Call, application, outer_pipes, placeholder
+from .case_terms import separate
 from .lambda_applications import defaults_first, invoke
 from .model import Token
 from .names import Declaration, Exports, TypeArguments, member_owners
@@ -71,6 +72,9 @@ def _fixed(scope: ValueScope, env: Exports, term: list[Token]) -> bool:
         return False
     if len(term) == 1:
         return True
+    if len(separate(term)) > 1:
+        # A tuple literal can receive an expected type for each component.
+        return False
     if term[0].value == "let":
         return _let_result(scope, env, term)
     if fn := invoke(scope, term):
@@ -172,9 +176,7 @@ def _matching_product(scope: ValueScope, actual: Declaration, written: Declarati
         left, right = pending.pop()
         if not left.receiver_type or left.inputs != right.inputs or left.deferred_projection:
             return False
-        if left.receiver_type != right.receiver_type and not related(
-            scope, left.receiver_type, right.receiver_type
-        ):
+        if not _matching_owner(scope, left, right):
             return False
         if len(left.components) != len(right.components):
             return False
@@ -182,13 +184,33 @@ def _matching_product(scope: ValueScope, actual: Declaration, written: Declarati
     return False
 
 
+def _matching_owner(scope: ValueScope, left: Declaration, right: Declaration) -> bool:
+    """Function abbreviations can have different names and the same arrow type."""
+    if left.receiver_type.removeprefix("_root_.") == right.receiver_type.removeprefix("_root_."):
+        return True
+    if left.inputs and right.receiver_type:
+        a = scope._head(left.receiver_type, None)
+        b = scope._head(right.receiver_type, None)
+        return bool(
+            a.function_domain == b.function_domain == left.inputs
+            and a.function_result
+            and a.function_result == b.function_result
+        )
+    return related(scope, left.receiver_type, right.receiver_type)
+
+
 def _compatible(scope: ValueScope, actual: Declaration, written: Declaration) -> bool:
     if not actual.receiver_type or actual.arity and actual.arity.total or actual.witness:
         return False
-    if actual.components and written.components and actual.receiver_type == written.receiver_type:
-        if actual.receiver_type == "_root_.Prod":
+    if actual.components and written.components:
+        if (
+            actual.receiver_type.removeprefix("_root_.")
+            == written.receiver_type.removeprefix("_root_.")
+            == "Prod"
+        ):
             return _matching_product(scope, actual, written)
-        return _matching_items(scope, actual.components[0], written.components[0])
+        if actual.receiver_type == written.receiver_type:
+            return _matching_items(scope, actual.components[0], written.components[0])
     if actual.deferred_projection or actual.inputs != written.inputs:
         return False
     return bool(actual.inputs) or related(scope, actual.receiver_type, written.receiver_type)
@@ -208,6 +230,17 @@ def ascribed(
     if not typ:
         return written
     term = ungroup(tokens)[: -len(typ) - 1]
+    return checked_value(scope, env, term, written, resolve)
+
+
+def checked_value(
+    scope: ValueScope,
+    env: Exports,
+    term: list[Token],
+    written: Declaration,
+    resolve: Callable[[list[Token]], Declaration],
+) -> Declaration:
+    """A pattern annotation checks its initializer before destructuring the value."""
     inner = ungroup(term)
     if not inner or not (ascribed_domain(term) or _fixed(scope, env, inner)):
         return written

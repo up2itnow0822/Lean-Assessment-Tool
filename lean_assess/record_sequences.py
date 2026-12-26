@@ -5,34 +5,42 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import NamedTuple
 
-from .application_terms import Call, application, atomic_arguments
+from .application_terms import Call, application, atomic_arguments, outer_pipes
 from .application_terms import operands as arguments
-from .case_terms import separate
+from .case_terms import Arm, pattern_label, pattern_parts, separate
 from .identifiers import canonical, components, first_component
 from .mapped_wrappers import available, unwrapped
 from .model import Token
 from .names import Declaration, Exports, FieldType, Shape
 from .operand_types import Operand, Pattern, layouts, operands
+from .operator_results import numeral
 from .prop_types import PropNames
-from .record_calls import is_product_projection, staged_call
+from .record_calls import bare_value, is_product_projection, staged_call
 from .sequence_literals import index_at, indices, opener
 from .type_terms import matching_pairs, ungroup
 from .value_scope import literal_receiver
 
 
-def selector_head(term: list[Token]) -> list[Token]:
-    """Read (xs.headD) and (xs.head?).getD as selectors on xs."""
-    if not term or term[0].value != "(":
+def selector_head(scope: PropNames, env: Exports, term: list[Token]) -> list[Token]:
+    """Keep a grouped name or a core identity attached to its following selectors."""
+    if not any(t.value == "(" for t in term):
         return term
-    end = matching_pairs(term).get(0, len(term))
-    if end != 2 or term[1].kind != "ident" or end + 1 >= len(term):
+    pairs = matching_pairs(term)
+    first = 0 if scope.operator_override("|>") else outer_pipes(term, pairs)[0] + 1
+    if first >= len(term) or term[first].value != "(":
         return term
-    head = term[1]
+    end = pairs.get(first, len(term))
+    if end + 1 >= len(term):
+        return term
+    inner = bare_value(scope, env, term[first + 1 : end])
+    if len(inner) != 1 or inner[0].kind != "ident":
+        return term
+    head = replace(inner[0], end=term[end].end)
     rest = term[end + 1 :]
     if len(rest) > 1 and rest[0].value == "." and rest[1].kind == "ident":
         head = replace(head, value=head.value + "." + rest[1].value, end=rest[1].end)
         rest = rest[2:]
-    return [head, *rest]
+    return [*term[:first], head, *rest]
 
 
 class Initializer(NamedTuple):
@@ -44,62 +52,99 @@ class Initializer(NamedTuple):
 
 
 Stack = tuple[Initializer, ...]
+Step = str | int
+Selection = tuple[str, list[Step]]
 
 
-def _prod_arg(head: list[Token], name: str) -> tuple[str, str] | None:
-    arg = ungroup(head[1:])
-    if len(arg) == 1 and arg[0].kind == "ident":
-        return canonical(arg[0].value), name.rpartition(".")[-1]
-    return None
+def pattern_scope(arm: Arm, env: Exports, bound: Exports) -> Stack:
+    """A pair pattern can rename a getter before its captured element has a type."""
+    aliases: dict[str, list[Token]] = {}
+    source = ungroup(arm.subjects[0])
+    tag, fields = pattern_parts(arm.alternatives[0][0])
+    if not arm.annotations and tag == "," and len(fields) == 2 and len(source) == 1:
+        base = source[0]
+        if base.kind == "ident" and first_component(canonical(base.value)) not in bound:
+            for part, label in zip(fields, (".fst", ".snd"), strict=True):
+                if name := pattern_label(ungroup(part)):
+                    aliases[canonical(name.value)] = [replace(base, value=base.value + label)]
+    return tuple(Initializer(k, aliases.get(k, []), env, [], []) for k in bound)
 
 
-def _receiver(scope: PropNames, env: Exports, head: list[Token]) -> tuple[str, str] | None:
+def _index_step(scope: PropNames, head: list[Token]) -> Step | None:
+    if scope.competing("instance GetElem") or scope.operator_override("["):
+        return None
+    pairs = matching_pairs(head)
+    if next(indices(head, pairs, 1), None) != (len(head), ""):
+        return None
+    index = ungroup(head[2 : pairs[1]])
+    if numeral(scope, index) and len(index[0].value) <= 9:
+        return int(index[0].value.replace("_", ""))
+    return "[]"
+
+
+def _receiver(scope: PropNames, env: Exports, head: list[Token]) -> Selection | None:
     if not head or head[0].kind != "ident":
         return None
     name = canonical(head[0].value)
     key = first_component(name)
     if len(head) == 1:
-        label = name[len(key) + 1 :]
-        return (key, label) if label in {"", "fst", "snd"} else None
-    if is_product_projection(name) and available(scope, env, name):
-        return _prod_arg(head, name)
+        labels = list(components(name[len(key) + 1 :]))
+        return (key, [*labels]) if all(s in {"fst", "snd"} for s in labels) else None
+    if (call := application(head)) and (selected := _product(scope, env, call)):
+        return selected
     if name == key + ".head" and len(arguments(head[1:])) == 1:
-        return key, "List.head"
-    if scope.competing("instance GetElem") or scope.operator_override("["):
+        return key, ["List.head"]
+    step = _index_step(scope, head)
+    return (name, [step]) if step is not None else None
+
+
+def _product(scope: PropNames, env: Exports, call: Call) -> Selection | None:
+    if call.explicit or len(call.args) != 1 or not is_product_projection(call.name):
         return None
-    index = next(indices(head, matching_pairs(head), 1), None)
-    return (name, "[]") if index == (len(head), "") else None
+    arg = bare_value(scope, env, call.args[0])
+    if len(arg) == 1 and arg[0].kind == "ident" and available(scope, env, call.name):
+        return canonical(arg[0].value), [call.name.rpartition(".")[-1]]
+    return None
 
 
-def _projection(scope: PropNames, env: Exports, head: list[Token]) -> tuple[str, list[str]] | None:
+def _projection(scope: PropNames, env: Exports, head: list[Token]) -> Selection | None:
     """Preserve each projection after the initial receiver or index proof."""
-    suffix = []
+    head = selector_head(scope, env, head)
+    suffix: list[Step] = []
     while len(head) > 2 and head[-2].value == "." and head[-1].value in {"1", "2", "fst", "snd"}:
         suffix.append(head[-1].value)
         head = ungroup(head[:-2])
     if not (base := _receiver(scope, env, head)):
         return None
-    name, label = base
-    if label:
-        suffix.append(label)
-    return (name, suffix[::-1]) if suffix else None
+    name, labels = base
+    path = labels + suffix[::-1]
+    return (name, path) if path else None
 
 
-def _member(scope: PropNames, env: Exports, label: str, source: list[Token]) -> list[Token]:
+def _tuple_part(source: list[Token], label: Step) -> list[Token]:
+    """The second field of a triple is the pair of remaining entries."""
+    parts = separate(source)
+    if len(parts) < 2 or not all(parts):
+        return []
+    return parts[0] if label in {"1", "fst"} else source[len(parts[0]) + 1 :]
+
+
+def _member(scope: PropNames, env: Exports, label: Step, source: list[Token]) -> list[Token]:
     """Select an actual stored expression, never an arbitrary collection element."""
     if label in {"1", "2", "fst", "snd"}:
-        parts = separate(source)
-        return parts[int(label in {"2", "snd"})] if len(parts) == 2 else []
-    if label not in {"[]", "List.head"} or not (literal := literal_receiver(scope, source)):
+        return _tuple_part(source, label)
+    if not (literal := literal_receiver(scope, source)):
         return []
     owner = literal.receiver_type.removeprefix("_root_.")
     if label == "List.head" and (owner != "List" or not available(scope, env, "_root_.List.head")):
         return []
     items = unwrapped(scope, env, source, owner)
-    return items[0] if len(items) == 1 else []
+    if isinstance(label, int):
+        return items[label] if label < len(items) else []
+    return items[0] if items and (len(items) == 1 or label == "List.head") else []
 
 
-def _select(scope: PropNames, env: Exports, path: list[str], source: list[Token]) -> list[Token]:
+def _select(scope: PropNames, env: Exports, path: list[Step], source: list[Token]) -> list[Token]:
     for label in path:
         source = _member(scope, env, label, ungroup(source))
         if not source:
@@ -146,6 +191,16 @@ def selected_call(
     return picked, resumed, pos
 
 
+def _grouped(source: list[Token]) -> bool:
+    """A grouped receiver can supply a selector or a partially applied function."""
+    if source[0].value != "(":
+        return False
+    after = matching_pairs(source).get(0, len(source)) + 1
+    return after < len(source) and (
+        source[after].value == "." or atomic_arguments(arguments(source[after:]))
+    )
+
+
 def through_alias(
     term: list[Token], name: str, source: list[Token], pos: int
 ) -> list[Token] | None:
@@ -153,12 +208,8 @@ def through_alias(
     if not source:
         return None
     path = canonical(term[pos].value)[len(name) :]
-    # A grouped receiver followed by a selector belongs to the saved
-    # function. Preserve the complete receiver, including its callback.
-    if not path and source[0].value == "(":
-        end = matching_pairs(source).get(0)
-        if end and end + 2 < len(source) and source[end + 1].value == ".":
-            return [*term[:pos], *source, *term[pos + 1 :]]
+    if not path and _grouped(source):
+        return [*term[:pos], *source, *term[pos + 1 :]]
     if source[0].kind != "ident" or opener(source):
         return None
     if len(source) > 1 and (path or not atomic_arguments(arguments(source[1:]))):

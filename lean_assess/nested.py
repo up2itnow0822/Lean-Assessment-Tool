@@ -158,7 +158,7 @@ class Nested:
         first, end = group_span(self.tokens, self.pairs, first, end)
         if first < end:
             self.data.add(first)
-            if not shape and ResultBodies.candidate(self.tokens, first, end):
+            if not shape and ResultBodies.candidate(self, first, end):
                 self.value_inputs.add((first, end))
 
     def reorder(self, fields: list[tuple[int, int]]) -> None:
@@ -370,12 +370,14 @@ class Nested:
     def _paths(
         self, typ: list[Token], bindings: RecursiveGroups, product: bool, known: bool
     ) -> bool:
-        layout = result_pair(typ, self.props, self.binders) if known or product else None
+        typed = known or product
+        pair = any(t.value.removeprefix("_root_.") == "PProd" for t in typ)
+        layout = result_pair(typ, self.props, self.binders) if typed or pair else None
         candidates = any(t.value in {"by", "⟨"} for t in self.tokens[self.body :])
         if layout or bindings.pair_bodies or candidates:
             scopes = LocalScopes(self)
             paths = ResultBodies(self, lambda i: self._continuation(i, bindings, scopes), bindings)
-            if known or product:
+            if typed or layout:
                 paths.project(self.body, bindings.where or len(self.tokens), product, layout)
             paths.locals(bindings.pair_bodies)
             paths.annotations()

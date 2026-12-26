@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 
 from .applications import Signature
 from .call_groups import Supplied
-from .collection_types import method_owner
 from .function_values import FunctionValues
 from .identifiers import canonical, first_component
 from .input_links import as_value
@@ -18,6 +17,7 @@ from .records import Projection
 from .recursion import RecursiveGroups
 from .resolution import DATA
 from .selected_receivers import product_bindings
+from .signature_containers import method_signature
 from .type_terms import arrow_domains, typed_binders
 
 
@@ -90,10 +90,10 @@ class DirectCalls(FunctionValues):
                 scope = self.n.scope_at(i)
                 if i < member and receiver.witness and scope._projection(receiver, label):
                     self.n.hide(i, member - 1)
-                if inputs := scope.method(receiver, label):
+                source, inputs = method_signature(scope, receiver, label)
+                if inputs:
                     self.grouped[i] = "", member + 1
                     self.ascribed[i] = inputs
-                    source = method_owner(scope, receiver, label)
                     if source.components and i < member:
                         self.collections[i] = source
         self.collections.update(receivers.stages.prefixes)

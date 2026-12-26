@@ -281,7 +281,9 @@ class ComputedCalls:
                     return Value(Signature(inputs)), stop
         if self.calls._standard_id(i):
             stop = self.calls._limit(i + 1, len(t))
-            if 2 < stop - i <= DOMAIN_LIMIT and stop < len(t):
+            if stop < len(t) and (
+                2 < stop - i <= DOMAIN_LIMIT or stop == i + 2 and named_projection(t[i + 1])
+            ):
                 return self._value(t[i + 1 : stop]), stop
         return None
 

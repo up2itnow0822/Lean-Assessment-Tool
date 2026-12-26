@@ -60,12 +60,12 @@ DATA = {
     "UInt64",
     "Subtype",
     "Prod",
+    "Sum",
     "Vector",
     "UInt8",
     "UInt32",
     "Rat",
 }
-
 
 # Ordinary type arguments of the primitive data names above. For example
 # Subtype takes the property explicitly and infers the carrier.
@@ -87,7 +87,7 @@ DATA_INPUTS.update(
         1,
     )
 )
-DATA_INPUTS.update(dict.fromkeys(("EIO", "Except", "Prod", "PProd", "PSum", "Vector"), 2))
+DATA_INPUTS.update(dict.fromkeys(("EIO", "Except", "Prod", "PProd", "Sum", "PSum", "Vector"), 2))
 # In iterator methods, Total names an enclosing structure. Std.Total
 # is the homogeneous relation class and would erase iterator values.
 DATA_INPUTS.update({"Std.Iter.Total": 1, "Std.IterM.Total": 2})

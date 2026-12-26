@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from .case_fields import _introduce
-from .case_values import declared, subject
+from .case_values import pattern_value
 from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical, first_component
 from .model import Token
@@ -51,8 +51,8 @@ def product_bindings(
     t = n.tokens
     typ, rhs = t[close + 2 : assign], t[assign + 1 : end]
     scope = n.scope_at(first)
-    env = _environment(n, first, typ or rhs, previous)
-    owner = declared(scope, typ, env) if typ else subject(scope, env, rhs)
+    env = _environment(n, first, typ + rhs, previous)
+    owner = pattern_value(scope, env, rhs, typ)
     value = core_value(scope, owner)
     if value.receiver_type.removeprefix("_root_.") != "Prod" or not value.components:
         return {}
@@ -61,7 +61,8 @@ def product_bindings(
     return {
         i: item
         for i in range(first + 2, close)
-        if (item := fields.get(canonical(t[i].value))) and (item.inputs or item.components)
+        if (item := fields.get(canonical(t[i].value)))
+        and (item.receiver_type or item.inputs or item.components)
     }
 
 

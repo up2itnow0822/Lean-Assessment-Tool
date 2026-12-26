@@ -6,10 +6,10 @@ from collections.abc import Callable, Iterator
 
 from .lambda_values import lambda_value
 from .local_scopes import LocalScopes
-from .model import Span, Token
-from .pair_fields import Pair, ascribed_pairs, project_pair
+from .model import Span
+from .pair_fields import Pair, ascribed_pairs, project_pair, selects_component
 from .pair_steps import PairSteps
-from .record_origins import Initializers, selects_component
+from .record_origins import Initializers
 from .records import Projection
 from .recursion import RecursiveGroups
 from .recursive_layout import RESULT_TAIL, Scope
@@ -190,14 +190,17 @@ class ResultBodies:
                     pending.append((loop[0], self.expression_end(*loop)))
 
     @classmethod
-    def candidate(cls, tokens: list[Token], first: int, end: int) -> bool:
+    def candidate(cls, n: Projection, first: int, end: int) -> bool:
+        tokens = n.tokens
         if selects_component(tokens, first, end):
             return True
         head = tokens[first]
-        if head.value in cls.WRAPPERS or (first + 1 == end and head.kind == "ident"):
+        if head.value in cls.WRAPPERS or (
+            head.kind == "ident" and (first + 1 == end or n.local_binder(head) is not None)
+        ):
             return True
         return end - first <= 96 and any(
-            t.value in {"id", "_root_.id"} or "«" in t.value for t in tokens[first:end]
+            t.value in {"fun", "λ", "id", "_root_.id"} or "«" in t.value for t in tokens[first:end]
         )
 
     def inputs(

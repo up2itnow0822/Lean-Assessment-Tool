@@ -132,6 +132,40 @@ A source scan counts that check. Trusted mode reports **COR011** because
 the rate doubles the amount. You can see which rate applies by following
 `due` → `rates` → `doubleFee`.
 
+## Which half of this receipt affects the price?
+
+Save this example as `Signed.lean`. A `PProd` can hold a proof on
+either side. Here `line.fst` certifies the receipt and `line.snd`
+supplies the amount.
+
+```lean
+theorem signReceipt (w : True) : True := w
+def price (amount : Nat) (_ : True) := amount
+
+def due : Nat :=
+  let approved := by
+    let _reviewCopy := 91
+    exact sorry
+  let line : PProd True Nat := ⟨signReceipt approved, by exact sorry⟩
+  price line.snd line.fst
+```
+
+Run `lean-assess scan Signed.lean --fail-on error --bundle missing`
+in a fresh directory. Open `missing/report.html` and select **due**.
+**Uses** lists `price`. **COR001** points to line 8, column 64.
+The earlier `sorry` belongs to the approval. Changing the proof
+leaves the score unchanged.
+
+Replace `exact sorry` on line 7 with `exact True.intro` and
+`by exact sorry` on line 8 with `7`. Add `#guard due == 7`
+on line 10. Run
+`lean-assess scan Signed.lean --baseline missing/report.json --fail-on error --bundle repaired`.
+The comparison should show one resolved error. To execute the check
+after reviewing this example, run
+`lean-assess scan Signed.lean --trusted-lean --fail-on error --bundle totals`.
+As a control, change the expectation to `#guard due == 8` and use
+`--bundle wrong`. Only the trusted run evaluates the guard.
+
 ## Which charge is missing from a split bill?
 
 Save this as `Basket.lean`. The whole bill has two lists. The first

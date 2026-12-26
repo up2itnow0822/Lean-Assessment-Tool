@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from .atoms import atom_end, vector_suffix
@@ -19,6 +19,7 @@ from .model import Token
 from .names import Parameter, Shape
 from .record_origins import Initializers
 from .record_values import (
+    assignments,
     body_type,
     inferred_operands,
     project_elements,
@@ -100,7 +101,7 @@ class ResultScopes(LocalScopes):
         if (
             wrapper == "Option"
             or name.removeprefix("_root_.")
-            in {"List", "Option", "Array", "Vector", "Subtype", "Prod"}
+            in {"List", "Option", "Array", "Vector", "Subtype", "Prod", "PProd"}
             or "×" in tail
         ):
             # A function result is already past the arrow. Keep that
@@ -139,6 +140,9 @@ class ResultScopes(LocalScopes):
                 self.local(i, binding_separator(self.t, i))
             elif word in {"finally", "refine", "refine'"}:
                 self.subgoals(i)
+        for start, stop, original in assignments(self):
+            if (result := self.inner.get(original)) and result.shape:
+                self.inner[start] = replace(result, end=stop)
 
     def subgoals(self, start: int) -> None:
         """An exact term for a field need not have the type of the whole record."""
@@ -231,6 +235,7 @@ class Arguments:
                     continue
                 self.scopes.record_origins.follow(i, j, shape)
                 project_elements(self.n, i, j, shape)
+                self.scopes.record_origins.products.applied(i, j, shape)
                 if self._word(i) in {"⟨", "{"} and self.pairs.get(i) != j - 1:
                     continue
                 if self._word(i) in {"⟨", "{", "."}:

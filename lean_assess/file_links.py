@@ -14,6 +14,7 @@ from .records import Projection
 from .recursion import RecursiveGroups
 from .resolution import Resolution
 from .result_terms import ResultTerms
+from .signature_containers import named_projection
 from .tactic_names import tactic_command
 from .type_terms import matching_pairs
 
@@ -140,7 +141,9 @@ def _header_reference(
     key = first_component(name)
     if name in selected or key in leaves or name.rpartition(".")[2] in leaves:
         _selection(n, i, name, program)
-    return key in leaves
+    # A projection can follow a qualified value such as Depot.stock.fst.
+    # The method pass resolves the longest visible prefix, including _root_.
+    return key in leaves or named_projection(n.tokens[i])
 
 
 def _signature(body: ResultTerms, program: Program) -> None:

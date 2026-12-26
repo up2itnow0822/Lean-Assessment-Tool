@@ -45,6 +45,7 @@ from .signature_containers import (
     container_call,
     container_parameters,
     lookup_slots,
+    named_projection,
     receiver_for,
     selected_inputs,
 )
@@ -135,7 +136,9 @@ def _group_head(scope: PropNames, env: Exports, head: list[Token]) -> bool:
         return False
     key = canonical(t.value)
     method = scope._head(key, env)
-    return any(p.receiver for p in method.inputs) and scope._find(key, None) is not method
+    return named_projection(t) or (
+        any(p.receiver for p in method.inputs) and scope._find(key, None) is not method
+    )
 
 
 def grouped(scope: PropNames, env: Exports, term: list[Token], depth: int = 0) -> Grouped | None:

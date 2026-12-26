@@ -4,16 +4,9 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from .application_terms import (
-    atomic_arguments,
-    atoms,
-    data_result,
-    operands,
-    placeholder,
-)
+from .application_terms import atomic_arguments, atoms, data_result, operands, placeholder
 from .case_fields import (
     _DATA,
-    _FIELDS,
     _PROOF,
     _UNKNOWN,
     CONSTRUCTORS,
@@ -29,7 +22,7 @@ from .input_links import as_value
 from .lambda_applications import defaults_first, inferred_input, invoke, lambda_result
 from .local_terms import proof_value
 from .mapped_calls import returned_call
-from .mapped_wrappers import piped_method
+from .mapped_wrappers import available, piped_method
 from .model import Token
 from .names import Declaration, Exports, TypeArguments
 from .operator_results import numeral, operator_result
@@ -37,17 +30,24 @@ from .selected_values import (
     INDEXERS,
     accessor,
     apply_value,
-    core_value,
     indexed,
     piped_getter,
     select,
+    selection_base,
 )
 from .sequence_literals import receiver_end
 from .signature_terms import Call, annotated, application, tactic_result
 from .type_arguments import matched_operands, signature_of
 from .type_terms import local_binding, matching_pairs, ungroup
 from .typed_aliases import called_alias, dot_result
-from .value_constraints import ascribed, branch_type, branch_value, given_type, identity_type
+from .value_constraints import (
+    ascribed,
+    branch_type,
+    branch_value,
+    checked_value,
+    given_type,
+    identity_type,
+)
 from .value_scope import ValueScope
 
 
@@ -70,11 +70,13 @@ def _fields_of_type(
 ) -> Declaration:
     # typed_value already checks product notation, precedence and shadowing.
     fields = atoms(term)
-    if not fields:
+    if not fields or not atomic_arguments(fields):
         return decl
     name = canonical(fields[0][0].value)
     owner = name.removeprefix("_root_.")
-    if owner not in FAMILIES or name in env or scope._visible(name):
+    if owner not in FAMILIES or name in env or scope._visible(owner):
+        return decl
+    if scope._find(name, None) is not scope._find("_root_." + owner, None):
         return decl
     return replace(
         decl,
@@ -103,7 +105,7 @@ def _constructor(
             return decl
         return _forwarded_result(scope, env, call, sig, pair, depth)
     owner = CONSTRUCTORS.get(name.removeprefix("_root_."))
-    if not owner or shadowed or scope._visible(name):
+    if not owner or not available(scope, env, name):
         return decl
     return _pack(scope, env, call, sig, owner, depth)
 
@@ -138,7 +140,7 @@ def _pack(
         return _UNKNOWN
     if call.name.endswith(".inr"):
         fields.insert(0, _UNKNOWN)
-    return _container(owner, fields)
+    return _container("_root_." + owner, fields)
 
 
 def subject(scope: ValueScope, env: Exports, tokens: list[Token], depth: int = 0) -> Declaration:
@@ -272,7 +274,7 @@ def _product(scope: ValueScope, env: Exports, items: list[list[Token]], depth: i
         else subject(scope, env, x, depth + 1)
         for x in items
     ]
-    return _container("Prod", fields)
+    return _container("_root_.Prod", fields)
 
 
 def _value(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> Declaration:
@@ -347,23 +349,14 @@ def _arguments(section: list[Token]) -> list[list[Token]]:
 def _suffix(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> Declaration | None:
     """Resolve one dotted token, including any arguments to its last selector."""
     name = canonical(term[0].value)
-    base = first_component(name)
-    if base == name:
+    if not (base := selection_base(scope, env, name)):
         return None
-    value = env.get(base)
-    if not value and (
-        not (value := scope._find(base, None))
-        or not (value.components or value.value_shape)
-        or scope._find(name, None)
-    ):
-        return None
-    if core_value(scope, value).receiver_type.removeprefix("_root_.") not in _FIELDS:
-        return None
+    value, fields = base
     item = select(
         scope,
         env,
         value,
-        list(components(name[len(base) + 1 :])),
+        fields,
         _arguments(term),
         lambda t: subject(scope, env, t, depth + 1),
     )
@@ -414,15 +407,29 @@ def _chain(
     )
 
 
+def pattern_value(
+    scope: ValueScope, env: Exports, item: list[Token], typ: list[Token], depth: int = 0
+) -> Declaration:
+    """A typed product pattern checks the expression before binding its fields."""
+    if not typ or placeholder(typ):
+        return subject(scope, env, item, depth)
+    written = declared(scope, typ, env)
+    if written.receiver_type != "_root_.Prod":
+        return written
+    return checked_value(scope, env, item, written, lambda t: subject(scope, env, t, depth))
+
+
 def _subjects(arm: Arm, scope: ValueScope, env: Exports, depth: int) -> list[Declaration]:
     inputs = []
     for i, item in enumerate(arm.subjects):
         typ = arm.annotations[i] if i < len(arm.annotations) else []
-        inputs.append(
-            declared(scope, typ, env)
-            if typ and not placeholder(typ)
-            else subject(scope, env, item, depth)
-        )
+        # An applied lambda's argument follows its body. Its parameter type
+        # is fixed independently of that argument.
+        applied = item and arm.result and item[0].start > arm.result[0].start
+        if typ and not placeholder(typ) and applied:
+            inputs.append(declared(scope, typ, env))
+        else:
+            inputs.append(pattern_value(scope, env, item, typ, depth))
     return inputs
 
 

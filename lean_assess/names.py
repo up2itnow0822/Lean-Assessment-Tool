@@ -31,6 +31,7 @@ class Shape:
     named: Shape | None = None
     sequence: tuple[str, FieldType] | None = None
     product: bool = False
+    polymorphic_product: bool = False
     callback: FieldType = ""
     # Pre-projection types of fields in scope when a structure is extended.
     domains: tuple[tuple[str, Declaration], ...] = ()
@@ -134,6 +135,9 @@ class Declaration:
     # A pattern may select a field containing evidence or data. A collection
     # may supply a callable element with its own argument roles.
     components: tuple[Declaration, ...] = ()
+    # A proof helper may constrain an earlier local. Keep these positions
+    # separate from program calls and out of the exported library index.
+    witness_inputs: Parameters = ()
 
     @property
     def has_inputs(self) -> bool:

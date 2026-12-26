@@ -7,6 +7,8 @@ from .collection_operands import LayoutReader
 from .constructor_types import input_shape
 from .identifiers import canonical, components
 from .input_roles import lambda_binders
+from .local_scopes import LocalScopes
+from .local_terms import binding_separator
 from .mapped_wrappers import unwrapped
 from .model import Token
 from .names import FieldType, Parameter, Shape
@@ -17,6 +19,56 @@ from .signature_terms import annotated
 from .syntax import outer_indices
 from .type_terms import group_indices, lambda_arrow
 from .value_scope import literal_type
+
+
+def _statement(t: list[Token], i: int) -> bool:
+    if i == 0 or i + 2 >= len(t) or t[i + 1].value != ":=" or t[i].kind != "ident":
+        return False
+    previous = t[i - 1]
+    if previous.value in {"let", "have", "mut", "(", "{", "where", "with", ",", "."}:
+        return False
+    return previous.line < t[i].line or previous.value in {";", "do", "then", "else", "=>", "⇒"}
+
+
+def _origin(
+    scopes: LocalScopes, i: int, close: int, known: dict[int, tuple[int, int]]
+) -> int | None:
+    binder = scopes.n.local_binder(scopes.t[i])
+    if binder is None or binder not in known:
+        return None
+    if canonical(scopes.t[i].value) != canonical(scopes.t[binder].value):
+        return None
+    boundary, origin = known[binder]
+    return origin if boundary == close else None
+
+
+def assignments(scopes: LocalScopes) -> Iterator[tuple[int, int, int]]:
+    """A mutable local keeps the same declared type on a later assignment.
+
+    Match the actual lexical binder, and stay inside the same delimiter
+    context. An equally named record field or named call operand is not
+    another assignment to that local.
+    """
+    t = scopes.t
+    if not any(token.value == "mut" for token in t):
+        return
+    known: dict[int, tuple[int, int]] = {}
+    bounds = [len(t)]
+    for i in range(scopes.n.body, len(t)):
+        while i >= bounds[-1]:
+            bounds.pop()
+        if i in scopes.n.pairs:
+            bounds.append(scopes.n.pairs[i])
+        if (scopes._word(i - 1), t[i].value) == ("let", "mut"):
+            if (assign := binding_separator(t, i - 1)) is not None:
+                known[i + 1] = bounds[-1], assign + 1
+        elif (
+            _statement(t, i)
+            and (origin := _origin(scopes, i, bounds[-1], known))
+            and (end := scopes.body_end(i, i + 1))
+            and end > i + 2
+        ):
+            yield i + 2, min(end, bounds[-1]), origin
 
 
 def update_start(t: list[Token], first: int, end: int) -> int:

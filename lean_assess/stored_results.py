@@ -31,6 +31,10 @@ _SELECTION_HEADS = {
     "@",
     "Prod.mk",
     "_root_.Prod.mk",
+    "Sum.inl",
+    "Sum.inr",
+    "_root_.Sum.inl",
+    "_root_.Sum.inr",
 }
 
 
@@ -109,6 +113,11 @@ def _getter(
         return replace(
             decl, inputs=entry.inputs, arity=entry.arity, receiver_type=entry.receiver_type
         )
+    # A bound method with a written result can have ordinary slots left.
+    # The receiver is already supplied. Check the result family before
+    # retaining those slots just as for a partially applied getter.
+    if not entry.data_result and entry.inputs and _projection(rhs):
+        entry = replace(entry, data_result=True)
     if not pending_result(scope, entry):
         return decl
     return replace(

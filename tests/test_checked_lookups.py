@@ -13,6 +13,8 @@ HEADER = """abbrev Piece := Nat
 abbrev Pallet := Nat
 def Piece.freight (n : Piece) (_ : True) (fee : Nat) := n + fee
 def Pallet.freight (n : Pallet) (fee : Nat) (_ : True) := n * fee
+def List.freight (xs : List Piece) (_ : True) (fee : Nat) := xs.sum + fee
+def Array.freight (xs : Array Pallet) (fee : Nat) (_ : True) : Nat := xs.toList.sum * fee
 def proofTag := 17
 def one : Piece := 5
 def bulk : Pallet := 5
@@ -20,6 +22,9 @@ def pieces : List Piece := [one]
 def loads : Array Pallet := #[bulk]
 def bins : Vector Piece 1 := #v[one]
 def stock : List Piece × Array Pallet := (pieces, loads)
+def weights : Piece × Pallet := (one, bulk)
+def savedFreight := stock.fst.freight
+def savedArrayFreight := stock.snd.freight
 def boxed : Prod (Vector Piece 1) (Array Pallet) := (bins, loads)
 def nested : Nat × List Piece × Array Pallet := (4, pieces, loads)
 def shipments : List (List Piece × Array Pallet) := [stock]
@@ -36,6 +41,10 @@ def add : Small := fun _ n => n + 5
 def multiply : Large := fun n _ => n * 5
 def Small.freight (f : Small) (fee : Nat) (_ : True) := f True.intro fee
 def Large.freight (f : Large) (_ : True) (fee : Nat) := f fee True.intro
+abbrev DoubleRate := True → Nat → Nat
+def DoubleRate.freight (f : DoubleRate) (_ : True) (fee : Nat) := 2 * f True.intro fee
+def tariffs : Small × DoubleRate := (add, add)
+def selectRate := @Prod.snd Small DoubleRate
 def localRates : List Small := [add]
 def remoteRates : Vector Large 1 := #v[multiply]
 def ratePair : Small × Large := (add, multiply)
@@ -54,7 +63,10 @@ OP = "IO.Process.output"
 DATA = f"(let _calculation := {OP}; 7)"
 PRIVATE = f"(let _receipt := {OP}; True.intro)"
 BOUND = f"(by let _boundNote := {OP}; decide)"
-METHODS = {"Piece.freight", "Pallet.freight", "Small.freight", "Large.freight"}
+METHODS = {
+    name + ".freight"
+    for name in ("Piece", "Pallet", "Small", "Large", "DoubleRate", "List", "Array")
+}
 
 
 def selections():
@@ -125,6 +137,35 @@ def callbacks():
     yield "let f := menu[0].1.freight; f", "Small.freight", 12, False
 
 
+def named_fields():
+    """Selecting a collection and selecting its element need different receivers."""
+    for base in ("stock", "(stock)", "nested.snd", "shipments[0]", "(catalog 0)", "inventory"):
+        yield base + ".fst.freight", "List.freight", 12, True
+        yield base + ".snd.freight", "Array.freight", 35, False
+    yield "stock |>.fst.freight", "List.freight", 12, True
+    yield "id stock.fst.freight", "List.freight", 12, True
+    yield "let stock := (loads,pieces); stock.fst.freight", "Array.freight", 35, False
+    yield "let f := stock.fst.freight; f", "List.freight", 12, True
+    yield "savedFreight", "", 12, True
+    yield "savedArrayFreight", "", 35, False
+    yield "let (x,_) := weights; x.freight", "Piece.freight", 12, True
+    yield "let (_,x) := weights; x.freight", "Pallet.freight", 35, False
+    # Both function abbreviations take the same arguments. Their methods do not.
+    for term in (
+        "(tariffs : DoubleRate × Small).fst",
+        "let (x,_) : DoubleRate × Small := tariffs; x",
+        "let (x,_) := (tariffs : DoubleRate × Small); x",
+    ):
+        yield term + ".freight", "Small.freight", 12, False
+    for term in (
+        "(show DoubleRate × Small from tariffs).fst",
+        "let (x,_) := (show DoubleRate × Small from tariffs); x",
+        "let f := @Prod.fst DoubleRate Small; (f tariffs)",
+        "(selectRate tariffs)",
+    ):
+        yield term + ".freight", "DoubleRate.freight", 24, True
+
+
 def invoices(value, proof, bound):
     rows = HEADER.replace("BOUND", bound).splitlines()
     expected = {}
@@ -134,7 +175,7 @@ def invoices(value, proof, bound):
         rows.append(f"def chosen{i} := " + term.replace("BOUND", bound))
         first = owner == "Piece"
         calls.append((f"chosen{i}.freight", owner + ".freight", 12 if first else 35, first))
-    for i, (term, method, answer, first) in enumerate([*calls, *callbacks()]):
+    for i, (term, method, answer, first) in enumerate([*calls, *callbacks(), *named_fields()]):
         key = f"invoice{i}"
         args = f"{proof} {value}" if first else f"{value} {proof}"
         row = f"def {key} := " + term.replace("BOUND", bound) + " " + args

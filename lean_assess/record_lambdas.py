@@ -7,12 +7,15 @@ from dataclasses import replace
 from typing import NamedTuple
 
 from .application_terms import Call, actuals, atomic_arguments, placeholder, spine
+from .case_terms import separate
 from .case_values import declared, subject
+from .choice_values import common
 from .constructor_types import input_shape
 from .identifiers import canonical, first_component
 from .input_roles import lambda_binders
 from .lambda_applications import pending_result
-from .mapped_calls import apply_inputs
+from .mapped_calls import apply_inputs, common_inputs
+from .mapped_wrappers import unwrapped
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameter, Parameters, Shape
 from .prop_types import PropNames
@@ -20,8 +23,42 @@ from .record_calls import Input
 from .specialization import callback_parts
 from .type_arguments import matched_operands
 from .type_terms import ungroup
+from .value_scope import literal_receiver
 
 FormalLayouts = Callable[[Exports, list[Token]], dict[str, Shape]]
+
+
+def _member(values: list[Declaration]) -> Declaration:
+    """The element type may agree even when two lambdas name their parameters differently."""
+    member = common(values)
+    if member.inputs or not (slots := common_inputs([v.inputs for v in values])):
+        return member
+    arities = {v.arity for v in values}
+    return replace(member, inputs=slots, arity=arities.pop() if len(arities) == 1 else None)
+
+
+def stored_functions(
+    scope: PropNames, env: Exports, term: list[Token], resolve: Callable[[list[Token]], Declaration]
+) -> Declaration | None:
+    """Tuples keep each function's inputs. A sequence needs one shared signature."""
+    if len(term) > 192 or not any(t.value in {"fun", "λ"} for t in term):
+        return None
+    if literal := literal_receiver(scope, term):
+        owner = literal.receiver_type.removeprefix("_root_.")
+        items = unwrapped(scope, env, term, owner)
+        member = _member([resolve(part) for part in items])
+        return replace(literal, data_result=True, components=(member,))
+    parts = separate(term)
+    if len(parts) < 2:
+        return None
+    value = subject(scope, env, term)
+    if value.receiver_type.removeprefix("_root_.") != "Prod" or len(parts) != len(value.components):
+        return None
+    fields = tuple(
+        resolve(part) if any(t.value in {"fun", "λ"} for t in part) else field
+        for part, field in zip(parts, value.components, strict=True)
+    )
+    return replace(value, components=fields)
 
 
 class RecordLambda(NamedTuple):
@@ -81,6 +118,8 @@ def _parts(term: list[Token]) -> tuple[list[Token], list[list[Token]]] | None:
     """Use the original group boundaries, including the last argument of a pipe."""
     term = ungroup(term)
     if not term or len(term) > 192 or not any(t.value in {"fun", "λ"} for t in term):
+        return None
+    if len(separate(term)) != 1:
         return None
     if term[0].value in {"fun", "λ"}:
         return term, []

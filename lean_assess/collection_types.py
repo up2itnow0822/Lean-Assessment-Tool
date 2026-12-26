@@ -17,7 +17,7 @@ from .mapped_calls import apply_inputs
 from .mapped_types import TRANSFORM_NAMES, TRANSFORMS, Mapping, mapped_inputs, receiver_mapper
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameter, Parameters, Shape
-from .operand_types import layouts, match_layout
+from .operand_types import Application, layouts, match_layout
 from .sequence_literals import PREFIXES, opener
 from .type_ascriptions import ascribed_domain, shown_domain
 from .type_terms import CONTAINERS, ungroup
@@ -64,6 +64,17 @@ def pending_getter(
         for i in missing
     )
     return replace(field, inputs=before + field.inputs, arity=Arity(len(before), len(before)))
+
+
+def pending_projection(name: str, args: Application, field: Declaration) -> Declaration | None:
+    """After @Prod.fst A B only the pair is missing, before any inputs of A."""
+    if args.rest or len(args.missing) != 1:
+        return None
+    slot = layouts()[name].slots[args.missing[0]]
+    if slot.implicit:
+        return None
+    before = (Parameter(slot.name, False, defaulted=False),)
+    return replace(field, inputs=before + field.inputs, arity=Arity(1, 1))
 
 
 def _getter(scope: ValueScope, local: Exports, key: str, method: Declaration) -> Declaration | None:

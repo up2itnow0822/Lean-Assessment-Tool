@@ -261,7 +261,9 @@ class PropNames(ValueScope):
         if record.shape:
             decl = replace(decl, shape=record.shape)
         if sig.witness:
-            decl = replace(decl, witness=True)
+            header = cmd.header(typ, body)[cmd.parameters_start :]
+            roles = parameters(self, name, header, typ, [], set())
+            decl = replace(decl, witness=True, witness_inputs=roles)
         if not decl.predicate and (cmd.kind in TYPES or decl.receiver_type == "_root_.Type"):
             decl = replace(decl, data_family=True)
         if cmd.kind == "abbrev" and not sig.inputs:

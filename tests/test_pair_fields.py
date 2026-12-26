@@ -8,6 +8,7 @@ import unittest
 from lean_assess.engine import assess
 
 from .test_assertions import evaluate
+from .test_signature_order import locations, references
 
 NESTED = """/-- Two values with independent bounds. -/
 def limits (b : Bool) : {d : {x : Nat // x ≤ 8} × {y : Nat // y ≤ 9} // d.1.val ≤ d.2.val} :=
@@ -150,8 +151,72 @@ def errors(report):
     ]
 
 
+CUSTOM = """structure Trip.Pass where
+  zone : Nat
+structure Code (_a _b : Type) where
+  price : Nat
+def Sum.price (_ : Sum Trip.Pass Nat) := 5
+def stdPass : Trip.Pass ⊕ Nat := Sum.inr 7
+def usual := stdPass.price
+#guard usual == 5
+section
+local infixr:30 (priority := high) " ⊕ " => Code
+def special : Trip.Pass ⊕ Nat := ⟨9⟩
+def checkout := special.price
+#guard checkout == 9
+end
+"""
+
+PAIRS = """def invoiceID := 29
+def received : PProd Nat True := by
+  constructor
+  · exact FEE
+  · exact SIGN
+def labelled : _root_.PProd True Nat := by
+  constructor
+  · exact SIGN
+  · exact FEE
+def other : PProd True Nat := PProd.mk SIGN FEE
+def checkedFee (p : PProd Nat True) := p.fst
+def selected := checkedFee ⟨FEE, SIGN⟩
+def collect := checkedFee (PProd.mk FEE SIGN)
+namespace Office
+structure PProd (_a _b : Sort _) where
+  left : Nat
+  right : Nat
+def costs : PProd Nat True := ⟨FEE, FEE⟩
+end Office
+"""
+
+
 class PairFields(unittest.TestCase):
+    def check_products(self, read):
+        typed = read(CUSTOM)
+        self.assertEqual(errors(typed), [])
+        self.assertEqual(typed["summary"]["checks"], 2)
+        self.assertEqual(references(typed)["usual"], ["Sum.price", "stdPass"])
+        self.assertEqual(references(typed)["checkout"], ["special"])
+
+        fee = "(by exact sorry)"
+        signed = "(let _privateEntry := invoiceID; sorry)"
+        text = PAIRS.replace("FEE", fee).replace("SIGN", signed)
+        expected = [
+            (y, x + fee.index("sorry") + 1)
+            for y, line in enumerate(text.splitlines(), 1)
+            for x in range(len(line))
+            if line.startswith(fee, x)
+        ]
+        self.assertEqual(len(expected), 7)
+        original = read(text)
+        self.assertEqual(locations(original), expected)
+        self.assertEqual(original["summary"]["uncertain_regions"], 0)
+        self.assertFalse(any("invoiceID" in row for row in references(original).values()))
+        safe = read(text.replace(signed, "True.intro"), baseline=original)
+        self.assertEqual(original["score"], safe["score"])
+        self.assertEqual(references(original), references(safe))
+
     def check(self, read):
+        self.check_products(read)
         text, key = assembled()
         expected = [("COR001", a, b) for a, b in key]
         original = read(text)

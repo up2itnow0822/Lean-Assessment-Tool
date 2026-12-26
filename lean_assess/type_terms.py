@@ -148,9 +148,13 @@ def _result_indices(
     return [], 0
 
 
+def result_heads(tokens: list[Token]) -> list[Token]:
+    """Retain Lean identifier categories in the outermost part of a result type."""
+    return [tokens[i] for i in _result_indices(tokens)[0]]
+
+
 def codomain(tokens: list[Token]) -> list[str]:
-    indices, _ = _result_indices(tokens)
-    return [tokens[i].value for i in indices]
+    return [t.value for t in result_heads(tokens)]
 
 
 def conditional_arms(tokens: list[Token], outer: list[int]) -> tuple[int, int] | None:

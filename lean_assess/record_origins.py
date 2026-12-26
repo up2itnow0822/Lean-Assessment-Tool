@@ -4,15 +4,20 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from .case_terms import arms, pattern_parts, separate
+from .application_terms import Call, actuals, atomic_arguments, read_binders
+from .case_terms import arms
 from .collection_operands import LayoutReader
-from .identifiers import canonical, components
+from .free_names import Captures
+from .identifiers import canonical
+from .lambda_applications import invoke
 from .model import Token
 from .names import Shape
+from .pair_fields import LocalProducts, selects_component
 from .records import Projection
 from .signature_terms import annotated, application, tactic_result
-from .type_arguments import matched_operands, signature_of
-from .type_terms import local_binding, ungroup
+from .syntax import outer_indices
+from .type_arguments import matched_operands
+from .type_terms import lambda_arrow, local_binding, ungroup
 
 Span = tuple[int, int]
 
@@ -23,6 +28,7 @@ class Initializers:
     def __init__(self, n: Projection):
         self.n = n
         self.sources: dict[int, Span] = {}
+        self.functions: dict[int, tuple[list[Token], Span]] = {}
         self.products = LocalProducts(n)
         self.has_tactics = any(t.value in {"by", "sorry", "admit"} for t in n.tokens[n.body :])
         self.enabled = any(t.value in {"⟨", "{", "mk"} for t in n.tokens[n.body :])
@@ -33,11 +39,22 @@ class Initializers:
             return
         if assign != binder + 1:
             self.products.bind(binder, assign, end)
+            self._helper(binder, assign, end)
             return
         if self.n.tokens[binder].kind != "ident":
             return
         if 1 <= end - assign - 1 <= 512:
             self.sources[binder] = (assign + 1, end)
+
+    def _helper(self, binder: int, assign: int, end: int) -> None:
+        if not self.has_tactics or not 2 <= assign - binder < end - binder <= 96:
+            return
+        if self.n.tokens[binder].kind != "ident":
+            return
+        head = self.n.tokens[binder + 1 : assign]
+        cut = next((i for i in outer_indices(head) if head[i].value == ":"), len(head))
+        if cut:
+            self.functions[binder] = head[:cut], (assign + 1, end)
 
     def include(self, ends: dict[Span, int]) -> Initializers:
         """Use a known binding boundary even if there was no record to index."""
@@ -84,7 +101,12 @@ class Initializers:
                 self.n.argument(start, stop, False, agreed)
 
     def roles(self, proofs: set[Span], values: set[Span], ends: dict[Span, int]) -> None:
-        if self.has_tactics and self.sources:
+        if self.has_tactics and (
+            self.sources
+            or self.functions
+            or self.products.typed
+            or any(t.value in {"fun", "λ"} for t in self.n.tokens)
+        ):
             LocalResults(self).project(proofs, values, ends)
 
     def _source(self, i: int) -> Span | None:
@@ -131,6 +153,109 @@ class Initializers:
             self.n.argument(*target, False, shape)
 
 
+class ReturnedLocals:
+    """Follow the result of a small, completely applied helper in the current scope."""
+
+    def __init__(self, sources: Initializers):
+        self.sources = sources
+        self.n = sources.n
+        self.index = sources.products.index
+
+    def _forwarded(self, term: list[Token]) -> str:
+        """An unshadowed identity or direct tactic result can still name the parameter."""
+        for _ in range(12):
+            term, _ = annotated(term)
+            if not term:
+                break
+            if len(term) == 1 and term[0].kind == "ident":
+                return canonical(term[0].value)
+            if term[0].value == "by":
+                step = tactic_result(term)
+                if not step or step[0]:
+                    break
+                term = step[1]
+            elif child := self.sources.products.identity(term):
+                term = child
+            else:
+                break
+        return ""
+
+    def _returned(
+        self, body: list[Token], inputs: list[tuple[str, list[Token]]]
+    ) -> list[list[Token]]:
+        # The result can have a tactic of its own as well as forwarding an
+        # actual argument. Resolve each, keeping the formal's lexical scope.
+        if key := self._forwarded(body):
+            for name, arg in reversed(inputs):
+                if canonical(name) == key:
+                    return [body, arg]
+        return [body]
+
+    def _apply(self, head: list[Token], body: list[Token], call: Call) -> list[list[Token]]:
+        names, _ = read_binders(head)
+        bound = list(actuals(names, call.args))
+        if len(names) == len(call.args) == len(bound):
+            return self._returned(body, bound)
+        return []
+
+    def _local(self, binder: int, call: Call) -> list[list[Token]]:
+        if canonical(self.n.tokens[binder].value) != call.name:
+            return []
+        if call.explicit or not atomic_arguments(call.args):
+            return []
+        if entry := self.sources.functions.get(binder):
+            head, (a, b) = entry
+            return self._apply(head, self.n.tokens[a:b], call)
+        src = self.sources.sources.get(binder) or self.sources.products.typed.get(binder)
+        return self._stored(src, call) if src else []
+
+    def _stored(self, src: Span, call: Call) -> list[list[Token]]:
+        first, end = src
+        if not 0 < end - first <= 96:
+            return []
+        term, _ = annotated(self.n.tokens[first:end])
+        if not term:
+            return []
+        head = canonical(term[0].value)
+        if head in {"fun", "λ"} and (cut := lambda_arrow(term[1:])):
+            return self._apply(term[1 : cut + 1], term[cut + 2 :], call)
+        if len(term) == len(call.args) == 1 and head in {"id", "_root_.id"}:
+            pos = self.index[term[0].start]
+            if (
+                self.n.local_binder(term[0]) is None
+                and self.n.scope_at(pos).operation(head, self.n.visible_types(term, pos)) == "id"
+            ):
+                return [call.args[0]]
+        return []
+
+    def uses(self, term: list[Token], proof: bool) -> list[list[Token]]:
+        if not 1 < len(term) <= 96:
+            return []
+        scope = self.n.scope_at(self.index[term[0].start])
+        if grouped := invoke(scope, term):
+            params, body, rest = grouped
+            if rest:
+                return []
+            return self._returned(body, [(k, a) for k, _, a in params])
+        if not (call := application(term)) or not call.args:
+            return []
+        return self._named(term, call, proof)
+
+    def _named(self, term: list[Token], call: Call, proof: bool) -> list[list[Token]]:
+        token = next((t for t in term if canonical(t.value) == call.name), None)
+        if token is None:
+            return []
+        if (binder := self.n.local_binder(token)) is not None:
+            return self._local(binder, call)
+        if not proof:
+            return []
+        index = self.index[token.start]
+        local = self.n.visible_types([token], index)
+        decl = self.n.scope_at(index)._head(call.name, local)
+        operands = matched_operands(decl.witness_inputs, call.args, call.explicit)
+        return [arg for p, arg in operands if p.proof]
+
+
 class LocalResults:
     """Follow only terms that supply the argument itself.
 
@@ -143,6 +268,7 @@ class LocalResults:
         self.sources = sources
         self.n = sources.n
         self.index = sources.products.index
+        self.calls = ReturnedLocals(sources)
         self.remaining = 16 * len(self.n.tokens) + 192
 
     def _role(self, i: int, typ: list[Token]) -> bool | None:
@@ -177,7 +303,7 @@ class LocalResults:
             return [step[1:]]
         return []
 
-    def _children(self, term: list[Token]) -> list[list[Token]]:
+    def _children(self, term: list[Token], proof: bool) -> list[list[Token]]:
         head = term[0].value
         if head in {"let", "have"} and (binding := local_binding(term)):
             return [binding[-1]]
@@ -187,7 +313,7 @@ class LocalResults:
             return [arm.result for arm in arms(term)]
         if value := self.sources.products.identity(term):
             return [value]
-        return []
+        return self.calls.uses(term, proof)
 
     def _terms(self, span: Span, proof: bool) -> Iterator[list[Token]]:
         first, end = span
@@ -205,7 +331,53 @@ class LocalResults:
             if typ and self._role(self.index[term[0].start], typ) is not proof:
                 continue
             yield term
-            pending.extend(self._children(term))
+            pending.extend(self._children(term, proof))
+
+    def _postponed(self, span: Span) -> bool:
+        """A numeral, an annotated value and an arbitrary tactic cannot supply evidence."""
+        a, b = span
+        term, typ = annotated(self.n.tokens[a:b])
+        if typ or not term or term[0].value != "by" or not (result := tactic_result(term)):
+            return False
+        body = ungroup(result[1])
+        if len(body) == 1 and body[0].value in {"sorry", "admit"}:
+            return True
+        return bool(body) and self.n.proof_term(*self.sources.products.span(body))
+
+    def _assumption(self, term: list[Token], data: set[Span]) -> Span | None:
+        """Only one in-scope postponed proof can fill a bare `assumption`."""
+        if len(term) not in {2, 4} or term[0].value != "by":
+            return None
+        if [t.value for t in term[1:]] not in (["assumption"], ["{", "assumption", "}"]):
+            return None
+        self.remaining -= len(self.n.tokens)
+        if self.remaining < 0:
+            return None
+        index = self.index[term[0].start]
+        return self._premise(index, data)
+
+    def _premise(self, index: int, data: set[Span]) -> Span | None:
+        scopes = Captures(self.n)
+        match = None
+        for binder, span in self.sources.sources.items():
+            if span[1] > index or span in data:
+                continue
+            self.remaining -= span[1] - span[0]
+            if self.remaining < 0:
+                return None
+            if not self._postponed(span):
+                continue
+            bounds = scopes._local(binder)
+            if bounds and bounds[0] <= index < bounds[1]:
+                if match:
+                    return None
+                match = span
+        return match
+
+    def _target(self, term: list[Token], span: Span, proof: bool, data: set[Span]) -> Span | None:
+        if proof and (target := self._assumption(term, data)):
+            return target
+        return self.sources.scalar(*span)
 
     def _linked(self, roots: set[Span], proof: bool, data: set[Span]) -> set[Span]:
         pending = sorted(roots, reverse=True)
@@ -219,9 +391,13 @@ class LocalResults:
                 continue
             visited.add(span)
             for term in self._terms(span, proof):
-                if term[0].value in {"by", "sorry", "admit"}:
-                    delayed.add(span)
-                target = self.sources.scalar(*self.sources.products.span(term))
+                result = self.sources.products.span(term)
+                if term[0].value in {"by", "sorry", "admit"} and result not in data:
+                    # The result of a closure is outside its call site. Give a
+                    # postponed tactic there the same role as the returned value.
+                    delayed.update((span, result))
+                    sources.add(result)
+                target = self._target(term, result, proof, data)
                 if target and target not in data:
                     parents.setdefault(target, set()).add(span)
                     sources.add(target)
@@ -247,143 +423,3 @@ def _ancestors(parents: dict[Span, set[Span]], delayed: set[Span]) -> set[Span]:
                 delayed.add(span)
                 pending.append(span)
     return delayed
-
-
-_SELECT = {"fst": 0, "1": 0, "snd": 1, "2": 1}
-_PAIRS = {"Prod.mk", "_root_.Prod.mk", "PProd.mk", "_root_.PProd.mk"}
-Path = tuple[int, ...]
-
-
-def selects_component(tokens: list[Token], first: int, end: int) -> bool:
-    """Grouped receivers and numeric projections use a separate dot token."""
-    return end - first >= 3 and tokens[end - 2].value == "." and tokens[end - 1].value in _SELECT
-
-
-def _paths(items: list[list[Token]]) -> Iterator[tuple[list[Token], Path]]:
-    """Lean nests larger tuples on the right."""
-    for i, item in enumerate(items):
-        last = i == len(items) - 1
-        yield item, (1,) * i + (() if last else (0,))
-
-
-class LocalProducts:
-    """Trace a field only as far as a concrete product component.
-
-    The halves need not have the same field order. In particular, the
-    first member's expected type says nothing about the second member,
-    or even about similarly named projections on non-products.
-    """
-
-    def __init__(self, n: Projection):
-        self.n = n
-        self.patterns: dict[int, tuple[Span, Path]] = {}
-        self.remaining = 16 * len(n.tokens) + 192
-        self.index = {t.start: i for i, t in enumerate(n.tokens)}
-
-    def bind(self, first: int, assign: int, end: int) -> None:
-        if not 2 <= assign - first <= 96 or self.n.tokens[assign].value != ":=":
-            return
-        pattern = self.n.tokens[first:assign]
-        if pattern[0].value not in {"(", "⟨"} | _PAIRS:
-            return
-        pending: list[tuple[list[Token], Path]] = [(pattern, ())]
-        while pending:
-            term, path = pending.pop()
-            if len(term) == 1 and term[0].kind == "ident":
-                if path:
-                    self.patterns[self.index[term[0].start]] = ((assign + 1, end), path)
-                continue
-            name, fields = pattern_parts(term)
-            if name in {",", "⟨"} | _PAIRS and len(fields) >= 2:
-                for child, steps in _paths(fields):
-                    pending.append((child, path + steps))
-
-    def _variable(self, t: Token, path: Path, sources: dict[int, Span]) -> tuple[Span, Path] | None:
-        binder = self.n.local_binder(t)
-        if binder is None:
-            return None
-        parts = components(canonical(t.value))
-        name, suffix = next(parts, None), tuple(parts)
-        if name != canonical(self.n.tokens[binder].value) or any(s not in _SELECT for s in suffix):
-            return None
-        path = tuple(_SELECT[s] for s in suffix) + path
-        if binder in self.patterns:
-            span, prefix = self.patterns[binder]
-            return span, prefix + path
-        if binder in sources and path:
-            return sources[binder], path
-        return None
-
-    def identity(self, term: list[Token]) -> list[Token]:
-        if not 1 < len(term) <= 96:
-            return []
-        first = self.index[term[0].start]
-        scope = self.n.scope_at(first)
-        if not (call := scope._identity_call(term)):
-            return []
-        if call.name == "id" and any(
-            t.kind == "ident" and canonical(t.value) == "id" and self.n.local_binder(t) is not None
-            for t in term
-        ):
-            return []
-        return scope._identity(term, self.n.visible_types(term, first))
-
-    def _constructor(self, term: list[Token]) -> list[list[Token]]:
-        if len(term) > 96 or not (call := application(term)):
-            return []
-        if call.name not in _PAIRS:
-            return []
-        first = self.index[term[0].start]
-        scope = self.n.scope_at(first)
-        if scope._visible(call.name) or not (sig := signature_of(call.name, None)):
-            return []
-        pairs = matched_operands(sig.slots, call.args, call.explicit)
-        return [part for slot, part in pairs if not slot.implicit]
-
-    def _pair(self, term: list[Token], path: Path) -> tuple[Span, Path] | None:
-        if inner := self.identity(term):
-            return self.span(inner), path
-        parts = separate(term)
-        if len(parts) == 1:
-            parts = self._constructor(term)
-        if len(parts) < 2 or not all(parts):
-            return None
-        for part, steps in _paths(parts):
-            if path[: len(steps)] == steps:
-                return self.span(part), path[len(steps) :]
-        return None
-
-    def span(self, term: list[Token]) -> Span:
-        return self.index[term[0].start], self.index[term[-1].start] + 1
-
-    def _step(
-        self, term: list[Token], path: Path, sources: dict[int, Span]
-    ) -> tuple[Span, Path] | None:
-        if len(term) == 1 and term[0].kind == "ident":
-            return self._variable(term[0], path, sources)
-        if selects_component(term, 0, len(term)):
-            return self.span(term[:-2]), (_SELECT[term[-1].value],) + path
-        if path:
-            return self._pair(term, path)
-        return None
-
-    def select(self, first: int, end: int, sources: dict[int, Span]) -> Span | None:
-        path: Path = ()
-        for _ in range(48):
-            if not 0 < end - first <= 512 or len(path) > 96:
-                break
-            self.remaining -= end - first
-            if self.remaining < 0:
-                break
-            term, _ = annotated(self.n.tokens[first:end])
-            if not (step := self._step(term, path, sources)):
-                break
-            (a, b), path = step
-            # Prod.mk's second argument can share the application's
-            # final token. A component must still start later or end earlier.
-            if a <= first and b >= end:
-                break
-            if not path:
-                return a, b
-            first, end = a, b
-        return None

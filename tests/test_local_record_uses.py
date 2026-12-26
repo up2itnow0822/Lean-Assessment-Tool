@@ -13,6 +13,9 @@ PREAMBLE = (
     DEFINITIONS
     + """def pay (c : Charge) := c.amount
 def deposit (r : Receipt) := r.count
+structure Envelope where
+  entry : Receipt
+def enclosed (entry : Receipt) := entry.count
 def price (cost : Nat) (h : True) := cost
 def item (h : True) (cost : Nat) := cost
 def fold (a : Nat) (_ : True) (b : Nat) := a + b
@@ -21,9 +24,14 @@ def Prod.addFee (_ : List Nat × List Nat) (n : Nat) (_h : True) := n
 def List.addFee (_ : List Nat) (_h : True) (n : Nat) := n
 def List.adjust (_ : List Nat × List Nat) (_h : True) (_ : List Nat) (n : Nat) := n
 def Sum.addFee (_ : List Nat × List Nat ⊕ Nat) (_h : True) (n : Nat) := n
+theorem signInvoice (n : Nat) (w : True) : True := w
+abbrev Trip.Pass := List Nat × List Nat
 def bills := [3, 4]
 def totals := halves bills
 def rebates : (List Nat × List Nat) ⊕ Nat := Sum.inr 2
+def annual : Trip.Pass ⊕ Nat := Sum.inr 2
+def named : _root_.Trip.Pass ⊕ Nat := Sum.inr 2
+def quoted : Trip.«Pass» ⊕ Nat := Sum.inr 2
 """
 )
 
@@ -187,6 +195,77 @@ def late_results():
         yield f"let x := (let n := 7; V); {tail}"
 
 
+def forwarded():
+    for tail in (
+        "price V (signInvoice 1 x)",
+        "price V (signInvoice (w := x) (n := 5))",
+        "price V (by exact signInvoice 5 x)",
+        "price V (by assumption)",
+        "price V (by { assumption })",
+        "let q := fun (_n : Nat) => x; price V (q 5)",
+        "let q := fun (_n : Nat) => (by exact x); price V (q 5)",
+        "let q := fun h => id h; price V (q x)",
+        "let q := fun (h : True) => (by exact h); price V (q x)",
+        "let q := fun a => a; price V (q x)",
+        "let q : True → True := id; price V (q x)",
+        "price V ((fun p => p) x)",
+        "price V ((λ p => p) x)",
+        "price V (x |> fun p => p)",
+        "let y := PProd.mk V x; price y.fst (PProd.snd y)",
+        "let y := PProd.mk x V; item (PProd.fst (self := y)) y.snd",
+        "let y : PProd Nat True := PProd.mk V x; price y.1 (@PProd.snd Nat True y)",
+        "let y : PProd True Nat := PProd.mk x V; item (y |> _root_.PProd.fst) y.2",
+        "let y : PProd Nat True := ⟨V, x⟩; price y.fst y.snd",
+        "let y : PProd True Nat := by { exact ⟨x, V⟩ }; price y.2 y.1",
+        "let y : PProd True Nat := .mk x V; item y.1 y.2",
+        "let y : PProd Nat True := { snd := x, fst := V }; price y.1 y.2",
+        "let y := (⟨x, V⟩ : PProd True Nat); item y.fst y.snd",
+    ):
+        yield f"let x := (B); {tail}"
+    for tail in (
+        "price ((fun n => n) x) P",
+        "price ((fun (n : Nat) => by exact n) x) P",
+        "let q := fun (_n : Nat) => (by exact x); price (q 5) P",
+        "let q := fun (_ : Nat) => x; price (q 0) P",
+        "let q : Nat → Nat := id; price (q x) P",
+        "let q := PProd.mk x (show True from P); price (PProd.fst q) (PProd.snd q)",
+        "let w := (B); price x (by assumption)",
+        "price x (signInvoice x P)",
+        "let signInvoice := fun (_ : Nat) => True.intro; price x (signInvoice x)",
+    ):
+        yield f"let x := (let _amount := 7; V); {tail}"
+    yield "let q := fun (_n : Nat) => (B); price V (q 0)"
+    yield "let q := fun (x : True) => (by exact x); price V (q P)"
+    yield "let q := fun (_n : Nat) => (by exact V); price (q 0) P"
+    yield "price ((fun (_n : Nat) => by exact V) 0) P"
+    yield "let q := fun x => x; price (q (by exact V)) P"
+    yield "let q := fun (_n : Nat) => id (by exact V); price (q 0) P"
+    yield "let q := fun n => id n; price (q V) P"
+    yield "let q := fun (n : Nat) => (by exact n); price (q V) P"
+
+
+def local_functions():
+    for kind in ("let", "have"):
+        for typ, start, caller in (
+            ("True", "(B)", "price V"),
+            ("Nat", "(let _base := 9; V)", "price"),
+        ):
+            for head, body, arg in (
+                ("h", "h", "x"),
+                ("h", "id h", "x"),
+                ("h", "(by exact h)", "x"),
+                (f"(h : {typ})", "h", "x"),
+                (f"(h : {typ})", "(by exact h)", "x"),
+                (f"(h : {typ}) : {typ}", "h", "x"),
+                ("(_n : Nat)", "x", "0"),
+                ("(_n : Nat)", "(by exact x)", "0"),
+            ):
+                applied = f"{caller} (accept {arg})"
+                if typ == "Nat":
+                    applied += " P"
+                yield f"let x := {start}; {kind} accept {head} := {body}; {applied}"
+
+
 def product_locals():
     for term, get, field, fallback in (
         ("T", "pay", "amount", "emptyBill"),
@@ -240,6 +319,40 @@ def projected_amounts():
         yield f"let x := B; {tail}"
 
 
+def written_updates():
+    """The assigned record keeps its original roles through nested blocks."""
+    for typ, args, field in (
+        ("PProd Nat True", "V, P", "fst"),
+        ("PProd True Nat", "P, V", "snd"),
+        ("Charge", "V, P", "amount"),
+        ("Receipt", "P, V", "count"),
+    ):
+        start = f"Id.run do\n  let mut entry : {typ} := ⟨{args}⟩"
+        result = f"  return entry.{field}"
+        for step in (
+            f"  entry := ⟨{args}⟩",
+            f"  if true then entry := ⟨{args}⟩",
+            f"  for _ in [0] do\n    for _ in [1] do\n      entry := ⟨{args}⟩",
+            f"  if true then\n    entry := .mk {args.replace(', ', ' ')}",
+        ):
+            yield "\n".join((start, step, result))
+    yield """Id.run do
+  let entry : Receipt := ⟨P, V⟩
+  if true then
+    let mut entry : Receipt := entry
+    entry := ⟨P, V⟩
+    let _ := entry.count
+  let mut entry : Charge := ⟨V, P⟩
+  entry := ⟨V, P⟩
+  return entry.amount"""
+    yield """Id.run do
+  let mut entry : Charge := ⟨V, P⟩
+  let packet : Envelope := { entry := ⟨P, V⟩ }
+  let _ := enclosed (entry := ⟨P, V⟩)
+  entry := ⟨packet.entry.count, True.intro⟩
+  return entry.amount"""
+
+
 def method_receivers():
     """The receiver is the full product or sum, including in an inline call."""
     yield "Prod", "totals.addFee V P"
@@ -247,7 +360,8 @@ def method_receivers():
     yield "Prod", "let saved := halves bills; saved.addFee V P"
     yield "List", "(halves bills).1.addFee P V"
     yield "List", "totals.snd.addFee P V"
-    yield "Sum", "rebates.addFee P V"
+    for receiver in ("rebates", "annual", "named", "quoted"):
+        yield "Sum", f"{receiver}.addFee P V"
 
 
 def cases():
@@ -257,6 +371,9 @@ def cases():
     yield from projected_amounts()
     yield from product_locals()
     yield from late_results()
+    yield from forwarded()
+    yield from local_functions()
+    yield from written_updates()
     yield from proof_locals()
     yield from local_amounts()
     yield from earlier_uses()
@@ -276,7 +393,7 @@ def build(value, proof, checks):
     }
     for i, term in enumerate(cases()):
         body = re.sub(r"\b[TUVPQB]\b", lambda m: slots[m[0]], term)
-        lines.append(f"def localUse{i} : Nat := {body}")
+        lines.extend(f"def localUse{i} : Nat := {body}".splitlines())
         if checks:
             lines.append(f"#guard localUse{i} == 6")
     methods = {f"localUse{i}": owner + ".addFee" for i, (owner, _) in enumerate(method_receivers())}

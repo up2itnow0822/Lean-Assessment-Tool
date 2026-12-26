@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from .applications import BOUNDARY
+from .case_values import subject
 from .collection_stages import Stages, step
 from .completed_calls import pipe_start
 from .identifiers import canonical, first_component
@@ -81,6 +82,12 @@ class Receivers(LocalScopes):
     def _named(self, site: int, member: int) -> tuple[str, Declaration | None]:
         """Read the owner at its own source position, before the pipe or dot."""
         self.receiver_sites[member] = self.t[site]
+        field = canonical(self.t[member].value)
+        if first_component(field) in {"fst", "snd"}:
+            term = [self.t[site]]
+            owner = subject(self.n.scope_at(site), self.n.visible_types(term, site), term)
+            if owner.components and not (owner.arity and owner.arity.required):
+                return field, owner
         label = canonical(self.t[site].value + "." + self.t[member].value)
         if site >= self.n.body and (known := inferred_member(self.n, site, label)):
             return known

@@ -5,26 +5,95 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from .application_terms import (
+    Call,
     application,
     application_groups,
     atomic_arguments,
     lambda_call,
     operands,
     outer_pipes,
+    placeholder,
     spine,
+    split_at,
 )
 from .case_values import subject
+from .constructor_types import input_shape
 from .identifiers import canonical
-from .mapped_wrappers import available
+from .local_terms import standard_arithmetic
+from .mapped_wrappers import available, piped_method
 from .model import Token
 from .names import Declaration, Exports, Shape
+from .operand_types import layouts, match_layout
 from .prop_types import PropNames
+from .sequence_literals import index_at, receiver_end
 from .type_arguments import matched_operands, partition_arguments
 from .type_terms import group_indices, matching_pairs, ungroup
 from .value_scope import complete_application
 
 CallParts = tuple[list[Token], list[list[Token]]]
 Input = tuple[list[Token], Shape]
+
+
+def _identity(
+    scope: PropNames, env: Exports, call: Call
+) -> tuple[list[Token], Shape | None] | None:
+    """An explicit type on id fixes its input before any later coercion."""
+    signature = layouts()["id"]
+    args = match_layout(signature, call, None)
+    if not args or args.missing:
+        return None
+    typ = args.result_type(signature)
+    value = args.values[-1].term
+    if typ and not placeholder(typ):
+        layout = input_shape(scope, typ, env)
+        return (value, layout) if layout and not args.rest else None
+    # Only the returned function receives these operands. Preserve each
+    # group and decline an ungrouped pipe operand with its own arguments.
+    if not atomic_arguments(args.rest) or any(len(operands(p)) != 1 for p in args.rest):
+        return None
+    return value + [t for part in args.rest for t in part], None
+
+
+def identity_operand(
+    scope: PropNames, env: Exports, term: list[Token]
+) -> tuple[list[Token], Shape | None] | None:
+    if (call := application(term)) and scope.operation(call.name, env) == "id":
+        return _identity(scope, env, call)
+    return None
+
+
+def bare_value(scope: PropNames, env: Exports, term: list[Token]) -> list[Token]:
+    """Peel only identities that leave the input type unconstrained."""
+    term = ungroup(term)
+    while len(term) > 1 and (inner := identity_operand(scope, env, term)) and not inner[1]:
+        term = ungroup(inner[0])
+    return term
+
+
+def arithmetic_operands(scope: PropNames, term: list[Token]) -> list[list[Token]]:
+    """In n + price t, the domain of price still constrains t independently."""
+    if not 3 <= len(term) <= 96:
+        return []
+    outer = group_indices(term, matching_pairs(term), 0, len(term))
+    if any(term[i].value in {"fun", "λ", "let", "have", "by", "if", "match", "do"} for i in outer):
+        return []
+    cuts = [i for i in outer if standard_arithmetic(term, i, scope)]
+    return list(split_at(term, cuts)) if cuts else []
+
+
+def grouped_receiver(scope: PropNames, term: list[Token]) -> list[Token]:
+    """A field can consume a grouped call whose arguments have their own types."""
+    if not any(t.value == "." for t in term):
+        return []
+    pairs = matching_pairs(term)
+    if pipe := piped_method(scope, term, pairs):
+        return term[:pipe]
+    if term[0].value != "(":
+        return []
+    end = pairs.get(0, len(term)) + 1
+    if end + 1 < len(term) and term[end].value == "." and term[end - 1].end == term[end].start:
+        return term[:end]
+    return []
 
 
 def is_product_projection(name: str) -> bool:
@@ -48,7 +117,7 @@ def callee_position(scope: PropNames, env: Exports, term: list[Token]) -> int:
         return 0
     name = canonical(parts[0][0].value)
     if len(parts) >= 2 and is_product_projection(name) and available(scope, env, name):
-        arg = ungroup(parts[1])
+        arg = bare_value(scope, env, parts[1])
         if len(arg) == 1:
             return term.index(arg[0])
     return term.index(parts[0][0])
@@ -59,20 +128,49 @@ def supplied_to(key: str, term: list[Token]) -> list[list[Token]]:
     return call.args if call and call.name == key and not call.explicit else []
 
 
+def _piped_field(term: list[Token], pos: int) -> CallParts | None:
+    """The prefix through |>.fst is the callee, even after an explicit index proof."""
+    if pos + 3 >= len(term) or term[pos + 2].value not in {"fst", "snd", "1", "2"}:
+        return None
+    args = operands(term[pos + 3 :])
+    return (term[: pos + 3], args) if atomic_arguments(args) else None
+
+
 def _piped(scope: PropNames, term: list[Token], pos: int) -> CallParts | None:
     """A forward pipe supplies one value to the entire right-hand side."""
     if not pos or pos + 1 == len(term) or scope.operator_override(term[pos].value):
         return None
     before, after = term[:pos], term[pos + 1 :]
-    if term[pos].value != "|>":
-        return before, [after]
-    return (after, [before]) if after[0].value != "." else None
+    if term[pos].value == "|>":
+        if after[0].value == ".":
+            return _piped_field(term, pos)
+        before, after = after, before
+    # In x |> (Prod.fst pair) i the grouped projection selects the
+    # callable. Both i and x are inputs to that same function.
+    if before[0].value == "(":
+        outer = group_indices(before, matching_pairs(before), 0, len(before))
+        if partial := _ordinary(before, outer):
+            return partial[0], [*partial[1], after]
+    return before, [after]
+
+
+def _selected(term: list[Token]) -> list[list[Token]]:
+    """Keep the proof in fs[i]'h with the index, before the function's arguments."""
+    pairs = matching_pairs(term)
+    if term[0].kind != "ident" or not index_at(term, pairs, 1):
+        return operands(term)
+    end = receiver_end(term, pairs)
+    while (
+        end + 1 < len(term) and term[end].value == "." and term[end + 1].kind in {"ident", "number"}
+    ):
+        end += 2
+    return [term[:end], *operands(term[end:])]
 
 
 def _ordinary(term: list[Token], outer: list[int]) -> CallParts | None:
     parts = application_groups(term, outer)
     if len(parts) > 2 and parts[1][0].value in {".", "["}:
-        parts = operands(term)
+        parts = _selected(term)
     if len(parts) < 2 or not atomic_arguments(parts[1:]):
         return None
     return parts[0], parts[1:]

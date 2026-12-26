@@ -27,6 +27,11 @@
   standard appends, empty alternatives and grouped method calls.
   Keep amounts visible when a method takes a default proof. Distinguish
   local versions of `List.map` from the standard operation in a pipeline.
+- Trace [the amount on a signed receipt](docs/record-inputs.md#which-half-of-this-receipt-affects-the-price)
+  through a named field or a saved projection. Keep the fee visible
+  when an approval passes through a theorem or a local helper. Preserve
+  the selected method when a qualified type appears inside a sum.
+  Check a mutable record's program fields again when a loop updates it.
 - Distinguish [a split bill from its first part](docs/record-inputs.md#which-charge-is-missing-from-a-split-bill).
   Resolve methods on products, sums and selected fields. Follow local
   amounts through saved getters and delayed calculations. Keep proof

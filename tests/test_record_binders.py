@@ -181,6 +181,20 @@ def saved_selections():
     yield "let y := U; let pair := (stack.getD,y); receiptAt 0 pair.snd"
 
 
+def projected_lambdas(initial, token, get, read):
+    """A projected helper still has its own parameters after a partial call."""
+    lookup = f"fun i t => {get} i t"
+    pair = initial + f"let f := ({lookup},3); "
+    yield pair + f"{read} 0 (f.1 0 x)"
+    yield pair + f"{read} 0 (x |> (Prod.fst f) 0)"
+    yield pair + f"let g := (Prod.fst f) 0; {read} 0 (g x)"
+    yield pair + f"let (g, _) := f; {read} 0 (g 0 x)"
+    yield initial + f"let f := (fun i => {get} i,3); let g := (id f).1 0; {read} 0 (g x)"
+    yield initial + f"let f := fun n t => n + {read} 0 t; f 0 x"
+    yield f"let f := (0,{lookup},3); {read} 0 (f.snd.fst 0 {token})"
+    yield initial + f"let f := [{lookup},fun n v => {get} n v]; {read} 0 (f[1] 0 x)"
+
+
 def saved_lambdas():
     """Infer a formal only from a typed use that still refers to that formal."""
     for binder, token, stack, read, field, empty in (
@@ -205,7 +219,12 @@ def saved_lambdas():
         yield initial + f"let f := fun n => {get} n; let g := f 0; {read} 0 (g x)"
         yield initial + f"let f (n : Nat) := {get} n; {read} 0 (f 0 x)"
         yield initial + f"let f := fun n t => {read} n t; let h := f (t := x); h 0"
+        yield from projected_lambdas(initial, token, get, read)
         yield from delayed_inputs(initial, empty, field)
+    yield (
+        "let x := U; let id := fun (_ : Nat → Charge → Nat) => receiptAt; "
+        "let f := chargeAt; (id f) 0 x"
+    )
     yield "let f := fun n t => chargeAt n t; let h := f (t := T); h 0"
     yield "let id := convert; let f := fun n t => chargeAt n (id t); f 0 U"
     yield "have y := U; let f := fun n t => let t := convert t; chargeAt n t; f 0 y"
@@ -232,6 +251,15 @@ def saved_lambdas():
 def delayed_inputs(initial, empty, field):
     """A later fallback fixes the element type captured by an earlier getter."""
     option = initial + "let y := some x; "
+    yield option + f"let g := y.getD; ((id g) {empty}).{field}"
+    yield option + f"let g := (0,y.getD,0); (g.snd.fst {empty}).{field}"
+    yield option + f"let g := (y.getD,0); let (h, _) := g; (h {empty}).{field}"
+    yield initial + f"let y := [x]; let g := (0,y.headD,0); (g.2.1 {empty}).{field}"
+    yield initial + f"let y := [x]; let g := (0,(y.headD,0)); (g.snd.fst {empty}).{field}"
+    yield (
+        initial
+        + f"let y := [x]; let g := [y.headD,y.headD]; ((g[1]'(by simp [g])) {empty}).{field}"
+    )
     yield option + f"let g := y.getD; (g {empty}).{field}"
     yield option + f"let g := y.getD; let z := {empty}; (z |> g).{field}"
     yield option + f"let g := y.getD; let y := {empty}; (g (id y)).{field}"
@@ -397,6 +425,16 @@ def verify_examples(test, read, make, checks):
 
 
 class RecordBinders(unittest.TestCase):
+    def test_conflicting_layouts_remain_uncertain(self):
+        for source_term in (
+            "let f := fun n t => chargeAt n t + receiptAt 0 t; f 0 x",
+            "let f := [fun n t => chargeAt n t, fun n t => receiptAt n t]; f[0] 0 x",
+        ):
+            body = f"let x := ⟨{VALUE}, {VALUE}⟩; {source_term}"
+            report = source(DEFINITIONS + f"def unresolved : Nat := {body}\n")
+            self.assertEqual(locations(report), [])
+            self.assertGreater(report["summary"]["uncertain_regions"], 0)
+
     def verify(self, read):
         verify_examples(self, read, build, len(list(forms())) + len(list(method_inputs())))
 

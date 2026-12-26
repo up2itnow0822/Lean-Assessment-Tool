@@ -1411,3 +1411,27 @@ intermediate candidates, the review findings and the regression studies.
   permanent test now covers 399 totals, 509 program inputs and
   109 direct method links. The installed release still needs a new
   replay of both independent reviews and a protected build.
+
+- 2026-12-26 — Held `6a68788` after six code review findings and five
+  security review findings. A named field could lose its amount. A type
+  annotation could make a different billing method appear to apply, and
+  a delayed proof passed through a helper could affect the security score.
+  The two reviews supplied 69 replay runs, including five focused security
+  controls and four checks with individual rules disabled.
+- Kept a saved getter's input types through local functions. Followed
+  named projections and qualified sums, and separated the two sides of
+  [a signed receipt](docs/record-inputs.md#which-half-of-this-receipt-affects-the-price).
+  Both readers placed the only missing amount at line 8, column 64.
+  The first combined change passed 37 focused tests, including 428 saved
+  calculations and 236 later uses. All 180 source runs drawn from the
+  last three reviews passed on that staged build.
+- A follow-up comparison found five values hidden by returned tactics.
+  Another 32 cases exposed a difference between a saved lambda and the
+  same definition written with explicit local parameters. Checked those
+  results against Lean and expanded the permanent suite to 281 local uses.
+- Lean's `doForMutSortPoly.lean` updates a pair inside a loop. A separate
+  test with missing inputs exposed a mismatch on the second assignment.
+  Kept the declared type of a mutable record within its own scope. The
+  18 added calculations bring the total to 299, with 320 program inputs.
+  Recheck the packaged build against both reviews, the corpus, the full
+  gate and independent critics before merging.

@@ -5,24 +5,33 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 
-from .application_terms import Call, application, placeholder
+from .application_terms import application, placeholder
 from .case_terms import arms, destructured
 from .case_values import declared, introductions, subject
 from .constructor_types import input_shape
 from .identifiers import canonical, first_component
 from .input_roles import function_inputs, lambda_binders
 from .lambda_applications import invoke
-from .mapped_wrappers import piped_method, unwrapped
+from .mapped_wrappers import unwrapped
 from .model import Token
 from .names import Declaration, Exports, Parameter, Shape
 from .operand_types import layouts, match_layout
 from .prop_types import PropNames
-from .record_calls import Input, callee_position, supplied_to
-from .record_lambdas import RecordLambda, applied_body, caller_inputs, read_lambda
+from .record_calls import (
+    Input,
+    arithmetic_operands,
+    bare_value,
+    callee_position,
+    grouped_receiver,
+    identity_operand,
+    supplied_to,
+)
+from .record_lambdas import RecordLambda, applied_body, caller_inputs, read_lambda, stored_functions
 from .record_sequences import (
     Initializer,
     SequenceSelection,
     Stack,
+    pattern_scope,
     selected_call,
     selector_head,
     stored_selection,
@@ -30,7 +39,7 @@ from .record_sequences import (
 )
 from .signature_terms import annotated, tactic_result
 from .specialization import callback_parts
-from .type_terms import Binding, local_binding, matching_pairs, ungroup
+from .type_terms import Binding, local_binding, ungroup
 from .value_scope import literal_receiver
 
 InputReader = Callable[[PropNames, Exports, list[Token], Shape | None], Iterator[Input]]
@@ -53,22 +62,6 @@ def unary_input(scope: PropNames, env: Exports, name: str) -> Shape | None:
     if len(ordinary) == 1 and ordinary[0].proof is False and not ordinary[0].defaulted:
         return ordinary[0].shape
     return None
-
-
-def _identity(
-    scope: PropNames, env: Exports, call: Call
-) -> tuple[list[Token], Shape | None] | None:
-    """An explicit type on id fixes its input before any later coercion."""
-    signature = layouts()["id"]
-    args = match_layout(signature, call, None)
-    if not args or args.rest or args.missing:
-        return None
-    typ = args.result_type(signature)
-    value = args.values[-1].term
-    if not typ or placeholder(typ):
-        return value, None
-    layout = input_shape(scope, typ, env)
-    return (value, layout) if layout else None
 
 
 def identity_input(scope: PropNames, env: Exports, term: list[Token]) -> Shape | None:
@@ -117,6 +110,15 @@ def _lambda(
     return Declaration(False, inputs=(Parameter(name, False, shape=shape),)) if shape else None
 
 
+def stored_value(
+    scope: PropNames, env: Exports, rhs: list[Token], inputs: InputReader
+) -> Declaration | None:
+    """Infer each stored function before introducing the container's local name."""
+    return stored_functions(
+        scope, env, ungroup(rhs), lambda part: function(scope, env, part, [], inputs)
+    )
+
+
 def function(
     scope: PropNames, env: Exports, rhs: list[Token], typ: list[Token], inputs: InputReader
 ) -> Declaration:
@@ -129,6 +131,8 @@ def function(
         return Declaration(False, operation="id")
     if shape := identity_input(scope, env, term):
         return Declaration(False, inputs=(Parameter("a", False, shape=shape),))
+    if stored := stored_value(scope, env, term, inputs):
+        return stored
     if (fn := record_lambda(scope, env, term, inputs)) and fn.pending:
         return fn.pending
     return _lambda(scope, env, term, inputs) or subject(scope, env, rhs)
@@ -141,34 +145,13 @@ UNKNOWN = Shape((), constructor=None)
 
 def _local(scope: PropNames, term: list[Token]) -> Binding | None:
     if binding := local_binding(term):
-        return binding
+        return binding if binding[0] else None
     if (parts := invoke(scope, term)) and not parts[2]:
         params, body, _ = parts
         if len(params) == 1:
             name, typ, arg = params[0]
             return name, [], typ, arg, body
     return None
-
-
-def _via_id(scope: PropNames, env: Exports, term: list[Token]) -> Origin | None:
-    if (call := application(term)) and scope.operation(call.name, env) == "id":
-        return _identity(scope, env, call)
-    return None
-
-
-def _receiver(scope: PropNames, term: list[Token]) -> list[Token]:
-    """A field can consume a grouped call whose arguments have their own types."""
-    if not any(t.value == "." for t in term):
-        return []
-    pairs = matching_pairs(term)
-    if pipe := piped_method(scope, term, pairs):
-        return term[:pipe]
-    if term[0].value != "(":
-        return []
-    end = pairs.get(0, len(term)) + 1
-    if end + 1 < len(term) and term[end].value == "." and term[end - 1].end == term[end].start:
-        return term[:end]
-    return []
 
 
 def _resume(stack: Stack, i: int, bound: Exports, body: list[Token]) -> Resumed:
@@ -183,8 +166,7 @@ def _source(scope: PropNames, stack: Stack, i: int) -> tuple[int, list[Token]]:
     source = ungroup(item.rhs)
     if item.header:
         return i, source
-    while (inner := _via_id(scope, item.env, source)) and not inner[1]:
-        source = ungroup(inner[0])
+    source = bare_value(scope, item.env, source)
     return stored_selection(scope, stack, i, source)
 
 
@@ -247,7 +229,7 @@ def _uses(
         if not tactic[0]:
             yield tactic[1], None
         return
-    if identity := _via_id(scope, env, term):
+    if identity := identity_operand(scope, env, term):
         yield identity
         return
     if fn := record_lambda(scope, env, term, inputs):
@@ -265,6 +247,7 @@ class BindingSource:
     inputs: InputReader
     budget: int = 24
     inferred: dict[str, Shape] = field(default_factory=dict)
+    conflicts: set[str] = field(default_factory=set)
 
     def _element(
         self, source: Initializer, term: list[Token], layout: Shape | None
@@ -305,7 +288,7 @@ class BindingSource:
     def _saved(
         self, env: Exports, stack: Stack, term: list[Token], layout: Shape | None
     ) -> Origin | None:
-        term = selector_head(term)
+        term = selector_head(self.scope, env, term)
         pos = callee_position(self.scope, env, term)
         if term[pos].kind != "ident":
             return None
@@ -313,16 +296,21 @@ class BindingSource:
         for i in range(len(stack) - 1, -1, -1):
             if key == stack[i].name:
                 return self._follow(env, stack, i, term, layout, pos)
-        if self.key is None and layout and named(term, key):
-            self.inferred.setdefault(key, layout)
+        if (
+            self.key is None
+            and layout
+            and named(term, key)
+            and key not in self.conflicts
+            and self.inferred.setdefault(key, layout) != layout
+        ):
+            self.conflicts.add(key)
+            del self.inferred[key]
         return (term, layout) if key == self.key else None
 
     def _bound(
         self, env: Exports, stack: Stack, binding: Binding, layout: Shape | None
     ) -> Origin | None:
         name, head, typ, rhs, body = binding
-        if not name:
-            return None
         if head:
             value, saved = _helper(self.scope, env, binding, self.inputs)
             return self.read(env | {name: value}, (*stack, saved), body, layout)
@@ -356,14 +344,27 @@ class BindingSource:
             return self._bound(env, stack, binding, layout)
         return self._expression(env, stack, term, layout)
 
+    def _arithmetic(self, env: Exports, stack: Stack, parts: list[list[Token]]) -> Origin | None:
+        """Follow only typed arguments. An arithmetic result never types its operands."""
+        uses = [v for p in parts if (v := self.read(env, stack, p, None)) and v[1]]
+        if uses and all(shape == uses[0][1] for _, shape in uses):
+            return uses[0]
+        return None
+
     def _expression(
         self, env: Exports, stack: Stack, term: list[Token], layout: Shape | None
     ) -> Origin | None:
+        if parts := arithmetic_operands(self.scope, term):
+            return self._arithmetic(env, stack, parts)
         if len(term) > 1:
             for arg, written in _uses(self.scope, env, term, self.inputs, layout):
                 if found := self.read(env, stack, arg, written or layout):
                     return found
-        if receiver := _receiver(self.scope, term):
+        if arm := destructured(term):
+            bound = introductions(arm, self.scope, env)
+            masked = pattern_scope(arm, env, bound)
+            return self.read(env | bound, stack + masked, arm.result, layout)
+        if receiver := grouped_receiver(self.scope, term):
             found = self.read(env, stack, receiver, None)
             if found and found[1]:
                 return found
@@ -417,9 +418,13 @@ def invocation_inputs(
     if binding := _local(scope, term):
         yield from _invocation_binding(scope, env, binding, inputs, depth)
         return
+    if arm := destructured(term):
+        inner = env | introductions(arm, scope, env)
+        yield from invocation_inputs(scope, inner, arm.result, inputs, depth + 1)
+        return
     for arg, written in _uses(scope, env, term, inputs):
         if written:
             yield arg, written
         yield from invocation_inputs(scope, env, arg, inputs, depth + 1)
-    if receiver := _receiver(scope, term):
+    if receiver := grouped_receiver(scope, term):
         yield from invocation_inputs(scope, env, receiver, inputs, depth + 1)

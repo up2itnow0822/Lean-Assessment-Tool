@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 from dataclasses import replace
+from itertools import islice
 from typing import NamedTuple
 
 from .application_terms import application, application_groups
@@ -17,6 +18,7 @@ from .mapped_wrappers import piped_method
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters
 from .prop_types import PropNames
+from .selected_values import select
 from .sequence_literals import index_at, indices, opener
 from .type_arguments import signature_of
 from .type_terms import group_indices, matching_pairs, ungroup
@@ -344,6 +346,19 @@ def _result_owner(scope: PropNames, env: Exports, value: list[Token], depth: int
     return _updated(scope, env, value, depth) or owner
 
 
+def method_signature(
+    scope: PropNames, owner: Declaration, path: str
+) -> tuple[Declaration, Parameters]:
+    """The first selector in (x).fst.f or x |>.snd.f belongs to the product."""
+    prefix = parent_name(path)
+    if prefix and first_component(prefix) in {"fst", "snd"}:
+        fields = list(islice(components(prefix), 25))
+        selected = select(scope, {}, owner, fields, [])
+        if selected and not selected.witness and not (selected.arity and selected.arity.required):
+            return selected, scope.method(selected, path[len(prefix) + 1 :])
+    return method_owner(scope, owner, path), scope.method(owner, path)
+
+
 def _selector(
     scope: PropNames, term: list[Token], pairs: dict[int, int]
 ) -> tuple[int, str, list[Token]] | None:
@@ -387,7 +402,8 @@ def _direct_access(
         return None
     dot, field, value = selected
     owner = _result_owner(scope, env, value, depth)
-    if owner.witness or not (slots := scope.method(owner, field)):
+    source, slots = method_signature(scope, owner, field)
+    if owner.witness or not slots:
         return None
     if receivers is not None:
         # Keep the receiver at the dot. Its expression may also call
@@ -395,5 +411,4 @@ def _direct_access(
         receivers[term[dot].start] = owner
     call = term[dot + 1 :]
     args = application_groups(call, group_indices(call, matching_pairs(call), 0, len(call)))
-    source = method_owner(scope, owner, field)
     return Access(Receiver(value, source if source.components else None), slots, args[1:])

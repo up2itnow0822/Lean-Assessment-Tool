@@ -14,7 +14,14 @@ from .mapped_wrappers import unwrapped
 from .model import Token
 from .names import Declaration, Exports, FieldType, Shape
 from .prop_types import PropNames
-from .record_bindings import binding_source, function, invocation_inputs, named, record_lambda
+from .record_bindings import (
+    binding_source,
+    function,
+    invocation_inputs,
+    named,
+    record_lambda,
+    stored_value,
+)
 from .record_calls import supplied_to
 from .record_sequences import SequenceSelection
 from .sequence_literals import index_at, opener
@@ -62,6 +69,8 @@ def _literal(scope: PropNames, env: Exports, term: list[Token], shape: Shape) ->
 
 
 def _container(scope: PropNames, env: Exports, rhs: list[Token]) -> Declaration | None:
+    if stored := stored_value(scope, env, rhs, local_inputs):
+        return stored
     if literal_receiver(scope, rhs) or unwrapped(scope, env, ungroup(rhs), "Option"):
         value = subject(scope, env, rhs)
         if value.receiver_type.removeprefix("_root_.") in {"List", "Array", "Vector", "Option"}:
