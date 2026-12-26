@@ -155,7 +155,7 @@ def conditional_arms(tokens: list[Token], outer: list[int]) -> tuple[int, int] |
     first = 0
     for i in outer:
         word = tokens[i].value
-        if word == "if":
+        if word in {"if", "bif"}:
             nesting += 1
         elif word == "then" and nesting == 1:
             first = i + 1

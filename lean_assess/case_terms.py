@@ -168,10 +168,10 @@ def _bars(term: list[Token], outer: list[int], sep: int) -> Iterator[int]:
 
 def arms(term: list[Token]) -> Iterator[Arm]:
     """Only the names on the current row can shadow an enclosing declaration."""
-    if not term or term[0].value not in {"match", "if"}:
+    if not term or term[0].value not in {"match", "if", "bif"}:
         return
     outer = _outer(term)
-    if term[0].value == "if":
+    if term[0].value in {"if", "bif"}:
         yield from _conditional(term, outer)
         return
     sep = next((i for i in outer if term[i].value == "with"), None)

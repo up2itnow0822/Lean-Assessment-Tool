@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from .applications import Signature
-from .computed_calls import ComputedCalls, callback_signature
+from .call_values import callback_signature
+from .computed_calls import ComputedCalls
 from .declaration_header import typed_assignment
 from .direct_calls import DirectCalls
 from .domain_names import Earlier
