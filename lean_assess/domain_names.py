@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import NamedTuple
 
+from .case_terms import local_positions
 from .identifiers import canonical, first_component
 from .lexer import CLOSE
 from .model import Token
@@ -220,6 +221,17 @@ def _bindings(
         yield i + 1, bodies[i]
 
 
+def _case_indices(t: list[Token]) -> set[int]:
+    """Bound work on incomplete declarations. A subject is outside its new scope."""
+    positions: set[int] = set()
+    for i, token in enumerate(t):
+        if token.value == "match" or (
+            token.value == "if" and i + 1 < len(t) and t[i + 1].value == "let"
+        ):
+            positions.update(local_positions(t[i : i + LIMIT]))
+    return {i for i, token in enumerate(t) if token.start in positions} if positions else set()
+
+
 def local_indices(
     t: list[Token], pairs: dict[int, int], start: int = 0, scopes: TypeScopes | None = None
 ) -> set[int]:
@@ -227,7 +239,7 @@ def local_indices(
     bodies, stops = scopes or TypeScopes.read(t, pairs, start, {})
     active: dict[str, int] = {}
     pending: dict[int, list[tuple[str, int]]] = {}
-    local = set()
+    local = set() if start else _case_indices(t)
     for i in range(start, len(t)):
         for name, stop in pending.pop(i, ()):
             active[name] = max(active.get(name, 0), stop)
@@ -380,19 +392,19 @@ def _applied(typ: list[Token], i: int) -> bool:
     return arg.kind in {"ident", "number"} or arg.value == "("
 
 
-def _conditional_locals(typ: list[Token], pairs: dict[int, int]) -> set[int]:
-    return local_indices(typ, pairs) if any(t.value == "if" for t in typ) else set()
+def _branch_locals(typ: list[Token], pairs: dict[int, int]) -> set[int]:
+    return local_indices(typ, pairs) if any(t.value in {"if", "match"} for t in typ) else set()
 
 
 def automatic_names(typ: list[Token]) -> Iterator[str]:
     """Find possible free names in a type, including Fin n and x < n."""
     bound, typ = _without_quantifier(typ)
-    if any(t.value in QUANTIFIERS or t.value in {"fun", "λ", "let", "by", "{"} for t in typ):
+    if any(t.value in QUANTIFIERS | LOCAL_BINDINGS | {"fun", "λ", "by", "{"} for t in typ):
         return
     # Universe expressions in Type (max u v) do not add term arguments.
     pairs = matching_pairs(typ)
     bound.update(_pair_labels(typ, pairs))
-    local = _conditional_locals(typ, pairs)
+    local = _branch_locals(typ, pairs)
     skip = 0
     for i, token in enumerate(typ):
         if i < skip or i in local:

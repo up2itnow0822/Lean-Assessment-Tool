@@ -9,48 +9,43 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from .application_terms import applied_lambda, atoms, data_result
+from .application_terms import applied_lambda, atoms, data_result, placeholder
+from .case_terms import arms
+from .case_values import CONSTRUCTORS, FAMILIES, declared, introductions, subject
 from .identifiers import canonical, first_component
 from .local_terms import proof_value
 from .model import Span, Token
 from .names import Declaration, Exports, TypeArguments
 from .prop_types import DATA_TYPES, PropNames
-from .signature_terms import Call, Equation, annotated, application, branches, pieces, tactic_result
+from .signature_terms import Call, Equation, annotated, application, pieces, tactic_result
 from .type_arguments import matched_operands, result_operands, signature_of
-from .type_terms import Binding, local_binding, match_results, ungroup
+from .type_terms import Binding, local_binding, ungroup
 
-# Only the core constructors below carry their type arguments injectively.
-# A reducible user function can wrap or discard its parameter entirely.
-_FAMILY = {
-    "PLift.up": "PLift",
-    "ULift.up": "ULift",
-    "some": "Option",
-    "Option.some": "Option",
-    "Prod.mk": "Prod",
-    "PProd.mk": "PProd",
-    "Sum.inl": "Sum",
-    "Sum.inr": "Sum",
-    "PSum.inl": "PSum",
-    "PSum.inr": "PSum",
-    "List.cons": "List",
-}
-_FAMILIES = set(_FAMILY.values())
 Path = tuple[tuple[str, str], ...]
 
 
 def bound_value(binding: Binding, scope: PropNames, inner: Exports) -> Declaration:
     """Preserve an alias's input and output types in its defining environment."""
     _, header, typ, value, _ = binding
-    if typ:
-        return scope.typed_value(typ, inner, header)
+    if typ and not placeholder(typ):
+        return declared(scope, typ, inner, header)
+    if header:
+        return scope.inferred(value, inner)
+    return _alias(scope, inner, value)
+
+
+def _alias(scope: PropNames, inner: Exports, value: list[Token]) -> Declaration:
     target = ungroup(value)
     if len(target) == 2 and target[0].value == "@":
         target = target[1:]
-    if not header and len(target) == 1 and target[0].kind == "ident":
+    if len(target) == 1 and target[0].kind == "ident":
         key = canonical(target[0].value)
         original = scope._head(key, inner)
         generic = original.type_arguments if key in inner else signature_of(key, original)
         return replace(original, type_arguments=generic)
+    item = subject(scope, inner, value)
+    if item.witness or item.components or item.data_result:
+        return item
     return scope.inferred(value, inner)
 
 
@@ -79,7 +74,7 @@ class _Shared:
             return
         head = canonical(fields[0][0].value)
         owner = head.removeprefix("_root_.")
-        if owner in _FAMILIES and head not in self.local and not self.scope._visible(head):
+        if owner in FAMILIES and head not in self.local and not self.scope._visible(head):
             self._owner(path, owner)
             for var, arg in zip(("α", "β"), fields[1:], strict=False):
                 self._type(arg, (*path, (owner, var)))
@@ -123,7 +118,7 @@ class _Shared:
         for name, typ, value in params:
             aliases[name] = (self, value)
             env[name] = (
-                self.scope.typed_value(typ, env) if typ else self.scope.inferred(value, self.local)
+                declared(self.scope, typ, env) if typ else subject(self.scope, self.local, value)
             )
         replace(self, local=env, aliases=aliases).visit(body, path, depth + 1)
         return True
@@ -143,7 +138,7 @@ class _Shared:
 
     def _fields(self, call: Call, sig: TypeArguments, path: Path, depth: int) -> None:
         name = call.name
-        family = _FAMILY.get(name.removeprefix("_root_."))
+        family = CONSTRUCTORS.get(name.removeprefix("_root_."))
         if not family or self.scope._visible(name):
             return
         matched = list(matched_operands(sig.slots, call.args, call.explicit))
@@ -193,13 +188,12 @@ class _Shared:
         if local := local_binding(term):
             self._binding(local).visit(local[-1], path, depth + 1)
             return True
-        if arms := branches(term):
-            for value in arms[1:]:
-                self.visit(value, path, depth + 1)
-            return True
-        if term[0].value == "match":
-            for value in match_results(term):
-                self.visit(value, path, depth + 1)
+        if term[0].value in {"match", "if"}:
+            for arm in arms(term):
+                bound = introductions(arm, self.scope, self.local)
+                clean = {k: v for k, v in self.aliases.items() if k not in bound}
+                inner = replace(self, local=self.local | bound, aliases=clean)
+                inner.visit(arm.result, path, depth + 1)
             return True
         if tactic := tactic_result(term):
             child = self
@@ -227,7 +221,8 @@ class _Shared:
 
 def _needs_roles(eq: Equation) -> bool:
     return any(
-        t.value in {"by", "sorry", "admit", "_", "⟨"} or t.value.removeprefix("_root_.") in _FAMILY
+        t.value in {"by", "sorry", "admit", "_", "⟨"}
+        or t.value.removeprefix("_root_.") in CONSTRUCTORS
         for term in eq.terms
         for t in term
     )

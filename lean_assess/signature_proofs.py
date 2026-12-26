@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .application_terms import Inputs, applied_lambda
+from .case_terms import Arm, arms
+from .case_values import declared, introductions
 from .identifiers import canonical
 from .input_roles import binder_fields, input_domain
 from .local_terms import proof_value
@@ -20,16 +22,16 @@ from .signature_roles import bound_value, shared_roles
 from .signature_terms import (
     COMPARISONS,
     RELATIONS,
+    Binders,
     Call,
     annotated,
     application,
-    branches,
     equations,
     pieces,
     tactic_result,
 )
 from .type_arguments import matched_operands, partition_arguments, result_operands, signature_of
-from .type_terms import Binding, local_binding, match_results, typed_binders
+from .type_terms import Binding, local_binding, typed_binders
 
 
 def _hole(arg: list[Token], n: Nested) -> None:
@@ -159,24 +161,25 @@ class _Operands:
             proof = self.read(value, role, depth)
             if not name:
                 continue
-            decl = scope.typed_value(typ, env) if typ else scope.inferred(value, self.local)
+            decl = declared(scope, typ, env) if typ else scope.inferred(value, self.local)
             env[name] = replace(decl, witness=True) if proof else decl
         return replace(self, local=env)
 
-    def _results(self, term: list[Token]) -> list[list[Token]]:
-        if term and term[0].value == "match":
-            return match_results(term)
-        return branches(term)[1:]
+    def _alternatives(self, term: list[Token], required: bool | None, depth: int) -> bool:
+        # Visit every branch even when an earlier one already returned data.
+        results = []
+        for arm in arms(term):
+            local = self.local | introductions(arm, self.n.props, self.local)
+            results.append(replace(self, local=local).read(arm.result, required, depth))
+        return bool(results) and all(results)
 
     def _inspect(self, term: list[Token], required: bool | None, depth: int) -> bool:
         if required is False:
             _hole(term, self.n)
         if local := local_binding(term):
             return self._binding(local, depth).read(local[-1], required, depth)
-        if arms := self._results(term):
-            # Visit every branch even when an earlier one already returned data.
-            results = [self.read(arm, required, depth) for arm in arms]
-            return all(results)
+        if term and term[0].value in {"match", "if"}:
+            return self._alternatives(term, required, depth)
         if applied := applied_lambda(term, self.n.props.notation.argument):
             params, body = applied
             return self._lambda(params, depth).read(body, required, depth)
@@ -207,16 +210,19 @@ class _Operands:
             return True
         return False
 
-    def _bound(self, binders: tuple[list[Token], ...]) -> _Operands:
+    def _bound(self, binders: Binders) -> _Operands:
         if not binders:
             return self
         visible = replace(self, local=dict(self.local))
         for binder in binders:
+            if isinstance(binder, Arm):
+                visible.local.update(introductions(binder, self.n.props, visible.local))
+                continue
             if local := local_binding(binder):
                 visible = visible._binding(local, 1)
                 continue
             for name, typ in typed_binders(binder, bare=True):
-                visible.local[canonical(name)] = self.n.props.typed_value(typ, visible.local)
+                visible.local[canonical(name)] = declared(self.n.props, typ, visible.local)
         return visible
 
     def domain(self, domain: list[Token]) -> None:
@@ -252,7 +258,7 @@ def signature_proofs(n: Nested, result: list[Token]) -> None:
         domain, _ = input_domain(n.props, fields[0][1], local)
         if domain:
             _Operands(n, local).domain(domain)
-        value = n.props.typed_value(domain, local) if domain else Declaration(False)
+        value = declared(n.props, domain, local) if domain else Declaration(False)
         for label, _ in fields:
             local[canonical(label)] = value
     _Operands(n, local).domain(result)

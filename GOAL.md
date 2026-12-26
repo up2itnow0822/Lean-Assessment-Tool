@@ -1068,3 +1068,11 @@ intermediate candidates, the review findings and the regression studies.
   check error positions and private names through saved and printed
   copies, and repeat all tests, source comparisons and both independent
   reviews before proposing a merge.
+- 2026-12-26 — Held the twenty-fourth archive. Both reviewers supplied
+  reproducible examples before their sessions ended. Neither signed
+  off. Reusing a price name inside a match or a condition could
+  disclose a private approval and change the score. A saved function
+  could exchange a proof and a charge when its type included a local
+  variable, a lookup or a pattern. Require identical findings across
+  binder renamings, exact source and compiler locations, clean private
+  reports, full installation checks and two fresh independent reviews.

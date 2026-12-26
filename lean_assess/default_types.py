@@ -12,6 +12,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 
 from .application_terms import actuals, pipeline, placeholder, read_binders, spine, split_at
+from .default_choices import ascribed, if_terms, items, match_terms, shared
 from .domain_names import free_references
 from .identifiers import canonical
 from .model import Token
@@ -21,11 +22,9 @@ from .syntax import FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS
 from .type_arguments import Context, project_operands, signature_of
 from .type_terms import (
     ARROWS,
-    conditional_arms,
     group_indices,
     lambda_arrow,
     let_parts,
-    match_results,
     matching_pairs,
     ungroup,
 )
@@ -55,59 +54,9 @@ _OPERANDS = {
 }
 
 
-def _shared(args: list[list[Token]], numbers: NumberTypes) -> Iterator[tuple[list[Token], Context]]:
-    context = Context.INFER
-    for arg in args:
-        yield arg, context
-        if not numbers.flexible(arg):
-            context = Context.FIXED
-
-
-def _local_operand(head: list[Token]) -> bool:
-    """Peel repeated checks of the same local, including ((k : Nat) : Nat)."""
-    simple = ungroup(head)
-    while len(simple) > 2:
-        stop = matching_pairs(simple).get(0, 0) + 1
-        if stop >= len(simple) or simple[stop].value != ":":
-            break
-        simple = ungroup(simple[:stop])
-    return len(simple) == 1 and simple[0].kind == "ident"
-
-
-def _ascribed(
-    term: list[Token], colon: int, context: Context
-) -> Iterator[tuple[list[Token], Context]]:
-    """Checking a local against Nat does not replace its actual type.
-
-    A written type does constrain a polymorphic application such as id k.
-    A placeholder leaves the type open to inference.
-    """
-    head, typ = term[:colon], term[colon + 1 :]
-    yield typ, Context.OPEN
-    bare = _local_operand(head)
-    yield head, context if bare or [t.value for t in ungroup(typ)] == ["_"] else Context.FIXED
-
-
-def _if_terms(
-    term: list[Token], outer: list[int], context: Context, numbers: NumberTypes
-) -> Iterator[tuple[list[Token], Context]]:
-    if not (arms := conditional_arms(term, outer)):
-        return
-    first, last = arms
-    start = 3 if first > 3 and term[2].value == ":" else 1
-    yield term[start:first], Context.OPEN
-    outcomes = [term[first + 1 : last], term[last + 1 :]]
-    yield from _choices(outcomes, context, numbers)
-
-
-def _choices(
-    outcomes: list[list[Token]], context: Context, numbers: NumberTypes
-) -> Iterator[tuple[list[Token], Context]]:
-    if context == Context.FIXED:
-        for item in outcomes:
-            yield item, context
-    else:
-        yield from _shared(outcomes, numbers)
+def _initializer(typ: list[Token]) -> Context:
+    """A written underscore leaves an initializer subject to inference."""
+    return Context.FIXED if typ and not placeholder(typ) else Context.INFER
 
 
 def _binding(
@@ -120,7 +69,7 @@ def _binding(
             if name:
                 reader.bind(name, inputs, typ, value, body)
             yield typ, Context.OPEN
-            yield value, Context.FIXED if typ else Context.INFER
+            yield value, _initializer(typ)
             yield body, context
     elif head == "show":
         sep = next((i for i in outer if term[i].value == "from"), len(term))
@@ -229,8 +178,11 @@ def _early_uses(body: list[Token]) -> set[str]:
 
 def _function(head: list[Token], body: list[Token], reader: _Operands) -> _Function:
     names, fixed = read_binders(head)
+    pairs = matching_pairs(body)
     bound = {
-        canonical(t.value) for t, after in zip(body, body[1:], strict=False) if after.value == ":"
+        canonical(body[i - 1].value)
+        for i in range(1, len(body) - 1)
+        if body[i].value == ":" and not placeholder(body[i + 1 : pairs.get(i + 1, i + 1) + 1])
     }
     usable = set(names) - bound - fixed - {"", "_"}
     return _Function(
@@ -240,18 +192,6 @@ def _function(head: list[Token], body: list[Token], reader: _Operands) -> _Funct
         _inferred_formals(body, usable, Context.FIXED, reader),
         not any(t.value in _OPERANDS for t in body),
     )
-
-
-def _items(
-    term: list[Token], context: Context, shared: bool, numbers: NumberTypes
-) -> Iterator[tuple[list[Token], Context]]:
-    outer = group_indices(term, matching_pairs(term), 0, len(term))
-    items = list(split_at(term, [i for i in outer if term[i].value == ","]))
-    if shared and context != Context.FIXED:
-        yield from _shared(items, numbers)
-    else:
-        for item in items:
-            yield item, Context.FIXED if context == Context.FIXED else Context.INFER
 
 
 @dataclass
@@ -307,7 +247,7 @@ class _Operands:
         body: list[Token],
     ) -> None:
         """Map only free uses in this body. A later binding cannot change the alias."""
-        target = None if typ else self._helper(inputs, value)
+        target = None if _initializer(typ) == Context.FIXED else self._helper(inputs, value)
         result = self.numbers.define(inputs, typ, value)
         for i, ref in free_references(body):
             if ref == name and canonical(body[i].value) == name:
@@ -359,7 +299,7 @@ class _Operands:
                 continue
             items = list(split_at(term, cuts))
             if mode is None:
-                yield from _shared(items, self.numbers)
+                yield from shared(items, self.numbers)
             else:
                 for j, item in enumerate(items):
                     yield item, Context.OPEN if j and operators is _COMPARE else mode
@@ -389,17 +329,17 @@ class _Operands:
         if head in LOCAL_BINDINGS | QUANTIFIERS | {"λ", "fun", "show"}:
             yield from _binding(term, outer, context, self)
         elif head == "if":
-            yield from _if_terms(term, outer, context, self.numbers)
+            yield from if_terms(term, outer, context, self.numbers)
         elif head == "match":
-            yield from _choices(match_results(term), context, self.numbers)
+            yield from match_terms(term, context, self.numbers)
         elif head in {"¬", "!"}:
             yield term[1:], Context.OPEN
         elif head == "[" and pairs.get(0) == len(term) - 1:
-            yield from _items(term[1:-1], context, True, self.numbers)
+            yield from items(term[1:-1], context, True, self.numbers)
         elif any(term[i].value == "," for i in outer):
-            yield from _items(term, context, False, self.numbers)
+            yield from items(term, context, False, self.numbers)
         elif colon := next((i for i in outer if term[i].value == ":"), None):
-            yield from _ascribed(term, colon, context)
+            yield from ascribed(term, colon, context)
         else:
             yield from self._pieces(term, context)
 

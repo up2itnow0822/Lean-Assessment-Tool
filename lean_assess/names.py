@@ -146,6 +146,9 @@ class Declaration:
     type_arguments: TypeArguments | None = None
     # A known data result need not have a specific receiver type.
     data_result: bool = False
+    # Only for values local to a signature. Pattern binders may select
+    # fields with different roles, including a mix of evidence and data.
+    components: tuple[Declaration, ...] = ()
 
     @property
     def has_inputs(self) -> bool:

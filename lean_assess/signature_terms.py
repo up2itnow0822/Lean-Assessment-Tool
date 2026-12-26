@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from typing import NamedTuple
 
 from .application_terms import DATA_OPERATORS, atoms, pipeline, placeholder, spine, split_at
+from .case_terms import Arm, arms
 from .identifiers import canonical
 from .model import Token
 from .show_terms import ascribed_domain, shown_domain
@@ -31,11 +32,14 @@ class Call(NamedTuple):
     explicit: bool
 
 
+Binders = tuple[list[Token] | Arm, ...]
+
+
 class Equation(NamedTuple):
     terms: list[list[Token]]
     homogeneous: bool
     domain: list[Token]
-    binders: tuple[list[Token], ...] = ()
+    binders: Binders = ()
 
 
 def application(term: list[Token]) -> Call | None:
@@ -140,9 +144,19 @@ def _quantified(term: list[Token], outer: list[int]) -> int | None:
     return None
 
 
+def _conditions(term: list[Token], bindings: Binders) -> Iterator[tuple[list[Token], Binders]]:
+    if children := branches(term):
+        condition = children[0]
+        if len(condition) > 2 and condition[1].value == ":":
+            condition = condition[2:]
+        yield condition, bindings
+    for arm in arms(term):
+        yield arm.result, (*bindings, arm)
+
+
 def equations(domain: list[Token]) -> Iterator[Equation]:
     """Descend through logical combinations without splitting grouped terms."""
-    pending: list[tuple[list[Token], tuple[list[Token], ...]]] = [(domain, ())]
+    pending: list[tuple[list[Token], Binders]] = [(domain, ())]
     while pending:
         value, bindings = pending.pop()
         term = ungroup(value)
@@ -155,7 +169,9 @@ def equations(domain: list[Token]) -> Iterator[Equation]:
             pending.append((term[comma + 1 :], (*bindings, term[1:comma])))
         elif term[0].value in {"¬", "Not"}:
             pending.append((term[1:], bindings))
-        elif children := branches(term) or list(_logical_parts(term, outer)):
+        elif term[0].value in {"if", "match"}:
+            pending.extend(_conditions(term, bindings))
+        elif children := list(_logical_parts(term, outer)):
             pending.extend((child, bindings) for child in children)
         elif eq := _direct(term, outer):
             yield eq._replace(binders=bindings)
