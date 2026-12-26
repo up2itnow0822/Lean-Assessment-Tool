@@ -3,7 +3,10 @@
 import shutil
 import unittest
 
+from lean_assess.applications import Signature
+from lean_assess.call_values import Value, choice
 from lean_assess.engine import assess
+from lean_assess.names import Parameter
 from lean_assess.render import render
 from lean_assess.scoring import gate
 from tests.test_assertions import evaluate
@@ -94,7 +97,7 @@ def credit (_auth : True) (price : Nat) : Nat := price + 1
 def debit (_paid : True) (amount : Nat) : Nat := amount + 2
 def pay (amount : Nat) (_paid : True) := amount
 def sumPrice (amt : Nat := 3) (_paid : True) (amount : Nat) : Nat := amount + amt"""
-    rows: list[str] = header.splitlines()
+    rows: list[str] = list(header.splitlines())
     for i, form in enumerate(FORMS):
         rows.append(
             f"def branch{i} (flag : Bool) := let f := {form}; "
@@ -163,6 +166,25 @@ class ChoiceCalls(unittest.TestCase):
         self.assertNotIn("stamp", {v for deps in references(report).values() for v in deps})
         for fmt in ("html", "json", "markdown", "text", "sarif"):
             self.assertNotIn("_privateNote", render(report, fmt))
+
+    def test_repeated_saved_pairs_share_results(self):
+        # Repeated pairing builds a small graph with billions of paths.
+        left = Value(Signature((Parameter("amount", False),)))
+        right = Value(Signature((Parameter("price", False),)))
+        for _ in range(32):
+            left, right = Value(fields=(left, left)), Value(fields=(right, right))
+        joined = choice([left, right])
+        for _ in range(32):
+            self.assertIs(joined.fields[0], joined.fields[1])
+            joined = joined.fields[0]
+        self.assertEqual(joined.signature, Signature((Parameter("amount", False),)))
+        for _ in range(1100):
+            left, right = Value(fields=(left, left)), Value(fields=(right, right))
+        joined = choice([left, right])
+        for _ in range(32):
+            joined = joined.fields[0]
+        self.assertEqual(joined, Value())
+        self.assertIs(choice([left, left]), left)
 
     def test_source(self):
         self.check(source)

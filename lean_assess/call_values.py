@@ -60,12 +60,28 @@ def choice(values: list[Value]) -> Value:
     Keep those names and their dependencies only when every alternative agrees
     on the argument positions. Compare each component of a product separately.
     """
+    return _choice(values, {}, 0)
+
+
+def _compatible(values: list[Value]) -> bool:
+    roles = _roles(values[0].signature)
+    return roles is not None and all(_roles(v.signature) == roles for v in values[1:])
+
+
+def _choice(values: list[Value], seen: dict[tuple[int, ...], Value], depth: int) -> Value:
+    """Local pairs can share arbitrarily deep subtrees. Visit each combination once."""
     first = values[0]
-    if first.fields and all(len(v.fields) == len(first.fields) for v in values):
+    if all(v is first for v in values):
+        return first
+    if not first.fields:
+        return first if _compatible(values) else UNKNOWN
+    if depth >= 32 or len(seen) >= 4096 or any(len(v.fields) != len(first.fields) for v in values):
+        return UNKNOWN
+    key = tuple(map(id, values))
+    if key not in seen:
         fields = zip(*(v.fields for v in values), strict=True)
-        return Value(fields=tuple(choice(list(items)) for items in fields))
-    roles = _roles(first.signature)
-    return first if roles and all(_roles(v.signature) == roles for v in values) else UNKNOWN
+        seen[key] = Value(fields=tuple(_choice(list(items), seen, depth + 1) for items in fields))
+    return seen[key]
 
 
 def remaining(sig: Signature, args: list[list[Token]], explicit: bool) -> Value:
