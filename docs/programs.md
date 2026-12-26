@@ -109,6 +109,25 @@ only when the program refers to it. Check nested patterns, computed
 types and constructors from other modules in Lean. The source reader can
 leave such links open.
 
+A method in a type can help compute a value. For example, in
+`def load (i : Fin ([3].toll)) := i.val`, a method `List.toll`
+computes the upper bound. **Uses** includes that method when the
+list syntax and the declaration resolve unambiguously. An infix
+notation such as `xs "[" a "]" ys` leaves the opening syntax for
+a list unchanged. A term syntax that also starts with `"["` can
+make the receiver ambiguous.
+
+A Boolean method can serve two purposes. Suppose `List.inStock`
+returns `Bool` and the value for `[1, 2]` is true. In
+`def available := [1, 2].inStock` the method computes a value.
+In `example : [1, 2].inStock := rfl` Lean treats the test as a
+proposition. The assessment excludes that proof.
+
+In `by all_goals exact price`, `price` can refer to a program.
+`all_goals` and `exact` are tactics. If the program also defines
+a number called `exact`, then `by exact (price + exact)` uses
+both numbers.
+
 An ordinary call to `next x` can refer to two program definitions even though
 `next x => …` can introduce a tactic goal. A double backtick asks Lean to
 resolve a name. A single backtick can create

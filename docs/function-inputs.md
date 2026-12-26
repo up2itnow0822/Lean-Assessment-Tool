@@ -81,11 +81,23 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   `xs.foldl (fun a b => a + b) sorry` need a number. In the first call
   the missing value is the fallback. In the second it starts the sum.
   The list fills different input positions in the two functions.
+  The step in `xs.foldl (fun a n => a + n + sorry) 0` also needs
+  a number. A missing operand inside the step changes the result.
+* A lookup can return a function. Suppose `air` and `road` both
+  have type `True → Nat → Nat`. In `[air].headD road sorry sorry`,
+  `road` is the fallback. The function selected by `headD` takes
+  the last two arguments. The first is a proof and the second is
+  an unfinished number. In `[air].head (by decide) sorry sorry`,
+  `by decide` separately proves the list is nonempty. The same
+  number is still missing.
 * The `motive` of a recursor tells Lean what each branch returns.
   In `Nat.rec (motive := fun _ => Nat) sorry (fun _ n => n + 1) 3`
   the base case needs a number. With `True` as the motive's result,
   the base case needs evidence. The source reader uses the
   [recorded order of the arguments](../tools/RecursorOracle.lean).
+  If the motive is `fun _ => True → Nat → Nat`, the result is
+  itself a function. Arguments after the recursor belong to that
+  function, including when the call continues outside parentheses.
 * Each arm of `dite` takes a hypothesis before it can return a
   function. For an arm written as `fun _ f g ↦ f n + g h`, the
   first input of the result describes `f`. It still describes `f`

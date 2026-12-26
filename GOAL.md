@@ -1122,3 +1122,20 @@ intermediate candidates, the review findings and the regression studies.
   In the 9,246-file comparison, separating tactic names from program
   uses removed 13 spurious links to `exact` and `my_intro`. Neither
   change lost a link confirmed by the index.
+- 2026-12-26 — Held the twenty-ninth archive. The CSLib interface
+  comparison stopped at line 53. An infix notation was mistaken for a
+  literal opener. Both reviewers also found missed amounts and proof
+  content in reports involving lookups, folds and conditional tests.
+  Applying a function returned by a recursor, using a tactic wrapper or
+  calling a method inside a type could change the gate decision.
+  Require replay of the original cases on a new installation.
+- 2026-12-26 — Rebuilt the 615,581-byte CSLib interface exactly.
+  Both readers passed 288 missing-value and repair cases and 38
+  comparisons with a retained error in each function. Checked 46
+  executable examples for nested tactics and methods. The palindrome
+  example in the Lean distribution exposed two uses of a Boolean
+  method as a proposition. The source reader now excludes both proofs
+  and preserves both evaluations. Rechecked 8,972 branch expressions
+  and 17,187 further cases against Lean after fixing a mix-up between
+  core functions with recorded inputs and project declarations.
+  Independent review and the full installed checks remain open.

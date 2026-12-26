@@ -15,6 +15,10 @@
   function already has an error in its body. Keep named input labels
   out of the dependency graph. Respect local bracket syntax when tracing
   methods on list and array literals.
+- Follow function arguments after a lookup or recursor. Keep the
+  amount visible when an adjacent calculation uses a proof. Trace
+  methods used in a type and distinguish tactics from real program
+  names inside nested tactic sequences.
 - Distinguish local binders, method calls, name literals and checked names.
   In trusted mode, match Lean's same-file constants to surviving program
   tokens. Keep explicitly shown evidence and local proof edits out of the
