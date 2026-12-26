@@ -82,6 +82,25 @@ def _outputs(
     return ((inferred,), inferred) if inferred else ((), "")
 
 
+def _same_domain(domains: list[list[Token]], result: list[Token]) -> bool:
+    """A unary wrapper with the same written type on both sides preserves the receiver."""
+    if len(domains) != 1:
+        return False
+    typ = ungroup(domains[0])
+    if not 1 <= len(typ) <= 2 or any(t.kind != "ident" for t in typ):
+        return False
+    return [t.value for t in typ] == [t.value for t in ungroup(result)]
+
+
+def _constrained_variable(
+    scope: TypeScope, typ: list[Token], implicit: bool, bound: dict[str, bool]
+) -> tuple[str, bool]:
+    key, nested = _variable(typ)
+    if implicit or not key or not _implicit(scope, key, bound):
+        return "", nested
+    return key, nested
+
+
 def generic_inputs(
     scope: TypeScope,
     groups: Iterable[tuple[list[tuple[str, list[Token]]], bool]],
@@ -96,12 +115,13 @@ def generic_inputs(
     bound: dict[str, bool] = {}
     slots = []
     direct: dict[str, str] = {}
+    domains = []
     for fields, implicit in groups:
         if not fields:
             break
-        key, nested = _variable(fields[0][1])
-        if implicit or not key or not _implicit(scope, key, bound):
-            key = ""
+        if not implicit:
+            domains.extend(typ for _, typ in fields)
+        key, nested = _constrained_variable(scope, fields[0][1], implicit, bound)
         if key and key not in bound:
             slots.append(TypeSlot(key, True))
             bound[key] = True
@@ -113,7 +133,9 @@ def generic_inputs(
                 direct[label] = key
     if not direct:
         return None
-    return TypeArguments(tuple(slots), *_outputs(direct, result, body))
+    return TypeArguments(
+        tuple(slots), *_outputs(direct, result, body), _same_domain(domains, result)
+    )
 
 
 def partition_arguments(

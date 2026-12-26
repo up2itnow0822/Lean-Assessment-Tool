@@ -6,6 +6,8 @@ of a signature are module, declaration and visibility. Include calls with
 proof arguments, Init functions over scalars, and Init functions taking a
 value of their generic result type, such as a fallback or accumulator.
 The latter require the result to live in Type for all instantiations.
+Include collection functions where a lookup can return a callable or
+a callback can receive one of the collection's elements.
 P marks a proof, R the first parameter with the enclosing namespace's type,
 and D an ordinary value. Lowercase
 marks inferred arguments which @ makes positional. An optional bit mask after
@@ -38,6 +40,11 @@ private structure Signature where
 private def scalarTypes : List Name :=
   [`Nat, `Int, `Fin, `BitVec, `Bool, `Char, `String, `Float, `Float32,
     `UInt8, `UInt16, `UInt32, `UInt64, `USize, `Int8, `Int16, `Int32, `Int64, `ISize]
+
+private def collectionCall (name : Name) : Bool :=
+  name == `List.get || ([`List, `Array, `Option].contains name.getPrefix &&
+    ["map", "filter", "filterMap", "flatMap", "bind", "foldl", "foldr", "all", "any"].contains
+      name.getString!)
 
 private def describe (name : Name) (args : Array Expr) (result : Expr) : MetaM Signature := do
   let mut scalarInputs := true
@@ -123,7 +130,7 @@ private def collect : MetaM Unit := do
     let sig ← Meta.forallTelescope info.type (describe name)
     let visibility := if isProtected env name then "protected" else "open"
     let hasProof := sig.roles.contains 'P' || sig.roles.contains 'p'
-    if hasProof || (provider == `Init && sig.knownInputs) then
+    if hasProof || (provider == `Init && (sig.knownInputs || collectionCall name)) then
       let labels := String.intercalate " " sig.labels.toList
       let same := sig.roles.contains 'R' && sig.result == some name.getPrefix
       let roles := if same then sig.roles.push '=' else sig.roles

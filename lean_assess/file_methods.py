@@ -14,8 +14,11 @@ from .names import Declaration, Exports, member_owners
 from .receivers import Receivers
 from .result_terms import ResultTerms
 from .specialization import arity
-from .syntax import LOCAL_BINDINGS
+from .syntax import LOCAL_BINDINGS, outer_indices
 from .type_terms import typed_binders, ungroup
+from .value_scope import literal_receiver
+
+_SOME = {"some", "Option.some", "_root_.Option.some"}
 
 
 def _prefixes(namespace: str) -> tuple[str, ...]:
@@ -142,17 +145,32 @@ class MethodLinks(Receivers):
                 else:
                     names[i] = label
 
-    def signature(self, names: dict[int, str]) -> None:
-        """Only an earlier parameter can supply the type of a signature receiver."""
+    def _signature_owner(
+        self, i: int, path: str, ends: dict[str, int], shadows: set[int]
+    ) -> Declaration | None:
+        key = first_component(path)
+        site = self.receiver_sites.get(i, self.t[i])
+        if site.start in self.n.signature_receivers or site.start in shadows:
+            return self.n.signature_receivers.get(site.start)
+        if key in ends and ends[key] <= site.start:
+            return self.n.binders.get(key)
+        if site is self.t[i]:
+            self._file_value(i, path)
+        elif (target := self._lookup(key)) and target not in self.ambiguous:
+            value = self.table[target]
+            if value.arity and value.arity.accepts(0):
+                return value
+        return None
+
+    def signature(self, names: dict[int, str], shadows: set[int]) -> None:
+        """Resolve a nested receiver before a parameter or a visible same-file value."""
         ends = {canonical(k): t[-1].end for k, t in typed_binders(self.t[: self.n.body]) if t}
         self._grouped_signature(names)
         for i, path in names.items():
             if "." not in path:
                 continue
-            key = first_component(path)
-            owner = self.n.binders.get(key)
-            if owner and key in ends and ends[key] <= self.t[i].start:
-                self._target(i, owner, path[len(key) + 1 :])
+            if owner := self._signature_owner(i, path, ends, shadows):
+                self._target(i, owner, path[len(first_component(path)) + 1 :])
 
     def _function(self, binder: int, i: int) -> Declaration | None:
         """Read a local function with grouped parameters and a written result."""
@@ -166,28 +184,34 @@ class MethodLinks(Receivers):
         return None
 
     @cached_property
-    def _matched_parameter(self) -> list[Token]:
-        """Take the type only from a direct match on a named parameter."""
+    def _matched_item(self) -> Declaration | None:
+        """Read the subject before a pattern binds its new names."""
         t = self.body.tokens
-        if len(t) < 3 or t[0].value != "match" or t[2].value != "with":
-            return []
-        subject = canonical(t[1].value)
-        parameters = {canonical(k): t for k, t in typed_binders(self.t[: self.n.body])}
-        return parameters.get(subject, [])
+        if len(t) < 3 or t[0].value != "match":
+            return None
+        stop = next((i for i in outer_indices(t[:100], 1) if t[i].value == "with"), 0)
+        subject = ungroup(t[1:stop])
+        if len(subject) == 1:
+            params = {canonical(k): typ for k, typ in typed_binders(self.t[: self.n.body])}
+            return self._option_item(params.get(canonical(subject[0].value), []))
+        if len(subject) < 2 or subject[0].value not in _SOME:
+            return None
+        name = subject[0].value
+        scope = self.n.scope_at(self.body.first)
+        if first_component(name) in self.n.binders or scope._visible(name):
+            return None
+        return literal_receiver(scope, subject[1:])
 
     def _payload(self, binder: int, i: int, input_type: list[Token]) -> Declaration | None:
         """A directly matched constructor can supply a field's written type."""
         if i + 1 not in self.body.arms or self._word(i + 1) != "=>":
             return None
         pattern = binder + 1 + int(self._word(binder + 1) == ".")
-        if i != pattern + 1 or self._word(pattern) not in {
-            "some",
-            "Option.some",
-            "_root_.Option.some",
-        }:
+        if i != pattern + 1 or self._word(pattern) not in _SOME:
             return None
-        typ = input_type if self._word(self.body.first) == "|" else self._matched_parameter
-        return self._option_item(typ)
+        if self._word(self.body.first) == "|":
+            return self._option_item(input_type)
+        return self._matched_item
 
     def _option_item(self, typ: list[Token]) -> Declaration | None:
         if not typ or len(typ) > 96:
@@ -222,6 +246,22 @@ class MethodLinks(Receivers):
             return function
         return super()._type(binder, i, input_type)
 
+    def _wrapped_input(self, first: int) -> Declaration | None:
+        """A grouped annotation can supply the result of a type-preserving wrapper."""
+        if self._word(first) == "(" and first in self.n.pairs:
+            end = self.n.pairs[first]
+            return self._ascribed(first + 1, end) or literal_receiver(
+                self.n.scope_at(first), self.t[first : end + 1]
+            )
+        return self.results.get(first)
+
+    def _call_result(self, decl: Declaration, first: int, count: int) -> Declaration | None:
+        if not decl.arity or not decl.arity.accepts(count):
+            return None
+        if count == 1 and decl.type_arguments and decl.type_arguments.same_input_type:
+            return self._wrapped_input(first + 1) or decl
+        return decl
+
     def _call(self, first: int, count: int, names: dict[int, str]) -> Declaration | None:
         """Only a complete application can supply the receiver to a later method."""
         if not count:
@@ -239,10 +279,10 @@ class MethodLinks(Receivers):
             and names[first] in {"id", "_root_.id"}
             and self.t[first].start not in self.program.targets
         ):
-            return self.results.get(first + 1)
+            return self._wrapped_input(first + 1)
         else:
             return None
-        return decl if decl.arity and decl.arity.accepts(count) else None
+        return self._call_result(decl, first, count)
 
     def _owner(self, key: str, context: Exports) -> Declaration | None:
         if key in context:

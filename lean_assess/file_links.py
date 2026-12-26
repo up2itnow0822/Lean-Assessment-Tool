@@ -132,9 +132,15 @@ def _signature_locals(n: Projection) -> tuple[set[int], dict[str, int]]:
     return labels, visible
 
 
-def _candidate(n: Projection, selected: set[str], key: str, name: str) -> bool:
+def _header_reference(
+    n: Projection, program: Program, selected: set[str], i: int, name: str
+) -> bool:
+    """Record selections and leave a possible receiver for the method pass."""
     leaves = n.props.names.leaves
-    return name in selected or key in leaves or name.rpartition(".")[2] in leaves
+    key = first_component(name)
+    if name in selected or key in leaves or name.rpartition(".")[2] in leaves:
+        _selection(n, i, name, program)
+    return key in leaves
 
 
 def _signature(body: ResultTerms, program: Program) -> None:
@@ -146,21 +152,26 @@ def _signature(body: ResultTerms, program: Program) -> None:
     labels, visible = _signature_locals(n)
     for i, name in _header_names(body):
         key = first_component(name)
+        start = n.tokens[i].start
         if i in labels:
-            program.local_tokens.add(n.tokens[i].start)
-        elif i and n.tokens[i - 1].value == ".":
+            program.local_tokens.add(start)
+            if start not in n.signature_receivers:
+                continue
+        elif n.tokens[i - 1].value == ".":
             # Store only members on surviving signature tokens. A projection
             # in an excluded proof must not recreate a dependency.
             signature[i] = name
-            program.targets.setdefault(n.tokens[i].start, ())
+            program.targets.setdefault(start, ())
+            continue
         elif visible.get(key, n.body) <= i or n.props.section_variable(key):
-            program.local_tokens.add(n.tokens[i].start)
-            if "." in name:
-                signature[i] = name
-        elif _candidate(n, selected, key, name):
-            _selection(n, i, name, program)
+            program.local_tokens.add(start)
+        elif not _header_reference(n, program, selected, i, name):
+            continue
+        if "." in name:
+            signature[i] = name
     if signature:
-        MethodLinks(body, program).signature(signature)
+        shadows = {n.tokens[i].start for i in labels}
+        MethodLinks(body, program).signature(signature, shadows)
 
 
 def source_links(

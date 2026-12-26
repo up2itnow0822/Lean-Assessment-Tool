@@ -15,6 +15,7 @@ from .application_terms import (
     placeholder,
 )
 from .applications import Signature
+from .call_groups import function_alias
 from .call_values import UNKNOWN, Value, callback_signature, choice, component, remaining
 from .case_terms import alternatives, separate
 from .case_values import declared, introductions, projected, subject
@@ -31,6 +32,7 @@ from .signature_containers import (
     container_call,
     container_parameters,
     lookup_slots,
+    receiver_for,
     selected_inputs,
 )
 from .signature_terms import annotated
@@ -46,7 +48,7 @@ def typed_callback(
     if not any(t.value in {"→", "->", "∀", "forall"} for t in domain):
         return decl
     sig = callback_signature(domain, scope, env)
-    return scope._function_alias(decl, sig.inputs) if sig else decl
+    return function_alias(decl, sig.inputs) if sig else decl
 
 
 def identity_value(
@@ -120,9 +122,9 @@ def _let(scope: PropNames, env: Exports, binding: Binding, depth: int) -> Value:
     else:
         decl = subject(scope, inner, rhs)
         if value := saved_call(scope, inner, rhs, depth + 1).signature:
-            decl = scope._function_alias(decl, value.inputs)
+            decl = function_alias(decl, value.inputs)
     if header and (params := explicit_inputs(scope, header, env)):
-        decl = scope._function_alias(decl, params[0] + decl.inputs)
+        decl = function_alias(decl, params[0] + decl.inputs)
     return saved_call(scope, env | {name: decl}, body, depth + 1)
 
 
@@ -193,7 +195,7 @@ def _applied(scope: PropNames, env: Exports, call: tuple[Inputs, list[Token]], d
         else:
             item = subject(scope, env, arg)
             if value := saved_call(scope, env, arg, depth + 1).signature:
-                item = scope._function_alias(item, value.inputs)
+                item = function_alias(item, value.inputs)
             local[name] = item
     return saved_call(scope, local, body, depth + 1)
 
@@ -237,11 +239,8 @@ def returned_inputs(
         return sig.inputs if sig else ()
 
     matched = matched_operands(slots, call.args, call.explicit)
-    target = selected_inputs(scope, env, slots, matched, receiver or [], resolve)
-    if not target and receiver is None and "." in call.name:
-        owner = env.get(first_component(call.name))
-        if owner and owner.components:
-            target = owner.components[0].inputs
+    source = receiver_for(scope, env, call.name, slots, receiver or [])
+    target = selected_inputs(scope, env, slots, matched, source, resolve)
     return slots + target
 
 
@@ -285,8 +284,8 @@ def with_inputs(
 ) -> Declaration:
     if header:
         if params := explicit_inputs(scope, header, env):
-            return scope._function_alias(decl, params[0] + decl.inputs)
+            return function_alias(decl, params[0] + decl.inputs)
         return decl
     if sig := saved_call(scope, env, value).signature:
-        return scope._function_alias(decl, sig.inputs)
+        return function_alias(decl, sig.inputs)
     return decl

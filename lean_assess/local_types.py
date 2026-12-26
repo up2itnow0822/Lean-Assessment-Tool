@@ -8,6 +8,7 @@ from dataclasses import replace
 from functools import cached_property
 from graphlib import CycleError, TopologicalSorter
 
+from .collection_types import list_value
 from .free_names import Captures
 from .identifiers import KEYWORDS, canonical, first_component
 from .local_terms import proof_head, proof_value
@@ -16,10 +17,10 @@ from .names import Declaration, Exports
 from .prop_types import PropNames
 from .records import Projection
 from .recursion import Helper
-from .show_terms import ascribed_domain, shown_domain
 from .specialization import arity
 from .syntax import FUN_ARROWS
 from .term_opens import opened_span
+from .type_ascriptions import ascribed_domain, shown_domain
 from .type_terms import group_indices, group_span, is_predicate_type, matching_pairs, ungroup
 
 
@@ -188,15 +189,6 @@ class LocalTypes(Captures):
             return 3
         return 0
 
-    @staticmethod
-    def _literal(term: list[Token]) -> Declaration | None:
-        if term and term[0].value in {"#", "["}:
-            prefix = int(term[0].value == "#")
-            if matching_pairs(term).get(prefix) == len(term) - 1 and term[prefix].value == "[":
-                owner = "_root_.Array" if prefix else "_root_.List"
-                return Declaration(False, receiver_type=owner, data_result=True)
-        return None
-
     def _inferred(self, i: int, rhs: list[Token], local: Exports) -> Declaration:
         scope = self.n.scope_at(i)
         # Initializers are bounded by _value. Each step consumes a wrapper,
@@ -210,7 +202,7 @@ class LocalTypes(Captures):
             term = ungroup(rhs)
         if typ := ascribed_domain(rhs) or shown_domain(term):
             return scope.typed_value(typ, local)
-        if literal := self._literal(term):
+        if literal := list_value(scope, term, local):
             return literal
         decl = scope.inferred(term, local)
         if proof_value(term, scope, local) or scope.proof_alias(term, local):

@@ -358,6 +358,14 @@ class Callbacks(DirectCalls):
             for first, end, inputs in RecursiveInputs(self.n).functions(typ):
                 self._inferred_calls(first, end, inputs, self.n.binders)
 
+    def _callback_source(self) -> bool:
+        if any(v.inputs for v in self.n.binders.values()):
+            return True
+        return any(
+            t.value in ARROWS or t.value in {"let", "have", "where", "∀", "forall", "fun", "λ"}
+            for t in self.t
+        )
+
     def project(self, typ: list[Token], inherited: dict[str, Signature] | None = None) -> None:
         """Classify uses within an explicitly typed callback's own scope."""
         selected = self.selected()
@@ -368,10 +376,7 @@ class Callbacks(DirectCalls):
             and not inherited
             and not self.ascribed
             and not self.methods
-            and not any(
-                t.value in ARROWS or t.value in {"let", "have", "where", "∀", "forall"}
-                for t in self.t
-            )
+            and not self._callback_source()
         ):
             return
         base = self.n.body

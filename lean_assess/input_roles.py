@@ -282,12 +282,24 @@ def domains(typ: list[Token], *, include_implicit: bool = False) -> list[tuple[s
     return result
 
 
+def named_inputs(scope: InputScope, typ: list[Token], local: Exports) -> Parameters:
+    """Resolve a bare type alias under the binders visible at the use site."""
+    if not typ or len(typ) > 96:
+        return ()
+    term = ungroup(typ)
+    if len(term) != 1 or term[0].kind != "ident":
+        return ()
+    return scope._head(canonical(term[0].value), local).function_domain
+
+
 def function_inputs(
     scope: InputScope, typ: list[Token], outer: Exports
 ) -> tuple[Parameters, Exports]:
     """Resolve a function value whose arguments must all be explicit."""
     if len(typ) > 96:
         return (), outer
+    if alias := named_inputs(scope, typ, outer):
+        return alias, outer
     local = dict(outer)
     slots = []
     for fields, implicit in arrow_groups(typ, scope, local):
@@ -297,19 +309,38 @@ def function_inputs(
     return tuple(slots), local
 
 
-def callable_elements(
-    scope: InputScope, typ: list[Token], local: Exports, decl: Declaration
-) -> Declaration:
-    """Retain the domain of an element function when the receiver is a typed binder."""
-    if not 5 <= len(typ) <= 96 or typ[1].value != "(":
-        return decl
-    name = typ[0].value.removeprefix("_root_.")
-    if name not in {"List", "Array", "Option"} or decl.receiver_type != "_root_." + name:
-        return decl
-    item = ungroup(typ[1:])
-    if not item or not any(t.value in {"→", "->"} for t in item):
-        return decl
-    inputs, _ = function_inputs(scope, item, local)
-    if not inputs:
-        return decl
-    return replace(decl, element_type="", components=(Declaration(False, inputs=inputs),))
+def function_domain(scope: InputScope, term: list[Token]) -> Parameters:
+    """Retain only an established data codomain and at least one known input role."""
+    if alias := named_inputs(scope, term, {}):
+        return alias
+    if len(term) > 96 or not any(t.value in ARROWS or t.value in {"∀", "forall"} for t in term):
+        return ()
+    inputs, _ = function_inputs(scope, term, {})
+    if not any(p.proof is not None for p in inputs):
+        return ()
+    return inputs if scope.role(term, {}) is False else ()
+
+
+def result_bindings(scope: InputScope, typ: list[Token], outer: Exports | None) -> Exports | None:
+    """Introduce typed universal binders before reading their final codomain.
+
+    In ∀ p : Prop, p → p the final p denotes a proposition. The same
+    spelling bound by ∀ p : Type instead supplies the program's result type.
+    Inner groups of an earlier input do not introduce names in that result.
+    """
+    if len(typ) > 512 or not any(t.value == ":" for t in typ):
+        return outer
+    local = None
+    for fields, _ in arrow_groups(typ):
+        previous = None
+        binding = Declaration(False)
+        for name, domain in fields:
+            if name == "_" or not domain:
+                continue
+            if local is None:
+                local = dict(outer or {})
+            if domain is not previous:
+                binding = scope.binding(domain, local)
+                previous = domain
+            local[canonical(name)] = binding
+    return local if local is not None else outer

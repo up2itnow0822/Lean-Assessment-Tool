@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 
@@ -217,6 +217,14 @@ def merge_spans(spans: list[Span]) -> list[Span]:
         else:
             merged.append((start, end))
     return merged
+
+
+def within(spans: list[Span], tokens: list[Token]) -> list[Span]:
+    """Select complete intervals in a sorted, disjoint span list."""
+    first, end = tokens[0].start, tokens[-1].end
+    a = bisect_right(spans, first, key=lambda span: span[1])
+    b = bisect_left(spans, end, key=lambda span: span[0])
+    return [(s, e) for s, e in spans[a:b] if first <= s and e <= end]
 
 
 def contains(spans: list[Span], point: int) -> bool:

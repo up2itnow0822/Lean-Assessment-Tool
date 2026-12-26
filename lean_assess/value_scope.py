@@ -63,7 +63,7 @@ def _positional(tokens: list[Token]) -> int:
     )
 
 
-def _complete_update(inputs: Parameters, args: list[list[Token]], explicit: bool) -> bool:
+def complete_application(inputs: Parameters, args: list[list[Token]], explicit: bool) -> bool:
     """A named α adds an operand without filling an index. With @, a bound is required too."""
     pairs = list(matched_operands(inputs, args, explicit))
     if not inputs or len(pairs) != len(args):
@@ -199,6 +199,10 @@ class ValueScope(OpenScope):
         dot = end + int(pipe)
         if dot + 1 >= len(section) or section[dot].value != ".":
             return None
+        # Only the outermost call decides the sort. A grouped method can
+        # supply the input to a later predicate or data family.
+        if any(i > dot and section[i].value == "|>" for i in outer_indices(section)):
+            return None
         receiver = self._group_owner(section[:end], binders)
         if not receiver:
             return False
@@ -302,7 +306,9 @@ class ValueScope(OpenScope):
         if not target.updated_type:
             return ""
         inputs = self.call(name, local or {})
-        return target.updated_type if _complete_update(inputs, atoms(body)[1:], explicit) else ""
+        return (
+            target.updated_type if complete_application(inputs, atoms(body)[1:], explicit) else ""
+        )
 
     def _alias_inputs(
         self, rhs: list[Token], local: Exports | None

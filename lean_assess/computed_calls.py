@@ -11,17 +11,25 @@ from bisect import bisect_left
 
 from .application_terms import Call, application_groups, atoms, placeholder
 from .applications import Signature
+from .call_groups import Supplied
 from .call_values import UNKNOWN, Value, callback_signature, choice, component, remaining
 from .case_terms import alternatives, separate
+from .collection_callbacks import accepts_element, element_parameter
 from .direct_calls import DirectCalls
 from .domain_names import DOMAIN_LIMIT
 from .forwarded_inputs import Forwarded, section
 from .identifiers import canonical, components
 from .input_roles import lambda_binders, local_inputs
 from .model import Token
-from .names import Parameters
+from .names import Parameter, Parameters
 from .recursor_inputs import recursor_signature, recursor_slots
-from .signature_containers import lookup_slots, selected_inputs
+from .signature_containers import (
+    indirect_head,
+    indirect_inputs,
+    lookup_slots,
+    receiver_for,
+    selected_inputs,
+)
 from .signature_functions import saved_call
 from .signature_terms import annotated
 from .type_arguments import partition_arguments
@@ -220,13 +228,31 @@ class ComputedCalls:
         call = Call(name, atoms(self.t[i + 1 : end]), self.calls._word(i - 1) == "@")
         return Value(recursor_signature(scope, self.n.visible_types(self.t[i:end], i), call))
 
+    def _indirect(self, i: int) -> tuple[Value, int] | None:
+        t = self.t
+        if bounds := indirect_head(t, i, self.n.pairs):
+            end, stop = bounds
+            if stop - i <= DOMAIN_LIMIT:
+                receiver = t[i:end]
+                env = self.n.visible_types(receiver, i)
+                field = t[stop - 1].value if stop > end else ""
+                if inputs := indirect_inputs(self.n.scope_at(i), env, receiver, field):
+                    return Value(Signature(inputs)), stop
+        if self.calls._word(i + 1) == "(" and self.calls._standard_id(i) and i + 1 in self.n.pairs:
+            stop = self.n.pairs[i + 1] + 1
+            if stop - i <= DOMAIN_LIMIT and stop < len(t):
+                return self._value(t[i + 1 : stop]), stop
+        return None
+
     def _first(self, i: int) -> tuple[Value, int]:
+        if result := self._indirect(i):
+            return result
         t = self.t
         if t[i].value.endswith((".rec", ".recOn", ".casesOn")):
             return self._recursor(i), i + 1
         if t[i].value == "(" and i in self.n.pairs:
             stop = self.n.pairs[i] + 1
-            if stop - i > DOMAIN_LIMIT or stop >= len(t) or stop <= i + 3:
+            if not 3 < stop - i <= DOMAIN_LIMIT or stop >= len(t):
                 return UNKNOWN, i
             value = self._value(t[i:stop])
         elif field := self._projection(i):
@@ -249,27 +275,48 @@ class ComputedCalls:
             stop += 2
         return value, stop
 
+    def _arguments(
+        self, i: int, base: int, start: int, slots: Parameters
+    ) -> tuple[list[tuple[Parameter, list[Token]]], int]:
+        """Bind the lookup before assigning any labels on the returned function."""
+        explicit = i > base and self.calls._word(i - 1) == "@"
+        indent = self.calls._indent(i)
+        args, end = self.calls._collect(start, len(self.t), self.t[i].line, indent, len(slots))
+        # A trailing lambda occupies one position up to its enclosing
+        # delimiter, including when the callback is written without parens.
+        first = end + int(self.calls._word(end) in {"<|", "$"})
+        if accepts_element(slots) and self.calls._word(first) in {"fun", "λ"}:
+            stop = self.calls._operand(first, len(self.t), indent)
+            if first < stop <= first + DOMAIN_LIMIT:
+                args.ordinary.append((first, stop))
+                end = stop
+        fields = {p.name for p in slots}
+        lookup = Supplied(args.ordinary, {k: v for k, v in args.named.items() if k in fields})
+        supplied, _ = lookup._positions(slots, explicit)
+        return [(slot, self.t[a:b]) for slot, (a, b) in supplied], end
+
     def _lookups(self, base: int) -> None:
         """An application can continue beyond the fallback of a lookup."""
         for i, sig in self.calls.resolved.items():
-            if not lookup_slots(sig.inputs) or not self.calls._head(base, i):
+            if not (
+                lookup_slots(sig.inputs) or accepts_element(sig.inputs)
+            ) or not self.calls._head(base, i):
                 continue
-            explicit = i > base and self.calls._word(i - 1) == "@"
-            head = self.t[i]
             start = self.calls._head_end(i)
-            args, end = self.calls._collect(
-                start, len(self.t), head.line, self.calls._indent(i), len(sig.inputs)
-            )
-            supplied, _ = args._positions(sig.inputs, explicit)
+            matched, end = self._arguments(i, base, start, sig.inputs)
             stop = start - 2 if start > i + 2 else start
             if self.calls._word(stop - 1) == "|>":
                 stop -= 1
-            matched = [(slot, self.t[a:b]) for slot, (a, b) in supplied]
             receiver = self.t[i:stop]
             env = self.n.visible_types(self.t[i:end], i)
-            target = selected_inputs(
-                self.n.scope_at(i), env, sig.inputs, matched, receiver, self._callback
-            )
+            scope = self.n.scope_at(i)
+            source = receiver_for(scope, env, self.calls._spelling(i), sig.inputs, receiver)
+            if accepts_element(sig.inputs):
+                if item := element_parameter(scope, env, matched, source):
+                    site, inputs = item
+                    self.local[self._index(site)] = Value(Signature(inputs))
+                continue
+            target = selected_inputs(scope, env, sig.inputs, matched, source, self._callback)
             if target:
                 self.calls._direct(base, i, len(self.t), sig.inputs + target)
 

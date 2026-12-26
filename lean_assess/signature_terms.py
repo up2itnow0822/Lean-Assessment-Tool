@@ -10,9 +10,10 @@ from .application_terms import Call as Call
 from .application_terms import application as application
 from .case_terms import Arm, arms, destructured
 from .model import Token
-from .show_terms import ascribed_domain, shown_domain
 from .syntax import QUANTIFIERS
+from .tactic_names import WRAPPERS
 from .type_arguments import partition_arguments
+from .type_ascriptions import ascribed_domain, shown_domain
 from .type_terms import (
     Binding,
     conditional_arms,
@@ -59,18 +60,60 @@ def annotated(term: list[Token]) -> tuple[list[Token], list[Token]]:
     return [], written
 
 
+class TacticBody(NamedTuple):
+    bindings: list[Binding]
+    term: list[Token]
+    alternative: bool
+
+
+def _has_branches(steps: list[Token]) -> bool:
+    return len(steps) > 2 and steps[0].value in {"first", "solve"} and steps[1].value == "|"
+
+
+def _alternatives(steps: list[Token], fuel: int, nested: bool) -> Iterator[TacticBody]:
+    cuts = [
+        i
+        for i in group_indices(steps, matching_pairs(steps), 0, len(steps))
+        if steps[i].value == "|"
+    ]
+    for branch in split_at(steps, cuts):
+        yield from _steps(branch, fuel, nested or bool(cuts))
+
+
+def _steps(steps: list[Token], fuel: int, nested: bool = False) -> Iterator[TacticBody]:
+    """Inspect only terms, leaving tactic names and branch labels ungraded."""
+    bindings: list[Binding] = []
+    while fuel > 0 and (steps := ungroup(steps)):
+        fuel -= 1
+        if binding := local_binding(steps):
+            bindings.append(binding)
+            steps = binding[-1]
+            continue
+        head = steps[0].value
+        if head in WRAPPERS - {"fail_if_success"} or head == "·":
+            steps = steps[1:]
+            continue
+        if _has_branches(steps):
+            for part in _alternatives(steps[2:], fuel, nested):
+                yield TacticBody(bindings + part.bindings, part.term, part.alternative)
+        elif head in {"exact", "refine", "refine'"}:
+            yield TacticBody(bindings, steps[1:], nested)
+        elif head in {"sorry", "admit"} and len(steps) == 1:
+            yield TacticBody(bindings, steps, nested)
+        return
+
+
+def tactic_bodies(term: list[Token]) -> Iterator[TacticBody]:
+    if term and term[0].value == "by":
+        yield from _steps(term[1:], 24)
+
+
 def tactic_result(term: list[Token]) -> tuple[list[Binding], list[Token]] | None:
-    """Recognize a short block of local definitions ending in a single exact."""
-    if not term or term[0].value != "by":
+    """An alternative result does not decide the type of a saved value."""
+    body = next(tactic_bodies(term), None)
+    if not body or body.alternative:
         return None
-    steps = term[1:]
-    bindings = []
-    while binding := local_binding(steps):
-        bindings.append(binding)
-        steps = binding[-1]
-    if not steps or steps[0].value != "exact":
-        return None
-    return bindings, steps[1:]
+    return body.bindings, body.term
 
 
 def _explicit(app: Call) -> Equation | None:

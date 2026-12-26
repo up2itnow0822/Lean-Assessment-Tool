@@ -5,17 +5,17 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from typing import NamedTuple
 
-from .application_terms import application_groups
+from .application_terms import application, application_groups
 from .case_terms import separate
 from .case_values import subject
-from .identifiers import canonical, first_component
+from .identifiers import canonical, first_component, parent_name
 from .library import LIBRARY
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters
 from .prop_types import PropNames
 from .type_arguments import signature_of
 from .type_terms import group_indices, matching_pairs, ungroup
-from .value_scope import literal_receiver
+from .value_scope import complete_application, literal_receiver
 
 # The fallback is the last input and has the same type as the result.
 # Identify the parameter itself so an unrelated method with the same name
@@ -38,6 +38,7 @@ _LOOKUPS = _FALLBACKS + tuple(
     LIBRARY.declarations[name].inputs[-1]
     for name in (
         "List.head",
+        "List.get",
         "List.getLast",
         "Array.back",
         "Option.get",
@@ -45,32 +46,57 @@ _LOOKUPS = _FALLBACKS + tuple(
         "Vector.back",
     )
 )
+# For Vector.head/back the receiver is the final explicit argument. The
+# last remaining implicit proof identifies the method after dot notation.
+_VECTOR = tuple(LIBRARY.declarations["Vector." + name].inputs[-2] for name in ("head", "back"))
 
 
 def lookup_slots(slots: Parameters) -> bool:
-    return bool(slots) and any(slots[-1] is key for key in _LOOKUPS)
+    return bool(slots) and any(slots[-1] is key for key in _LOOKUPS + _VECTOR)
+
+
+class Receiver(NamedTuple):
+    """A written receiver expression or its declaration from dot notation."""
+
+    term: list[Token]
+    owner: Declaration | None = None
+
+    def declaration(self, scope: PropNames, env: Exports) -> Declaration | None:
+        if self.owner or not self.term:
+            return self.owner
+        term = ungroup(self.term)
+        if len(term) == 1 and (prefix := parent_name(canonical(term[0].value))) and prefix in env:
+            return env[prefix]
+        # Keep the complete (value : type) group, including its parentheses.
+        return subject(scope, env, self.term)
+
+
+def receiver_for(
+    scope: PropNames, env: Exports, name: str, slots: Parameters, term: list[Token]
+) -> Receiver:
+    if any(p.receiver for p in slots):
+        return Receiver([])
+    parent = parent_name(name) if name else ""
+    owner = scope._head(parent, env) if parent else None
+    return Receiver(term, owner)
 
 
 def _element(
     scope: PropNames,
     env: Exports,
-    receiver: list[Token],
+    receiver: Receiver,
     resolve: Callable[[list[Token]], Parameters],
 ) -> Parameters:
-    term = ungroup(receiver)
-    if not term:
-        return ()
-    if literal_receiver(scope, term):
+    term = ungroup(receiver.term)
+    if term and literal_receiver(scope, term):
         start = 2 if term[0].value == "#" else 1
         # Every element of a list or array has the same type.
         for item in separate(term[start:-1]):
             if inputs := resolve(item):
                 return inputs
         return ()
-    owner = subject(scope, env, term)
-    if len(term) == 1:
-        owner = env.get(first_component(canonical(term[0].value)), owner)
-    return owner.components[0].inputs if owner.components else ()
+    owner = receiver.declaration(scope, env)
+    return owner.components[0].inputs if owner and owner.components else ()
 
 
 def selected_inputs(
@@ -78,22 +104,22 @@ def selected_inputs(
     env: Exports,
     slots: Parameters,
     matched: Iterable[tuple[Parameter, list[Token]]],
-    receiver: list[Token],
+    receiver: Receiver,
     resolve: Callable[[list[Token]], Parameters],
 ) -> Parameters:
     """A fallback has the element type. A nonempty lookup takes a proof instead."""
-    if any(p.receiver for p in slots):
-        receiver = []
+    fallback: list[Token] = []
     for slot, arg in matched:
         if slot.receiver:
-            receiver = arg
-        if (
-            slot is slots[-1]
-            and any(slot is key for key in _FALLBACKS)
-            and (inputs := resolve(arg))
-        ):
-            return inputs
-    return _element(scope, env, receiver, resolve)
+            receiver = Receiver(arg)
+        if slot is slots[-1] and any(slot is key for key in _FALLBACKS):
+            fallback = arg
+    # Lean derives the names of a returned function's binders from the
+    # collection element, even when the fallback uses different names.
+    primary = _element(scope, env, receiver, resolve)
+    if not fallback or (primary and all(p.proof is not None for p in primary)):
+        return primary
+    return resolve(fallback) or primary
 
 
 # The element of Option is in Type. Proofs inside the element still
@@ -117,11 +143,130 @@ class Access(NamedTuple):
     args: list[list[Token]]
 
 
+def indirect_head(tokens: list[Token], start: int, pairs: dict[int, int]) -> tuple[int, int] | None:
+    """Keep an adjacent index or a zero-argument projection with its value.
+
+    The first boundary ends the receiver. The second includes the method
+    consuming it. A direct index already yields the selected function.
+    """
+    first = start + int(tokens[start].value == "#")
+    end = pairs.get(first, first) + 1
+    if end >= len(tokens):
+        return None
+    if tokens[end].value == "[" and end in pairs and tokens[end - 1].end == tokens[end].start:
+        end = pairs[end] + 1
+        if end == len(tokens) or tokens[end].value not in {"!", "?"}:
+            return end, end
+        if tokens[end].value == "!":
+            return end + 1, end + 1
+        end += 1
+    elif (
+        end + 1 < len(tokens)
+        and tokens[end].value == "."
+        and tokens[end + 1].value in {"head?", "getLast?", "back?"}
+    ):
+        end += 2
+    elif tokens[first].value != "(":
+        return None
+    return _option_method(tokens, end)
+
+
+def _option_method(tokens: list[Token], end: int) -> tuple[int, int] | None:
+    dot = end + int(end < len(tokens) and tokens[end].value == "|>")
+    if (
+        dot + 1 < len(tokens)
+        and tokens[dot].value == "."
+        and tokens[dot + 1].value in {"get", "getD"}
+    ):
+        return end, dot + 2
+    return None
+
+
+def indirect_inputs(
+    scope: PropNames, env: Exports, receiver: list[Token], field: str
+) -> Parameters:
+    """Read the element only when the selected value has a recorded function type."""
+    owner = subject(scope, env, receiver)
+    if not field:
+        return owner.inputs
+    if not owner.components or owner.receiver_type.removeprefix("_root_.") != "Option":
+        return ()
+    slots = scope.method(owner, field)
+    if not lookup_slots(slots):
+        return ()
+    return slots + owner.components[0].inputs if owner.components[0].inputs else ()
+
+
+def _indirect_access(
+    scope: PropNames, env: Exports, term: list[Token], pairs: dict[int, int]
+) -> Access | None:
+    if bounds := indirect_head(term, 0, pairs):
+        stop, after = bounds
+        member = term[after - 1].value if after > stop else ""
+        if stop < len(term) and (inputs := indirect_inputs(scope, env, term[:stop], member)):
+            rest = term[after:]
+            return Access(
+                term[:stop],
+                inputs,
+                application_groups(rest, group_indices(rest, matching_pairs(rest), 0, len(rest))),
+            )
+    return None
+
+
 def container_call(scope: PropNames, env: Exports, term: list[Token]) -> Access | None:
     """A grouped or piped receiver occupies one position even in a partial call."""
-    if not any(t.value == "." for t in term):
+    if not term or not any(t.value in {".", "["} for t in term):
         return None
-    outer = group_indices(term, matching_pairs(term), 0, len(term))
+    pairs = matching_pairs(term)
+    if access := _indirect_access(scope, env, term, pairs):
+        return access
+    return _direct_access(scope, env, term, pairs)
+
+
+# Dot notation removes a receiver but keeps the other formal parameters.
+# Use only identities from the pinned library, never a project method's spelling.
+_UPDATES = {
+    id(param): d.updated_type
+    for d in LIBRARY.declarations.values()
+    if d.updated_type in {"_root_.Option", "_root_.Array", "_root_.List"}
+    for param in d.inputs
+}
+
+
+def _updated(
+    scope: PropNames, env: Exports, receiver: list[Token], depth: int
+) -> Declaration | None:
+    if not 2 <= len(receiver) <= 512 or depth >= 6:
+        return None
+    inner = ungroup(receiver)
+    if call := application(inner):
+        slots = scope.call(call.name, env)
+        args = call.args
+        explicit = call.explicit
+    elif access := _direct_access(scope, env, inner, matching_pairs(inner), depth + 1):
+        slots, args, explicit = access.slots, access.args, False
+    else:
+        return None
+    if (
+        slots
+        and (kind := _UPDATES.get(id(slots[0])))
+        and complete_application(slots, args, explicit)
+    ):
+        return Declaration(False, receiver_type=kind)
+    return None
+
+
+def _result_owner(scope: PropNames, env: Exports, value: list[Token], depth: int) -> Declaration:
+    owner = literal_receiver(scope, value) or subject(scope, env, value)
+    if owner.receiver_type or owner.witness:
+        return owner
+    return _updated(scope, env, value, depth) or owner
+
+
+def _direct_access(
+    scope: PropNames, env: Exports, term: list[Token], pairs: dict[int, int], depth: int = 0
+) -> Access | None:
+    outer = group_indices(term, pairs, 0, len(term))
     dot = next((i for i in outer if term[i].value == "."), None)
     if not dot or dot + 1 >= len(term):
         return None
@@ -131,7 +276,7 @@ def container_call(scope: PropNames, env: Exports, term: list[Token]) -> Access 
     value = term[: dot - int(term[dot - 1].value == "|>")]
     if not value:
         return None
-    owner = literal_receiver(scope, value) or subject(scope, env, value)
+    owner = _result_owner(scope, env, value, depth)
     if owner.witness or not (slots := scope.method(owner, field)):
         return None
     call = term[dot + 1 :]

@@ -81,6 +81,8 @@ def grouped_owner(n: Projection, a: int, b: int) -> Declaration | None:
         return literal
     scope = n.scope_at(a)
     env = n.visible_types(section, a)
+    if inner := scope._identity(section, env):
+        return literal_receiver(scope, inner) or subject(scope, env, inner)
     if section[0].value.removeprefix("_root_.") in {"some", "Option.some"}:
         option = subject(scope, env, section)
         if option.receiver_type.removeprefix("_root_.") == "Option":
@@ -89,7 +91,7 @@ def grouped_owner(n: Projection, a: int, b: int) -> Declaration | None:
     return owner if owner and owner.receiver_type else None
 
 
-def _inferred(n: Projection, i: int, name: str) -> tuple[str, Declaration] | None:
+def inferred_member(n: Projection, i: int, name: str) -> tuple[str, Declaration] | None:
     t = n.tokens[i]
     props = n.scope_at(i)
     if (binder := n.local_binder(t)) is not None:
@@ -115,6 +117,6 @@ def inferred_members(n: Projection, start: int) -> Iterator[tuple[int, int, str,
         name = canonical(t.value)
         if first_component(name) == name or not n.scope_at(i).may_have_inputs(name):
             continue
-        if found := _inferred(n, i, name):
+        if found := inferred_member(n, i, name):
             label, owner = found
             yield i, i, label, owner

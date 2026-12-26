@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from bisect import bisect_left, bisect_right
+from bisect import bisect_right
 from copy import copy
 from dataclasses import dataclass, field, replace
 
@@ -23,7 +23,7 @@ from .local_terms import (
     uncertain_hypothesis,
 )
 from .local_types import LocalTypes
-from .model import Program, Semantic, Span, Token, contains, merge_spans
+from .model import Program, Semantic, Span, Token, contains, merge_spans, within
 from .names import Declaration, Exports, Record
 from .pair_fields import result_pair
 from .prop_types import PropNames
@@ -38,13 +38,6 @@ from .term_opens import TermOpens, opened_span
 from .type_terms import codomain, matching_pairs, value_range
 
 HTML_DATA = DATA | {"Html", "Lean.Html"}
-
-
-def _within(spans: list[Span], tokens: list[Token]) -> list[Span]:
-    first, end = tokens[0].start, tokens[-1].end
-    a = bisect_right(spans, first, key=lambda span: span[1])
-    b = bisect_left(spans, end, key=lambda span: span[0])
-    return [(s, e) for s, e in spans[a:b] if first <= s and e <= end]
 
 
 def _hint_end(tokens: list[Token], i: int) -> int:
@@ -76,6 +69,7 @@ class Nested:
         # autoParam tactic syntax only elaborates at the call site.
         self.semantic = Semantic() if self.deferred else self.program.semantic
         self.pairs = matching_pairs(self.tokens)
+        self.signature_receivers: dict[int, Declaration] = {}
         self.type_scopes = TypeScopes.read(self.tokens, self.pairs, self.body, self.field_types)
         self._initializer_limits: dict[int, int] | None = None
         self.expression_scopes: dict[int, PropNames] = {}
@@ -90,7 +84,7 @@ class Nested:
         self.permutations: list[list[tuple[int, int]]] = []
         self.recursive: set[int] = set()
         self.captured: set[str] = set()
-        self.native = _within(self.semantic.terms, self.tokens)
+        self.native = within(self.semantic.terms, self.tokens)
         self.spans.extend(self.native)
 
     @property
@@ -339,7 +333,7 @@ class Nested:
         if not semantic.version:
             Callbacks(self, bindings).project(typ, self.inherited)
             return
-        skipped = _within(semantic.skipped_actions, self.tokens)
+        skipped = within(semantic.skipped_actions, self.tokens)
         if not skipped:
             return
         # Lean did not type-check these actions. Retain the diagnostic and

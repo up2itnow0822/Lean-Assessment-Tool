@@ -69,6 +69,7 @@ class TypeArguments(NamedTuple):
     # Only an atomic result α has the same proof role as an argument of type α.
     # A wrapper such as PLift α has an independent role.
     direct_result: str
+    same_input_type: bool = False
 
 
 class Uses(NamedTuple):
@@ -128,6 +129,9 @@ class Declaration:
     # An alias for a type such as State → Prop is data. A value of
     # that type can be used as a predicate once its arguments are supplied.
     predicate_domain: Arity | None = None
+    # A name for a function type is itself a type. Only its inhabitants
+    # accept these arguments.
+    function_domain: Parameters = ()
     polymorphic_product: bool = False
     data_family: bool = False
     # Preserve the written owner. Consult a reducible type alias only
@@ -148,8 +152,8 @@ class Declaration:
     data_result: bool = False
     # In the library table, a complete method call can return the receiver type.
     updated_type: str = ""
-    # Only for values local to a signature. Pattern binders may select
-    # fields with different roles, including a mix of evidence and data.
+    # A pattern may select a field containing evidence or data. A collection
+    # may supply a callable element with its own argument roles.
     components: tuple[Declaration, ...] = ()
 
     @property

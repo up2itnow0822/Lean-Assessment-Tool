@@ -2006,6 +2006,8 @@ Init Array protected names append appendCore appendList compareLex finRange forI
 Init Array.Mem open names mk
 Init Array.Perm open names of_toList_perm
 Init Array.Subarray protected names repr
+Init Array.all open dRDDD/00011 α as p start stop
+Init Array.any open dRDDD/00011 α as p start stop
 Init Array.anyM open names loop
 Init Array.anyM.loop open dddDDDPD α m _ p as stop h j
 Init Array.appendCore open names loop
@@ -2019,8 +2021,11 @@ Init Array.compareLex open names go
 Init Array.eraseIdx open dRDP/0001= α xs i h
 Init Array.eraseReps open -> Array
 Init Array.extract open names loop
+Init Array.filter open dDRDD/00011= α p as start stop
+Init Array.filterMap open ddDRDD/000011= α β f as start stop
 Init Array.finRange protected D n
 Init Array.findIdx? open names loop
+Init Array.flatMap open ddDR= α β f as
 Init Array.flatten open -> Array
 Init Array.foldl open ddDDRDD/0000011 α β f init as start stop
 Init Array.foldlM open names loop
@@ -2039,6 +2044,7 @@ Init Array.insertIdx open dRDDP/00001= α as i a _
 Init Array.isEqvAux open dRDPDDP α xs ys hsz p i _
 Init Array.isPrefixOfAux open ddRDPD α _ as bs hle i
 Init Array.lex open names go
+Init Array.map open ddDR= α β f as
 Init Array.mapFinIdxM open names map
 Init Array.mapFinIdxM.map open ddddDDDDPD α β m _ as f i j inv bs
 Init Array.mapM open names map
@@ -3756,6 +3762,8 @@ Init List.MergeSort.Internal open names mergeSortTR mergeSortTR₂ mergeTR split
 Init List.Pairwise open names cons nil
 Init List.Perm open names cons nil swap trans
 Init List.Sublist open names cons cons_cons cons₂ slnil
+Init List.all open dRD α _ _
+Init List.any open dRD α l p
 Init List.asString open -> String
 Init List.attach open -> List
 Init List.attachWith open dRDP= α l P H
@@ -3766,6 +3774,8 @@ Init List.eraseDups open -> List
 Init List.eraseDupsBy open names loop
 Init List.eraseReps open -> List
 Init List.eraseRepsBy open names loop
+Init List.filter open dDR= α p l
+Init List.filterMap open ddDR= α β f _
 Init List.filterMapM open names loop
 Init List.filterMapTR open names go
 Init List.filterTR open names loop
@@ -3774,6 +3784,7 @@ Init List.findFinIdx? open names go
 Init List.findFinIdx?.go open dDDDDP α p l l' i h
 Init List.findIdx open names go
 Init List.findIdx? open names go
+Init List.flatMap open ddDR= α β b as
 Init List.flatMapM open names loop
 Init List.flatMapMTR open names loop
 Init List.flatten open -> List
@@ -3783,6 +3794,7 @@ Init List.foldr open ddDDR α β f init l
 Init List.foldrTR open ddDDR α β f init l
 Init List.forIn' open names loop
 Init List.forIn'.loop open ddddDDDDP α β m _ as f as' b _
+Init List.get open dRD α as _
 Init List.getD open dRDD α as i fallback
 Init List.getLast open dRP α as _
 Init List.getLast? open -> Option
@@ -3794,6 +3806,7 @@ Init List.headD open dRD α as fallback
 Init List.iter open -> Std.Iter
 Init List.length open -> Nat
 Init List.lengthTR open -> Nat
+Init List.map open ddDR= α β f l
 Init List.mapFinIdx open names go
 Init List.mapFinIdx.go open ddDDDDP α β as f bs acc _
 Init List.mapFinIdxM open names go
@@ -4014,12 +4027,17 @@ Init Option protected names all any bind bindM elim filter filterM forM le lt ma
 Init Option.Rel open names none some
 Init Option.SomeLTNone open names LE LT
 Init Option.SomeLtNone open names le lt
+Init Option.all protected dDR α p _
+Init Option.any protected dDR α p _
 Init Option.attach open -> Option
 Init Option.attachWith open dRDP= α xs P H
+Init Option.bind protected ddRD= α β _ _
+Init Option.filter protected dDR= α p _
 Init Option.get open dRP α o _
 Init Option.get! open access
 Init Option.getD open dRD α opt dflt
 Init Option.join open -> Option
+Init Option.map protected ddDR= α β f _
 Init Option.pmap open dddDRP= α β p f o _
 Init Option.toArray open -> Array
 Init Option.toList open -> List

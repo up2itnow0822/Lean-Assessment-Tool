@@ -25,6 +25,7 @@ from .input_roles import (
     domain_dependencies,
     function_inputs,
     input_domain,
+    named_inputs,
     with_default,
 )
 from .model import Token
@@ -366,6 +367,7 @@ class _Binders:
         return domain_dependencies(self.scope, domain, self.local)
 
     def extend(self, typ: list[Token]) -> None:
+        self.inputs.extend(named_inputs(self.scope, typ, self.local))
         for fields, implicit in arrow_groups(typ, self.scope, self.local):
             if not fields:
                 break

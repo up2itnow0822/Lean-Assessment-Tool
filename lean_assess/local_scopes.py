@@ -13,9 +13,9 @@ from .model import CLOSE, Token
 from .notation import Judgments
 from .records import Projection
 from .recursive_layout import Body, Scope
-from .show_terms import show_separator
 from .syntax import BINDER_PREFIXES, FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS, outer_indices
 from .tactic_names import INTRODUCTIONS, TACTIC_NAMES, tactic_head
+from .type_ascriptions import show_separator
 
 ASSIGNMENTS = {":=", "←", "<-"}
 LOCAL_NAMES = LOCAL_BINDINGS | {"obtain"}

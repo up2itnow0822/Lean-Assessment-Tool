@@ -106,7 +106,7 @@ STEPS = {
 
 # Prefixes which take a tactic sequence. When the same word occurs
 # after a term-taking tactic (for example `exact (focus n)`), it is a name.
-_WRAPPERS = {
+WRAPPERS = {
     "all_goals",
     "any_goals",
     "focus",
@@ -122,8 +122,8 @@ _WRAPPERS = {
     "repeat1'",
     "show_term",
 }
-STEPS.update(_WRAPPERS)
-_PREFIXES = _WRAPPERS | {"("}
+STEPS.update(WRAPPERS)
+_PREFIXES = WRAPPERS | {"("}
 
 
 def _continuation(tokens: list[Token], i: int, starters: set[str]) -> bool:

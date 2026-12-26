@@ -4,16 +4,17 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+from .applications import BOUNDARY
 from .identifiers import canonical, first_component
 from .local_scopes import LocalScopes
 from .model import Token
 from .names import Declaration, Exports
 from .pattern_fields import matched_fields
-from .receiver_values import grouped_owner, inferred_members
+from .receiver_values import grouped_owner, inferred_member, inferred_members
 from .records import Projection
 from .syntax import FUN_ARROWS, outer_indices
 from .type_terms import ARROWS, arrow_domains, group_span
-from .value_scope import literal_type
+from .value_scope import literal_receiver, literal_type
 
 
 def _tactic_ascription(section: list[Token]) -> int:
@@ -66,37 +67,68 @@ class Receivers(LocalScopes):
         prev = self.t[i - 1]
         return prev.kind in {"ident", "number", "literal"} or prev.value in {")", "]", "⟩"}
 
+    def _pipe_head(self, start: int, i: int) -> bool:
+        """In 'f xs |>.m', the receiver is the result of f, not xs."""
+        if i > start and self._word(i - 1) not in BOUNDARY:
+            return False
+        return not self.n.scope_at(i).notation.defines("|")
+
+    def _named(self, site: int, member: int) -> tuple[str, Declaration | None]:
+        """Read the owner at its own source position, before the pipe or dot."""
+        self.receiver_sites[member] = self.t[site]
+        label = canonical(self.t[site].value + "." + self.t[member].value)
+        if site >= self.n.body and (known := inferred_member(self.n, site, label)):
+            return known
+        return label, None
+
+    def _piped_names(self, start: int) -> Iterator[tuple[int, int, str, Declaration | None]]:
+        for i in range(start, len(self.t) - 3):
+            if self.t[i + 1].value != "|>" or self.t[i + 2].value != ".":
+                continue
+            if (
+                self.t[i].kind != "ident"
+                or self.t[i + 3].kind != "ident"
+                or not self._pipe_head(start, i)
+            ):
+                continue
+            yield i, i + 3, *self._named(i, i + 3)
+
+    def _dot(self, start: int, left: int, stop: int) -> int | None:
+        dot = stop + 1
+        if self._word(dot) == "|>":
+            if not self._pipe_head(start, left):
+                return None
+            dot += 1
+        if dot + 1 < len(self.t) and self._word(dot) == "." and self.t[dot + 1].kind == "ident":
+            return dot
+        return None
+
     def _literals(self, start: int) -> Iterator[tuple[int, int, str, Declaration]]:
         """Distinguish a list like [x].head from an indexed item like rows[x].head."""
         for i, stop in self.n.pairs.items():
-            stop += int(self._word(stop + 1) == "|>")
-            if i < start or self._word(i) != "[" or self._word(stop + 1) != ".":
-                continue
-            if stop + 2 >= len(self.t) or self.t[stop + 2].kind != "ident":
+            if i < start or self._word(i) != "[":
                 continue
             left = i - int(i > start and self._word(i - 1) == "#")
             if left == i and self._indexing(i, start):
                 continue
+            if (dot := self._dot(start, left, stop)) is None:
+                continue
             if owner := literal_type(self.n.scope_at(i), left != i):
-                yield left, stop + 2, canonical(self._word(stop + 2)), owner
+                yield left, dot + 1, canonical(self._word(dot + 1)), owner
 
     def grouped_receivers(self, start: int) -> Iterator[tuple[int, int, str, Declaration | None]]:
         """In (xs).head the method name and receiver are separate tokens."""
         yield from inferred_members(self.n, start)
+        yield from self._piped_names(start)
         yield from self._literals(start)
         for i, stop in self.n.pairs.items():
-            dot = stop + 1 + int(self._word(stop + 1) == "|>")
-            if i < start or self._word(i) != "(" or self._word(dot) != ".":
-                continue
-            if dot + 1 >= len(self.t) or self.t[dot + 1].kind != "ident":
+            if i < start or self._word(i) != "(" or (dot := self._dot(start, i, stop)) is None:
                 continue
             a, b = group_span(self.t, self.n.pairs, i + 1, stop)
             if owner := grouped_owner(self.n, a, b):
                 yield i, dot + 1, canonical(self._word(dot + 1)), owner
             elif a + 1 == b and self.t[a].kind == "ident":
-                label = canonical(self._word(a) + "." + self._word(dot + 1))
-                self.receiver_sites[dot + 1] = self.t[a]
-                yield i, dot + 1, label, None
+                yield i, dot + 1, *self._named(a, dot + 1)
             elif receiver := self._ascribed(a, b):
                 yield i, dot + 1, canonical(self._word(dot + 1)), receiver
 
@@ -104,6 +136,12 @@ class Receivers(LocalScopes):
         """Use the type of the specific input in an equation or direct match."""
         if i in self.fields and self.fields[i][0] == binder:
             return self.fields[i][1]
+        if i == binder + 1 and self._word(i + 1) == ":=":
+            end = self.initializers.get(binder, i)
+            if i + 2 < end <= i + 98 and (
+                value := literal_receiver(self.n.scope_at(i), self.t[i + 2 : end])
+            ):
+                return value
         typ = self._annotation(i)
         if not typ or arrow_domains(typ):
             return Declaration(False)

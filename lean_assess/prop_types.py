@@ -5,11 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .application_terms import applied_lambda, data_result, piped_lambda, placeholder
-from .call_groups import partial_inputs
+from .call_groups import function_alias, partial_inputs
+from .collection_types import callable_elements, collection_value
 from .cslib_syntax import judgment
 from .domain_names import DOMAIN_LIMIT, shadows_type
 from .identifiers import canonical
-from .input_roles import callable_elements
+from .input_roles import function_domain, result_bindings
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters, Registration, Shape
 from .notation import SCALAR_TYPES, scalar_types
@@ -59,10 +60,15 @@ class PropNames(ValueScope):
         if decl.predicate or decl.parameter or len(typ) != 1 or typ[0].kind != "ident":
             return decl
         name = canonical(typ[0].value)
-        domain = self._head(name, binders).predicate_domain
-        if domain is None or (header and shadows_type(header, name)):
+        alias = self._head(name, binders)
+        if not (alias.predicate_domain or alias.function_domain) or (
+            header and shadows_type(header, name)
+        ):
             return decl
-        return replace(decl, predicate=True, arity=domain)
+        if alias.predicate_domain is not None:
+            return replace(decl, predicate=True, arity=alias.predicate_domain)
+        # A value of a named function type can receive methods before application.
+        return replace(decl, inputs=alias.function_domain)
 
     def binding(
         self, typ: list[Token], binders: Exports, header: list[Token] | None = None
@@ -73,7 +79,7 @@ class PropNames(ValueScope):
             decl = replace(decl, arity=arity([], typ))
         result = self._receiver(self._collection(typ, decl, binders), typ)
         if not header:
-            result = callable_elements(self, typ, binders, result)
+            result = callable_elements(self, ungroup(typ), binders, result)
         # A supplied family such as (Payload : Prop → Type) returns a
         # data type after its last argument, whatever its local name.
         if result.receiver_type == "_root_.Type" and len(typ) > 1:
@@ -244,6 +250,8 @@ class PropNames(ValueScope):
             decl = replace(decl, inputs=sig.inputs)
         if cmd.kind in VALUES:
             decl = self._receiver(decl, typ)
+            if not sig.inputs:
+                decl = callable_elements(self, ungroup(typ), {}, decl)
         if standard_bool(cmd, name, body):
             decl = replace(decl, builtin_bool=True)
         if record.shape:
@@ -268,19 +276,9 @@ class PropNames(ValueScope):
             and (domain := self._resolve(canonical(bare[0].value)).predicate_domain)
         ):
             return replace(decl, predicate_domain=domain)
-        return self._function_alias(decl, partial_inputs(self, term))
-
-    @staticmethod
-    def _function_alias(decl: Declaration, inputs: Parameters) -> Declaration:
-        if not inputs:
-            return decl
-        # A function value has no method receiver of its own. Its new
-        # arity is the number of ordinary positions after filling defaults.
-        shape = decl.arity
-        if not any(p.defaulted for p in inputs):
-            count = sum(not p.implicit for p in inputs)
-            shape = Arity(count, count)
-        return replace(decl, arity=shape, inputs=tuple(replace(p, receiver=False) for p in inputs))
+        if inputs := function_domain(self, term):
+            return replace(decl, function_domain=inputs, data_family=True, arity=Arity(0, 0))
+        return function_alias(decl, partial_inputs(self, term))
 
     def binding_result(
         self, parts: Binding, binders: Exports | None, depth: int
@@ -311,6 +309,8 @@ class PropNames(ValueScope):
         if depth < 16 and (binding := local_binding(rhs)):
             body, inner = self.binding_result(binding, local, depth)
             return self.inferred(body, inner, protected, depth + 1)
+        if collection := collection_value(self, rhs, local, self.binding):
+            return replace(collection, protected=protected, arity=Arity(0, 0))
         inputs, data, receiver = self._alias_inputs(rhs, local)
         predicate = bool(self._unapplied(rhs, local)) or self.proposition(rhs, local, depth)
         return Declaration(
@@ -327,7 +327,7 @@ class PropNames(ValueScope):
         if not tokens or depth > 16:
             return False
         tokens = scalar_types(tokens, self._scope_active)
-        binders = self._membership(tokens, binders)
+        binders = self._membership(tokens, result_bindings(self, tokens, binders))
         operators = self.notation.binder_operators(tokens)
         if operators is None:
             return False

@@ -12,17 +12,26 @@ from dataclasses import dataclass, field, replace
 from .application_terms import Inputs, applied_lambda
 from .case_terms import Arm, alternatives
 from .case_values import introductions, projected
+from .collection_callbacks import accepts_element, element_parameter
 from .declaration_header import signature_tokens
 from .domain_names import supported_signature
 from .identifiers import canonical, first_component
-from .input_roles import binder_fields, input_domain, lambda_binders, local_inputs
+from .input_roles import binder_fields, input_domain, lambda_binders
 from .local_terms import proof_value
 from .model import Span, Token
 from .names import Declaration, Exports, Parameter, Parameters, Record, TypeArguments
 from .nested import Nested
 from .recursor_inputs import elimination
-from .resolution import PRIMITIVES
-from .signature_containers import container_call
+from .signature_containers import container_call, receiver_for
+from .signature_context import (
+    DATA_RELATIONS,
+    callback_locals,
+    consumed,
+    mark_hole,
+    primitive_inputs,
+    remember_receiver,
+    type_input,
+)
 from .signature_functions import (
     access_inputs,
     grouped,
@@ -44,58 +53,11 @@ from .signature_terms import (
     equations,
     inspected,
     pieces,
-    tactic_result,
+    tactic_bodies,
 )
 from .specialization import lambda_parts
 from .type_arguments import matched_operands, partition_arguments, result_operands, signature_of
 from .type_terms import Binding, local_binding, typed_binders
-
-# The Lean classes for order and membership take values in Type, not
-# arbitrary Sorts. A proof may still occur inside one of those values.
-_DATA_RELATIONS = {
-    "LT.lt",
-    "GT.gt",
-    "LE.le",
-    "GE.ge",
-    "Dvd.dvd",
-    "Membership.mem",
-    "Subset",
-    "SSubset",
-    "HasSubset.Subset",
-    "HasSSubset.SSubset",
-}
-
-
-def _inputs(call: Call, decl: Declaration) -> Parameters:
-    """The length of a finite type is a value even inside a proof parameter."""
-    name = call.name.removeprefix("_root_.")
-    if decl is PRIMITIVES.get(name):
-        if name == "Fin":
-            return (Parameter("n", False),)
-        if name == "Vector":
-            return Parameter("α", False), Parameter("n", False)
-    return ()
-
-
-def _hole(arg: list[Token], n: Nested) -> None:
-    """Keep a tactic with a known data goal and locate a direct placeholder."""
-    if arg and arg[0].value == "by":
-        index = next(i for i, t in enumerate(n.tokens) if t.start == arg[0].start)
-        n.data.add(index)
-    if not arg or arg[-1].value not in {"sorry", "admit"}:
-        return
-    words = [t.value for t in arg[:-1]]
-    if words not in ([], ["by", "exact"], ["by"]):
-        return
-    n.program.signature_holes.add(arg[-1].start)
-
-
-def _type_input(signature: TypeArguments, call: Call) -> list[Token]:
-    """An explicit result type can settle a tactic goal without reading the tactic."""
-    for slot, arg in matched_operands(signature.slots, call.args, call.explicit):
-        if slot.implicit and slot.name == signature.direct_result:
-            return arg
-    return []
 
 
 def _key(term: list[Token]) -> Span:
@@ -115,6 +77,7 @@ class _Operands:
     roles: dict[Span, bool] = field(default_factory=dict)
     origins: dict[int, tuple[Declaration, _Operands, list[Token]]] = field(default_factory=dict)
     visited: set[tuple[Span, bool]] = field(default_factory=set)
+    elements: dict[int, Parameters] = field(default_factory=dict)
 
     def _remember(self, decl: Declaration, value: list[Token]) -> Declaration:
         """Give this binding its own identity even when its type is shared."""
@@ -161,7 +124,7 @@ class _Operands:
         """Use an explicitly supplied type for each input that returns unchanged."""
         if not sig or not sig.direct_result:
             return {}
-        typ = _type_input(sig, call)
+        typ = type_input(sig, call)
         role = self.n.props.role(typ, self.local) if typ else None
         return {
             _key(item): self.read(item, role if role is not None else required, depth)
@@ -184,8 +147,22 @@ class _Operands:
     def _parameters(self, call: Call, decl: Declaration) -> Parameters:
         # In (s.slice a b h).Pos the receiver is already supplied. Counting
         # it again would hide the dot and keep h in a program signature.
-        slots = parameters(self.n.props, self.local, call.name, decl) or _inputs(call, decl)
+        slots = parameters(self.n.props, self.local, call.name, decl) or primitive_inputs(
+            call, decl
+        )
         return returned_inputs(self.n.props, self.local, slots, call)
+
+    def _arguments(
+        self, slots: Parameters, call: Call, receiver: list[Token] | None = None
+    ) -> list[tuple[Parameter, list[Token]]]:
+        matched = list(matched_operands(slots, call.args, call.explicit))
+        if accepts_element(slots):
+            scope = self.n.props
+            source = receiver_for(scope, self.local, call.name, slots, receiver or [])
+            if item := element_parameter(scope, self.local, matched, source):
+                site, fields = item
+                self.elements[site.start] = fields
+        return matched
 
     def _indirect(
         self,
@@ -202,9 +179,7 @@ class _Operands:
         """
         roles = {
             _key(arg): slot.proof
-            for slot, arg in matched_operands(
-                self._parameters(call, decl), call.args, call.explicit
-            )
+            for slot, arg in self._arguments(self._parameters(call, decl), call)
         }
         if sig:
             roles.update(self._typed_slots(call, sig))
@@ -273,7 +248,7 @@ class _Operands:
 
     def _inspect(self, term: list[Token], required: bool | None, depth: int) -> bool:
         if required is False:
-            _hole(term, self.n)
+            mark_hole(term, self.n)
         if cases := list(alternatives(term)):
             for item, role in inspected(term, cases):
                 self.read(item, role, depth)
@@ -288,17 +263,29 @@ class _Operands:
         ):
             # A function expected to produce data, such as the step in a fold,
             # returns data after all its parameters. Read that result in scope.
-            _, env = local_inputs(self.n.props, fields, self.local)
+            env = callback_locals(self.n.props, self.local, self.elements, fields, parts[0])
             return replace(self, local=env).read(parts[1], required, depth)
         if applied := applied_lambda(term, self.n.props.notation.argument):
             params, body = applied
             return self._lambda(params, depth).read(body, required, depth)
-        if tactic := tactic_result(term):
-            child = self
-            for binding in tactic[0]:
-                child = child._binding(binding, depth)
-            return child.read(tactic[1], required, depth)
+        if term and term[0].value == "by":
+            return self._tactic(term, required, depth)
         return self._expression(term, required, depth)
+
+    def _tactic(self, term: list[Token], required: bool | None, depth: int) -> bool:
+        parts = list(tactic_bodies(term))
+        if not parts:
+            return self._expression(term, required, depth)
+        for part in parts:
+            child = self
+            for binding in part.bindings:
+                child = child._binding(binding, depth)
+            if not part.alternative:
+                return child.read(part.term, required, depth)
+            # A source scan cannot choose the tactic that succeeded. Known
+            # arguments inside each alternative still have their own roles.
+            child.read(part.term, None, depth)
+        return False
 
     def _grouped(self, term: list[Token], depth: int) -> bool:
         item = grouped(self.n.props, self.local, term)
@@ -308,6 +295,18 @@ class _Operands:
         for slot, arg in matched_operands(item.value.signature.inputs, item.args, item.explicit):
             self.read(arg, slot.proof, depth + 1)
         return True
+
+    def _access(self, term: list[Token], depth: int) -> bool:
+        if inner := consumed(self.n.props, term):
+            self.read(inner, False, depth)
+            return True
+        if access := container_call(self.n.props, self.local, term):
+            self.read(access.receiver, False, depth)
+            slots = access_inputs(self.n.props, self.local, access)
+            for slot, arg in self._arguments(slots, Call("", access.args, False), access.receiver):
+                self.read(arg, slot.proof, depth)
+            return True
+        return False
 
     def _expression(self, term: list[Token], required: bool | None, depth: int) -> bool:
         if (field := projected(self.n.props, self.local, term)) and field.witness:
@@ -324,13 +323,7 @@ class _Operands:
             for value, role in units:
                 self.read(value, role, depth)
             return False
-        if access := container_call(self.n.props, self.local, term):
-            self.read(access.receiver, False, depth)
-            slots = access_inputs(self.n.props, self.local, access)
-            for slot, arg in matched_operands(slots, access.args, False):
-                self.read(arg, slot.proof, depth)
-            return False
-        if self._grouped(term, depth):
+        if self._access(term, depth) or self._grouped(term, depth):
             return False
         if call := application(term):
             return self._call(term, call, required, depth)
@@ -340,6 +333,7 @@ class _Operands:
         if not tokens or depth >= 24:
             return False
         term, typ = annotated(tokens)
+        remember_receiver(self.local, self.n.signature_receivers, term)
         if required is None:
             required = self.roles.get(_key(tokens))
         if typ and (role := self.n.props.role(typ, self.local)) is not None:
@@ -368,7 +362,7 @@ class _Operands:
         return visible
 
     def _relation(self, call: Call) -> bool:
-        if call.name.removeprefix("_root_.") not in _DATA_RELATIONS:
+        if call.name.removeprefix("_root_.") not in DATA_RELATIONS:
             return False
         if first_component(call.name) in self.local or self.n.props._visible(call.name):
             return False

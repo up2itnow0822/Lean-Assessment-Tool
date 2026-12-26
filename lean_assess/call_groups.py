@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Protocol
 
 from .identifiers import canonical
 from .input_links import as_value, linked
 from .model import Span, Token
-from .names import Parameter, Parameters
+from .names import Arity, Declaration, Parameter, Parameters
 from .resolution import Resolution
 from .type_terms import group_indices, group_span, matching_pairs
 
@@ -151,3 +151,15 @@ class _Initializer:
 def partial_inputs(scope: Resolution, rhs: list[Token]) -> Parameters:
     """Pair delimiters once for a module-level function such as `def sale := price 3`."""
     return _Initializer(scope, rhs, matching_pairs(rhs)).value(0, len(rhs))
+
+
+def function_alias(decl: Declaration, inputs: Parameters) -> Declaration:
+    if not inputs:
+        return decl
+    # A function value has no method receiver of its own. Its new
+    # arity is the number of ordinary positions after filling defaults.
+    shape = decl.arity
+    if not any(p.defaulted for p in inputs):
+        count = sum(not p.implicit for p in inputs)
+        shape = Arity(count, count)
+    return replace(decl, arity=shape, inputs=tuple(replace(p, receiver=False) for p in inputs))
