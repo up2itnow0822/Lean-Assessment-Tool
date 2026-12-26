@@ -305,6 +305,27 @@ the original case numbers so you can locate a disagreement in the
 generated file. These are regression tests for specific Lean constructs.
 They do not measure accuracy on arbitrary programs.
 
+### Values and proofs in arguments
+
+When you read `(Eq.refl Nat).mp (subtotal + fee)`, the equality lets
+Lean transport a value from one type to another. The result is still
+a number. A missing `fee` belongs in the report. In a pattern such as
+`.mk (snd := n) (fst := h)` against `PProd True Nat`, `n` is the amount
+and `h` is the proof. Exchanging the written order keeps those roles.
+
+The [paired examples](../tests/test_result_paths.py) exercise these
+distinctions through branches, lookups and calls. A local parameter
+named `id` can be an ordinary callback. A function that takes a numeric
+argument can also reveal the type of an earlier `let` binding when
+the initializer alone gives no answer.
+
+In `(fee : Nat := id (a := 3) + sorry)`, the second assignment supplies
+a named argument. The addition still belongs to the default value.
+Likewise, a function can set a `Fin` bound or a `Vector` length using
+both a number and a proof. The [default and index tests](../tests/test_default_boundaries.py)
+check that repairing the number clears the error and editing the
+approval alone leaves the score unchanged.
+
 ## Editor reference data
 
 The [reference comparison](../tools/reference_study.py) uses the matching

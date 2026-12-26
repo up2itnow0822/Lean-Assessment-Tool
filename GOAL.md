@@ -1076,3 +1076,11 @@ intermediate candidates, the review findings and the regression studies.
   variable, a lookup or a pattern. Require identical findings across
   binder renamings, exact source and compiler locations, clean private
   reports, full installation checks and two fresh independent reviews.
+- 2026-12-26 — Held the twenty-fifth archive. Both independent reviewers
+  requested changes. A method on a proof could hide a calculation. Named
+  pattern fields, computed subjects and identity pipelines could exchange
+  a proof with an amount. For a saved call, a named index, an inferred
+  price or a callback shadowing `id` could shift the remaining inputs.
+  Rebuilding CSLib also changed six module records. Require a byte-for-byte
+  rebuild, labelled locations and links in the returned examples, proof
+  privacy in every export, the full suite and two new reviews.

@@ -58,6 +58,12 @@
   a proof passed through a pipeline from a missing input to the same
   calculation. Follow explicit parameters in record fields, section
   variables and short function types with local definitions.
+- Track a calculation made by a method on a proof. Follow named fields
+  in constructor patterns and values selected by a lookup. Locate missing
+  values after nested assignments in defaults and in the sizes of finite
+  types. Compare [the two roles of an input](docs/sources.md#values-and-proofs-in-arguments).
+- Match Lean's identifier alphabet, preserve the spelling of superscript
+  notation in reports and refresh the offline CSLib signatures.
 - Keep a type alias local through later bindings and stop it at the next
   field. Count genuine outer uses for cohesion. Rebuild the bundled CSLib
   interface in CI and verify all 401 labelled files.
