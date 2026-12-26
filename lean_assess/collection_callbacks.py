@@ -11,23 +11,24 @@ from .prop_types import PropNames
 from .signature_containers import Receiver
 from .specialization import lambda_parts
 
+_CALLS = ("map", "filter", "filterMap", "flatMap", "bind", "foldl", "foldr", "all", "any")
+COLLECTION_METHODS = frozenset(_CALLS) | {
+    "head",
+    "get",
+    "getLast",
+    "back",
+    "headD",
+    "getLastD",
+    "getD",
+}
+
 
 def _collection_slots() -> dict[int, int]:
     # Compare the original formal parameter, including after dot notation
     # supplies the receiver. A project is free to define its own "foldl".
     table = {}
-    for owner in ("List", "Array", "Option"):
-        for method in (
-            "map",
-            "filter",
-            "filterMap",
-            "flatMap",
-            "bind",
-            "foldl",
-            "foldr",
-            "all",
-            "any",
-        ):
+    for owner in ("List", "Array", "Option", "Vector"):
+        for method in _CALLS:
             decl = LIBRARY.declarations.get(owner + "." + method)
             if decl and decl.inputs:
                 callback = next(p for p in decl.inputs if not p.implicit and not p.receiver)
@@ -55,8 +56,19 @@ def _parameter(term: list[Token], position: int) -> Token | None:
         name, typ = fields[position]
         if typ or name == "_":
             break
-        sites = [t for t in head if t.kind == "ident" and canonical(t.value) == name]
-        return sites[0] if len(sites) == 1 else None
+        return _site(head, fields, name, position)
+    return None
+
+
+def _site(
+    head: list[Token], fields: list[tuple[str, list[Token]]], name: str, position: int
+) -> Token | None:
+    # The last binder shadows earlier binders with the same name. Count
+    # bare occurrences only if no annotation also mentions this name.
+    matches = [j for j, (label, _) in enumerate(fields) if label == name]
+    sites = [t for t in head if t.kind == "ident" and canonical(t.value) == name]
+    if matches[-1] == position and len(sites) == len(matches):
+        return sites[-1]
     return None
 
 

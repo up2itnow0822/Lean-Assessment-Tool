@@ -2010,21 +2010,51 @@ Init Array.all open dRDDD/00011 α as p start stop
 Init Array.any open dRDDD/00011 α as p start stop
 Init Array.anyM open names loop
 Init Array.anyM.loop open dddDDDPD α m _ p as stop h j
+Init Array.append protected dRD= α as bs
+Init Array.append protected elements Array
 Init Array.appendCore open names loop
+Init Array.appendCore protected dRD= α as bs
+Init Array.appendCore protected elements Array
+Init Array.appendList protected dRD= α as bs
+Init Array.appendList protected elements Array
 Init Array.attach open -> Array
 Init Array.attachWith open dRDP= α xs P H
 Init Array.back open dRP/001 α xs h
 Init Array.back! open access
 Init Array.back? open -> Option
+Init Array.back? open elements Option
+Init Array.binInsert open dDRD= α lt as k
+Init Array.binInsert open elements Array
+Init Array.binSearch open dRDDDD/000011 α as k lt lo hi
+Init Array.binSearch open elements Option
 Init Array.binSearchAux open ddDDRDDDP α β lt found as k lo hi _
 Init Array.compareLex open names go
+Init Array.drop open dRD= α xs i
+Init Array.drop open elements Array
+Init Array.erase open ddRD= α _ as a
+Init Array.erase open elements Array
 Init Array.eraseIdx open dRDP/0001= α xs i h
+Init Array.eraseIdx open elements Array
+Init Array.eraseIdx! open dRD= α xs i
+Init Array.eraseIdx! open elements Array
+Init Array.eraseIdxIfInBounds open dRD= α xs i
+Init Array.eraseIdxIfInBounds open elements Array
+Init Array.eraseP open dRD= α as p
+Init Array.eraseP open elements Array
 Init Array.eraseReps open -> Array
+Init Array.eraseReps open elements Array
+Init Array.extract open dRDD/0011= α as start stop
+Init Array.extract open elements Array
 Init Array.extract open names loop
 Init Array.filter open dDRDD/00011= α p as start stop
+Init Array.filter open elements Array
 Init Array.filterMap open ddDRDD/000011= α β f as start stop
 Init Array.finRange protected D n
+Init Array.find? open dDR α p as
+Init Array.find? open elements Option
 Init Array.findIdx? open names loop
+Init Array.findRev? open dDR α p as
+Init Array.findRev? open elements Option
 Init Array.flatMap open ddDR= α β f as
 Init Array.flatten open -> Array
 Init Array.foldl open ddDDRDD/0000011 α β f init as start stop
@@ -2037,47 +2067,109 @@ Init Array.forIn' open names loop
 Init Array.forIn'.loop open ddddDDDPD α β m _ as f i h b
 Init Array.getD open dRDD α a i v₀
 Init Array.getEvenElems open -> Array
+Init Array.getEvenElems open elements Array
 Init Array.getInternal open dRDP α a i h
 Init Array.getLit open ddRDPP α n xs i h₁ h₂
+Init Array.getMax? open dRD α as lt
+Init Array.getMax? open elements Option
 Init Array.getSepElems open -> Array
+Init Array.getSepElems open elements Array
 Init Array.insertIdx open dRDDP/00001= α as i a _
+Init Array.insertIdx open elements Array
+Init Array.insertIdx! open dRDD= α as i a
+Init Array.insertIdx! open elements Array
+Init Array.insertIdxIfInBounds open dRDD= α as i a
+Init Array.insertIdxIfInBounds open elements Array
+Init Array.insertionSort open dRD/001= α xs lt
+Init Array.insertionSort open elements Array
 Init Array.isEqvAux open dRDPDDP α xs ys hsz p i _
 Init Array.isPrefixOfAux open ddRDPD α _ as bs hle i
+Init Array.leftpad open dDDR= α n a xs
+Init Array.leftpad open elements Array
 Init Array.lex open names go
 Init Array.map open ddDR= α β f as
 Init Array.mapFinIdxM open names map
 Init Array.mapFinIdxM.map open ddddDDDDPD α β m _ as f i j inv bs
 Init Array.mapM open names map
+Init Array.mapMono open dRD= α as f
+Init Array.mapMono open elements Array
 Init Array.markLinear open -> Array
+Init Array.markLinear open elements Array
 Init Array.max protected ddRP α _ arr h
 Init Array.max? protected -> Option
+Init Array.max? protected elements Option
+Init Array.mergeSort open dRD/001= α xs le
+Init Array.mergeSort open elements Array
 Init Array.min protected ddRP α _ arr h
 Init Array.min? protected -> Option
+Init Array.min? protected elements Option
+Init Array.modify open dRDD= α xs i f
+Init Array.modify open elements Array
+Init Array.modifyOp open dRDD= α xs idx f
+Init Array.modifyOp open elements Array
 Init Array.ofFn open names go
 Init Array.ofFn.go open ddDDDP α n f acc i _
 Init Array.pmap open dddDRP= α β P f xs H
 Init Array.pmapImpl open dddDRP= α β P f xs H
 Init Array.pop open -> Array
+Init Array.pop open elements Array
+Init Array.popWhile open dDR= α p as
+Init Array.popWhile open elements Array
+Init Array.push open dRD= α a v
+Init Array.push open elements Array
 Init Array.qpartition open ddDDDDPPP/000000111 α n as lt lo hi w hlo hhi
+Init Array.qsort open dRDDD/00111= α as lt lo hi
+Init Array.qsort open elements Array
 Init Array.qsortOrd open -> Array
+Init Array.qsortOrd open elements Array
 Init Array.range open D n
 Init Array.range' open DDD/001 start size step
 Init Array.reduceOption open -> Array
+Init Array.replace open ddRDD= α _ xs a b
+Init Array.replace open elements Array
 Init Array.reverse open -> Array
+Init Array.reverse open elements Array
 Init Array.reverse open names loop
+Init Array.rightpad open dDDR= α n a xs
+Init Array.rightpad open elements Array
 Init Array.set open dRDDP/00001= α xs i v h
+Init Array.set open elements Array
+Init Array.set! open dRDD= α xs i v
+Init Array.set! open elements Array
+Init Array.setIfInBounds open dRDD= α xs i v
+Init Array.setIfInBounds open elements Array
+Init Array.shrink open dRD= α xs n
+Init Array.shrink open elements Array
 Init Array.size open -> Nat
 Init Array.swap open dRDDPP/000011= α xs i j hi hj
+Init Array.swap open elements Array
 Init Array.swapAt open dRDDP/00001 α xs i v hi
+Init Array.swapIfInBounds open dRDD= α xs i j
+Init Array.swapIfInBounds open elements Array
+Init Array.take open dRD= α xs i
+Init Array.take open elements Array
+Init Array.takeWhile open dDR= α p as
+Init Array.takeWhile open elements Array
 Init Array.toArrayLit open dRDP= α xs n hsz
+Init Array.toArrayLit open elements Array
 Init Array.toList open -> List
+Init Array.toList open elements List
+Init Array.toListAppend open dRD α as l
+Init Array.toListAppend open elements List
 Init Array.toListImpl open -> List
+Init Array.toListImpl open elements List
 Init Array.toListLitAux open dRDPDPD α xs n hsz i _ _
+Init Array.toListLitAux open elements List
 Init Array.toListRev open -> List
+Init Array.toListRev open elements List
+Init Array.toSubarray open dRDD/0011 α as start stop
+Init Array.toSubarray open elements Subarray
 Init Array.toVector open -> Vector
+Init Array.toVector open elements Vector
 Init Array.uget open dRDP α xs i h
 Init Array.unattach open -> Array
 Init Array.uset open dRDDP= α xs i v h
+Init Array.uset open elements Array
 Init Array.usize open -> USize
 Init BEq open names beq mk ofOrd
 Init BaseIO open names asTask bindTask chainTask map mapTask mapTasks toEIO toIO
@@ -3764,26 +3856,71 @@ Init List.Perm open names cons nil swap trans
 Init List.Sublist open names cons cons_cons cons₂ slnil
 Init List.all open dRD α _ _
 Init List.any open dRD α l p
+Init List.append protected dRD= α xs ys
+Init List.append protected elements List
+Init List.appendTR open dRD= α as bs
+Init List.appendTR open elements List
 Init List.asString open -> String
 Init List.attach open -> List
 Init List.attachWith open dRDP= α l P H
+Init List.concat open dRD= α _ _
+Init List.concat open elements List
+Init List.cons open dDR= α head tail
+Init List.cons open elements List
 Init List.countP open names go
+Init List.drop open dDR= α n xs
+Init List.drop open elements List
 Init List.dropLast open -> List
+Init List.dropLast open elements List
 Init List.dropLastTR open -> List
+Init List.dropLastTR open elements List
+Init List.dropWhile open dDR= α p _
+Init List.dropWhile open elements List
+Init List.erase protected ddRD= α _ _ _
+Init List.erase protected elements List
 Init List.eraseDups open -> List
+Init List.eraseDups open elements List
+Init List.eraseDupsBy open dDR= α r as
+Init List.eraseDupsBy open elements List
 Init List.eraseDupsBy open names loop
+Init List.eraseIdx open dRD= α l i
+Init List.eraseIdx open elements List
+Init List.eraseIdxTR open dRD= α l n
+Init List.eraseIdxTR open elements List
+Init List.eraseP open dDR= α p _
+Init List.eraseP open elements List
+Init List.erasePTR open dDR= α p l
+Init List.erasePTR open elements List
 Init List.eraseReps open -> List
+Init List.eraseReps open elements List
+Init List.eraseRepsBy open dDR= α r _
+Init List.eraseRepsBy open elements List
 Init List.eraseRepsBy open names loop
+Init List.eraseTR open ddRD= α _ l a
+Init List.eraseTR open elements List
+Init List.extract open dRDD/0011= α l start stop
+Init List.extract open elements List
+Init List.extractTR open dRDD/0011= α l start stop
+Init List.extractTR open elements List
 Init List.filter open dDR= α p l
+Init List.filter open elements List
 Init List.filterMap open ddDR= α β f _
 Init List.filterMapM open names loop
 Init List.filterMapTR open names go
+Init List.filterTR open dDR= α p as
+Init List.filterTR open elements List
 Init List.filterTR open names loop
 Init List.finRange open D n
+Init List.find? open dDR α p _
+Init List.find? open elements Option
 Init List.findFinIdx? open names go
 Init List.findFinIdx?.go open dDDDDP α p l l' i h
 Init List.findIdx open names go
 Init List.findIdx? open names go
+Init List.findRev? open dDR α p _
+Init List.findRev? open elements Option
+Init List.findRev?TR open dDR α p l
+Init List.findRev?TR open elements Option
 Init List.flatMap open ddDR= α β b as
 Init List.flatMapM open names loop
 Init List.flatMapMTR open names loop
@@ -3795,15 +3932,37 @@ Init List.foldrTR open ddDDR α β f init l
 Init List.forIn' open names loop
 Init List.forIn'.loop open ddddDDDDP α β m _ as f as' b _
 Init List.get open dRD α as _
+Init List.get?Internal open dRD α as i
+Init List.get?Internal open elements Option
 Init List.getD open dRDD α as i fallback
 Init List.getLast open dRP α as _
 Init List.getLast? open -> Option
+Init List.getLast? open elements Option
 Init List.getLastD open dRD α as fallback
 Init List.head open dRP α as _
 Init List.head! open access
 Init List.head? open -> Option
+Init List.head? open elements Option
 Init List.headD open dRD α as fallback
+Init List.insert protected ddDR= α _ a l
+Init List.insert protected elements List
+Init List.insertIdx open dRDD= α xs i a
+Init List.insertIdx open elements List
+Init List.insertIdxTR open dRDD= α l n a
+Init List.insertIdxTR open elements List
+Init List.intercalate open dRD= α sep xs
+Init List.intercalate open elements List
+Init List.intercalateTR open dRD= α sep xs
+Init List.intercalateTR open elements List
+Init List.intersperse open dDR= α sep l
+Init List.intersperse open elements List
+Init List.intersperseTR open dDR= α sep l
+Init List.intersperseTR open elements List
 Init List.iter open -> Std.Iter
+Init List.leftpad open dDDR= α n a l
+Init List.leftpad open elements List
+Init List.leftpadTR open dDDR= α n a l
+Init List.leftpadTR open elements List
 Init List.length open -> Nat
 Init List.lengthTR open -> Nat
 Init List.map open ddDR= α β f l
@@ -3814,15 +3973,35 @@ Init List.mapFinIdxM.go open ddddDDDDP m α β _ as f bs acc _
 Init List.mapIdx open names go
 Init List.mapIdxM open names go
 Init List.mapM open names loop
+Init List.mapMono open dRD= α as f
+Init List.mapMono open elements List
 Init List.mapTR open names loop
 Init List.max protected ddRP α _ l h
 Init List.max? open -> Option
+Init List.max? open elements Option
 Init List.maxIdxOn open ddddDRP β α _ _ f xs h
 Init List.maxOn protected ddddDRP β α i _ f l h
+Init List.maxOn? protected ddddDR β α i _ f l
+Init List.maxOn? protected elements Option
+Init List.merge open dRDD/0001= α xs ys le
+Init List.merge open elements List
+Init List.mergeSort open dRD/001= α xs le
+Init List.mergeSort open elements List
 Init List.min protected ddRP α _ l h
 Init List.min? open -> Option
+Init List.min? open elements Option
 Init List.minIdxOn open ddddDRP β α _ _ f xs h
 Init List.minOn protected ddddDRP β α _ _ f l h
+Init List.minOn? protected ddddDR β α _ _ f l
+Init List.minOn? protected elements Option
+Init List.modify open dRDD= α l i f
+Init List.modify open elements List
+Init List.modifyHead open dDR= α f _
+Init List.modifyHead open elements List
+Init List.modifyTR open dRDD= α l i f
+Init List.modifyTR open elements List
+Init List.modifyTailIdx open dRDD= α l i f
+Init List.modifyTailIdx open elements List
 Init List.modifyTailIdx open names go
 Init List.partition open names loop
 Init List.pmap open dddDRP= α β P f l H
@@ -3833,18 +4012,57 @@ Init List.range' open DDD/001 start len step
 Init List.range'TR open DDD/001 s n step
 Init List.range'TR open names go
 Init List.reduceOption open -> List
+Init List.removeAll open ddRD= α _ xs ys
+Init List.removeAll open elements List
+Init List.replace open ddRDD= α _ l a b
+Init List.replace open elements List
+Init List.replaceTR open ddRDD= α _ l b c
+Init List.replaceTR open elements List
 Init List.replicateTR open names loop
 Init List.reverse open -> List
+Init List.reverse open elements List
+Init List.reverseAux open dRD= α _ _
+Init List.reverseAux open elements List
+Init List.rightpad open dDDR= α n a l
+Init List.rightpad open elements List
+Init List.rotateLeft open dRD/001= α xs i
+Init List.rotateLeft open elements List
+Init List.rotateLeftTR open dRD/001= α xs i
+Init List.rotateLeftTR open elements List
+Init List.rotateRight open dRD/001= α xs i
+Init List.rotateRight open elements List
+Init List.rotateRightTR open dRD/001= α xs i
+Init List.rotateRightTR open elements List
+Init List.set open dRDD= α l n a
+Init List.set open elements List
+Init List.setTR open dRDD= α l n a
+Init List.setTR open elements List
 Init List.span open names loop
 Init List.splitAt open names go
 Init List.splitBy open names loop
 Init List.splitOnP open names go
 Init List.tail open -> List
+Init List.tail open elements List
 Init List.tail! open -> List
 Init List.tail! open access
+Init List.tail! open elements List
 Init List.tail? open -> Option
+Init List.tailD open dRD= α l fallback
+Init List.tailD open elements List
+Init List.take open dDR= α n xs
+Init List.take open elements List
+Init List.takeTR open dDR= α n l
+Init List.takeTR open elements List
+Init List.takeWhile open dDR= α p xs
+Init List.takeWhile open elements List
+Init List.takeWhileTR open dDR= α p l
+Init List.takeWhileTR open elements List
 Init List.toArray open -> Array
+Init List.toArray open elements Array
+Init List.toArrayAux open dRD α _ _
+Init List.toArrayAux open elements Array
 Init List.toArrayImpl open -> Array
+Init List.toArrayImpl open elements Array
 Init List.toByteArray open -> ByteArray
 Init List.toByteArray open names loop
 Init List.toFloatArray open -> FloatArray
@@ -4033,14 +4251,31 @@ Init Option.attach open -> Option
 Init Option.attachWith open dRDP= α xs P H
 Init Option.bind protected ddRD= α β _ _
 Init Option.filter protected dDR= α p _
+Init Option.filter protected elements Option
 Init Option.get open dRP α o _
 Init Option.get! open access
 Init Option.getD open dRD α opt dflt
 Init Option.join open -> Option
 Init Option.map protected ddDR= α β f _
+Init Option.max protected ddRD= α _ _ _
+Init Option.max protected elements Option
+Init Option.merge open dDRD= α fn _ _
+Init Option.merge open elements Option
+Init Option.min protected ddRD= α _ _ _
+Init Option.min protected elements Option
+Init Option.or open dRD= α _ _
+Init Option.or open elements Option
+Init Option.orElse protected dRD= α _ _
+Init Option.orElse protected elements Option
+Init Option.pfilter open dRD= α o p
+Init Option.pfilter open elements Option
 Init Option.pmap open dddDRP= α β p f o _
 Init Option.toArray open -> Array
+Init Option.toArray open elements Array
 Init Option.toList open -> List
+Init Option.toList open elements List
+Init Option.tryCatch protected dRD= α x handle
+Init Option.tryCatch protected elements Option
 Init Option.unattach open -> Option
 Init OptionT open names run
 Init OptionT protected names bind fail lift mk orElse pure tryCatch
@@ -4979,12 +5214,23 @@ Init Sub.sub open ddDD α self _ _
 Init Subarray open names all allM any anyM array copy drop findRev? findRevM? findSomeRevM? foldr foldrM forIn forM forRevM get get! getD instToIterator mergeSort popFront split start start_le_stop stop stop_le_array_size take
 Init Subarray protected names empty
 Init Subarray.array open -> Array
+Init Subarray.array open elements Array
 Init Subarray.copy open -> Array
+Init Subarray.copy open elements Array
+Init Subarray.drop open dRD= α arr i
+Init Subarray.drop open elements Subarray
+Init Subarray.findRev? open dRD α as p
+Init Subarray.findRev? open elements Option
 Init Subarray.foldr open ddDDR α β f init as
 Init Subarray.get! open access
 Init Subarray.getD open dRDD α s i v₀
+Init Subarray.mergeSort open dRD/001 α xs le
+Init Subarray.mergeSort open elements Array
+Init Subarray.popFront open elements Subarray
 Init Subarray.start open -> Nat
 Init Subarray.stop open -> Nat
+Init Subarray.take open dRD= α arr i
+Init Subarray.take open elements Subarray
 Init SubarrayIterator open names mk step xs
 Init Subsingleton open names intro
 Init Substring open names Raw atEnd beq bsize isEmpty next prev toIterator toString
@@ -5319,38 +5565,98 @@ Init Vector.Mem open names mk
 Init Vector.Perm open names of_toArray_perm
 Init Vector.Vector open names instRepr
 Init Vector.Vector protected names repr
+Init Vector.add open dddRD= α n _ xs ys
+Init Vector.add open elements Vector
+Init Vector.all open ddRD α n xs p
+Init Vector.any open ddRD α n xs p
+Init Vector.append open dddRD= α n m xs ys
+Init Vector.append open elements Vector
 Init Vector.attach open -> Vector
 Init Vector.attachWith open ddRDP= α n xs P H
 Init Vector.back open ddpR n α _ xs
 Init Vector.back! open access
 Init Vector.back? open -> Option
+Init Vector.back? open elements Option
 Init Vector.cast protected dddPR= n m α h xs
+Init Vector.cast protected elements Vector
+Init Vector.drop open ddRD= α n xs i
+Init Vector.drop open elements Vector
 Init Vector.eraseIdx open ddRDP/00001= α n xs i h
+Init Vector.eraseIdx open elements Vector
+Init Vector.eraseIdx! open ddRD= α n xs i
+Init Vector.eraseIdx! open elements Vector
+Init Vector.extract open ddRDD/00011= α n xs start stop
+Init Vector.extract open elements Vector
 Init Vector.finRange protected D n
+Init Vector.find? open ddDR n α f as
+Init Vector.find? open elements Option
+Init Vector.findRev? open ddDR n α f as
+Init Vector.findRev? open elements Option
+Init Vector.flatMap open ddddRD= α n β m xs f
 Init Vector.flatten open -> Vector
 Init Vector.foldl open dddDDR β α n f b xs
 Init Vector.foldr open dddDDR α β n f b xs
+Init Vector.get open ddRD α n xs i
 Init Vector.getD open ddRDD α n xs i default
 Init Vector.head open ddpR n α _ xs
 Init Vector.insertIdx open ddRDDP/000001= α n xs i x h
+Init Vector.insertIdx open elements Vector
+Init Vector.insertIdx! open ddRDD= α n xs i x
+Init Vector.insertIdx! open elements Vector
+Init Vector.leftpad open ddDDR= α m n a xs
+Init Vector.leftpad open elements Vector
+Init Vector.map open dddDR= α β n f xs
 Init Vector.mapFinIdxM open names map
 Init Vector.mapFinIdxM.map open dddddDDDDPD n α β m _ xs f i j inv ys
 Init Vector.markLinear open -> Vector
+Init Vector.markLinear open elements Vector
 Init Vector.mk open ddDP α n toArray size_toArray
+Init Vector.modify open ddRDD= α n xs i f
+Init Vector.modify open elements Vector
+Init Vector.mul open dddRD= α n _ xs ys
+Init Vector.mul open elements Vector
 Init Vector.neg open -> Vector
+Init Vector.neg open elements Vector
 Init Vector.pmap open ddddDRP= α β n P f xs H
 Init Vector.pmapImpl open ddddDRP= α β n P f xs H
 Init Vector.pop open -> Vector
+Init Vector.pop open elements Vector
+Init Vector.push open ddRD= α n xs x
+Init Vector.push open elements Vector
 Init Vector.range open D n
 Init Vector.range' open DDD/001 start size step
+Init Vector.replace open dddRDD= α n _ xs a b
+Init Vector.replace open elements Vector
 Init Vector.reverse open -> Vector
+Init Vector.reverse open elements Vector
+Init Vector.rightpad open ddDDR= α m n a xs
+Init Vector.rightpad open elements Vector
 Init Vector.set open ddRDDP/000001= α n xs i x h
+Init Vector.set open elements Vector
+Init Vector.set! open ddRDD= α n xs i x
+Init Vector.set! open elements Vector
+Init Vector.setIfInBounds open ddRDD= α n xs i x
+Init Vector.setIfInBounds open elements Vector
+Init Vector.shrink open ddRD= α n xs i
+Init Vector.shrink open elements Vector
 Init Vector.size open -> Nat
+Init Vector.smul open ddddDR= α β n _ c xs
+Init Vector.smul open elements Vector
+Init Vector.sub open dddRD= α n _ xs ys
+Init Vector.sub open elements Vector
 Init Vector.swap open ddRDDPP/0000011= α n xs i j hi hj
+Init Vector.swap open elements Vector
 Init Vector.swapAt open ddRDDP/000001 α n xs i x hi
+Init Vector.swapIfInBounds open ddRDD= α n xs i j
+Init Vector.swapIfInBounds open elements Vector
 Init Vector.tail open -> Vector
+Init Vector.tail open elements Vector
+Init Vector.take open ddRD= α n xs i
+Init Vector.take open elements Vector
 Init Vector.toArray open -> Array
+Init Vector.toArray open elements Array
 Init Vector.toList open -> List
+Init Vector.toList open elements List
 Init Vector.uget open ddRDP α n xs i h
 Init Vector.unattach open -> Vector
 Init WeaklyLawfulMonadAttach open names mk

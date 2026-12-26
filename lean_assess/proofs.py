@@ -8,6 +8,7 @@ from dataclasses import replace
 
 from .catalog import Catalog, module_key
 from .cslib_syntax import register as register_syntax
+from .expression_scopes import expression_bindings, record_arguments, signature_proofs
 from .identifiers import canonical, parent_name
 from .lexer import lex
 from .literals import LiteralScope
@@ -19,7 +20,6 @@ from .parameters import complete_binders
 from .prop_types import PropNames
 from .records import describe_record
 from .show_terms import shown_proof
-from .signature_proofs import record_arguments, signature_proofs
 from .syntax import (
     ACTIONS,
     COMMANDS,
@@ -158,6 +158,7 @@ def _project_body(
         nested.argument(start, end, evidence)
     if cmd.kind in VALUES:
         signature_proofs(nested, sig.typ)
+        expression_bindings(nested)
     elif sig.record.field_types:
         record_arguments(nested, sig.record, canonical(scope.name(cmd)))
     spans = nested.regions(sig.typ, sig.record)

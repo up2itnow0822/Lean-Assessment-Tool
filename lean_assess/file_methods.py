@@ -150,8 +150,8 @@ class MethodLinks(Receivers):
     ) -> Declaration | None:
         key = first_component(path)
         site = self.receiver_sites.get(i, self.t[i])
-        if site.start in self.n.signature_receivers or site.start in shadows:
-            return self.n.signature_receivers.get(site.start)
+        if site.start in self.n.receiver_bindings or site.start in shadows:
+            return self.n.receiver_bindings.get(site.start)
         if key in ends and ends[key] <= site.start:
             return self.n.binders.get(key)
         if site is self.t[i]:

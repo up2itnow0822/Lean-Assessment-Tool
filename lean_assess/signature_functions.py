@@ -162,6 +162,11 @@ def _select(value: Value, parts: list[list[Token]]) -> Value:
 
 def _projection(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Grouped | None:
     name = canonical(term[0].value)
+    if len(term) > 3 and name in env and term[1].value == "." and term[2].value in {"1", "2"}:
+        target = projected(scope, env, term[:3])
+        if target and target.inputs:
+            value = Value(Signature(target.inputs, target.witness))
+            return Grouped(term[:3], value, atoms(term[3:]), False)
     if name.removeprefix("_root_.") not in {"Prod.fst", "Prod.snd"}:
         return None
     if first_component(name) in env or scope._find(name, None):

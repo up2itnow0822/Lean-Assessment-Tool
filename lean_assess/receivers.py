@@ -85,6 +85,18 @@ class Receivers(LocalScopes):
         for i in range(start, len(self.t) - 3):
             if self.t[i + 1].value != "|>" or self.t[i + 2].value != ".":
                 continue
+            left = self.openers.get(i, i) - 1
+            if (
+                left >= start
+                and self._word(left) in {"id", "_root_.id"}
+                and self._pipe_head(start, left)
+            ):
+                owner = self.n.receiver_bindings.get(self.t[left].start) or grouped_owner(
+                    self.n, left, i + 1
+                )
+                if owner:
+                    yield left, i + 3, canonical(self._word(i + 3)), owner
+                continue
             if (
                 self.t[i].kind != "ident"
                 or self.t[i + 3].kind != "ident"
@@ -125,7 +137,9 @@ class Receivers(LocalScopes):
             if i < start or self._word(i) != "(" or (dot := self._dot(start, i, stop)) is None:
                 continue
             a, b = group_span(self.t, self.n.pairs, i + 1, stop)
-            if owner := grouped_owner(self.n, a, b):
+            if owner := self.n.receiver_bindings.get(self.t[i].start) or grouped_owner(
+                self.n, a, b
+            ):
                 yield i, dot + 1, canonical(self._word(dot + 1)), owner
             elif a + 1 == b and self.t[a].kind == "ident":
                 yield i, dot + 1, *self._named(a, dot + 1)
@@ -184,6 +198,8 @@ class Receivers(LocalScopes):
                 stack.pop()
             site = self.receiver_sites.get(i, self.t[i])
             owner = stack[-1][1] if stack else self.n.helper_parameter(site)
+            if stack and owner and not owner.receiver_type:
+                owner = self.n.receiver_bindings.get(site.start, owner)
             yield i, name, {key: owner} if owner else self.n.binders
 
     def resolve(self, uses: dict[int, str], typ: list[Token]) -> Iterator[tuple[int, str]]:

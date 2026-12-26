@@ -36,7 +36,7 @@ class Projection(ArgumentTarget, Protocol):
     result_end: int
     props: PropNames
     binders: Exports
-    signature_receivers: dict[int, Declaration]
+    receiver_bindings: dict[int, Declaration]
     expression_scopes: dict[int, PropNames]
     open_labels: set[int]
     open_terms: set[int]

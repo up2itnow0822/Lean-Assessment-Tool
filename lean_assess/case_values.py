@@ -20,7 +20,9 @@ from .case_fields import (
     select,
 )
 from .case_terms import Arm, alternatives, separate
+from .collection_types import transformed
 from .identifiers import canonical, components, first_component
+from .input_links import as_value
 from .local_terms import proof_value
 from .model import Token
 from .names import Declaration, Exports, TypeArguments
@@ -205,8 +207,19 @@ def _value(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Dec
         return subject(scope, env, tactic[1], depth + 1)
     if not (call := application(term)):
         return _UNKNOWN
+    return _applied_value(scope, env, call, depth)
+
+
+def _applied_value(scope: PropNames, env: Exports, call: Call, depth: int) -> Declaration:
     decl = scope._head(call.name, env)
-    return _constructor(scope, env, call, decl, depth) if call.args else decl
+    if result := transformed(scope, env, call, decl):
+        return result
+    if call.args:
+        return _constructor(scope, env, call, decl, depth)
+    # A value stored in a container is already evaluated. A bare name
+    # fills its defaults, but @ keeps all the original positions.
+    inputs = as_value(decl.inputs, call.explicit)
+    return replace(decl, inputs=inputs) if inputs is not decl.inputs else decl
 
 
 def _prefix(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Declaration | None:
@@ -235,7 +248,8 @@ def _suffix(env: Exports, term: list[Token]) -> Declaration | None:
     value = env[base]
     if value.receiver_type.removeprefix("_root_.") not in _FIELDS:
         return None
-    return select(value, list(components(name[len(base) + 1 :])), atoms(term[1:]))
+    item = select(value, list(components(name[len(base) + 1 :])), atoms(term[1:]))
+    return None if item is _UNKNOWN else item
 
 
 def _indexed(
@@ -258,7 +272,7 @@ def _indexed(
         value = subject(scope, env, term[:end], depth + 1)
     else:
         return None
-    if value.receiver_type.removeprefix("_root_.") not in {"List", "Array"}:
+    if value.receiver_type.removeprefix("_root_.") not in {"List", "Array", "Vector", "Subarray"}:
         return None
     return _sequence(value, marker)
 
@@ -300,7 +314,13 @@ def _chain(
     while end + 1 < len(term) and term[end].value == ".":
         fields.extend(components(canonical(term[end + 1].value)))
         end += 2
-    return select(value, fields, atoms(term[end:]))
+    arguments = atoms(term[end:])
+    if len(fields) == 1 and value.components and value.receiver_type:
+        path = fields[0]
+        method = scope._project(value, path)
+        if item := transformed(scope, env, Call(path, arguments, False), method, value):
+            return item
+    return select(value, fields, arguments)
 
 
 def _subjects(arm: Arm, scope: PropNames, env: Exports, depth: int) -> list[Declaration]:

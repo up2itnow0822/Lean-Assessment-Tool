@@ -11,17 +11,17 @@ from bisect import bisect_left
 
 from .application_terms import Call, application_groups, atoms, placeholder
 from .applications import Signature
-from .call_groups import Supplied
+from .call_groups import Supplied, function_alias
 from .call_values import UNKNOWN, Value, callback_signature, choice, component, remaining
 from .case_terms import alternatives, separate
 from .collection_callbacks import accepts_element, element_parameter
 from .direct_calls import DirectCalls
 from .domain_names import DOMAIN_LIMIT
 from .forwarded_inputs import Forwarded, section
-from .identifiers import canonical, components
+from .identifiers import canonical, components, first_component
 from .input_roles import lambda_binders, local_inputs
 from .model import Token
-from .names import Parameter, Parameters
+from .names import Declaration, Exports, Parameter, Parameters
 from .recursor_inputs import recursor_signature, recursor_slots
 from .signature_containers import (
     indirect_head,
@@ -61,6 +61,28 @@ class ComputedCalls:
             if item is UNKNOWN:
                 return item
         return item
+
+    def _environment(self, term: list[Token], first: int) -> Exports:
+        """Expose inferred function inputs to the same expression reader used in types.
+
+        Only a binder outside this term is visible at its start. Nested lets
+        and lambdas establish their own bindings while reading the expression.
+        """
+        env = self.n.visible_types(term, first)
+        if not self.local:
+            return env
+        extra: Exports = {}
+        for token in term:
+            index = self.n.local_binder(token)
+            if index is None or index >= first or index not in self.local:
+                continue
+            sig = self.local[index].signature
+            if not sig or not sig.inputs:
+                continue
+            key = first_component(canonical(token.value))
+            if key not in extra:
+                extra[key] = function_alias(env.get(key, Declaration(False)), sig.inputs)
+        return env | extra if extra else env
 
     def _name(self, token: Token) -> Value:
         i = self._index(token)
@@ -180,7 +202,7 @@ class ComputedCalls:
         # A matched function or one returned by a lookup has the same
         # signature in the body of a program as it does in a type.
         i = self._index(term[0])
-        return saved_call(self.n.scope_at(i), self.n.visible_types(term, i), tokens, depth)
+        return saved_call(self.n.scope_at(i), self._environment(term, i), tokens, depth)
 
     def _evaluated(self, token: Token) -> Value:
         value = self._name(token)
@@ -234,7 +256,7 @@ class ComputedCalls:
             end, stop = bounds
             if stop - i <= DOMAIN_LIMIT:
                 receiver = t[i:end]
-                env = self.n.visible_types(receiver, i)
+                env = self._environment(receiver, i)
                 field = t[stop - 1].value if stop > end else ""
                 if inputs := indirect_inputs(self.n.scope_at(i), env, receiver, field):
                     return Value(Signature(inputs)), stop
@@ -290,17 +312,22 @@ class ComputedCalls:
             if first < stop <= first + DOMAIN_LIMIT:
                 args.ordinary.append((first, stop))
                 end = stop
+        if any(p.receiver for p in slots):
+            self.calls._piped(base, i, end, args)
         fields = {p.name for p in slots}
         lookup = Supplied(args.ordinary, {k: v for k, v in args.named.items() if k in fields})
         supplied, _ = lookup._positions(slots, explicit)
         return [(slot, self.t[a:b]) for slot, (a, b) in supplied], end
 
-    def _lookups(self, base: int) -> None:
-        """An application can continue beyond the fallback of a lookup."""
+    def _collections(self, base: int, *, bind: bool) -> None:
+        """Bind function-valued elements before evaluating lets inside the callback.
+
+        A lookup may itself use a saved function as its fallback, so resolve
+        those calls only after saved values have their signatures.
+        """
+        eligible = accepts_element if bind else lookup_slots
         for i, sig in self.calls.resolved.items():
-            if not (
-                lookup_slots(sig.inputs) or accepts_element(sig.inputs)
-            ) or not self.calls._head(base, i):
+            if not eligible(sig.inputs) or not self.calls._head(base, i):
                 continue
             start = self.calls._head_end(i)
             matched, end = self._arguments(i, base, start, sig.inputs)
@@ -308,10 +335,10 @@ class ComputedCalls:
             if self.calls._word(stop - 1) == "|>":
                 stop -= 1
             receiver = self.t[i:stop]
-            env = self.n.visible_types(self.t[i:end], i)
+            env = self._environment(self.t[i:end], i)
             scope = self.n.scope_at(i)
             source = receiver_for(scope, env, self.calls._spelling(i), sig.inputs, receiver)
-            if accepts_element(sig.inputs):
+            if bind:
                 if item := element_parameter(scope, env, matched, source):
                     site, inputs = item
                     self.local[self._index(site)] = Value(Signature(inputs))
@@ -325,9 +352,10 @@ class ComputedCalls:
         return sig.inputs if sig else ()
 
     def project(self) -> None:
-        self._saved()
         base = self.n.body
-        self._lookups(base)
+        self._collections(base, bind=True)
+        self._saved()
+        self._collections(base, bind=False)
         for i in range(base, len(self.t)):
             if self.fuel < 0 or self.calls.remaining <= 0:
                 break

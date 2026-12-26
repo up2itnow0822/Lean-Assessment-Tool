@@ -47,12 +47,30 @@ def _boundaries(term: list[Token], outer: list[int]) -> tuple[int, int, int]:
     return trailing, left, right
 
 
+def _explicit_operands(args: list[list[Token]]) -> list[list[Token]]:
+    result = []
+    start = 2 if args[0][0].value == "@" else 1
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if i >= start and a[0].value == "@" and i + 1 < len(args):
+            i += 1
+            a = a + args[i]
+        result.append(a)
+        i += 1
+    return result
+
+
 def application_groups(term: list[Token], outer: list[int]) -> list[list[Token]]:
     """Split off the two low-precedence pipes, respecting Lean's associativity."""
     trailing, left, right = _boundaries(term, outer)
     if right == 0 or right + 1 >= left or left == len(term) - 1:
         return []
     args = atoms(term[right + 1 : min(left, trailing)])
+    # A non-leading @ applies to its own operand (some @f). It does
+    # not supply an extra positional argument to the outer call.
+    if any(len(a) == 1 and a[0].value == "@" for a in args[1:]):
+        args = _explicit_operands(args)
     if trailing < left:
         args.append(term[trailing:])
     if right >= 0:

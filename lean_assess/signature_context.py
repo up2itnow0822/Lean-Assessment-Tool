@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .application_terms import Call
 from .call_groups import function_alias
+from .case_values import subject
 from .identifiers import canonical, first_component
 from .input_roles import local_inputs
 from .model import Token
@@ -79,19 +80,44 @@ def consumed(scope: PropNames, term: list[Token]) -> list[Token]:
     return []
 
 
-def remember_receiver(local: Exports, receivers: dict[int, Declaration], term: list[Token]) -> None:
+def _group(
+    scope: PropNames, local: Exports, term: list[Token], receivers: dict[int, Declaration]
+) -> Token | None:
+    end = matching_pairs(term).get(0, len(term))
+    if end + 1 >= len(term) or term[end + 1].value not in {".", "|>"}:
+        return None
+    inner = ungroup(term[: end + 1])
+    if len(inner) == 1:
+        return inner[0]
+    if len(inner) <= 96:
+        owner = subject(scope, local, term[: end + 1])
+        if owner.receiver_type and (not owner.arity or owner.arity.accepts(0)):
+            receivers[term[0].start] = owner
+    return None
+
+
+def _piped(scope: PropNames, local: Exports, term: list[Token]) -> Declaration | None:
+    end = matching_pairs(term).get(1, 1) + 1
+    if end + 1 >= len(term) or term[end].value != "|>" or term[end + 1].value != ".":
+        return None
+    value = scope._identity(term[:end], local)
+    return subject(scope, local, value) if value else None
+
+
+def remember_receiver(
+    scope: PropNames, local: Exports, receivers: dict[int, Declaration], term: list[Token]
+) -> None:
     """Keep the binding that was in scope before leaving a nested expression."""
     if not term or not local:
         return
     token = term[0]
     if token.value == "(" and len(term) > 2:
-        end = matching_pairs(term).get(0, len(term))
-        if end + 1 >= len(term) or term[end + 1].value not in {".", "|>"}:
+        if not (base := _group(scope, local, term, receivers)):
             return
-        inner = ungroup(term[: end + 1])
-        if len(inner) != 1:
-            return
-        token = inner[0]
+        token = base
+    if token.value in {"id", "_root_.id"} and (owner := _piped(scope, local, term)):
+        receivers[token.start] = owner
+        return
     if token.kind == "ident":
         name = first_component(canonical(token.value))
         if name in local:
@@ -103,7 +129,11 @@ def mark_hole(arg: list[Token], n: Nested) -> None:
     if arg and arg[0].value == "by":
         index = next(i for i, t in enumerate(n.tokens) if t.start == arg[0].start)
         n.data.add(index)
-    if not arg or arg[-1].value not in {"sorry", "admit"}:
+    if (
+        not arg
+        or arg[-1].value not in {"sorry", "admit"}
+        or (n.body < len(n.tokens) and arg[-1].start >= n.tokens[n.body].start)
+    ):
         return
     words = [t.value for t in arg[:-1]]
     if words not in ([], ["by", "exact"], ["by"]):

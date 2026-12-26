@@ -42,6 +42,7 @@ _LOOKUPS = _FALLBACKS + tuple(
         "List.getLast",
         "Array.back",
         "Option.get",
+        "Vector.get",
         "Vector.head",
         "Vector.back",
     )
@@ -53,6 +54,14 @@ _VECTOR = tuple(LIBRARY.declarations["Vector." + name].inputs[-2] for name in ("
 
 def lookup_slots(slots: Parameters) -> bool:
     return bool(slots) and any(slots[-1] is key for key in _LOOKUPS + _VECTOR)
+
+
+_RESULT_SLOTS = frozenset(map(id, _LOOKUPS + _VECTOR))
+
+
+def selected_function(slots: Parameters) -> bool:
+    """The method's last input is now followed by the selected function's inputs."""
+    return any(id(p) in _RESULT_SLOTS for p in slots[:-1])
 
 
 class Receiver(NamedTuple):

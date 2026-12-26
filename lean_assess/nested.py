@@ -69,7 +69,7 @@ class Nested:
         # autoParam tactic syntax only elaborates at the call site.
         self.semantic = Semantic() if self.deferred else self.program.semantic
         self.pairs = matching_pairs(self.tokens)
-        self.signature_receivers: dict[int, Declaration] = {}
+        self.receiver_bindings: dict[int, Declaration] = {}
         self.type_scopes = TypeScopes.read(self.tokens, self.pairs, self.body, self.field_types)
         self._initializer_limits: dict[int, int] | None = None
         self.expression_scopes: dict[int, PropNames] = {}

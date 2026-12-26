@@ -21,7 +21,8 @@ from .names import (
     Shape,
     TypeParameter,
     Variable,
-    projected_member,
+    named_receiver,
+    projection,
 )
 from .operations import COMPATIBILITY, CONSTANTS, IDENTITIES, PARTIAL
 from .syntax import Command
@@ -241,18 +242,7 @@ class Resolution:
         return self._projection(receiver, path) or Declaration(False)
 
     def _projection(self, receiver: Declaration, path: str) -> Declaration | None:
-        for _ in range(12):
-            if not receiver.receiver_type:
-                break
-            part = first_component(path)
-            member = projected_member(self._find, receiver.receiver_type, part)
-            if member is None:
-                break
-            receiver = member
-            if part == path:
-                return receiver
-            path = path[len(part) + 1 :]
-        return None
+        return projection(self._find, receiver, path)
 
     def call(self, name: str, local: Exports) -> Parameters:
         """Resolve a declaration or a method on a binder of known type."""
@@ -313,10 +303,7 @@ class Resolution:
         return part if part in PARTIAL else ""
 
     def _named_value(self, name: str) -> Declaration | None:
-        owner = parent_name(name)
-        if owner and (value := self._find(owner, None)) and value.arity == Arity(0, 0):
-            return value
-        return None
+        return named_receiver(self._find, name)
 
     def operation(self, name: str, local: Exports | None = None) -> str:
         """Distinguish a selected constant from a nearer definition or ambiguity."""

@@ -152,6 +152,9 @@ class Declaration:
     data_result: bool = False
     # In the library table, a complete method call can return the receiver type.
     updated_type: str = ""
+    # The result may change collection (List → Option) while retaining
+    # exactly the same element type. A generic map has no such guarantee.
+    element_result: str = ""
     # A pattern may select a field containing evidence or data. A collection
     # may supply a callable element with its own argument roles.
     components: tuple[Declaration, ...] = ()
@@ -179,6 +182,51 @@ def projected_member(
     for candidate in member_owners(find, owner):
         if direct := find(candidate + "." + label, None):
             return direct
+    return None
+
+
+def projection(
+    find: Callable[[str, int | None], Declaration | None], receiver: Declaration, path: str
+) -> Declaration | None:
+    """Follow the members of a known receiver in declaration order."""
+    for _ in range(12):
+        if not receiver.receiver_type:
+            break
+        part = first_component(path)
+        member = projected_member(find, receiver.receiver_type, part)
+        if member is None:
+            break
+        # A unary projection such as List.head? has no arguments left.
+        # Keep its element type for subsequent selectors in the same name.
+        if member.element_result and member.receiver_type and receiver.components:
+            member = replace(member, components=receiver.components)
+        receiver = member
+        if part == path:
+            return receiver
+        path = path[len(part) + 1 :]
+    return None
+
+
+def named_receiver(
+    find: Callable[[str, int | None], Declaration | None], name: str
+) -> Declaration | None:
+    """Resolve a global collection or its projections before a method."""
+    owner = parent_name(name)
+    for _ in range(12):
+        if not owner or owner == "_root_":
+            break
+        if value := find(owner, None):
+            if value.arity != Arity(0, 0):
+                break
+            tail = parent_name(name)[len(owner) + 1 :]
+            if not tail:
+                return value
+            if value.components:
+                result = projection(find, value, tail)
+                if result and result.element_result and result.components:
+                    return result
+            break
+        owner = parent_name(owner)
     return None
 
 

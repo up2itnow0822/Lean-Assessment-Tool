@@ -155,7 +155,7 @@ def _signature(body: ResultTerms, program: Program) -> None:
         start = n.tokens[i].start
         if i in labels:
             program.local_tokens.add(start)
-            if start not in n.signature_receivers:
+            if start not in n.receiver_bindings:
                 continue
         elif n.tokens[i - 1].value == ".":
             # Store only members on surviving signature tokens. A projection

@@ -49,6 +49,9 @@ class Library:
             return
         prior = self.declarations.get(name, Declaration(False, protected=visibility == "protected"))
         self.providers[name] = provider
+        if roles == "elements":
+            self.declarations[name] = replace(prior, element_result="_root_." + labels[0])
+            return
         if roles == "access":
             self.declarations[name] = replace(prior, operation=name)
             return

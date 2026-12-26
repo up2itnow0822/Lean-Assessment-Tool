@@ -68,8 +68,22 @@ def _known(props: PropNames, env: Exports, term: list[Token]) -> Declaration | N
         if decl.witness and decl.receiver_type and (not decl.arity or decl.arity.accepts(0)):
             return decl
     decl = subject(props, env, term)
-    if decl.witness and decl.receiver_type:
+    if decl.receiver_type and (decl.witness or (decl.components and decl.components[0].inputs)):
         return decl
+    return None
+
+
+def _group_value(scope: PropNames, env: Exports, section: list[Token]) -> Declaration | None:
+    if inner := scope._identity(section, env):
+        return literal_receiver(scope, inner) or subject(scope, env, inner)
+    if section[0].value in {"show", "let", "(", "have"}:
+        value = subject(scope, env, section)
+        if value.receiver_type and (not value.arity or value.arity.accepts(0)):
+            return value
+    if section[0].value.removeprefix("_root_.") in {"some", "Option.some"}:
+        option = subject(scope, env, section)
+        if option.receiver_type.removeprefix("_root_.") == "Option":
+            return option
     return None
 
 
@@ -81,12 +95,8 @@ def grouped_owner(n: Projection, a: int, b: int) -> Declaration | None:
         return literal
     scope = n.scope_at(a)
     env = n.visible_types(section, a)
-    if inner := scope._identity(section, env):
-        return literal_receiver(scope, inner) or subject(scope, env, inner)
-    if section[0].value.removeprefix("_root_.") in {"some", "Option.some"}:
-        option = subject(scope, env, section)
-        if option.receiver_type.removeprefix("_root_.") == "Option":
-            return option
+    if value := _group_value(scope, env, section):
+        return value
     owner = _witness(scope, env, section, 0)
     return owner if owner and owner.receiver_type else None
 

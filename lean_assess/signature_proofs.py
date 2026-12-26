@@ -11,18 +11,16 @@ from dataclasses import dataclass, field, replace
 
 from .application_terms import Inputs, applied_lambda
 from .case_terms import Arm, alternatives
-from .case_values import introductions, projected
+from .case_values import introductions, projected, subject
 from .collection_callbacks import accepts_element, element_parameter
-from .declaration_header import signature_tokens
-from .domain_names import supported_signature
 from .identifiers import canonical, first_component
-from .input_roles import binder_fields, input_domain, lambda_binders
+from .input_roles import lambda_binders
 from .local_terms import proof_value
 from .model import Span, Token
-from .names import Declaration, Exports, Parameter, Parameters, Record, TypeArguments
+from .names import Declaration, Exports, Parameter, Parameters, TypeArguments
 from .nested import Nested
 from .recursor_inputs import elimination
-from .signature_containers import container_call, receiver_for
+from .signature_containers import container_call, receiver_for, selected_function
 from .signature_context import (
     DATA_RELATIONS,
     callback_locals,
@@ -40,6 +38,7 @@ from .signature_functions import (
     returned_inputs,
     saved_call,
     typed_callback,
+    with_inputs,
 )
 from .signature_roles import bound_value, shared_roles
 from .signature_terms import (
@@ -65,7 +64,7 @@ def _key(term: list[Token]) -> Span:
 
 
 @dataclass
-class _Operands:
+class OperandReader:
     """Classify complete values before counting the calls nested in them.
 
     A proof can contain numeric arguments. Exclusion of its whole span
@@ -75,9 +74,12 @@ class _Operands:
     n: Nested
     local: Exports
     roles: dict[Span, bool] = field(default_factory=dict)
-    origins: dict[int, tuple[Declaration, _Operands, list[Token]]] = field(default_factory=dict)
+    origins: dict[int, tuple[Declaration, OperandReader, list[Token]]] = field(default_factory=dict)
     visited: set[tuple[Span, bool]] = field(default_factory=set)
     elements: dict[int, Parameters] = field(default_factory=dict)
+    # In implementations, collect facts only inside a recognized callback
+    # or arguments of a method or a function returned by a lookup.
+    focus: set[int] | None = None
 
     def _remember(self, decl: Declaration, value: list[Token]) -> Declaration:
         """Give this binding its own identity even when its type is shared."""
@@ -101,10 +103,10 @@ class _Operands:
             origin.read(value, required, depth + 1)
 
     def hide(self, tokens: list[Token]) -> None:
-        if tokens and not self.n.semantic.version:
+        if tokens and self.focus is None and not self.n.semantic.version:
             self.n.spans.append(_key(tokens))
 
-    def _binding(self, binding: Binding, depth: int) -> _Operands:
+    def _binding(self, binding: Binding, depth: int) -> OperandReader:
         name, header, typ, value, _ = binding
         scope = self.n.props
         inner = scope.helper_binders(header, self.local)
@@ -157,12 +159,42 @@ class _Operands:
     ) -> list[tuple[Parameter, list[Token]]]:
         matched = list(matched_operands(slots, call.args, call.explicit))
         if accepts_element(slots):
-            scope = self.n.props
-            source = receiver_for(scope, self.local, call.name, slots, receiver or [])
-            if item := element_parameter(scope, self.local, matched, source):
-                site, fields = item
-                self.elements[site.start] = fields
+            self._bind_element(call, receiver, slots, matched)
+        else:
+            self._focus_arguments(call, receiver, slots, matched)
         return matched
+
+    def _bind_element(
+        self,
+        call: Call,
+        receiver: list[Token] | None,
+        slots: Parameters,
+        matched: list[tuple[Parameter, list[Token]]],
+    ) -> None:
+        scope = self.n.props
+        source = receiver_for(scope, self.local, call.name, slots, receiver or [])
+        if item := element_parameter(scope, self.local, matched, source):
+            site, fields = item
+            self.elements[site.start] = fields
+            if self.focus is not None:
+                self.focus.update(arg[0].start for _, arg in matched if arg)
+
+    def _focus_arguments(
+        self,
+        call: Call,
+        receiver: list[Token] | None,
+        slots: Parameters,
+        matched: list[tuple[Parameter, list[Token]]],
+    ) -> None:
+        if self.focus is None:
+            return
+        root = first_component(call.name)
+        if selected_function(slots):
+            self.focus.update(arg[0].start for _, arg in matched if arg)
+        elif receiver or (call.name != root and root in self.local):
+            # A local pattern or immediately applied lambda may establish
+            # a more specific receiver than the outer declaration.
+            self.focus.update(arg[0].start for slot, arg in matched if arg and slot.proof)
 
     def _indirect(
         self,
@@ -223,7 +255,7 @@ class _Operands:
             self._indirect(call, decl, sig, forwarded, depth)
         return False
 
-    def _lambda(self, params: Inputs, depth: int) -> _Operands:
+    def _lambda(self, params: Inputs, depth: int) -> OperandReader:
         """Read arguments in the caller, parameter annotations in binder order."""
         scope = self.n.props
         env = self.local.copy()
@@ -232,7 +264,11 @@ class _Operands:
             proof = self.read(value, role, depth)
             if not name:
                 continue
-            decl = typed_callback(scope, typ, env) if typ else scope.inferred(value, self.local)
+            if typ:
+                decl = typed_callback(scope, typ, env)
+            else:
+                item = subject(scope, self.local, value)
+                decl = with_inputs(scope, item, self.local, [], value)
             if role is None:
                 decl = self._remember(decl, value)
             env[name] = replace(decl, witness=True) if proof else decl
@@ -246,15 +282,7 @@ class _Operands:
             results.append(replace(self, local=local).read(arm.result, required, depth))
         return bool(results) and all(results)
 
-    def _inspect(self, term: list[Token], required: bool | None, depth: int) -> bool:
-        if required is False:
-            mark_hole(term, self.n)
-        if cases := list(alternatives(term)):
-            for item, role in inspected(term, cases):
-                self.read(item, role, depth)
-            return self._alternatives(cases, required, depth)
-        if local := local_binding(term):
-            return self._binding(local, depth).read(local[-1], required, depth)
+    def _callback(self, term: list[Token]) -> tuple[OperandReader, list[Token]] | None:
         if (
             term
             and term[0].value in {"fun", "λ"}
@@ -264,7 +292,21 @@ class _Operands:
             # A function expected to produce data, such as the step in a fold,
             # returns data after all its parameters. Read that result in scope.
             env = callback_locals(self.n.props, self.local, self.elements, fields, parts[0])
-            return replace(self, local=env).read(parts[1], required, depth)
+            return replace(self, local=env), parts[1]
+        return None
+
+    def _inspect(self, term: list[Token], required: bool | None, depth: int) -> bool:
+        if required is False and self.focus is None:
+            mark_hole(term, self.n)
+        if cases := list(alternatives(term)):
+            for item, role in inspected(term, cases):
+                self.read(item, role, depth)
+            return self._alternatives(cases, required, depth)
+        if local := local_binding(term):
+            return self._binding(local, depth).read(local[-1], required, depth)
+        if callback := self._callback(term):
+            inner, body = callback
+            return inner.read(body, required, depth)
         if applied := applied_lambda(term, self.n.props.notation.argument):
             params, body = applied
             return self._lambda(params, depth).read(body, required, depth)
@@ -332,8 +374,13 @@ class _Operands:
     def read(self, tokens: list[Token], required: bool | None = None, depth: int = 0) -> bool:
         if not tokens or depth >= 24:
             return False
+        if self.focus and tokens[0].start in self.focus:
+            return replace(self, focus=None)._term(tokens, required, depth)
+        return self._term(tokens, required, depth)
+
+    def _term(self, tokens: list[Token], required: bool | None, depth: int) -> bool:
         term, typ = annotated(tokens)
-        remember_receiver(self.local, self.n.signature_receivers, term)
+        remember_receiver(self.n.props, self.local, self.n.receiver_bindings, term)
         if required is None:
             required = self.roles.get(_key(tokens))
         if typ and (role := self.n.props.role(typ, self.local)) is not None:
@@ -346,7 +393,7 @@ class _Operands:
             return True
         return False
 
-    def _bound(self, binders: Binders) -> _Operands:
+    def _bound(self, binders: Binders) -> OperandReader:
         if not binders:
             return self
         visible = replace(self, local=dict(self.local))
@@ -399,42 +446,3 @@ class _Operands:
         if eq.homogeneous and any(results):
             for term in eq.terms:
                 self.hide(term)
-
-
-def signature_proofs(n: Nested, result: list[Token]) -> None:
-    """Resolve each binder in the scope before its own name is introduced."""
-    head = n.tokens[n.parameters_start : n.parameters_end]
-    if not supported_signature(head, result):
-        return
-    if n.semantic.version and not any(t.value in {"sorry", "admit"} for t in head + result):
-        return
-    local: Exports = {}
-    for fields, _ in binder_fields(head):
-        if not fields:
-            break
-        domain, _ = input_domain(n.props, fields[0][1], local)
-        if domain:
-            _Operands(n, local).domain(domain)
-        value = typed_callback(n.props, domain, local) if domain else Declaration(False)
-        for label, _ in fields:
-            local[canonical(label)] = value
-    _Operands(n, local).domain(result)
-
-
-def record_arguments(n: Nested, record: Record, name: str) -> None:
-    """A function field is in scope only in later fields of the same record."""
-    if not record.field_types or n.semantic.version:
-        return
-    visible = dict(n.binders)
-    callbacks: set[str] = set()
-    for start, end in record.field_types.items():
-        label = canonical(n.tokens[start].value)
-        signature = n.tokens[start + 1 : end]
-        if any(canonical(t.value) in callbacks for t in signature if t.kind == "ident"):
-            colon = next((i for i, w in signature_tokens(signature, 0) if w == ":"), len(signature))
-            inner = n.props.helper_binders(signature[:colon], visible)
-            _Operands(n, inner).domain(signature[colon + 1 :])
-        decl = record.projections.get(name + "." + label, Declaration(False))
-        visible[label] = decl
-        if decl.field_inputs:
-            callbacks.add(label)

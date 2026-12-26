@@ -5,15 +5,19 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import replace
 
+from .application_terms import Call, application
 from .case_terms import separate
 from .domain_names import DOMAIN_LIMIT
-from .identifiers import canonical, first_component
+from .identifiers import canonical, first_component, parent_name
+from .input_links import as_value
 from .input_roles import InputScope, function_inputs
+from .library import LIBRARY
 from .model import Token
 from .names import Declaration, Exports
+from .type_arguments import matched_operands
 from .type_ascriptions import ascribed_domain, shown_domain
 from .type_terms import matching_pairs, ungroup
-from .value_scope import ValueScope, literal_receiver
+from .value_scope import ValueScope, complete_application, literal_receiver
 
 _CONTAINERS = {"List", "Array", "Option", "Vector", "Subarray"}
 _SOME = {"some", "Option.some", "_root_.Option.some"}
@@ -50,13 +54,12 @@ def _with_element(
 ) -> Declaration | None:
     for entry in entries:
         head = ungroup(entry)
-        if len(head) != 1 or head[0].kind != "ident":
+        explicit = len(head) == 2 and head[0].value == "@"
+        if len(head) != 1 + int(explicit) or head[-1].kind != "ident":
             continue
-        element = scope._head(canonical(head[0].value), local)
-        if element.inputs:
-            return replace(
-                owner, data_result=True, components=(Declaration(False, inputs=element.inputs),)
-            )
+        element = scope._head(canonical(head[-1].value), local)
+        if inputs := as_value(element.inputs, explicit):
+            return replace(owner, data_result=True, components=(Declaration(False, inputs=inputs),))
     return None
 
 
@@ -81,10 +84,14 @@ def collection_value(
     bind: Callable[[list[Token], Exports], Declaration],
 ) -> Declaration | None:
     """Preserve a known element signature before a collection is saved."""
-    if not 2 <= len(rhs) <= DOMAIN_LIMIT or rhs[0].value not in _INITIALIZERS:
+    if not 1 <= len(rhs) <= DOMAIN_LIMIT:
+        return None
+    local = env or {}
+    if rhs[0].value not in _INITIALIZERS:
+        if rhs[0].kind == "ident" and "." in rhs[0].value and (call := application(rhs)):
+            return transformed(scope, local, call, scope._head(call.name, local))
         return None
     term = ungroup(rhs)
-    local = env or {}
     if domain := ascribed_domain(rhs) or shown_domain(term):
         item = bind(domain, local)
         return item if item.components else None
@@ -99,3 +106,83 @@ def _untyped(scope: ValueScope, term: list[Token], local: Exports) -> Declaratio
             scope, Declaration(False, receiver_type="_root_.Option"), [term[1:]], local
         )
     return list_value(scope, term, local, keep_plain=False)
+
+
+_MAP = {
+    id(decl): "_root_." + owner
+    for owner in _CONTAINERS
+    if (decl := LIBRARY.declarations.get(owner + ".map")) and decl.inputs
+}
+
+
+def _identity(scope: ValueScope, local: Exports, arg: list[Token]) -> bool:
+    term = ungroup(arg)
+    if len(term) != 1 or term[0].kind != "ident":
+        return False
+    name = canonical(term[0].value)
+    return name in {"id", "_root_.id"} and scope.operation(name, local) == "id"
+
+
+def _named_or_literal(scope: ValueScope, local: Exports, value: list[Token]) -> Declaration | None:
+    term = ungroup(value)
+    if len(term) == 1 and term[0].kind == "ident":
+        return scope._head(canonical(term[0].value), local)
+    return list_value(scope, term, local)
+
+
+def _unary_input(call: Call, method: Declaration) -> list[Token] | None:
+    if method.receiver_type and not method.components and len(call.args) == 1 and not call.explicit:
+        return call.args[0]
+    return None
+
+
+def _receiver(
+    scope: ValueScope,
+    local: Exports,
+    call: Call,
+    method: Declaration,
+    owner: Declaration | None,
+) -> list[Token] | None:
+    """An empty argument denotes a receiver already supplied by dot notation."""
+    slots = scope.call(call.name, local) if owner is None else scope.method(owner, call.name)
+    if not slots:
+        return _unary_input(call, method)
+    if not complete_application(slots, call.args, call.explicit):
+        return None
+    matched = list(matched_operands(slots, call.args, call.explicit))
+    if not method.element_result and not any(
+        _identity(scope, local, arg) for p, arg in matched if not p.implicit and not p.receiver
+    ):
+        return None
+    return next((arg for p, arg in matched if p.receiver), [])
+
+
+def transformed(
+    scope: ValueScope,
+    local: Exports,
+    call: Call,
+    method: Declaration,
+    owner: Declaration | None = None,
+) -> Declaration | None:
+    """Propagate the stored function only when Lean guarantees the same element.
+
+    A map may change the type. Only the standard identity is transparent.
+    The method must be fully applied, including any non-default arguments.
+    """
+    result = method.element_result or _MAP.get(id(method))
+    if not result:
+        return None
+    if method.receiver_type and not call.args and method.components:
+        return Declaration(
+            False, data_result=True, receiver_type=result, components=method.components
+        )
+    value = _receiver(scope, local, call, method, owner)
+    if value is None:
+        return None
+    if value:
+        owner = _named_or_literal(scope, local, value)
+    elif owner is None:
+        owner = scope._head(parent_name(call.name), local)
+    if not owner or not owner.components or not owner.components[0].inputs:
+        return None
+    return Declaration(False, data_result=True, receiver_type=result, components=owner.components)

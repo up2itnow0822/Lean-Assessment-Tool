@@ -9,7 +9,9 @@ The latter require the result to live in Type for all instantiations.
 Include collection functions where a lookup can return a callable or
 a callback can receive one of the collection's elements.
 P marks a proof, R the first parameter with the enclosing namespace's type,
-and D an ordinary value. Lowercase
+and D an ordinary value. An elements row identifies a method whose
+result has exactly the receiver's element type, even when the collection
+type changes. Lowercase
 marks inferred arguments which @ makes positional. An optional bit mask after
 / records defaulted arguments in the same order. A final = marks a method
 that returns the same type constructor as its receiver. An underscore means
@@ -36,15 +38,25 @@ private structure Signature where
   labels : Array String
   result : Option Name
   knownInputs : Bool
+  elements : Option Name
 
 private def scalarTypes : List Name :=
   [`Nat, `Int, `Fin, `BitVec, `Bool, `Char, `String, `Float, `Float32,
     `UInt8, `UInt16, `UInt32, `UInt64, `USize, `Int8, `Int16, `Int32, `Int64, `ISize]
 
 private def collectionCall (name : Name) : Bool :=
-  name == `List.get || ([`List, `Array, `Option].contains name.getPrefix &&
+  [`List.get, `Vector.get, `Array.get].contains name ||
+    ([`List, `Array, `Option, `Vector].contains name.getPrefix &&
     ["map", "filter", "filterMap", "flatMap", "bind", "foldl", "foldr", "all", "any"].contains
       name.getString!)
+
+private def element? (type : Expr) : Option Expr := do
+  let type := type.cleanupAnnotations
+  let some owner := type.getAppFn.constName? | none
+  guard ([`List, `Array, `Option, `Vector, `Subarray].contains owner)
+  let item ← type.getAppArgs[0]?
+  guard item.isFVar
+  return item
 
 private def describe (name : Name) (args : Array Expr) (result : Expr) : MetaM Signature := do
   let mut scalarInputs := true
@@ -53,6 +65,7 @@ private def describe (name : Name) (args : Array Expr) (result : Expr) : MetaM S
   let mut slots := ""
   let mut defaults := ""
   let mut names := #[]
+  let mut elements := none
   for x in args do
     let slot ← x.fvarId!.getDecl
     unless slot.type.cleanupAnnotations.getAppFn.constName?.any scalarTypes.contains do
@@ -67,12 +80,16 @@ private def describe (name : Name) (args : Array Expr) (result : Expr) : MetaM S
       else if !slots.contains 'R' && slot.binderInfo.isExplicit &&
           slot.type.cleanupAnnotations.getAppFn.constName? == some name.getPrefix then pure 'R'
       else pure 'D'
+    if role == 'R' then
+      if let some element := element? slot.type then
+        if element? result == some element then
+          elements := result.cleanupAnnotations.getAppFn.constName?
     slots := slots.push (if slot.binderInfo.isExplicit then role else role.toLower)
     defaults := defaults.push (if slot.type.isOptParam || slot.type.isAutoParam then '1' else '0')
     names := names.push (if readable slot.userName then slot.userName.toString else "_")
   if defaults.contains '1' then slots := slots ++ "/" ++ defaults
   return ⟨slots, names, result.cleanupAnnotations.getAppFn.constName?,
-    scalarInputs || (returnsInput && dataResult)⟩
+    scalarInputs || (returnsInput && dataResult), elements⟩
 
 private def publicName (n : Name) (info : ConstantInfo) : Bool := Id.run do
   if !readable n || isPrivateName n || n.toString.contains '«' then return false
@@ -130,14 +147,19 @@ private def collect : MetaM Unit := do
     let sig ← Meta.forallTelescope info.type (describe name)
     let visibility := if isProtected env name then "protected" else "open"
     let hasProof := sig.roles.contains 'P' || sig.roles.contains 'p'
-    if hasProof || (provider == `Init && (sig.knownInputs || collectionCall name)) then
+    let unary := sig.roles.contains 'R' && !sig.roles.contains 'D' && !sig.roles.contains 'P'
+    if let some target := sig.elements then
+      if provider == `Init then
+        rows := rows.push s!"{provider} {name} {visibility} elements {target}"
+    if hasProof || (provider == `Init && (sig.knownInputs || collectionCall name ||
+        (sig.elements.isSome && !unary))) then
       let labels := String.intercalate " " sig.labels.toList
       let same := sig.roles.contains 'R' && sig.result == some name.getPrefix
       let roles := if same then sig.roles.push '=' else sig.roles
       rows := rows.push s!"{provider} {name} {visibility} {roles} {labels}"
       modules := modules.insert provider
       if hasProof && sig.roles.contains 'R' then owners := owners.insert name.getPrefix
-    if sig.roles.contains 'R' && !sig.roles.contains 'D' && !sig.roles.contains 'P' then
+    if unary then
       if let some target := sig.result then
         projections := projections.push (target, provider, s!"{provider} {name} {visibility} -> {target}")
   for (target, provider, row) in projections do
