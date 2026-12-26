@@ -9,18 +9,19 @@ the caller's environment and each local function where it was defined.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .application_terms import actuals, atoms, pipeline, placeholder, read_binders, spine
 from .identifiers import canonical
 from .model import Token
 from .names import Declaration, TypeArguments
 from .number_blocks import pattern_result
-from .number_fields import Fields, State, common, dotted, literal, prefix, project
+from .number_fields import Fields, Methods, State, common, literal
 from .number_operators import OPERATORS, expression_open
 from .syntax import LOCAL_BINDINGS
 from .type_arguments import matched_operands, partition_arguments, result_operands, signature_of
 from .type_terms import (
+    Binding,
     conditional_arms,
     group_indices,
     lambda_arrow,
@@ -48,6 +49,15 @@ Value = State | TypeArguments | _Closure | _Inferred
 def _closure(head: list[Token], body: list[Token], env: dict[str, Value]) -> _Closure:
     names, fixed = read_binders(head)
     return _Closure(names, fixed, body, env)
+
+
+def _statement(body: list[Token]) -> Binding | None:
+    current = let_parts(body)
+    if not current and len(body) > 4 and body[2].value in {"←", "<-"} and body[3].value == "pure":
+        # The action pure v supplies v to the continuation. An
+        # annotation on the bound name would fix its type first.
+        current = let_parts([*body[:2], replace(body[2], value=":="), *body[4:]])
+    return current
 
 
 @dataclass
@@ -103,7 +113,7 @@ class _Reader:
             return self._lookup(term[0], env)
         return self.value(term, env)
 
-    def _applied(self, fn: _Closure, args: list[list[Token]], env: dict[str, Value]) -> bool:
+    def _applied(self, fn: _Closure, args: list[list[Token]], env: dict[str, Value]) -> State:
         pairs = list(actuals(fn.names, args))
         if not fn.names or len(pairs) != len(fn.names):
             return False
@@ -113,8 +123,25 @@ class _Reader:
                 if name in fn.fixed:
                     inner[name] = False
                 else:
-                    inner[name] = True if self.open(arg, env) else _Inferred()
-        return self.open(fn.body, inner)
+                    value = self.value(arg, env)
+                    inner[name] = _Inferred() if value is False else value
+        return self.value(fn.body, inner)
+
+    def _map(self, func: list[Token], item: State, env: dict[str, Value]) -> State:
+        """A typed callback can close the output even over a list of open literals."""
+        fn = self.define([], [], func, env)
+        if isinstance(fn, _Closure) and len(fn.names) == 1:
+            name = fn.names[0]
+            value: Value = False if name in fn.fixed else (_Inferred() if item is False else item)
+            return self.value(fn.body, fn.captured | {name: value})
+        if isinstance(fn, TypeArguments) and fn.direct_result:
+            params = [p for p in fn.slots if not p.implicit]
+            if len(params) == 1 and not params[0].nested and params[0].variable == fn.direct_result:
+                return item
+        return False
+
+    def _methods(self, env: dict[str, Value]) -> Methods:
+        return Methods(lambda t: self.value(t, env), lambda f, x: self._map(f, x, env))
 
     def _forwarded(
         self, fn: TypeArguments, args: list[list[Token]], explicit: bool, env: dict[str, Value]
@@ -134,12 +161,16 @@ class _Reader:
         decl = resolve(name)
         return not (decl.arity or decl.inputs or decl.type_arguments)
 
-    def _core(self, name: str, args: list[list[Token]], env: dict[str, Value]) -> State | None:
+    def _core(
+        self, name: str, args: list[list[Token]], env: dict[str, Value], explicit: bool
+    ) -> State | None:
         op = name.removeprefix("_root_.")
         if not self._standard(name, env):
             return None
         if op not in {"Id.run", "OfNat.ofNat"}:
-            return prefix(op, args, lambda t: self.value(t, env))
+            return self._methods(env).prefix(op, args, explicit)
+        if explicit:
+            return None
         named, given = partition_arguments(args)
         if "α" in named and not placeholder(named["α"]):
             return False
@@ -158,7 +189,7 @@ class _Reader:
         while body and body[0].value in LOCAL_BINDINGS:
             if len(body) > 1 and body[1].value in {"(", "⟨"}:
                 return pattern_result(body)
-            current = let_parts(body)
+            current = _statement(body)
             if not current or not current[0]:
                 return False
             name, head, typ, value, body = current
@@ -182,8 +213,9 @@ class _Reader:
             fn = self.define([], [], head, env)
         else:
             if (
-                not explicit
-                and (result := self._core(canonical(head[0].value), parts[1:], env)) is not None
+                head[0].start not in self.scope.bindings
+                and (result := self._core(canonical(head[0].value), parts[1:], env, explicit))
+                is not None
             ):
                 return result
             fn = self._lookup(head[0], env)
@@ -223,16 +255,14 @@ class _Reader:
         return expression_open(term, lambda t: self.open(t, early))
 
     def _method(self, term: list[Token], outer: list[int], env: dict[str, Value]) -> State | None:
-        def inspect(part: list[Token]) -> State:
-            return self.value(part, env)
-
-        if (choice := dotted(term, outer, inspect)) is not None:
+        methods = self._methods(env)
+        if (choice := methods.dotted(term, outer)) is not None:
             return choice
         root, sep, method = canonical(term[0].value).partition(".")
         if sep and root in env:
             value = env[root]
             if isinstance(value, (Fields, bool)):
-                return project(value, method, atoms(term[1:]), inspect)
+                return methods.project(value, method, atoms(term[1:]))
             return False
         return None
 
@@ -267,6 +297,13 @@ class _Reader:
             return True
         if head.kind != "ident":
             return False
+        name = canonical(head.value)
+        if (
+            name in {"none", "Option.none", "_root_.none", "_root_.Option.none"}
+            and self._standard(name, env)
+            and head.start not in self.scope.bindings
+        ):
+            return Fields("Option", (True,))
         if "." in head.value and (result := self._method([head], [0], env)) is not None:
             return result
         value = self._lookup(head, env)
@@ -289,6 +326,11 @@ class _Reader:
         if head.value == "if":
             if not (arms := conditional_arms(bare, outer)):
                 return False
+            if bare[1].value == "let":
+                # An if-let uses a matcher. Its result can be delayed.
+                return True
             first, last = arms
-            return self.open(bare[first + 1 : last], env) and self.open(bare[last + 1 :], env)
+            return common(
+                self.value(arm, env) for arm in (bare[first + 1 : last], bare[last + 1 :])
+            )
         return self._other(bare, outer, env)

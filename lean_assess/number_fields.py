@@ -14,6 +14,7 @@ from .application_terms import atoms, placeholder
 from .case_terms import separate
 from .identifiers import canonical
 from .model import Token
+from .names import TypeSlot
 from .type_arguments import matched_operands, partition_arguments, signature_of
 from .type_terms import matching_pairs
 
@@ -138,16 +139,39 @@ def _arrays(args: list[list[Token]]) -> list[list[Token]]:
     return joined
 
 
-def _arguments(name: str, args: list[list[Token]]) -> list[list[Token]]:
-    """Use the same slots for a named call as for a positional one."""
+def _receiver(owner: str, name: str) -> int:
+    """List.take and Array.take put their collection in different positions."""
+    return int(name == "map" or (owner == "List" and name in {"take", "drop"}))
+
+
+def _arguments(
+    owner: str, name: str, args: list[list[Token]], explicit: bool, method: bool = False
+) -> tuple[list[list[Token]], set[str]]:
+    """Match labels once, excluding the receiver already supplied by field notation."""
     args = _arrays(args)
-    if sig := signature_of(name, None):
-        pairs = list(matched_operands(sig.slots, args, False))
-        if any(slot.implicit and not placeholder(t) for slot, t in pairs):
-            return []
-        return [value for slot, value in pairs if not slot.implicit]
-    named, positional = partition_arguments(args)
-    return [*positional, *named.values()]
+    if sig := signature_of(f"{owner}.{name}", None):
+        slots = sig.slots
+    elif owner in _PRODUCTS and name in {"fst", "snd"}:
+        # Projections with two independent types are omitted by the
+        # single-result argument index.
+        slots = (TypeSlot("α", True), TypeSlot("β", True), TypeSlot("self", False))
+    else:
+        named, positional = partition_arguments(args)
+        return [*positional, *named.values()], set()
+    if method:
+        written = [i for i, s in enumerate(slots) if not s.implicit]
+        at = _receiver(owner, name)
+        if at < len(written):
+            i = written[at]
+            slots = slots[:i] + slots[i + 1 :]
+    values = []
+    fixed = set()
+    for slot, arg in matched_operands(slots, args, explicit):
+        if not slot.implicit:
+            values.append(arg)
+        elif not placeholder(arg):
+            fixed.add(slot.name)
+    return values, fixed
 
 
 def _part(value: Fields, name: str, args: list[list[Token]], inspect: Inspect) -> State:
@@ -167,6 +191,10 @@ def _part(value: Fields, name: str, args: list[list[Token]], inspect: Inspect) -
 def _access(value: Fields, name: str, args: list[list[Token]], inspect: Inspect) -> State:
     if name in _PRESERVE:
         return value
+    if name == "toArray" and value.owner == "List":
+        return Fields("Array", value.parts)
+    if name == "toList" and value.owner == "Array":
+        return Fields("List", value.parts)
     if name in _OPTIONAL:
         return Fields("Option", value.parts)
     if name in _ELEMENT:
@@ -176,53 +204,87 @@ def _access(value: Fields, name: str, args: list[list[Token]], inspect: Inspect)
     return False
 
 
-def project(value: State, method: str, args: list[list[Token]], inspect: Inspect) -> State:
-    """The type selected by p.2 is independent of the first member of p."""
-    for name in method.split(".", 32):
-        if not isinstance(value, Fields):
-            return value
-        named, positional = partition_arguments(args)
-        if name not in _PRESERVE | _OPTIONAL:
-            value = _part(value, name, [*positional, *named.values()], inspect)
-            args = []
-        else:
-            value = _part(value, name, [], inspect)
-    return value
+@dataclass
+class Methods:
+    inspect: Inspect
+    transform: Callable[[list[Token], State], State]
 
+    def _select(self, value: Fields, name: str, args: list[list[Token]], fixed: set[str]) -> State:
+        if name == "map" and value.owner in _COLLECTIONS and len(args) == 1:
+            if "β" in fixed:
+                return False
+            element = False if "α" in fixed else value.parts[0]
+            return Fields(value.owner, (self.transform(args[0], element),))
+        if ("β" if name in {"snd", "2"} else "α") in fixed:
+            return False
+        return _part(value, name, args, self.inspect)
 
-def prefix(op: str, args: list[list[Token]], inspect: Inspect) -> State | None:
-    """Recognize only complete, unshadowed core constructors and projections."""
-    if op == "some":
-        op = "Option.some"
-    owner, _, name = op.rpartition(".")
-    if owner not in _OWNERS:
+    def project(self, value: State, method: str, args: list[list[Token]]) -> State:
+        """Only the final selection in p.fst.getD consumes trailing arguments."""
+        names = method.split(".", 32)
+        for i, name in enumerate(names):
+            if not isinstance(value, Fields):
+                return value
+            values, fixed = (
+                _arguments(value.owner, name, args, False, True)
+                if args and i == len(names) - 1
+                else ([], set())
+            )
+            value = self._select(value, name, values, fixed)
+        return value
+
+    def _create(
+        self, owner: str, name: str, values: list[list[Token]], fixed: set[str]
+    ) -> State | None:
+        if name == "mk" and owner in _PRODUCTS and len(values) == 2:
+            parts = tuple(
+                False if k in fixed else self.inspect(v)
+                for k, v in zip(("α", "β"), values, strict=True)
+            )
+            return Fields(owner, parts)
+        if name in {"up", "some", "singleton", "replicate"}:
+            return Fields(owner, (False if "α" in fixed else self.inspect(values[-1]),))
+        if owner == "List" and name == "cons" and len(values) == 2:
+            return (
+                False if "α" in fixed else _cons(self.inspect(values[0]), self.inspect(values[1]))
+            )
         return None
-    values = _arguments(op, args)
-    if not values:
-        return False
-    return _apply(owner, name, values, inspect)
 
+    def prefix(self, op: str, args: list[list[Token]], explicit: bool) -> State | None:
+        """Use the same receiver, slots and projections for an ordinary prefix call."""
+        if op == "some":
+            op = "Option.some"
+        owner, _, name = op.rpartition(".")
+        if owner not in _OWNERS:
+            return None
+        values, fixed = _arguments(owner, name, args, explicit)
+        if not values:
+            return False
+        created = self._create(owner, name, values, fixed)
+        if created is not None:
+            return created
+        if name not in _ELEMENT | _OPTIONAL | _PRESERVE | {
+            "fst",
+            "snd",
+            "down",
+            "toList",
+            "toArray",
+            "map",
+        }:
+            return None
+        index = _receiver(owner, name)
+        if index >= len(values):
+            return False
+        value = self.inspect(values.pop(index))
+        return self._select(value, name, values, fixed) if isinstance(value, Fields) else False
 
-def _apply(owner: str, name: str, values: list[list[Token]], inspect: Inspect) -> State | None:
-    if name == "mk" and owner in _PRODUCTS and len(values) == 2:
-        return Fields(owner, tuple(inspect(x) for x in values))
-    if name in {"up", "some", "singleton", "replicate"}:
-        return Fields(owner, (inspect(values[-1]),))
-    if owner == "List" and name == "cons" and len(values) == 2:
-        return _cons(inspect(values[0]), inspect(values[1]))
-    if name in _ELEMENT | _OPTIONAL | _PRESERVE | {"fst", "snd", "down"}:
-        value = inspect(values[0])
-        return _part(value, name, values[1:], inspect) if isinstance(value, Fields) else False
-    return None
-
-
-def dotted(term: list[Token], outer: list[int], inspect: Inspect) -> State | None:
-    """Read the last selector first. Earlier selectors belong to the receiver."""
-    for i in reversed(outer):
-        if term[i].value != "." or i == 0 or i + 1 >= len(term):
-            continue
-        end = i - 1 if term[i - 1].value == "|>" else i
-        return project(
-            inspect(term[:end]), canonical(term[i + 1].value), atoms(term[i + 2 :]), inspect
-        )
-    return None
+    def dotted(self, term: list[Token], outer: list[int]) -> State | None:
+        """Read the last selector first. Earlier selectors belong to the receiver."""
+        for i in reversed(outer):
+            if term[i].value != "." or i == 0 or i + 1 >= len(term):
+                continue
+            end = i - 1 if term[i - 1].value == "|>" else i
+            return self.project(
+                self.inspect(term[:end]), canonical(term[i + 1].value), atoms(term[i + 2 :])
+            )
+        return None
