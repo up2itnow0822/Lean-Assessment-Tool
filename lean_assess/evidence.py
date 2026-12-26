@@ -7,7 +7,7 @@ import json
 import re
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .identifiers import canonical
 from .lexer import BOOL_LITERALS
@@ -35,14 +35,17 @@ def digest(parts: list) -> str:
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()[:32]
 
 
-def _display_token(t: Token) -> str:
+def _display_token(t: Token) -> Token:
     if t.kind in {"literal", "number"} or t.value.removeprefix("_root_.") in BOOL_LITERALS:
-        return "…"
-    return t.value
+        return replace(t, kind="literal", value="…")
+    return t
 
 
 def excerpt(tokens: list[Token]) -> str:
-    return visible(" ".join(_display_token(t) for t in report_words(tokens))[:180])
+    # Mask before joining adjacent symbols. Otherwise a prefix like 円 can
+    # absorb a number or Boolean into a name. Leave Unit.words unchanged.
+    words = report_words([_display_token(t) for t in tokens])
+    return visible(" ".join(t.value for t in words)[:180])
 
 
 def context(unit: Unit | None, point: int) -> str:

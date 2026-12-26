@@ -6,24 +6,41 @@ from dataclasses import replace
 
 from .application_terms import application, atomic_arguments, data_result
 from .case_fields import _FIELDS
+from .case_terms import separate
 from .case_values import subject
 from .identifiers import canonical, first_component
 from .lambda_applications import lambda_result, pending_result, resolved_value
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters
+from .selected_values import INDEXERS
 from .type_ascriptions import ascribed_domain
-from .type_terms import matching_pairs, ungroup
+from .type_terms import CONTAINERS, matching_pairs, ungroup
 from .typed_aliases import alias_signature
 from .value_scope import ValueScope
 
-_GETTERS = set().union(*_FIELDS.values())
+_GETTERS = set().union(*_FIELDS.values(), INDEXERS)
+_SELECTION_HEADS = {
+    "if",
+    "match",
+    "id",
+    "_root_.id",
+    "show",
+    "let",
+    "by",
+    "@",
+    "Prod.mk",
+    "_root_.Prod.mk",
+}
 
 
 def _selection(rhs: list[Token]) -> bool:
     if not 1 <= len(rhs) <= 96:
         return False
     base = ungroup(rhs)
-    if base and base[0].value in {"if", "match", "id", "_root_.id", "show", "let", "by", "@"}:
+    # Local initializers may already have lost the enclosing parentheses.
+    if any(t.value == "," for t in base) and len(separate(base)) > 1:
+        return True
+    if base and base[0].value in _SELECTION_HEADS:
         return True
     if len(base) >= 3 and (
         base[1].value == ":" or base[1].value in {"fun", "λ"} or ascribed_domain(rhs)
@@ -75,6 +92,8 @@ def _producer(scope: ValueScope, fn: Declaration) -> bool:
         return True
     if not fn.receiver_type:
         return False
+    if fn.components and fn.receiver_type.removeprefix("_root_.") in CONTAINERS | {"Prod"}:
+        return True
     result = scope._head(fn.receiver_type, None)
     return bool(result.alias_of or result.function_domain or result.shape)
 

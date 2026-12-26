@@ -23,6 +23,7 @@ from .value_constraints import explicit_alias, related
 from .value_scope import ValueScope, complete_application, literal_receiver
 
 Reader = Callable[[list[Token]], Declaration]
+INDEXERS = {"getElem": "", "getElem!": "!", "getElem?": "?"}
 
 
 def core_value(scope: ValueScope, value: Declaration) -> Declaration:
@@ -30,7 +31,7 @@ def core_value(scope: ValueScope, value: Declaration) -> Declaration:
     if not value.receiver_type or value.receiver_type.removeprefix("_root_.") in CONTAINERS:
         return value
     for target in member_owners(scope._find, value.receiver_type):
-        if target.removeprefix("_root_.") in CONTAINERS:
+        if target.removeprefix("_root_.") in CONTAINERS | {"Prod"}:
             return replace(value, receiver_type=target)
     return value
 
@@ -229,7 +230,7 @@ def _plain_field(scope: ValueScope, call: Call, resolve: Reader) -> Declaration 
         token, rest = call.args[0], []
     else:
         return None
-    receiver = resolve(token)
+    receiver = core_value(scope, resolve(token))
     if receiver.receiver_type.removeprefix("_root_.") != owner:
         return None
     return after_select(scope, _field(receiver, field), rest)
@@ -250,10 +251,46 @@ def _projected_field(
     return _plain_field(scope, call._replace(name=key), resolve)
 
 
+def _indexed_item(scope: ValueScope, value: Declaration, marker: str) -> Declaration | None:
+    """A checked index and its getElem expansion select the same element."""
+    value = core_value(scope, value)
+    if value.receiver_type.removeprefix("_root_.") not in {"List", "Array", "Vector", "Subarray"}:
+        return None
+    return _sequence(value, marker)
+
+
+def _index_call(
+    scope: ValueScope, env: Exports, call: Call, marker: str, resolve: Reader
+) -> Declaration | None:
+    """Use the recorded GetElem positions, including labelled and explicit type arguments."""
+    if not available(scope, env, call.name) or scope.competing("instance GetElem"):
+        return None
+    if not (sig := signature_of(call.name, None)):
+        return None
+    args = list(matched_operands(sig.slots, call.args, call.explicit))
+    given = [term for slot, term in args if not slot.implicit]
+    if len(given) != (2 if marker else 3) or len(args) != len(call.args):
+        return None
+    value = resolve(given[0])
+    for slot, term in args:
+        if slot.name == "elem" and (item := explicit_alias(scope, env, term)):
+            value = replace(value, components=(item,))
+    return _indexed_item(scope, value, marker)
+
+
+def _receiver(key: str, args: Application) -> list[Token]:
+    """The first explicit input to each of these getters is its receiver."""
+    slots = layouts()[key].slots
+    slot = next(i for i, entry in enumerate(slots) if not entry.implicit)
+    return next((a.term for a in args.values if a.position == slot), [])
+
+
 def accessor(scope: ValueScope, env: Exports, call: Call, resolve: Reader) -> Declaration | None:
     """Recognize the exact core accessor in prefix notation, including @ applications."""
     key = call.name.removeprefix("_root_.")
     owner, _, field = key.rpartition(".")
+    if field in INDEXERS and owner in {"", "GetElem", "GetElem?"}:
+        return _index_call(scope, env, call, INDEXERS[field], resolve)
     if field not in _FIELDS.get(owner, ()) or not available(scope, env, call.name):
         return None
     if not _element(owner, field):
@@ -261,10 +298,7 @@ def accessor(scope: ValueScope, env: Exports, call: Call, resolve: Reader) -> De
     sig = layouts()[key]
     if not (args := match_layout(sig, call, None)):
         return None
-    # The first explicit input to each of these getters is its receiver.
-    slot = next(i for i, entry in enumerate(sig.slots) if not entry.implicit)
-    token = next((a.term for a in args.values if a.position == slot), [])
-    if not token:
+    if not (token := _receiver(key, args)):
         return None
     receiver = core_value(scope, resolve(token))
     if receiver.receiver_type.removeprefix("_root_.") != owner:
@@ -314,7 +348,7 @@ def _last(
         key = owner + "." + path
         args = match_layout(layouts()[key], Call(key, arguments, False), [])
         return _element_result(scope, env, receiver, key, args, resolve) if args else None
-    return after_select(scope, _field(value, path), arguments)
+    return after_select(scope, _field(receiver, path), arguments)
 
 
 def indexed(
@@ -347,15 +381,9 @@ def _after_indices(
     """In xs[i]![j] n only n is an argument to the selected element."""
     for stop, marker in indices(term, pairs, end):
         end = stop
-        value = core_value(scope, value)
-        if value.receiver_type.removeprefix("_root_.") not in {
-            "List",
-            "Array",
-            "Vector",
-            "Subarray",
-        }:
+        if not (item := _indexed_item(scope, value, marker)):
             return None
-        value = _sequence(value, marker)
+        value = item
     return after_select(scope, value, operands(term[end:]))
 
 

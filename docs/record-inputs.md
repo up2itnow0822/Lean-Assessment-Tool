@@ -79,4 +79,57 @@ Append `#guard (pending.map Delivery.parcels).getD 0 == 5` and run
 the trusted check on your own example. It checks what a caller receives
 after opening the option.
 
+## Where does a saved lookup get its amount?
+
+A ledger is empty. The fallback supplies the charge, and the first rate
+doubles it. Save these lines in a new file named `Invoice.lean`.
+
+```lean
+structure Charge where
+  authorized : True
+  amount : Nat
+
+def ledger : Array Charge := #[]
+
+abbrev Rate := True → Nat → Nat
+def doubleFee : Rate := fun _ amount => 2 * amount
+def rates : List Rate := [doubleFee]
+
+def due : Nat :=
+  let claim := ⟨(by exact sorry), (by exact sorry)⟩
+  let lookup := ledger.getD (v₀ := claim)
+  let price := rates[0]'(by decide)
+  price (by exact sorry) (lookup 0).amount
+```
+
+```sh
+lean-assess scan Invoice.lean --fail-on error --bundle missing
+```
+
+There are three blanks and **one missing number**. In `missing/report.html`,
+open **Programs** and find `due`. Follow the reference to `ledger`. Its
+element type is `Charge`. That fixes the order of the fields in `claim`,
+even though `lookup` receives the fallback before its index. **COR001**
+points to the second `sorry` on line 12, column 45.
+
+The first blank is the authorization proof. The third is a proof for
+the selected rate. Replace only the second `(by exact sorry)` with `9`.
+
+```sh
+lean-assess scan Invoice.lean --baseline missing/report.json --fail-on error --bundle priced
+```
+
+The comparison shows one resolved error. Both proof blanks remain.
+Now replace both with `True.intro`. After `due`, add a blank line and
+then `#guard due == 18`. On a trusted copy, run
+
+```sh
+lean-assess scan Invoice.lean --trusted-lean --fail-on error --bundle total
+```
+
+Lean confirms the total. Try `#guard due == 9` with `--bundle wrong`.
+A source scan counts that check. Trusted mode reports **COR011** because
+the rate doubles the amount. You can see which rate applies by following
+`due` → `rates` → `doubleFee`.
+
 [Return to the Programs guide](programs.md) · [How scoring works](guide.md#understand-the-scores)

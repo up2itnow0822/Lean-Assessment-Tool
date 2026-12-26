@@ -163,10 +163,31 @@ def _matching_items(scope: ValueScope, field: Declaration, target: Declaration) 
     return related(scope, field.receiver_type, target.receiver_type)
 
 
+def _matching_product(scope: ValueScope, actual: Declaration, written: Declaration) -> bool:
+    """A check on a known pair preserves both fields when all the leaf types agree."""
+    pending = [(actual, written)]
+    for _ in range(96):
+        if not pending:
+            return True
+        left, right = pending.pop()
+        if not left.receiver_type or left.inputs != right.inputs or left.deferred_projection:
+            return False
+        if left.receiver_type != right.receiver_type and not related(
+            scope, left.receiver_type, right.receiver_type
+        ):
+            return False
+        if len(left.components) != len(right.components):
+            return False
+        pending.extend(zip(left.components, right.components, strict=True))
+    return False
+
+
 def _compatible(scope: ValueScope, actual: Declaration, written: Declaration) -> bool:
     if not actual.receiver_type or actual.arity and actual.arity.total or actual.witness:
         return False
     if actual.components and written.components and actual.receiver_type == written.receiver_type:
+        if actual.receiver_type == "_root_.Prod":
+            return _matching_product(scope, actual, written)
         return _matching_items(scope, actual.components[0], written.components[0])
     if actual.deferred_projection or actual.inputs != written.inputs:
         return False

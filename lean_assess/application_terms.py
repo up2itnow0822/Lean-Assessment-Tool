@@ -78,7 +78,11 @@ def _joins(previous: list[Token], part: list[Token]) -> bool:
     if current.value in {"!", "?"}:
         return end.value == "]"
     if current.value == ".":
-        return end.value in {")", "]", "!", "?", "⟩", "}"}
+        return (
+            end.kind == "ident"
+            or end.value in {")", "]", "!", "?", "⟩", "}"}
+            or (end.kind == "number" and len(previous) > 1 and previous[-2].value == ".")
+        )
     return end.value == "." and len(previous) > 1 and current.kind in {"ident", "number"}
 
 

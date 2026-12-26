@@ -4,19 +4,25 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 
-from .model import Span
+from .lambda_values import lambda_value
+from .local_scopes import LocalScopes
+from .model import Span, Token
 from .pair_fields import Pair, ascribed_pairs, project_pair
 from .pair_steps import PairSteps
+from .record_origins import Initializers
 from .records import Projection
 from .recursion import RecursiveGroups
 from .recursive_layout import RESULT_TAIL, Scope
+from .resolution import DATA
 from .result_helpers import ResultHelpers
 from .statements import statements
-from .syntax import LOCAL_BINDINGS
-from .type_terms import lambda_arrow
+from .syntax import LOCAL_BINDINGS, outer_indices
+from .type_terms import codomain, lambda_arrow
 
 
 class ResultBodies:
+    WRAPPERS = LOCAL_BINDINGS | {"if", "bif", "match", "show", "do", "ite", "_root_.ite", "by"}
+
     def __init__(
         self, n: Projection, resume: Callable[[int], int | None], bindings: RecursiveGroups
     ):
@@ -60,12 +66,23 @@ class ResultBodies:
                     first = i + 1
         yield first, end
 
+    def _alternatives(self, first: int, end: int) -> Iterator[int]:
+        """Skip the entire discriminant, even in `match match ... with ... with ...`."""
+        pending = int(self.t[first].value == "match")
+        for i in self._outer(first + 1, end):
+            if not pending:
+                yield i
+            elif self.t[i].value in {"match", "match?", "match_expr"}:
+                pending += 1
+            elif self.t[i].value == "with":
+                pending -= 1
+
     def arms(self, first: int, end: int) -> Iterator[tuple[int, int, int]]:
         """Return each body with the number of patterns before its arrow."""
         start = None
         count = int(self.t[first].value == "|")
         scope = Scope(0, block=True)
-        for i in self._outer(first + 1, end):
+        for i in self._alternatives(first, end):
             t = self.t[i]
             if start is not None:
                 if not scope.ended(t, self.t[i - 1].value) or t.value != "|":
@@ -107,14 +124,22 @@ class ResultBodies:
         else:
             yield from self._terms(first, end)
 
+    def _tactic(self, first: int, end: int) -> Iterator[Span]:
+        """The initial exact or refine term supplies the goal, unlike later subgoals."""
+        i = first + 1
+        if i < end and self.t[i].value == "{" and self.pairs.get(i) == end - 1:
+            i, end = i + 1, end - 1
+        if i + 1 < end and self.t[i].value in {"exact", "refine", "refine'"}:
+            yield i + 1, end
+
     def _terms(self, first: int, end: int) -> Iterator[Span]:
         word = self.t[first].value
-        if word == "by" and first + 1 < end and self.t[first + 1].value == "exact":
-            yield first + 2, end
+        if word == "by":
+            yield from self._tactic(first, end)
         elif word == "show":
             for i in self._outer(first + 1, end):
-                if self.t[i].value == "from":
-                    yield i + 1, end
+                if self.t[i].value in {"from", "by"}:
+                    yield i + int(self.t[i].value == "from"), end
                     return
         else:
             yield from self.helpers.returned(first, end)
@@ -155,9 +180,7 @@ class ResultBodies:
         while pending:
             for i, j, _ in self._values(*pending.pop(), False, stop_at_lambda=stop_at_lambda):
                 word = self.t[i].value
-                if word == "by" and i + 2 < j and self.t[i + 1].value in {"refine", "refine'"}:
-                    yield i + 2, j
-                elif word == "return" and i + 1 < j:
+                if word == "return" and i + 1 < j:
                     yield i + 1, j
                 else:
                     yield i, j
@@ -165,6 +188,34 @@ class ResultBodies:
                     pending.append(last)
                 if word == "let" and (loop := self.helpers.returned_loop(i, j)):
                     pending.append((loop[0], self.expression_end(*loop)))
+
+    @classmethod
+    def candidate(cls, token: Token, single: bool) -> bool:
+        return token.value in cls.WRAPPERS or (single and token.kind == "ident")
+
+    def inputs(
+        self, supplied: set[Span], data: set[int], origins: Initializers | None = None
+    ) -> None:
+        """Only returned terms inherit a data input's role. Leave auxiliary proofs alone."""
+        pending = sorted(supplied, reverse=True)
+        seen: set[Span] = set()
+        while pending and self.remaining > 0:
+            first, end = pending.pop()
+            if (first, end) in seen:
+                continue
+            seen.add((first, end))
+            if first + 1 == end:
+                terms = [(first, end)]
+            else:
+                terms = self.direct(first, end, stop_at_lambda=True)
+            for i, j in terms:
+                if i > first and self.t[i - 1].value == "return":
+                    pending.append((i, j))
+                    continue
+                if origins and (source := origins.scalar(i, j)):
+                    pending.append(source)
+                if self.t[i].value == "by":
+                    data.add(i)
 
     def lambdas(self, first: int, end: int) -> Iterator[tuple[int, int, int]]:
         """Yield alternative functions before consuming their input arguments."""
@@ -204,3 +255,28 @@ class ResultBodies:
         for i, j, _ in self._values(first, end, product):
             if self.t[i].value == "by":
                 self.n.argument(i, j, False)
+
+
+def _data_result(n: Projection, start: int, assign: int) -> bool:
+    head = n.tokens[start + 1 : assign]
+    result = next(
+        (codomain(head[j + 1 :]) for j in outer_indices(head) if head[j].value == ":"), []
+    )
+    return bool(result and result[0] in DATA)
+
+
+def local_value(n: Projection, start: int, assign: int, scopes: LocalScopes) -> Span | None:
+    """Return a complete initializer only when its written result establishes data."""
+    first = assign + 1
+    word = n.tokens[first].value
+    if word not in {"(", "fun", "λ"} and word not in ResultBodies.WRAPPERS:
+        return None
+    typed = _data_result(n, start, assign)
+    if word in {"(", "fun", "λ"}:
+        lambda_value(n, first, typed)
+    # Only a whole group can supply a direct `by`. An equality to the
+    # left of ▸ is evidence even if the complete initializer returns data.
+    project = typed and word not in {"fun", "λ"}
+    end = scopes.body_end(start, assign) if project or word == "(" else None
+    n.argument(first, end or first + 1, False)
+    return (first, end) if project and end else None

@@ -265,37 +265,41 @@ def build(value, proof, checks=True):
     return "\n".join(lines) + "\n", expected_sites(lines, value), methods
 
 
-class RecordBinders(unittest.TestCase):
-    def inspect(self, read, value, proof, baseline=None):
-        text, expected, methods = build(value, proof, value != VALUE)
+def verify_examples(test, read, make, checks):
+    """Check the exact data sites, privacy, gates and a repair in both readers."""
+
+    def inspect(value, proof, baseline=None):
+        text, expected, methods = make(value, proof, value != VALUE)
         report = read(text, baseline)
         links = references(report)
-        self.assertFalse(any("accountID" in row for row in links.values()))
+        test.assertFalse(any("accountID" in row for row in links.values()))
         for name, method in methods.items():
-            self.assertEqual([ref for ref in links[name] if ref.endswith(".addFee")], [method])
-        self.assertEqual(report["summary"]["uncertain_regions"], 0)
-        self.assertEqual(locations(report), expected if value == VALUE else [])
+            test.assertEqual([ref for ref in links[name] if ref.endswith(".addFee")], [method])
+        test.assertEqual(report["summary"]["uncertain_regions"], 0)
+        test.assertEqual(locations(report), expected if value == VALUE else [])
         security = [(f["line"], f["column"]) for f in report["findings"] if f["rule"] == "SEC004"]
-        self.assertEqual(security, expected if value == SENSITIVE_VALUE else [])
-        self.assertEqual(gate(report, thresholds={"security": 100})["passed"], not security)
+        test.assertEqual(security, expected if value == SENSITIVE_VALUE else [])
+        test.assertEqual(gate(report, thresholds={"security": 100})["passed"], not security)
         for form in ("json", "text", "html", "markdown", "sarif"):
-            self.assertNotIn("_privateEntry", render(report, form))
+            test.assertNotIn("_privateEntry", render(report, form))
         return report
 
+    draft = inspect(VALUE, PROOF)
+    test.assertFalse(gate(draft, fail_on="error")["passed"])
+    fixed = inspect("6", OK, draft)
+    test.assertTrue(gate(fixed, fail_on="error")["passed"])
+    test.assertEqual(fixed["summary"]["checks"], checks)
+    resolved = fixed["comparison"]["resolved_findings"]
+    test.assertEqual(sum(f["rule"] == "COR001" for f in resolved), len(locations(draft)))
+    hidden = inspect("6", SENSITIVE_PROOF, fixed)
+    test.assertEqual(hidden["score"], fixed["score"])
+    test.assertEqual(references(hidden), references(fixed))
+    inspect(SENSITIVE_VALUE, OK, fixed)
+
+
+class RecordBinders(unittest.TestCase):
     def verify(self, read):
-        draft = self.inspect(read, VALUE, PROOF)
-        self.assertFalse(gate(draft, fail_on="error")["passed"])
-        fixed = self.inspect(read, "6", OK, draft)
-        self.assertTrue(gate(fixed, fail_on="error")["passed"])
-        self.assertEqual(
-            fixed["summary"]["checks"], len(list(forms())) + len(list(method_inputs()))
-        )
-        resolved = fixed["comparison"]["resolved_findings"]
-        self.assertEqual(sum(f["rule"] == "COR001" for f in resolved), len(locations(draft)))
-        hidden = self.inspect(read, "6", SENSITIVE_PROOF, fixed)
-        self.assertEqual(hidden["score"], fixed["score"])
-        self.assertEqual(references(hidden), references(fixed))
-        self.inspect(read, SENSITIVE_VALUE, OK, fixed)
+        verify_examples(self, read, build, len(list(forms())) + len(list(method_inputs())))
 
     def test_source(self):
         self.verify(source)

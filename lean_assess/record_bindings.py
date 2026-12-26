@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from typing import NamedTuple
 
@@ -19,6 +19,7 @@ from .names import Declaration, Exports, Parameter, Shape
 from .operand_types import layouts, match_layout
 from .prop_types import PropNames
 from .record_calls import Input, callee_position
+from .record_lambdas import InputReader, record_lambda
 from .record_sequences import SequenceSelection, selector_head, through_alias
 from .signature_terms import annotated, tactic_result
 from .specialization import callback_parts
@@ -73,9 +74,6 @@ def identity_input(scope: PropNames, env: Exports, term: list[Token]) -> Shape |
     return None
 
 
-InputReader = Callable[[PropNames, Exports, list[Token], Shape | None], Iterator[Input]]
-
-
 def _lambda(
     scope: PropNames, env: Exports, term: list[Token], inputs: InputReader
 ) -> Declaration | None:
@@ -105,6 +103,8 @@ def function(
         return Declaration(False, operation="id")
     if shape := identity_input(scope, env, term):
         return Declaration(False, inputs=(Parameter("a", False, shape=shape),))
+    if (fn := record_lambda(scope, env, term, inputs)) and fn.pending:
+        return fn.pending
     return _lambda(scope, env, term, inputs) or subject(scope, env, rhs)
 
 
@@ -131,6 +131,12 @@ def _local(scope: PropNames, term: list[Token]) -> Binding | None:
     return None
 
 
+def _via_id(scope: PropNames, env: Exports, term: list[Token]) -> Origin | None:
+    if (call := application(term)) and scope.operation(call.name, env) == "id":
+        return _identity(scope, env, call)
+    return None
+
+
 def _uses(
     scope: PropNames,
     env: Exports,
@@ -152,12 +158,11 @@ def _uses(
         if not tactic[0]:
             yield tactic[1], None
         return
-    if (
-        (call := application(term))
-        and scope.operation(call.name, env) == "id"
-        and (identity := _identity(scope, env, call))
-    ):
+    if identity := _via_id(scope, env, term):
         yield identity
+        return
+    if fn := record_lambda(scope, env, term, inputs):
+        yield from fn.supplied()
         return
     yield from inputs(scope, env, term, layout)
 
@@ -203,7 +208,8 @@ class BindingSource:
                 continue
             if not named(term, name):
                 if not typ and (source := through_alias(term, name, ungroup(rhs), pos)):
-                    return self._saved(stack[:i], source, layout)
+                    # Completing a saved lookup can now type one of its operands.
+                    return self.read(outer, stack[:i], source, layout)
                 if not (item := self._element(stack[i], term, layout)):
                     return None
                 return self.read(outer, stack[:i], *item)
@@ -222,7 +228,16 @@ class BindingSource:
             return None
         value = function(self.scope, env, rhs, typ, self.inputs)
         saved = Initializer(name, rhs, env, typ)
-        return self.read(env | {name: value}, (*stack, saved), body, layout)
+        if result := self.read(env | {name: value}, (*stack, saved), body, layout):
+            return result
+        # A call in a local initializer can constrain an earlier collection
+        # even when the body only refers to a field of the call's result.
+        # The final result's type does not apply to this separate expression.
+        expected = input_shape(self.scope, typ, env) if typ else None
+        if typ and not expected:
+            return None
+        used = self.read(env, stack, rhs, expected)
+        return used if used and used[1] else None
 
     def read(
         self, env: Exports, stack: Stack, body: list[Token], layout: Shape | None
@@ -274,6 +289,9 @@ def invocation_inputs(
             value, shape = binding_source(scope, env, key, body, inputs)
             if shape and named(value, key):
                 yield rhs, shape
+            fn = function(scope, env, rhs, typ, inputs)
+            inner = env | {canonical(key): fn}
+            yield from invocation_inputs(scope, inner, body, inputs, depth + 1)
         return
     for arg, written in _uses(scope, env, term, inputs):
         if written:

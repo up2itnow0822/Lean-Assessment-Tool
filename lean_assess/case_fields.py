@@ -122,6 +122,8 @@ def _field(value: Declaration, name: str) -> Declaration:
         return _sequence(value, name)
     if owner in {"PProd", "Prod"} and name in {"fst", "snd", "1", "2"}:
         index = int(name in {"snd", "2"})
+        if index and len(value.components) > 2:
+            return replace(value, components=value.components[1:])
         if len(value.components) >= 2:
             return value.components[index]
         if owner == "Prod":

@@ -4,19 +4,36 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from .case_values import declared
 from .identifiers import canonical
 from .input_roles import InputScope, explicit_inputs, function_inputs, input_shape
 from .model import Token
 from .names import Declaration, Exports
-from .type_terms import CONTAINERS, element_type, result_forms, ungroup
+from .type_terms import (
+    ARROWS,
+    CONTAINERS,
+    LOW_PRECEDENCE,
+    atoms,
+    element_type,
+    group_indices,
+    matching_pairs,
+    result_forms,
+    ungroup,
+)
 from .value_scope import ValueScope
 
 
 def collection_alias(scope: ValueScope, rhs: list[Token], decl: Declaration) -> Declaration:
     """Keep the nominal namespace of a type abbreviation and the roles inside it."""
-    if not 1 <= len(rhs) <= 96 or not decl.data_family:
+    if not 1 <= len(rhs) <= 96:
         return decl
-    results = list(result_forms(ungroup(rhs)))
+    term = ungroup(rhs)
+    if parts := _product_parts(scope, term, {}):
+        fields = tuple(declared(scope, t, {}) for t in parts)
+        return replace(decl, alias_of="_root_.Prod", components=fields, data_family=True)
+    if not decl.data_family:
+        return decl
+    results = list(result_forms(term))
     if len(results) != 1 or not (target := results[0][0]):
         return decl
     owner = scope.nominal(canonical(target[0].value))
@@ -24,6 +41,8 @@ def collection_alias(scope: ValueScope, rhs: list[Token], decl: Declaration) -> 
         return decl
     args, _ = function_inputs(scope, typ, {})
     if not args:
+        if not decl.function_domain and (item := _nested_value(scope, {}, typ)):
+            return replace(decl, alias_of=owner, components=(item,))
         return decl
     name = _callable_name(scope, typ, {})
     result = replace(decl, result_element_inputs=args, element_type=name)
@@ -32,7 +51,7 @@ def collection_alias(scope: ValueScope, rhs: list[Token], decl: Declaration) -> 
     return replace(result, alias_of=owner)
 
 
-def _named_collection(scope: InputScope, local: Exports, decl: Declaration) -> Declaration:
+def _named_collection(scope: ValueScope, local: Exports, decl: Declaration) -> Declaration:
     if not decl.receiver_type or (alias := scope._head(decl.receiver_type, local)).predicate:
         return decl
     if alias.data_family and (inputs := alias.result_element_inputs):
@@ -40,11 +59,70 @@ def _named_collection(scope: InputScope, local: Exports, decl: Declaration) -> D
             return replace(decl, result_element_inputs=inputs, element_type=alias.element_type)
         item = Declaration(False, inputs=inputs, receiver_type=alias.element_type)
         return replace(decl, components=(item,))
+    if alias.data_family and alias.alias_of:
+        for _ in range(12):
+            if alias.components:
+                return replace(decl, components=alias.components, data_result=True)
+            if not alias.alias_of:
+                break
+            alias = scope._head(alias.alias_of, None)
     return decl
 
 
+def _infix_product(scope: ValueScope, typ: list[Token]) -> list[list[Token]]:
+    """Split a product at its first outer ×. A → B × C is a function."""
+    if not any(t.value == "×" for t in typ) or scope.operator_override("×"):
+        return []
+    outer = group_indices(typ, matching_pairs(typ), 0, len(typ))
+    if any(typ[i].value in ARROWS | LOW_PRECEDENCE | {"⊕", "⟶"} for i in outer):
+        return []
+    split = next((i for i in outer if typ[i].value == "×"), 0)
+    if not split or split + 1 >= len(typ) or typ[split + 1].value == "'":
+        return []
+    return [typ[:split], typ[split + 1 :]]
+
+
+def _product_parts(scope: ValueScope, typ: list[Token], local: Exports) -> list[list[Token]]:
+    if len(typ) < 3:
+        return []
+    if parts := _infix_product(scope, typ):
+        return parts
+    name = canonical(typ[0].value)
+    if name not in {"Prod", "_root_.Prod"}:
+        return []
+    if scope._head(name, local) is not scope._head("_root_.Prod", None):
+        return []
+    parts = atoms(typ[1:])
+    return parts if len(parts) == 2 else []
+
+
+def _product(
+    scope: ValueScope, typ: list[Token], local: Exports, decl: Declaration
+) -> Declaration | None:
+    """Keep a function's own arguments ahead of the pair it returns."""
+    if not any(t.value in {"×", "Prod", "_root_.Prod"} for t in typ):
+        return None
+    if any(t.value in ARROWS for t in typ):
+        results = list(result_forms(typ))
+        if len(results) != 1:
+            return None
+        result = results[0][0]
+        if len(result) < len(typ):
+            _, local = function_inputs(scope, typ, local)
+            typ = result
+    if not (parts := _product_parts(scope, typ, local)):
+        return None
+    return replace(
+        decl,
+        receiver_type="_root_.Prod",
+        data_result=True,
+        components=tuple(declared(scope, t, local) for t in parts),
+        value_shape=input_shape(scope, typ, local),
+    )
+
+
 def callable_elements(
-    scope: InputScope,
+    scope: ValueScope,
     typ: list[Token],
     local: Exports,
     decl: Declaration,
@@ -53,6 +131,8 @@ def callable_elements(
     """Use only a known core receiver and a complete function type."""
     if not typ or len(typ) > 96:
         return decl
+    if product := _product(scope, typ, local, decl):
+        return product
     if decl.receiver_type.removeprefix("_root_.") not in CONTAINERS:
         if len(typ) == 1 and typ[0].kind == "ident" and canonical(typ[0].value) not in local:
             return _named_collection(scope, local, decl)
@@ -70,7 +150,7 @@ def _result_element(typ: list[Token], owner: str) -> list[Token]:
 
 
 def _typed_collection(
-    scope: InputScope,
+    scope: ValueScope,
     typ: list[Token],
     local: Exports,
     decl: Declaration,
@@ -109,16 +189,28 @@ def _typed_collection(
 
 
 def _value_item(
-    scope: InputScope, local: Exports, decl: Declaration, term: list[Token]
+    scope: ValueScope, local: Exports, decl: Declaration, term: list[Token]
 ) -> Declaration:
     """Even a non-callable value can have methods with proof inputs."""
     if decl.inputs or not term:
         return decl
-    # A known nested layout already retains every field of the inner record.
-    if len(term) > 1 and decl.value_shape and decl.value_shape.sequence:
+    if product := _product(scope, term, local, Declaration(False)):
+        return replace(decl, components=(product,))
+    if len(term) > 1 and _record_layout(decl):
         return decl
     item = _nested_value(scope, local, term)
     return replace(decl, components=(item,)) if item else decl
+
+
+def _record_layout(decl: Declaration) -> bool:
+    """A nominal Vector leaf records its structure but omits its element type."""
+    layout = decl.value_shape
+    while layout and layout.sequence:
+        _, field = layout.sequence
+        if isinstance(field, str):
+            return field.removeprefix("_root_.") not in CONTAINERS
+        layout = field
+    return bool(layout)
 
 
 def _nested_value(scope: InputScope, local: Exports, term: list[Token]) -> Declaration | None:

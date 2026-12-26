@@ -14,6 +14,7 @@ from .names import Declaration, Exports
 from .pattern_fields import matched_fields
 from .receiver_values import grouped_owner, inferred_member, inferred_members, piped_owner
 from .records import Projection
+from .selected_receivers import selected_receivers
 from .sequence_literals import prefix
 from .syntax import FUN_ARROWS, outer_indices
 from .type_terms import ARROWS, arrow_domains, group_span
@@ -185,6 +186,7 @@ class Receivers(LocalScopes):
         yield from inferred_members(self.n, start)
         yield from self._piped_names(start)
         yield from self._literals(start)
+        yield from selected_receivers(self.n, self.openers, start)
         known: dict[int, Declaration] = {}
         for i, stop in self.n.pairs.items():
             if i < start or self._word(i) != "(" or (dot := self._dot(start, i, stop)) is None:

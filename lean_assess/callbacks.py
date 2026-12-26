@@ -320,14 +320,34 @@ class Callbacks(DirectCalls):
             self._member(name, sep, stop)
             name = stop
 
+    def _helper_end(self, start: int, assign: int) -> int | None:
+        """Reuse the inner initializer in `let x := let y := ...; value; ...`.
+
+        Locals are visited backwards, so the first semicolon is already
+        known. Skip only a complete inline binding. Indentation and the
+        continuation still belong to the enclosing declaration.
+        """
+        first = assign + 1
+        stop = self.initializers.get(first)
+        if (
+            stop is not None
+            and self._word(assign) == ":="
+            and self._word(first) in LOCAL_BINDINGS
+            and self._word(stop) == ";"
+            and self.t[first].line == self.t[stop].line
+        ):
+            return self.body_end(start, assign, resume=stop + 1)
+        return self.body_end(start, assign)
+
     def _helper(self, start: int) -> None:
         if start in self.bindings.groups:
             self._recursive(start)
             return
         assign = self._separator(start + 1)
-        if assign is not None and (end := self.body_end(start, assign)) is not None:
+        if assign is not None and (end := self._helper_end(start, assign)) is not None:
             self.continuations.add(end)
             self.initializers[start] = end
+            self.body_ends[start, assign] = end
             self._member(start + 1, assign, end)
             named = self._named(start + 1, assign, end) if self._word(assign) in {":=", "|"} else {}
             self.local(start, assign, named)

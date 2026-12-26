@@ -35,9 +35,17 @@ def through_alias(
     term: list[Token], name: str, source: list[Token], pos: int
 ) -> list[Token] | None:
     """Preserve a selector while following an alias back into its defining scope."""
-    if not source or source[0].kind != "ident" or opener(source):
+    if not source:
         return None
     path = canonical(term[pos].value)[len(name) :]
+    # A grouped receiver followed by a selector belongs to the saved
+    # function. Preserve the complete receiver, including its callback.
+    if not path and source[0].value == "(":
+        end = matching_pairs(source).get(0)
+        if end and end + 2 < len(source) and source[end + 1].value == ".":
+            return [*term[:pos], *source, *term[pos + 1 :]]
+    if source[0].kind != "ident" or opener(source):
+        return None
     if len(source) > 1 and (path or not atomic_arguments(arguments(source[1:]))):
         return None
     head = replace(term[pos], value=canonical(source[0].value) + path)

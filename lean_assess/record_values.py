@@ -4,13 +4,16 @@ from collections.abc import Callable, Iterator
 
 from .collection_context import surrounding
 from .collection_operands import LayoutReader
+from .constructor_types import input_shape
 from .identifiers import canonical, components
 from .input_roles import lambda_binders
 from .mapped_wrappers import unwrapped
 from .model import Token
 from .names import FieldType, Parameter, Shape
+from .record_origins import Initializers
 from .records import Projection
 from .sequence_literals import opener
+from .signature_terms import annotated
 from .syntax import outer_indices
 from .type_terms import group_indices, lambda_arrow
 from .value_scope import literal_type
@@ -92,13 +95,6 @@ def _wrapper(n: Projection, first: int, end: int, shape: Shape) -> bool:
     return len(values) == 1 and _supply(n, first, end, values[0], element)
 
 
-def record_inputs(n: Projection, start: int, stop: int) -> bool:
-    """Limit extra inference to short applications that actually contain a constructor."""
-    if not 1 < stop - start <= 512:
-        return False
-    return any(t.value in {"⟨", "{"} or t.value == "mk" for t in n.tokens[start:stop])
-
-
 def _receivers(n: Projection, start: int, stop: int) -> Iterator[tuple[int, int]]:
     """A trailing projection or pipe can consume the result of a complete application."""
     yield start, stop
@@ -110,14 +106,18 @@ def _receivers(n: Projection, start: int, stop: int) -> Iterator[tuple[int, int]
             yield i + 1, n.pairs[i]
 
 
-def inferred_operands(n: Projection, first: int, end: int) -> None:
+def inferred_operands(n: Projection, first: int, end: int, origins: Initializers) -> None:
     """A stored collection or a type argument can settle an unannotated input."""
     for a, b in _receivers(n, first, end):
-        if not record_inputs(n, a, b):
+        if not origins.relevant(a, b):
             continue
         term = n.tokens[a:b]
         reader = LayoutReader(n.scope_at(a), n.visible_types(term, a))
-        if a == first and (term[0].value == "let" or any(t.value in {"fun", "λ"} for t in term)):
+        if a > first and n.pairs.get(a - 1) == b:
+            part, typ = annotated(n.tokens[a - 1 : b + 1])
+            if typ and (shape := input_shape(reader.scope, typ, reader.env)):
+                _supply(n, a, b, part, shape)
+        if term[0].value == "let" or any(t.value in {"fun", "λ"} for t in term):
             context = surrounding(reader.scope, reader.env, term, reader.result(term))
             _targets(n, a, b, context)
         _targets(n, a, b, reader.expected(term))

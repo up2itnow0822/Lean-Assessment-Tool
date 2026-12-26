@@ -83,11 +83,23 @@ def _alternatives(steps: list[Token], fuel: int, nested: bool) -> Iterator[Tacti
         yield from _steps(branch, fuel, nested or bool(cuts))
 
 
+def _leading_step(steps: list[Token]) -> list[Token]:
+    """Drop only complete focus braces and the no-op in `by skip; exact x`."""
+    if steps[0].value == "{" and matching_pairs(steps).get(0) == len(steps) - 1:
+        return steps[1:-1]
+    if len(steps) > 1 and steps[0].value == "skip" and steps[1].value == ";":
+        return steps[2:]
+    return steps
+
+
 def _steps(steps: list[Token], fuel: int, nested: bool = False) -> Iterator[TacticBody]:
     """Inspect only terms, leaving tactic names and branch labels ungraded."""
     bindings: list[Binding] = []
     while fuel > 0 and (steps := ungroup(steps)):
         fuel -= 1
+        if (inner := _leading_step(steps)) is not steps:
+            steps = inner
+            continue
         if binding := local_binding(steps):
             bindings.append(binding)
             steps = binding[-1]

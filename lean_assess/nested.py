@@ -15,11 +15,11 @@ from .delayed import Delayed
 from .domain_names import TypeScopes
 from .free_names import Captures
 from .lambda_values import lambda_value
-from .lexer import CLOSE
 from .local_scopes import LocalScopes
 from .local_terms import (
     binding_separator,
     grouped_value,
+    hint_end,
     proof_head,
     term_end,
     uncertain_hypothesis,
@@ -33,22 +33,13 @@ from .recursion import RecursiveGroups
 from .recursive_layout import RECURSION_HINTS
 from .references import record_operations
 from .resolution import DATA
-from .result_bodies import ResultBodies
+from .result_bodies import ResultBodies, local_value
 from .show_terms import explicit_results, shown_proof
 from .syntax import LOCAL_BINDINGS, outer_indices
 from .term_opens import TermOpens, opened_span
-from .type_terms import codomain, matching_pairs, value_range
+from .type_terms import codomain, group_span, matching_pairs, value_range
 
 HTML_DATA = DATA | {"Html", "Lean.Html"}
-
-
-def _hint_end(tokens: list[Token], i: int) -> int:
-    for j in range(i + 1, len(tokens)):
-        if tokens[j].line > tokens[i].line and tokens[j].column <= tokens[i].column:
-            return j
-        if tokens[j].value in CLOSE and tokens[j].line == tokens[i].line:
-            return term_end(tokens, i)
-    return len(tokens)
 
 
 @dataclass
@@ -72,6 +63,8 @@ class Nested:
         self.semantic = Semantic() if self.deferred else self.program.semantic
         self.pairs = matching_pairs(self.tokens)
         self.field_targets: list[tuple[int, int, Shape]] = []
+        self.proof_inputs: set[Span] = set()
+        self.value_inputs: set[Span] = set()
         self.receiver_bindings: dict[int, Declaration] = {}
         self.type_scopes = TypeScopes.read(self.tokens, self.pairs, self.body, self.field_types)
         self._initializer_limits: dict[int, int] | None = None
@@ -155,16 +148,18 @@ class Nested:
         if first >= end:
             return
         if proof:
+            self.proof_inputs.add((first, end))
             self.hide(first, end)
             return
         if end <= self.body and (hole := direct_hole(self.tokens[first:end])):
             self.program.signature_holes.add(hole.start)
         if shape and not self.semantic.version:
             self.field_targets.append((first, end, shape))
-        while first < end and self.tokens[first].value == "(":
-            first += 1
+        first, end = group_span(self.tokens, self.pairs, first, end)
         if first < end:
             self.data.add(first)
+            if not shape and ResultBodies.candidate(self.tokens[first], end == first + 1):
+                self.value_inputs.add((first, end))
 
     def reorder(self, fields: list[tuple[int, int]]) -> None:
         """Named arguments produce holes in binder order, not spelling order."""
@@ -204,20 +199,13 @@ class Nested:
                 )
                 return end + int(end < len(tokens) and tokens[end].value == ";")
         if tokens[assign].value == ":=":
-            self.argument(assign + 1, len(tokens), False)
-            if tokens[assign + 1].value in {"fun", "λ", "("}:
-                head = tokens[i + 1 : assign]
-                result = next(
-                    (codomain(head[j + 1 :]) for j in outer_indices(head) if head[j].value == ":"),
-                    [],
-                )
-                lambda_value(self, assign + 1, bool(result and result[0] in DATA))
+            value = local_value(self, i, assign, self.hypotheses)
+            if value and not self.semantic.version:
+                self.input_paths.inputs({value}, self.data)
         return i + 1
 
     def _proof_end(self, start: int, rhs: int) -> int:
-        # Begin at the assignment. A comma in a quantified hypothesis
-        # belongs to its type. The value can have commas of its own,
-        # including witness lists, braced tactics and constructor terms.
+        # Skip the quantified type and respect witness lists inside tactics.
         t = self.tokens
         if t[rhs].value == "by" and rhs + 1 < len(t) and t[rhs + 1].value != "{":
             return term_end(t, rhs, binding=t[start])
@@ -251,15 +239,20 @@ class Nested:
 
     def _whole_evidence(self, first: int, end: int) -> bool:
         first, end = opened_span(self, first, end)
-        term = self.tokens[first:end]
-        if not term:
+        if first >= end:
             return False
-        if contains(self.initial, term[0].start):
+        start = self.tokens[first].start
+        if contains(self.initial, start):
             # A proof may just be the first operand of a computation.
-            pos = bisect_right(self.initial, term[0].start, key=lambda span: span[0]) - 1
-            return self.initial[pos][1] >= term[-1].end
+            pos = bisect_right(self.initial, start, key=lambda span: span[0]) - 1
+            return self.initial[pos][1] >= self.tokens[end - 1].end
+        # Beyond proof_term's local inference limit, avoid copying every nested tail.
+        if end - first > 96:
+            i, j = group_span(self.tokens, self.pairs, first, end)
+            if i < j and self.tokens[i].value in LOCAL_BINDINGS:
+                return False
         return self.proof_term(first, end) or shown_proof(
-            term, self.scope_at(first), self.binders, self.local_types
+            self.tokens[first:end], self.scope_at(first), self.binders, self.local_types
         )
 
     def _suffices(self, i: int) -> None:
@@ -317,7 +310,7 @@ class Nested:
     def _step(self, i: int, bindings: RecursiveGroups) -> int:
         t = self.tokens[i]
         if t.value in RECURSION_HINTS:
-            return _hint_end(self.tokens, i)
+            return hint_end(self.tokens, i)
         if i in self.recursive:
             return i + 1
         if t.value in {"have", "let"}:
@@ -338,7 +331,10 @@ class Nested:
     def _callbacks(self, bindings: RecursiveGroups, typ: list[Token]) -> None:
         semantic = self.semantic
         if not semantic.version:
-            Callbacks(self, bindings).project(typ, self.inherited)
+            calls = Callbacks(self, bindings)
+            calls.project(typ, self.inherited)
+            # Reuse only the same binder and assignment when excluding its proof.
+            self.hypotheses.body_ends = calls.body_ends
             return
         skipped = within(semantic.skipped_actions, self.tokens)
         if not skipped:
@@ -417,8 +413,6 @@ class Nested:
         delayed = not self.semantic.version and any(
             t.value in {"finally", "refine", "refine'"} for t in self.tokens
         )
-        # Native ranges already include elaborated argument positions, even when
-        # implicit parameters are supplied explicitly or reordered by name.
         args = None
         self.returned_data = explicit_results(self, self.local_types, bool(self.semantic.version))
         if not self.semantic.version:
@@ -431,6 +425,10 @@ class Nested:
         if args:
             args.supplied(self.field_targets)
             args.list_arguments(self.data)
+            self.input_paths = args.paths
+            origins = args.scopes.record_origins.include(self.hypotheses.body_ends)
+            args.paths.inputs(self.value_inputs, self.data, origins)
+            origins.proofs(self.proof_inputs, self.value_inputs, self.hypotheses.body_ends)
         self.initial = merge_spans(self.spans)
         if delayed and args:
             Delayed(
@@ -438,8 +436,7 @@ class Nested:
             ).project()
             self.initial = merge_spans(self.spans)
         if self.props.variables:
-            # Even a local proof can introduce a section parameter. Keep
-            # only its free variable names, never proof tokens for scoring.
+            # Keep free section names introduced in a proof without scoring its tokens.
             self.captured = Captures(self).collect(self.props.variables, bindings)
         spans = self._finish(bindings)
         if record is not None:

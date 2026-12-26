@@ -378,6 +378,10 @@ class DirectCalls(FunctionValues):
                 inputs = as_value(inputs, explicit)
                 explicit = False
             args, i = self._collect(right, end, head.line, indent, len(inputs))
+            # In a field implementation like getElem xs i h := ..., these
+            # names are binders. No call to the similarly named function occurs.
+            if self._word(i) == ":=":
+                return
             if explicit and not self._fits((first, end), left, i, args, inputs):
                 return
             left = self._piped(first, left, i, args)

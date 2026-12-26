@@ -9,13 +9,14 @@ from .application_terms import application, application_groups
 from .case_terms import separate
 from .case_values import subject
 from .collection_types import method_owner
+from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical, first_component, parent_name
 from .library import LIBRARY
 from .mapped_wrappers import piped_method
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters
 from .prop_types import PropNames
-from .sequence_literals import opener
+from .sequence_literals import index_at, indices, opener
 from .type_arguments import signature_of
 from .type_terms import group_indices, matching_pairs, ungroup
 from .value_scope import complete_application, literal_receiver
@@ -48,11 +49,14 @@ _LOOKUPS = _FALLBACKS + tuple(
         "Vector.get",
         "Vector.head",
         "Vector.back",
+        "GetElem.getElem",
     )
 )
 # For Vector.head/back the receiver is the final explicit argument. The
 # last remaining implicit proof identifies the method after dot notation.
 _VECTOR = tuple(LIBRARY.declarations["Vector." + name].inputs[-2] for name in ("head", "back"))
+# The instance method has no dot receiver. Its first explicit input is the collection.
+_INDEXED = LIBRARY.declarations["GetElem.getElem"].inputs[-3]
 
 
 def lookup_slots(slots: Parameters) -> bool:
@@ -127,7 +131,7 @@ def selected_inputs(
     """A fallback has the element type. A nonempty lookup takes a proof instead."""
     fallback: list[Token] = []
     for slot, arg in matched:
-        if slot.receiver:
+        if slot.receiver or slot is _INDEXED:
             receiver = Receiver(arg)
         if slot is slots[-1] and any(slot is key for key in _FALLBACKS):
             fallback = arg
@@ -160,6 +164,14 @@ class Access(NamedTuple):
     args: list[list[Token]]
 
 
+def _projections(tokens: list[Token], end: int) -> int:
+    """A numeric field can precede the selected function, as in pair.2.1[i]."""
+    limit = min(len(tokens), end + DOMAIN_LIMIT)
+    while end + 1 < limit and tokens[end].value == "." and tokens[end + 1].kind == "number":
+        end += 2
+    return end
+
+
 def indirect_head(tokens: list[Token], start: int, pairs: dict[int, int]) -> tuple[int, int] | None:
     """Keep an adjacent index or a zero-argument projection with its value.
 
@@ -167,16 +179,17 @@ def indirect_head(tokens: list[Token], start: int, pairs: dict[int, int]) -> tup
     consuming it. A direct index already yields the selected function.
     """
     first = opener(tokens, start)
-    end = pairs.get(first, first) + 1
+    end = _projections(tokens, pairs.get(first, first) + 1)
     if end >= len(tokens):
         return None
-    if tokens[end].value == "[" and end in pairs and tokens[end - 1].end == tokens[end].start:
-        end = pairs[end] + 1
-        if end == len(tokens) or tokens[end].value not in {"!", "?"}:
+    if index_at(tokens, pairs, end):
+        marker = ""
+        for stop, suffix in indices(tokens, pairs, end):
+            if stop - start > DOMAIN_LIMIT:
+                return None
+            end, marker = stop, suffix
+        if marker != "?":
             return end, end
-        if tokens[end].value == "!":
-            return end + 1, end + 1
-        end += 1
     elif (
         end + 1 < len(tokens)
         and tokens[end].value == "."

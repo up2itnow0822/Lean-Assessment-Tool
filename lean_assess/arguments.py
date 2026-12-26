@@ -17,11 +17,11 @@ from .local_scopes import LocalScopes
 from .local_terms import binding_separator
 from .model import Token
 from .names import Parameter, Shape
+from .record_origins import Initializers
 from .record_values import (
     body_type,
     inferred_operands,
     project_elements,
-    record_inputs,
     resolve_path,
     resolve_type,
     update_start,
@@ -91,6 +91,7 @@ class ResultScopes(LocalScopes):
     def __init__(self, projection: Projection):
         super().__init__(projection)
         self.inner: dict[int, Result] = {}
+        self.record_origins = Initializers(projection)
         self.previous: dict[int, int] = {}
 
     def result(self, typ: list[Token], tail: list[str], end: int) -> Result:
@@ -122,6 +123,7 @@ class ResultScopes(LocalScopes):
             # the outermost complete binding, including a possible separator.
             after = stop + int(self._word(stop) == ";")
             self.previous.setdefault(after, start)
+            self.record_origins.add(start + 1, assign, stop)
         header = self.t[start + 1 : assign]
         k = next((i + 1 for i in outer_indices(header) if header[i].value == ":"), len(header))
         typ = header[k:]
@@ -227,6 +229,7 @@ class Arguments:
                     # Peel the monad once. A payload can itself be a container.
                     self.n.argument(i, j, False, resolve_type(self.n, shape.sequence[1]))
                     continue
+                self.scopes.record_origins.follow(i, j, shape)
                 project_elements(self.n, i, j, shape)
                 if self._word(i) in {"⟨", "{"} and self.pairs.get(i) != j - 1:
                     continue
@@ -333,9 +336,9 @@ class Arguments:
             self.n.argument(i + 1, self._limit(i + 1), True)
         elif vector_suffix(self.t, i, len(self.t)):
             if name == "#":
-                # Data positions need only the leading token. Never rescan
-                # the remaining chain of suffixes at each numeric width.
-                self.n.argument(i + 1, len(self.t), False)
+                # A width can be a complete group before the next argument.
+                # Use its known end without rescanning a chain of suffixes.
+                self.n.argument(i + 1, self.pairs.get(i + 1, i + 1) + 1, False)
                 return
             scope = self.n.scope_at(i)
             if scope.namespace.startswith("BitVec.") or "BitVec." in scope.opened.scopes():
@@ -397,9 +400,9 @@ class Arguments:
             # the value, even though its tactics may close fields of that value.
             end = self.paths.expression_end(i, active.end)
             self.n.argument(i, end, False, active.shape)
-        elif not active.wrapper and record_inputs(self.n, i, active.end):
+        elif not active.wrapper and self.scopes.record_origins.relevant(i, active.end):
             for a, b in self.paths.direct(i, self.paths.expression_end(i, active.end)):
-                inferred_operands(self.n, a, b)
+                inferred_operands(self.n, a, b, self.scopes.record_origins)
         self._expected(i, active.shape, active.wrapper)
 
     def _results(self, root: Result) -> Iterator[tuple[int, Result | None, Result | None, Result]]:

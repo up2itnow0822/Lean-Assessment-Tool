@@ -1369,3 +1369,21 @@ intermediate candidates, the review findings and the regression studies.
   list literals. Editing the proofs preserved scores and direct
   references. Lean confirmed both excluded proofs on the `p.copy`
   line in the module example `EqnOptWalk.drop`.
+- Held the next candidate after both reviews. A local record could
+  acquire its type at a later call, including a saved getter. An
+  explicit bounds proof or a tuple projection could lose the selected
+  function's input types. In a separate case a numeric literal touched
+  a symbol and appeared in an excerpt.
+- Replayed 48 review files during development. Each reader located
+  3,451 missing values and 1,798 process references in programs,
+  matched 5,024 labeled method links and checked 240 exports. The
+  2,023 executable checks agreed with Lean. Further tests use 2,556
+  concrete totals, including 256 calls through nested projections.
+  Lean accepted every total.
+- Verified 104 more local calculations in both readers. In 68 a
+  later use supplies a record type. The other 36 distinguish saved
+  amounts from proof helpers, including rebinding and direct `exact`
+  steps. Lean rejected three draft examples with punctuation inside
+  an unbraced tactic sequence. Grouping the tactics fixed the examples
+  and preserved Lean's rule for semicolons. The [worked lookup](docs/record-inputs.md#where-does-a-saved-lookup-get-its-amount)
+  places the missing amount between two proofs and checks the bill.

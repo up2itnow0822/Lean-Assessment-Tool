@@ -16,6 +16,7 @@ from .names import Declaration, Exports, FieldType, Shape
 from .prop_types import PropNames
 from .record_bindings import binding_source, function, invocation_inputs, named
 from .record_calls import supplied_to
+from .record_lambdas import record_lambda
 from .record_sequences import SequenceSelection
 from .sequence_literals import index_at, opener
 from .type_terms import Binding, group_indices, local_binding, matching_pairs, ungroup
@@ -76,6 +77,16 @@ def _bound(
     key, head, typ, rhs, body = binding
     if key in {"", "_"} or head or typ:
         return
+    if (fn := record_lambda(scope, env, rhs, local_inputs)) and fn.pending:
+        yield from invocation_inputs(scope, env | {canonical(key): fn.pending}, body, local_inputs)
+        return
+    yield from _initializer(scope, env, binding, shape)
+
+
+def _initializer(
+    scope: PropNames, env: Exports, binding: Binding, shape: Shape | None
+) -> Iterator[Target]:
+    key, _, _, rhs, body = binding
     value = _container(scope, env, rhs)
     receiver = (value, shape) if value else None
     result, written = binding_source(scope, env, key, body, local_inputs, receiver)
@@ -172,6 +183,9 @@ def surrounding(
     if term[0].value == "let" and (binding := local_binding(term)):
         yield from _bound(scope, env, binding, shape)
         return
+    if fn := record_lambda(scope, env, term, local_inputs):
+        yield from fn.supplied(shape)
+        return
     if (parts := invoke(scope, term)) and not parts[2]:
         params, body, _ = parts
         if len(params) == 1:
@@ -179,9 +193,5 @@ def surrounding(
         if shape:
             yield body, shape
         return
-    if not shape:
-        return
-    if literal := _literal(scope, env, term, shape):
-        yield from literal
-        return
-    yield from _operands(scope, term, shape)
+    if shape:
+        yield from _literal(scope, env, term, shape) or _operands(scope, term, shape)

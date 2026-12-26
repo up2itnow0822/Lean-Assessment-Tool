@@ -60,7 +60,9 @@ def term_end(
     ends = set(CLOSE)
     if not binding:
         ends.add(",")
-    if local:
+    # A braced tactic can finish an untyped local before the next call.
+    # An unbraced tactic may still be using a semicolon for sequencing.
+    if local or (base.value == "by" and i + 1 < len(tokens) and tokens[i + 1].value == "{"):
         ends.add(";")
     indent = _indent(tokens, i, local, binding)
     for j in range(i + 1, len(tokens)):
@@ -68,6 +70,15 @@ def term_end(
         if not depth and (t.value in ends or (t.line > base.line and t.column <= indent)):
             return j
         depth += int(t.value in OPEN) - int(t.value in CLOSE)
+    return len(tokens)
+
+
+def hint_end(tokens: list[Token], i: int) -> int:
+    for j in range(i + 1, len(tokens)):
+        if tokens[j].line > tokens[i].line and tokens[j].column <= tokens[i].column:
+            return j
+        if tokens[j].value in CLOSE and tokens[j].line == tokens[i].line:
+            return term_end(tokens, i)
     return len(tokens)
 
 

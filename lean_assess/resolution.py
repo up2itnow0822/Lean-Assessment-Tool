@@ -272,6 +272,8 @@ class Resolution:
         if receiver is None:
             if decl := self._find(name, None):
                 return decl.inputs
+            if name.removeprefix("_root_.") == "getElem":
+                return LIBRARY.declarations["GetElem.getElem"].inputs
             # A named, explicitly typed value may supply the receiver.
             # A function returning that type still needs its own inputs.
             if value := self._named_value(name):

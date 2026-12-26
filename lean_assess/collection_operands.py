@@ -395,6 +395,12 @@ class LayoutReader:
         elif stage := staged_call(self.scope, term):
             yield from self.resumed(*stage, shape)
             yield from staged_inputs(self.scope, self.env, stage)
+        elif entry and (sig := layouts().get(entry.call.name)) and _has_fallback(sig):
+            # A named fallback is already bound when the index is still missing.
+            # Only the supplied inputs constrain it, never a later result coercion.
+            pending = match_layout(sig, *entry)
+            if pending and pending.missing and not pending.rest:
+                yield from self._layouts(term, entry, pending.values, UNKNOWN, depth)
 
 
 def local_inputs(

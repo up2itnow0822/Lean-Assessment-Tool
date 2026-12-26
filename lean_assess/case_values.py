@@ -34,6 +34,7 @@ from .model import Token
 from .names import Declaration, Exports, TypeArguments
 from .operator_results import numeral, operator_result
 from .selected_values import (
+    INDEXERS,
     accessor,
     apply_value,
     core_value,
@@ -327,7 +328,7 @@ def _prefix(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> D
     if len(term) <= offset + 1 or term[offset].kind != "ident":
         return None
     name = canonical(term[offset].value)
-    if "." not in name:
+    if "." not in name and name not in INDEXERS:
         return None
     call = Call(name, operands(term[offset + 1 :]), bool(offset))
     return accessor(scope, env, call, lambda t: subject(scope, env, t, depth + 1))

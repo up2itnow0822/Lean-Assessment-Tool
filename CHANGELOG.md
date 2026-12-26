@@ -48,6 +48,12 @@
   without a written result type. Preserve field order inside pairs
   and multi-input callbacks. Check an index supplied to `List.get`
   while excluding its bounds proof.
+- Resolve the field order of a local record when a later use supplies
+  its type. Follow calls through explicit bounds proofs, tuple projections
+  and saved lookups. [Find the missing charge](docs/record-inputs.md#where-does-a-saved-lookup-get-its-amount)
+  among three identical blanks. Track a local number or proof through
+  a second name. Keep numeric and Boolean literals masked
+  in excerpts when they touch a symbol.
 - Trace missing numbers through conditions, folds, lookups and recursion
   inside types. Recognize data goals recorded by Lean even if the same
   function already has an error in its body. Keep named input labels

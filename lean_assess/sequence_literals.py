@@ -36,18 +36,31 @@ def index_at(tokens: list[Token], pairs: dict[int, int], i: int) -> bool:
     )
 
 
+def _bound_end(term: list[Token], pairs: dict[int, int], mark: int) -> int:
+    """The proof in xs[i]'h belongs to the lookup, including a grouped tactic."""
+    proof = mark + 1
+    if proof >= len(term):
+        return mark
+    if term[proof].value == "?":
+        proof += 1
+    if proof in pairs:
+        return pairs[proof] + 1
+    if proof < len(term) and term[proof].kind == "ident":
+        return proof + 1
+    return mark
+
+
 def indices(term: list[Token], pairs: dict[int, int], end: int) -> Iterator[tuple[int, str]]:
     """Each adjacent index has its own optional marker, as in bins[i]![j]?."""
     while index_at(term, pairs, end):
         end = pairs[end] + 1
         marker = ""
-        if (
-            end < len(term)
-            and term[end - 1].end == term[end].start
-            and term[end].value in {"!", "?"}
-        ):
-            marker = term[end].value
-            end += 1
+        if end < len(term) and term[end - 1].end == term[end].start:
+            if term[end].value in {"!", "?"}:
+                marker = term[end].value
+                end += 1
+            elif term[end].value == "'":
+                end = _bound_end(term, pairs, end)
         yield end, marker
 
 

@@ -48,6 +48,7 @@ class LocalScopes:
         self.t = projection.tokens
         # Nested, incomplete input can cause repeated visits to the same tail.
         self.initializers: dict[int, int] = {}
+        self.body_ends: dict[tuple[int, int], int] = {}
         self.action_ends: dict[int, int] = {}
         self.tails: dict[tuple[int, int, bool, int], int] = {}
         self.fallbacks: set[int] = set()
@@ -69,8 +70,10 @@ class LocalScopes:
             first += 1
         return min(first, len(self.t) - 1)
 
-    def body_end(self, base: int, separator: int) -> int | None:
+    def body_end(self, base: int, separator: int, *, resume: int | None = None) -> int | None:
         """Only a comma following the equation body can precede another helper."""
+        if (stop := self.body_ends.get((base, separator))) is not None:
+            return stop
         # An inline "let rec" can be farther right than the entire next
         # line. Respect the first term or pattern before testing indentation.
         if self._word(separator) in ASSIGNMENTS and self._word(separator + 1) == "show":
@@ -82,7 +85,7 @@ class LocalScopes:
         first = self._body_start(separator)
         column = min(self.t[base].column, self.t[first].column)
         body = Body(self.t[first], column)
-        i = separator
+        i = separator if resume is None else resume
         while i < len(self.t):
             self.remaining -= 1
             if self.remaining < 0:
