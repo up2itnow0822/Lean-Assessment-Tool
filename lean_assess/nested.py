@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
 from copy import copy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .applications import Signature
+from .argument_defaults import initializers, local_defaults
 from .arguments import Arguments, lambda_value
-from .callbacks import BinderScope, Callbacks
+from .callbacks import Callbacks
 from .delayed import Delayed
-from .domain_names import TypeScopes, default_values
+from .domain_names import TypeScopes
 from .free_names import Captures
 from .lexer import CLOSE
 from .local_scopes import LocalScopes
@@ -121,14 +122,10 @@ class Nested:
         if a < b:
             self.spans.append((self.tokens[a].start, self.tokens[b - 1].end))
 
-    def defaults(self) -> None:
+    def defaults(self, result: list[Token]) -> None:
         """Review each default as a term in the scope of earlier parameters."""
-        scope = BinderScope(self.props)
         self.default_ends: dict[int, int] = {}
-        for binder, first, end, typ, earlier in default_values(
-            self.tokens[: self.body], self.parameters_start, self.parameters_end
-        ):
-            scope.extend(earlier)
+        for scope, binder, first, end, typ in initializers(self, result):
             self.default_ends[first] = end
             native = self.semantic.proof_defaults.get(binder)
             if native or (native is None and typ and self.props.proposition(typ, scope.local)):
@@ -141,11 +138,12 @@ class Nested:
                 self.hide(first, end)
                 continue
             self.program.argument_defaults.update(t.start for t in self.tokens[first:end])
-            # Only the assignment precedes this expression. Its header has
-            # no binders, so projecting it cannot recursively add defaults.
+            # A parenthesized optParam value also needs a neutral separator.
+            # Its carrier or label belongs to the enclosing expression.
+            separator = replace(self.tokens[first - 1], value=":=", kind="symbol")
             sub = Nested(
                 self.program,
-                self.tokens[first - 1 : end],
+                [separator, *self.tokens[first:end]],
                 1,
                 self.props,
                 self.props,
@@ -412,7 +410,8 @@ class Nested:
 
     def _signature(self, typ: list[Token]) -> list[str]:
         """Project default values before visiting the body."""
-        self.defaults()
+        self.defaults(typ)
+        local_defaults(self, self.semantic.proof_defaults)
         tail = codomain(typ)
         if "×" in tail or tail[:1] == ["Prod"]:
             self._pair()

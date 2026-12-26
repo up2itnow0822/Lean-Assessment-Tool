@@ -13,7 +13,7 @@ from .application_terms import Inputs, applied_lambda
 from .case_terms import Arm, alternatives
 from .case_values import declared, introductions, projected
 from .domain_names import supported_signature
-from .identifiers import canonical
+from .identifiers import canonical, first_component
 from .input_roles import binder_fields, input_domain
 from .local_terms import proof_value
 from .model import Span, Token
@@ -22,10 +22,9 @@ from .nested import Nested
 from .resolution import LIBRARY, PRIMITIVES
 from .signature_roles import bound_value, shared_roles
 from .signature_terms import (
-    COMPARISONS,
-    RELATIONS,
     Binders,
     Call,
+    Equation,
     annotated,
     application,
     equations,
@@ -34,6 +33,21 @@ from .signature_terms import (
 )
 from .type_arguments import matched_operands, partition_arguments, result_operands, signature_of
 from .type_terms import Binding, local_binding, typed_binders
+
+# The Lean classes for order and membership take values in Type, not
+# arbitrary Sorts. A proof may still occur inside one of those values.
+_DATA_RELATIONS = {
+    "LT.lt",
+    "GT.gt",
+    "LE.le",
+    "GE.ge",
+    "Dvd.dvd",
+    "Membership.mem",
+    "Subset",
+    "SSubset",
+    "HasSubset.Subset",
+    "HasSSubset.SSubset",
+}
 
 
 def _inputs(call: Call, decl: Declaration) -> Parameters:
@@ -153,6 +167,13 @@ class _Operands:
             if not slot.nested and (role := types.get(slot.variable)) is not None
         }
 
+    def _parameters(self, call: Call, decl: Declaration) -> Parameters:
+        # In (s.slice a b h).Pos the receiver is already supplied. Counting
+        # it again would hide the dot and keep h in a program signature.
+        if "." in call.name and any(p.receiver for p in decl.inputs):
+            return self.n.props.call(call.name, self.local)
+        return _inputs(call, decl)
+
     def _indirect(
         self,
         call: Call,
@@ -168,7 +189,9 @@ class _Operands:
         """
         roles = {
             _key(arg): slot.proof
-            for slot, arg in matched_operands(_inputs(call, decl), call.args, call.explicit)
+            for slot, arg in matched_operands(
+                self._parameters(call, decl), call.args, call.explicit
+            )
         }
         if sig:
             roles.update(self._typed_slots(call, sig))
@@ -271,30 +294,41 @@ class _Operands:
                 visible.local[canonical(name)] = declared(self.n.props, typ, visible.local)
         return visible
 
+    def _relation(self, call: Call) -> bool:
+        if call.name.removeprefix("_root_.") not in _DATA_RELATIONS:
+            return False
+        if first_component(call.name) in self.local or self.n.props._visible(call.name):
+            return False
+        named, positional = partition_arguments(call.args)
+        for value in (*positional, *named.values()):
+            self.read(value, False)
+        return True
+
     def domain(self, domain: list[Token]) -> None:
-        comparisons = list(equations(domain))
-        # Start at a type application. Let each input set its own role
-        # so the comma in ∀ n : Nat, T cannot introduce a data pair.
-        if (
-            not comparisons
-            and any(t.value in {"sorry", "admit"} for t in domain)
-            and (call := application(domain))
-        ):
-            self._call(domain, call, None, 0)
-        for eq in comparisons:
+        for eq in equations(domain):
             visible = self._bound(eq.binders)
-            shared = (
-                self.n.props.role(eq.domain, visible.local)
-                if eq.domain and eq.homogeneous
-                else None
-            )
-            visible = replace(visible, roles=shared_roles(eq, self.n.props, visible.local))
-            results = [visible.read(term, shared) for term in eq.terms]
-            # Both sides of Eq or Ne inhabit the same type. HEq allows two
-            # different types, so a known proof cannot decide its other side.
-            if eq.homogeneous and any(results):
+            if eq.relation and not self.n.props.notation.defines(eq.relation):
                 for term in eq.terms:
-                    self.hide(term)
+                    visible.read(term, False)
+                continue
+            if eq.call and visible._relation(eq.call):
+                continue
+            if eq.call:
+                # An index may be a program call with proof inputs even in
+                # a complete signature. The type constructor sets their roles.
+                visible._call(eq.terms[0], eq.call, None, 0)
+                continue
+            visible._compare(eq)
+
+    def _compare(self, eq: Equation) -> None:
+        shared = self.n.props.role(eq.domain, self.local) if eq.domain and eq.homogeneous else None
+        visible = replace(self, roles=shared_roles(eq, self.n.props, self.local))
+        results = [visible.read(term, shared) for term in eq.terms]
+        # Both sides of Eq or Ne inhabit the same type. HEq allows two
+        # different types, so a known proof cannot decide its other side.
+        if eq.homogeneous and any(results):
+            for term in eq.terms:
+                self.hide(term)
 
 
 def signature_proofs(n: Nested, result: list[Token]) -> None:
@@ -302,10 +336,7 @@ def signature_proofs(n: Nested, result: list[Token]) -> None:
     head = n.tokens[n.parameters_start : n.parameters_end]
     if not supported_signature(head, result):
         return
-    holes = any(t.value in {"sorry", "admit"} for t in head + result)
-    if not holes and (
-        n.semantic.version or not any(t.value in COMPARISONS | RELATIONS for t in head + result)
-    ):
+    if n.semantic.version and not any(t.value in {"sorry", "admit"} for t in head + result):
         return
     local: Exports = {}
     for fields, _ in binder_fields(head):

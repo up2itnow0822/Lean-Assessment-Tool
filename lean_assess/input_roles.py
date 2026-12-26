@@ -11,7 +11,7 @@ from .domain_names import mentioned, parameter_group
 from .identifiers import canonical, first_component
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters, Uses, Variable
-from .specialization import optional_type
+from .specialization import optional_parts
 from .syntax import LOCAL_BINDINGS, signature_tokens
 from .type_terms import (
     ARROWS,
@@ -68,14 +68,11 @@ def input_domain(
     scope: InputScope, domain: list[Token], local: Exports
 ) -> tuple[list[Token], list[Token]]:
     """The first argument of optParam is the type, its default is a separate value."""
-    if not optional_type(domain):
-        return domain, []
-    body = ungroup(domain)
-    name = canonical(body[0].value)
-    if name in local or not scope.standard_optional(name):
-        return domain, []
-    close = matching_pairs(body).get(1, 1)
-    return body[1 : close + 1], body[close + 1 :]
+    if parts := optional_parts(domain):
+        name, carrier, value = parts
+        if name not in local and scope.standard_optional(name):
+            return carrier, value
+    return domain, []
 
 
 def with_default(

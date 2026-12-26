@@ -22,6 +22,7 @@ from .type_terms import (
     ungroup,
 )
 
+_ORDER = {"<", ">", "≤", "≥", "<=", ">=", "∣", "⊆", "⊂", "⊇", "⊃", "∈", "∉"}
 COMPARISONS = {"=", "≠", "≍"}
 RELATIONS = {"Eq", "Ne", "HEq"}
 _LOGIC = {"∧", "∨", "↔", "<->", "→", "->"}
@@ -35,6 +36,8 @@ class Equation(NamedTuple):
     homogeneous: bool
     domain: list[Token]
     binders: Binders = ()
+    call: Call | None = None
+    relation: str = ""
 
 
 def annotated(term: list[Token]) -> tuple[list[Token], list[Token]]:
@@ -110,11 +113,18 @@ def branches(term: list[Token]) -> list[list[Token]]:
 
 
 def _direct(term: list[Token], outer: list[int]) -> Equation | None:
+    if len(term) <= 1:
+        return None
     for i in outer:
-        if term[i].value in COMPARISONS:
-            return Equation([term[:i], term[i + 1 :]], term[i].value != "≍", [])
+        op = term[i].value
+        if op in COMPARISONS:
+            return Equation([term[:i], term[i + 1 :]], op != "≍", [])
+        if op in _ORDER:
+            return Equation([term[:i], term[i + 1 :]], False, [], relation=op)
     app = application(term)
-    return _explicit(app) if app else None
+    if not app or not app.args:
+        return None
+    return _explicit(app) or Equation([term], False, [], call=app)
 
 
 def _quantified(term: list[Token], outer: list[int]) -> int | None:
@@ -160,10 +170,10 @@ def equations(domain: list[Token]) -> Iterator[Equation]:
             pending.extend(_conditions(term, bindings))
         elif children := list(_logical_parts(term, outer)):
             pending.extend((child, bindings) for child in children)
-        elif eq := _direct(term, outer):
-            yield eq._replace(binders=bindings)
         elif term[0].value in {"And", "Or", "Iff"}:
             pending.extend((child, bindings) for child in atoms(term[1:]))
+        elif eq := _direct(term, outer):
+            yield eq._replace(binders=bindings)
 
 
 def _fields(inner: list[Token]) -> Iterator[list[Token]]:

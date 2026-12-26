@@ -10,6 +10,7 @@ from .identifiers import canonical
 from .model import Token
 from .names import Arity, Declaration, TypeParameter
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS
+from .type_arguments import partition_arguments
 from .type_terms import (
     ARROWS,
     arrow_domains,
@@ -31,14 +32,44 @@ class Argument:
     optional: bool = False
 
 
+def _operands(body: list[Token]) -> list[list[Token]]:
+    """Two arguments, allowing a unary sign or anonymous constructor."""
+    pairs = matching_pairs(body)
+    slots = group_indices(body, pairs, 1, len(body))
+    if len(slots) == 3 and body[slots[1]].value in {"-", ".", "@"}:
+        return [body[1 : slots[1]], body[slots[1] :]]
+    if len(slots) != 2:
+        return []
+    return [body[i : pairs.get(i, i) + 1] for i in slots]
+
+
+def optional_parts(typ: list[Token]) -> tuple[str, list[Token], list[Token]] | None:
+    """Read the carrier and initializer in declaration order, including labels."""
+    body = ungroup(typ)
+    if body and body[0].value == "@":
+        body = body[1:]
+    if len(body) < 3:
+        return None
+    name = canonical(body[0].value)
+    kind = name.removeprefix("_root_.")
+    if kind not in {"optParam", "autoParam"}:
+        return None
+    labels = ["α", "default" if kind == "optParam" else "tactic"]
+    inputs, positional = partition_arguments(_operands(body))
+    for label in labels:
+        if label not in inputs:
+            value = next(positional, None)
+            if not value:
+                return None
+            inputs[label] = value
+    if set(inputs) != set(labels):
+        return None
+    return name, inputs[labels[0]], inputs[labels[1]]
+
+
 def optional_type(typ: list[Token]) -> bool:
     """Lean.Elab.App accepts optParam and autoParam at an ordinary call."""
-    body = ungroup(typ)
-    if len(body) < 3 or body[0].value.removeprefix("_root_.") not in {"optParam", "autoParam"}:
-        return False
-    # In `optParam Nat 0 → Nat` the parameter itself is a function.
-    atoms = group_indices(body, matching_pairs(body), 1, len(body))
-    return len(atoms) == 2 or (len(atoms) == 3 and body[atoms[1]].value in {"-", ".", "@"})
+    return optional_parts(typ) is not None
 
 
 def _group(tokens: list[Token]) -> Iterator[Argument]:

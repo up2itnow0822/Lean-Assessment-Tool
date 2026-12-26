@@ -382,8 +382,9 @@ class Resolution:
         return _select(possible, supplied) if possible else None
 
     def standard_optional(self, name: str) -> bool:
-        """A visible declaration can shadow Lean's optParam or autoParam."""
-        return name.startswith("_root_.") or self._find(name, None) is None
+        return name.startswith("_root_.") or (
+            self.section_variable(name) is None and self._find(name, None) is None
+        )
 
     def standard_conditional(self, name: str) -> bool:
         """A namespace, open alias or variable can introduce a different ite."""
