@@ -20,6 +20,9 @@ def fee (p : Price) (extra : Nat := 2) (km : Nat) (proof : True) : Nat := extra 
 def swap : Price → Total := fun p km h => p h km
 def add (extra : Nat) (p : Price) : Total := fun km h => extra + p h km
 def keep {α : Type} (item : α) := item
+def catalog (_ : Nat) : List Price := route
+def single (_ : Nat) : Option Price := rate
+def reversePrice (p : Price) : Option Total := some (swap p)
 def receipt := 45
 """
 
@@ -47,7 +50,32 @@ FEES = (
 )
 
 
+def collected():
+    for expr, amount in [
+        ("catalog 1 ++ [localFare]", 18),
+        ("[localFare] ++ catalog 2", 18),
+        ("([] : List Price) ++ catalog 2", 9),
+        ("catalog 2 ++ ([] : List Price)", 9),
+        ("List.replicate 2 localFare", 18),
+        ("List.replicate (a := localFare) 2", 18),
+        ("List.singleton localFare", 9),
+        ("@List.replicate Price 2 localFare", 18),
+        ("Array.replicate (v := localFare) 2", 18),
+        ("batch ++ #[localFare]", 18),
+        ("(catalog 2).toArray.toList", 9),
+        ("(catalog 2).toArray.toList.map id", 9),
+        ("if true then catalog 1 else []", 9),
+        ("if false then [] else catalog 2", 9),
+    ]:
+        yield expr, "sum", amount, False
+    yield "Vector.replicate (v := localFare) 2", "toList.sum", 18, False
+    yield "if true then single 1 else none", "getD 0", 9, False
+    yield "if false then none else single 1", "getD 0", 9, False
+    yield "(single 1).bind (fun p => (reversePrice p).map id)", "getD 0", 9, True
+
+
 def carriers():
+    yield from collected()
     for expr, total in FEES:
         yield expr, "sum", total, True
     yield "rate.bind (fun f => some (fee f 4))", "getD 0", 13, True
@@ -80,14 +108,38 @@ def programs(repaired):
     return "\n".join(lines) + "\n", missing
 
 
+def chains(depth, repaired):
+    """A mapper can change the order of a proof and a distance at either end."""
+    lines: list[str] = [*RATES.splitlines()]
+    expected = []
+    proof = "True.intro" if repaired else "(let _privateEntry := receipt; sorry)"
+    amount = "6" if repaired else "(by exact sorry)"
+    for idx, (first, last) in enumerate(
+        (("id", "id"), ("swap", "id"), ("id", "swap"), ("_root_.id", "id"))
+    ):
+        shadow = idx == 3
+        repeat = "_root_.id" if shadow else "id"
+        prefix = "(" * (depth + 2) + "route).map " + first
+        item = prefix + (").map " + repeat) * depth + ").map " + last
+        args = f"{amount} {proof}" if idx else f"{proof} {amount}"
+        header = " (id : Price → Total)" if shadow else ""
+        lines.append(f"def total{idx}{header} := (({item}).map (fun f => f {args})).sum")
+        if repaired:
+            call = f"total{idx} swap" if shadow else f"total{idx}"
+            lines.append(f"#guard {call} == 9")
+        else:
+            expected.append((len(lines), lines[-1].index(amount) + len("(by exact ") + 1))
+    return "\n".join(lines) + "\n", expected
+
+
 class MappedAmounts(unittest.TestCase):
     def check_reader(self, reader):
         fixed = reader(programs(True)[0])
-        self.assertEqual(fixed["summary"]["checks"], 28)
+        self.assertEqual(fixed["summary"]["checks"], 46)
         self.assertTrue(gate(fixed, fail_on="error")["passed"])
         text, expected = programs(False)
         broken = reader(text, baseline=fixed)
-        self.assertEqual(len(expected), 56)
+        self.assertEqual(len(expected), 92)
         self.assertEqual(locations(broken), expected)
         self.assertFalse(gate(broken, fail_on="error")["passed"])
         self.assertFalse(any("receipt" in group for group in references(broken).values()))
@@ -108,6 +160,24 @@ class MappedAmounts(unittest.TestCase):
             hits = [d for d in result["findings"] if d["rule"] == "SEC004"]
             self.assertEqual(len(hits), int(not passed))
             self.assertNotIn("_reviewer", render(result, "json"))
+
+    def check_chains(self, reader, depth):
+        fixed = reader(chains(depth, True)[0])
+        self.assertEqual(fixed["summary"]["checks"], 4)
+        self.assertTrue(gate(fixed, fail_on="error")["passed"])
+        text, expected = chains(depth, False)
+        r = reader(text, baseline=fixed)
+        self.assertEqual(locations(r), expected)
+        self.assertEqual(r["summary"]["uncertain_regions"], 0)
+        self.assertFalse(any("receipt" in group for group in references(r).values()))
+        self.assertNotIn("_privateEntry", render(r, "json"))
+
+    def test_long_groups(self):
+        self.check_chains(source, 128)
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_chain_values(self):
+        self.check_chains(evaluate, 64)
 
     def test_source(self):
         self.check_reader(source)

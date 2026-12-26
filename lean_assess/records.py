@@ -8,7 +8,7 @@ from typing import Protocol
 
 from .call_groups import ArgumentTarget
 from .domain_names import TypeScopes
-from .identifiers import KEYWORDS, canonical
+from .identifiers import KEYWORDS, canonical, first_component
 from .input_roles import (
     Group,
     arrow_groups,
@@ -21,7 +21,7 @@ from .input_roles import (
 from .lexer import CLOSE
 from .model import Token
 from .names import Arity, Declaration, Exports, PatternFields, Record, Shape
-from .parent_fields import Parent, extended_shape, parent_fields
+from .parent_fields import Parent, bindings, extended_shape, member_domain, parent_fields
 from .prop_types import PropNames
 from .specialization import arity
 from .syntax import Command, Scope, outer_indices, signature_tokens
@@ -76,7 +76,7 @@ def _starts_field(
     """Only break a tactic or quantified term at a plausible initializer."""
     if start >= end:
         return True
-    known = canonical(t[start].value) in names
+    known = first_component(canonical(t[start].value)) in names
     # A tactic like `have saved := n` or `let saved := n` also contains
     # an assignment. Quoted field names remain distinct from keywords.
     if t[start].value in KEYWORDS or (not known and not partial):
@@ -320,6 +320,9 @@ def _describe(cmd: Command, typ: list[Token], body: int, props: PropNames, name:
     inherited = _inheritance(header, params, props)
     parents = parent_fields(header, params, props)
     constructor, start = _constructor(cmd.tokens, body)
+    record.inherited = bindings(parents)
+    params.update(record.inherited)
+    record.field_starts.update(dict.fromkeys(record.inherited, start))
     fields = _fields(cmd, start, params, props, name, record)
     if fields is None:
         return record
@@ -327,6 +330,9 @@ def _describe(cmd: Command, typ: list[Token], body: int, props: PropNames, name:
     record.inferred = eligible and all(m.proof for m in fields)
     _layout(record, fields, parents, header, name, constructor)
     if record.shape and body < len(cmd.tokens):
+        domains = dict(record.inherited)
+        domains.update((m.name, member_domain(m.declaration)) for m in fields)
+        record.shape = replace(record.shape, domains=tuple(domains.items()))
         _constructor_value(record, name, cmd.tokens[body], is_predicate_type(typ))
     return record
 

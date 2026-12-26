@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .call_groups import Supplied
+from .identifiers import canonical
 from .input_links import as_value
 from .input_roles import function_inputs
 from .model import Token
@@ -36,14 +37,52 @@ class Value:
 UNKNOWN = Value()
 
 
+_FIRST = {"1", "fst"}
+_SECOND = {"2", "snd"}
+
+
+def other_method(dot: Token, field: Token) -> bool:
+    """Only a projection of a product can use a saved pair's component signature."""
+    return dot.value == "." and canonical(field.value) not in _FIRST | _SECOND
+
+
+def projections(head: list[Token], parts: list[list[Token]]) -> list[str] | None:
+    """Take only adjoining pair projections from the arguments.
+
+    Other methods have their own receiver lookup. Recognize them before
+    evaluating the head so that grouped chains need no repeated prefix scans.
+    """
+    fields = []
+    last = head[-1]
+    taken = 0
+    while taken + 1 < len(parts):
+        dot, member = parts[taken][0], parts[taken + 1][0]
+        if dot.value != "." or last.end != dot.start:
+            break
+        if other_method(dot, member):
+            return None
+        fields.append(canonical(member.value))
+        last = member
+        taken += 2
+    del parts[:taken]
+    return fields
+
+
 def component(value: Value, part: str) -> Value:
     if len(value.fields) < 2:
         return UNKNOWN
-    if part in {"1", "fst"}:
+    if part in _FIRST:
         return value.fields[0]
-    if part in {"2", "snd"}:
+    if part in _SECOND:
         return value.fields[1] if len(value.fields) == 2 else Value(fields=value.fields[1:])
     return UNKNOWN
+
+
+def select(value: Value, fields: list[str]) -> Value:
+    """Apply a path of projections to the stored value of a tuple."""
+    for part in fields:
+        value = component(value, part)
+    return value
 
 
 def _roles(

@@ -12,7 +12,17 @@ from bisect import bisect_left
 from .application_terms import Call, application_groups, atoms, placeholder
 from .applications import Signature
 from .call_groups import Supplied, function_alias
-from .call_values import UNKNOWN, Value, callback_signature, choice, component, remaining
+from .call_values import (
+    UNKNOWN,
+    Value,
+    callback_signature,
+    choice,
+    component,
+    other_method,
+    projections,
+    remaining,
+    select,
+)
 from .case_terms import alternatives, separate
 from .collection_callbacks import accepts_element, element_parameter
 from .direct_calls import DirectCalls
@@ -24,6 +34,7 @@ from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters
 from .recursor_inputs import recursor_signature, recursor_slots
 from .signature_containers import (
+    Receiver,
     indirect_head,
     indirect_inputs,
     lookup_slots,
@@ -128,11 +139,11 @@ class ComputedCalls:
 
     def _callee(self, parts: list[list[Token]], depth: int) -> Value:
         head = parts.pop(0)
+        fields = projections(head, parts)
+        if fields is None:
+            return UNKNOWN
         value = self._name(head[0]) if len(head) == 1 else self._value(head, depth + 1)
-        while len(parts) >= 2 and parts[0][0].value == ".":
-            value = component(value, parts[1][0].value)
-            del parts[:2]
-        return value
+        return select(value, fields)
 
     def _call(self, term: list[Token], depth: int) -> Value:
         # Preserve complete argument groups on either side of a pipe.
@@ -266,6 +277,23 @@ class ComputedCalls:
                 return self._value(t[i + 1 : stop]), stop
         return None
 
+    def _group(self, i: int, stop: int) -> tuple[Value, int]:
+        """Do not recursively evaluate an ordinary method receiver as a pair.
+
+        A separated `.name` can itself be a constructor argument. Keep
+        these calls distinct from adjacent field notation.
+        """
+        t = self.t
+        if not 3 < stop - i <= DOMAIN_LIMIT or stop >= len(t):
+            return UNKNOWN, i
+        if (
+            stop + 1 < len(t)
+            and t[stop - 1].end == t[stop].start
+            and other_method(t[stop], t[stop + 1])
+        ):
+            return UNKNOWN, i
+        return self._value(t[i:stop]), stop
+
     def _first(self, i: int) -> tuple[Value, int]:
         if result := self._indirect(i):
             return result
@@ -273,10 +301,7 @@ class ComputedCalls:
         if t[i].value.endswith((".rec", ".recOn", ".casesOn")):
             return self._recursor(i), i + 1
         if t[i].value == "(" and i in self.n.pairs:
-            stop = self.n.pairs[i] + 1
-            if not 3 < stop - i <= DOMAIN_LIMIT or stop >= len(t):
-                return UNKNOWN, i
-            value = self._value(t[i:stop])
+            return self._group(i, self.n.pairs[i] + 1)
         elif field := self._projection(i):
             stop = self.n.pairs.get(i + 1, i + 1) + 1
             if stop >= len(t) or stop - i > DOMAIN_LIMIT:
@@ -334,10 +359,15 @@ class ComputedCalls:
             stop = start - 2 if start > i + 2 else start
             if self.calls._word(stop - 1) == "|>":
                 stop -= 1
-            receiver = self.t[i:stop]
-            env = self._environment(self.t[i:end], i)
             scope = self.n.scope_at(i)
-            source = receiver_for(scope, env, self.calls._spelling(i), sig.inputs, receiver)
+            if retained := self.calls.collections.get(i):
+                env = self._environment(self.t[start:end], i)
+                source = Receiver([], retained)
+            else:
+                env = self._environment(self.t[i:end], i)
+                source = receiver_for(
+                    scope, env, self.calls._spelling(i), sig.inputs, self.t[i:stop]
+                )
             if bind:
                 if item := element_parameter(scope, env, matched, source):
                     site, inputs = item

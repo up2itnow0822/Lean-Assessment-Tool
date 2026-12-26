@@ -18,7 +18,9 @@ from .type_terms import (
     Binding,
     arrow_domains,
     codomain,
+    element_type,
     group_indices,
+    lambda_arrow,
     local_binding,
     matching_pairs,
     subtype_carrier,
@@ -116,6 +118,19 @@ def domain_dependencies(
     return Uses(tuple(bound), tuple(sorted(retained)))
 
 
+def written_carrier(term: list[Token]) -> list[Token] | None:
+    """A subtype predicate can explicitly bind its carrier, including a proposition."""
+    if not term or term[0].value.removeprefix("_root_.") != "Subtype":
+        return subtype_carrier(term)
+    body = ungroup(term[1:])
+    if not body or body[0].value not in {"fun", "λ"}:
+        return None
+    if not (arrow := lambda_arrow(body[1:])):
+        return None
+    bindings = list(typed_binders(body[1 : arrow + 1], bare=True))
+    return bindings[0][1] if len(bindings) == 1 else None
+
+
 def _subtype_shape(scope: InputScope, local: Exports, carrier: list[Token]) -> Shape | None:
     shape = scope._head("_root_.Subtype", None).shape
     if shape and carrier and scope.role(carrier, local) is True:
@@ -124,14 +139,37 @@ def _subtype_shape(scope: InputScope, local: Exports, carrier: list[Token]) -> S
 
 
 def input_shape(scope: InputScope, typ: list[Token], local: Exports) -> Shape | None:
+    """Use an element type only for the corresponding standard sequence."""
+    if not 1 <= len(typ) <= 96:
+        return None
+    term = ungroup(typ)
+    shape = _direct_shape(scope, term, local)
+    if len(term) < 2:
+        return shape
+    spelling = canonical(term[0].value)
+    name = spelling.removeprefix("_root_.")
+    if name not in {"Array", "List", "Vector", "Option"}:
+        return shape
+    if scope._head(spelling, local) is not scope._head("_root_." + name, None):
+        return shape
+    item = element_type(term, "_root_." + name)
+    inner = _direct_shape(scope, item, local)
+    if not inner:
+        return shape
+    return replace(shape or Shape((), constructor=None), sequence=(name, inner))
+
+
+def _direct_shape(scope: InputScope, typ: list[Token], local: Exports) -> Shape | None:
     """Retain the constructor of a direct data parameter, never its arrow result."""
     if not 1 <= len(typ) <= 96:
         return None
     term = ungroup(typ)
     if not term:
         return None
-    if (carrier := subtype_carrier(term)) is not None:
-        return _subtype_shape(scope, local, carrier)
+    if (carrier := written_carrier(term)) is not None:
+        builtin = scope._head("_root_.Subtype", None)
+        if term[0].value == "{" or scope._head(canonical(term[0].value), local) is builtin:
+            return _subtype_shape(scope, local, carrier)
     if term[0].kind != "ident":
         return None
     shape = scope._head(canonical(term[0].value), local).shape

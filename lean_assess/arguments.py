@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from .atoms import atom_end, vector_suffix
 from .call_groups import Supplied
 from .delayed import Boundary
 from .identifiers import canonical
+from .input_roles import input_shape
+from .lambda_values import group_start
 from .lexer import CLOSE
 from .local_scopes import LocalScopes
+from .local_terms import binding_separator
 from .model import Token
 from .names import Parameter, Shape
+from .record_values import project_elements, resolve_path, update_start
 from .records import Projection, entries
-from .resolution import DATA
 from .scoped import operand_start
 from .sequence_literals import prefix
 from .syntax import FUN_ARROWS, outer_indices
@@ -22,55 +26,17 @@ from .type_terms import (
     ARROWS,
     codomain,
     group_indices,
-    lambda_arrow,
     matching_pairs,
     result_forms,
-    typed_binders,
     ungroup,
 )
 from .value_scope import literal_type
 
+if TYPE_CHECKING:
+    from .recursion import RecursiveGroups
+    from .result_bodies import ResultBodies
+
 BRANCH = FUN_ARROWS | {"then", "else", "exact", "refine", "refine'", "return"}
-
-
-def _ungroup(t: list[Token], i: int) -> int:
-    while i < len(t) and t[i].value == "(":
-        i += 1
-    return i
-
-
-def _exact_data(binders: list[Token], tactic: list[Token]) -> bool:
-    """Recognize an exact application of a data callback bound by the lambda."""
-    i = 0
-    while i < len(tactic) and tactic[i].value in {"skip", ";", "{"}:
-        i += 1
-    if i == len(tactic) or tactic[i].value != "exact":
-        return False
-    i = _ungroup(tactic, i + 1)
-    if i == len(tactic):
-        return False
-    expected = canonical(tactic[i].value)
-    for name, typ in reversed(list(typed_binders(binders))):
-        if canonical(name) == expected:
-            result = codomain(typ)
-            return bool(result and result[0] in DATA)
-    return False
-
-
-def lambda_value(n: Projection, first: int, data_result: bool) -> None:
-    """Mark the direct tactic body, leaving nested proof goals untouched."""
-    t = n.tokens
-    first = _ungroup(t, first)
-    while first < len(t) and t[first].value in {"fun", "λ"}:
-        head = t[first + 1 : first + 97]
-        arrow = lambda_arrow(head)
-        if arrow is None:
-            return
-        first = _ungroup(t, first + arrow + 2)
-        if first < len(t) and t[first].value == "by":
-            if data_result or _exact_data(head[:arrow], t[first + 1 : first + 33]):
-                n.argument(first, len(t), False)
-            return
 
 
 def _shape_name(typ: list[Token], tail: list[str]) -> tuple[str, str]:
@@ -122,6 +88,8 @@ class ResultScopes(LocalScopes):
     def result(self, typ: list[Token], tail: list[str], end: int) -> Result:
         name, wrapper = _shape_name(typ, tail)
         shape = self.n.props.shape(name) if name else None
+        if not wrapper and name.removeprefix("_root_.") in {"List", "Array", "Vector", "Subtype"}:
+            shape = input_shape(self.n.props, typ, self.n.binders) or shape
         return Result(end, shape, wrapper)
 
     def local(self, start: int, assign: int | None, end: int | None = None) -> None:
@@ -139,6 +107,17 @@ class ResultScopes(LocalScopes):
         k = next((i + 1 for i in outer_indices(header) if header[i].value == ":"), len(header))
         typ = header[k:]
         self.inner[assign + 1] = self.result(typ, codomain(typ), stop)
+
+    def index(self, bindings: RecursiveGroups) -> None:
+        for members in bindings.groups.values():
+            for member in members:
+                self.local(member.name, member.separator, member.end)
+        for i in range(self.n.body, len(self.t)):
+            word = self.t[i].value
+            if word in {"let", "have"} and i not in bindings.groups:
+                self.local(i, binding_separator(self.t, i))
+            elif word in {"finally", "refine", "refine'"}:
+                self.subgoals(i)
 
     def subgoals(self, start: int) -> None:
         """An exact term for a field need not have the type of the whole record."""
@@ -164,12 +143,15 @@ class ResultScopes(LocalScopes):
 
 
 class Arguments:
-    def __init__(self, nested: Projection, term_end: Callable[[list[Token], int], int]):
+    def __init__(
+        self, nested: Projection, term_end: Callable[[list[Token], int], int], paths: ResultBodies
+    ):
         self.n = nested
         self.t = nested.tokens
         self.pairs = nested.pairs
         self.scopes = ResultScopes(nested)
         self.end = term_end
+        self.paths = paths
         self.pair_results = False
 
     def _word(self, i: int) -> str:
@@ -208,15 +190,24 @@ class Arguments:
             i = end
         supplied.bind(inputs, explicit, self.n)
 
-    def supplied(self, first: int, end: int, shape: Shape) -> None:
-        """A complete anonymous constructor inherits its parameter's field roles."""
-        if end - first > 256:
-            return
-        while self._word(first) == "(" and self.pairs.get(first) == end - 1:
-            first += 1
-            end -= 1
-        if self._word(first) in {"⟨", "{"} and self.pairs.get(first) == end - 1:
-            self._expected(first, shape, "")
+    def supplied(self, targets: list[tuple[int, int, Shape]]) -> None:
+        """Project complete operands after calls have assigned their parameter types.
+
+        Projecting a record can introduce targets for its fields. Processing
+        them on this worklist bounds nesting without recursive calls.
+        """
+        seen = set()
+        for first, end, shape in targets:
+            if first >= end or (first, end) in seen:
+                continue
+            seen.add((first, end))
+            for i, j in self.paths.direct(first, end):
+                if shape.sequence:
+                    project_elements(self.n, i, j, shape.sequence)
+                if self._word(i) in {"⟨", "{"} and self.pairs.get(i) != j - 1:
+                    continue
+                if self._word(i) in {"⟨", "{", "."}:
+                    self._expected(i, shape, "")
 
     def _tuple(self, i: int, shape: Shape) -> None:
         if i not in self.pairs:
@@ -257,14 +248,14 @@ class Arguments:
         fields = {slot.name: slot for slot in self._fields(shape)}
         positions = {}
         separator = ";" if self._word(first - 1) == "where" else ","
-        if self._word(first + 1) == "with":
-            first += 2
+        if separator == ",":
+            first = update_start(self.t, first, end)
         for a, b in entries(
             self.t, first, end, separator, fields, partial=shape.constructor is None
         ):
             key = canonical(self._word(a))
-            if key in fields and (start := self._initializer(a + 1, b)):
-                slot = fields[key]
+            slot = resolve_path(fields, key, self._fields)
+            if slot and (start := self._initializer(a + 1, b)):
                 positions[key] = (start, b)
                 self._slot(start, b, slot)
         if shape.constructor:
@@ -342,7 +333,7 @@ class Arguments:
             i = payload
         if not shape:
             return
-        i = _ungroup(self.t, i)
+        i = group_start(self.t, i)
         if self._word(i) == "?":
             self.n.argument(i, self._limit(i), False)
         elif self._word(i) == "⟨" and direct:
@@ -354,24 +345,39 @@ class Arguments:
 
     def _begin(self, i: int, active: Result) -> None:
         if active.shape and not active.wrapper:
-            self.n.argument(i, active.end, False)
+            self.n.argument(i, active.end, False, active.shape if active.shape.sequence else None)
         self._expected(i, active.shape, active.wrapper)
 
-    def classify(self, root: Result, result_start: int) -> None:
-        if root.shape and self._word(self.n.body - 1) == "where":
-            self._record(self.n.body, len(self.t), root.shape)
-        manual = root if self.pair_results else None
+    def _results(self, root: Result) -> Iterator[tuple[int, Result | None, Result | None, Result]]:
+        """The innermost active result and any direct path through outer branches."""
         stack = [root]
-        for i, t in enumerate(self.t):
-            self._known(i, t.value)
+        direct: dict[int, Result] = {}
+        if root.shape:
+            if self._word(self.n.body - 1) == "where":
+                self._record(self.n.body, len(self.t), root.shape)
+            direct.update((k, root) for k, _ in self.paths.direct(self.n.body, root.end))
+        for i in range(len(self.t)):
             while i >= stack[-1].end:
                 stack.pop()
-            if inner := self.scopes.inner.get(i):
+            inner = self.scopes.inner.get(i)
+            if inner:
                 stack.append(Result(min(inner.end, stack[-1].end), inner.shape, inner.wrapper))
-            active = stack[-1]
+                if inner.shape:
+                    direct.update((k, inner) for k, _ in self.paths.direct(i, stack[-1].end))
+            # A let in an earlier arm can have an uncertain stop. The
+            # direct return path of the next arm has its own type.
+            yield i, inner, direct.get(i), stack[-1]
+
+    def classify(self, root: Result, result_start: int) -> None:
+        manual = root if self.pair_results else None
+        for i, inner, returned, local in self._results(root):
+            self._known(i, self.t[i].value)
+            active = returned or local
             if i in (self.n.body, result_start) or inner:
                 self._begin(i, active)
             elif i > self.n.body and self._word(i - 1) in BRANCH:
+                if active.shape and not returned and self._word(i - 1) != "return":
+                    continue
                 # Direct pair results are projected along their actual
                 # return paths. A branch or exact inside a call can have
                 # a different type, even without parentheses.

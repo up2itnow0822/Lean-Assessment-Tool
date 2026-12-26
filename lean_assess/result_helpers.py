@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+from .application_terms import application, atomic_arguments
 from .atoms import atom_end
 from .free_names import Captures
 from .identifiers import canonical
 from .model import Span
 from .records import Projection
 from .recursion import RecursiveGroups
-from .syntax import FUN_ARROWS
+from .syntax import FUN_ARROWS, outer_indices
 
 
 class ResultHelpers:
@@ -89,6 +90,31 @@ class ResultHelpers:
                 # parameter precedes all parameters of the result.
                 self.evidence.update(fields[-2:])
             yield from fields[-2:]
+
+    def _calls(self, name: int, stop: int, end: int) -> bool:
+        after = stop + int(self.t[stop].value == ";")
+        if not 1 <= end - after <= 96:
+            return False
+        call = application(self.t[after:end])
+        return bool(
+            call and call.name == canonical(self.t[name].value) and atomic_arguments(call.args)
+        )
+
+    def returned_loop(self, start: int, end: int) -> Span | None:
+        """An untyped local loop can supply the whole result, without conversion."""
+        group = self.bindings.groups.get(start)
+        if not group or len(group) != 1:
+            return None
+        member = group[0]
+        stop, sep = member.end, member.separator
+        if not sep or stop >= end or member.proof or self.t[sep].value != ":=":
+            return None
+        if not self._calls(member.name, stop, end):
+            return None
+        header = self.t[member.name + 1 : sep]
+        if any(header[k].value == ":" for k in outer_indices(header)):
+            return None
+        return sep + 1, stop
 
     def returned(self, first: int, end: int) -> Iterator[Span]:
         if self.definitions:

@@ -146,13 +146,14 @@ class Sequence:
 
 
 def statements(
-    tokens: list[Token], pairs: dict[int, int], first: int
+    tokens: list[Token], pairs: dict[int, int], first: int, stop: int | None = None
 ) -> Iterator[tuple[int, Sequence, bool]]:
     """A sequence's final stop is known after this traversal completes."""
     blocks: list[Sequence] = []
     depth = 0
     opens = False
-    for i in range(first, len(tokens)):
+    limit = len(tokens) if stop is None else stop
+    for i in range(first, limit):
         t = tokens[i]
         depth -= int(t.value in CLOSE)
         previous = tokens[i - 1].value if i else ""
@@ -161,7 +162,7 @@ def statements(
             blocks.pop().stop = i
         new = (previous == "do" or opens) and t.value != "{"
         if new:
-            blocks.append(Sequence(depth, t.column, previous, len(tokens)))
+            blocks.append(Sequence(depth, t.column, previous, limit))
         opens = False
         if blocks and depth == blocks[-1].depth:
             block = blocks[-1]

@@ -9,17 +9,13 @@ from typing import NamedTuple
 from .identifiers import canonical, components, first_component, parent_name
 from .model import Token
 from .notation_forms import Form
+from .signature_types import Arity as Arity
+from .signature_types import InputLinks as InputLinks
+from .signature_types import TypeArguments as TypeArguments
+from .signature_types import TypeParameter as TypeParameter
+from .signature_types import TypeSlot as TypeSlot
+from .signature_types import Uses as Uses
 from .syntax import Command
-
-
-@dataclass(frozen=True, slots=True)
-class TypeParameter:
-    """A result determined by a named type argument. @ includes implicit binders."""
-
-    name: str
-    preceding: tuple[str, ...] | None
-    all_preceding: tuple[str, ...]
-    relation: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,62 +27,9 @@ class Shape:
     constructor: str | None = "mk"
     field_types: tuple[str, ...] = ()
     named: Shape | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class Arity:
-    """Admissible counts of ordinary arguments at a type or predicate use."""
-
-    required: int
-    total: int
-
-    def accepts(self, supplied: int) -> bool:
-        return self.required <= supplied <= self.total
-
-    def applied(self, supplied: int) -> Arity | None:
-        """Defaulted trailing positions are filled once the call is complete."""
-        if supplied > self.total:
-            return None
-        if supplied >= self.required:
-            return Arity(0, 0)
-        return Arity(self.required - supplied, self.total - supplied)
-
-    def followed_by(self, rest: Arity) -> Arity:
-        last = self.total + rest.required if rest.required else self.required
-        return Arity(last, self.total + rest.total)
-
-
-class TypeSlot(NamedTuple):
-    name: str
-    implicit: bool
-    variable: str = ""
-    nested: bool = False
-
-
-class TypeArguments(NamedTuple):
-    """Parameters that directly constrain an implicit type, and the result type."""
-
-    slots: tuple[TypeSlot, ...]
-    result: tuple[str, ...]
-    # Only an atomic result α has the same proof role as an argument of type α.
-    # A wrapper such as PLift α has an independent role.
-    direct_result: str
-    same_input_type: bool = False
-
-
-class Uses(NamedTuple):
-    """Free variables and those whose inferred types also enter a term."""
-
-    names: tuple[str, ...] = ()
-    retained: tuple[str, ...] = ()
-
-
-class InputLinks(NamedTuple):
-    """Original binder positions survive grouping, supplying and saving a function."""
-
-    slot: int
-    domain: frozenset[int]
-    initializer: frozenset[int]
+    sequence: tuple[str, Shape] | None = None
+    # Pre-projection types of fields in scope when a structure is extended.
+    domains: tuple[tuple[str, Declaration], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -198,6 +141,20 @@ def projected_member(
     return None
 
 
+def _element_type(receiver: Declaration, member: Declaration) -> Declaration:
+    """A unary method can preserve a collection or change its element type."""
+    if member.element_result and member.receiver_type and receiver.components:
+        return replace(member, components=receiver.components)
+    if (
+        member.result_element_inputs
+        and any(p.receiver for p in member.inputs)
+        and all(p.receiver or p.implicit or p.defaulted is True for p in member.inputs)
+    ):
+        item = Declaration(False, inputs=member.result_element_inputs)
+        return replace(member, components=(item,))
+    return member
+
+
 def projection(
     find: Callable[[str, int | None], Declaration | None], receiver: Declaration, path: str
 ) -> Declaration | None:
@@ -209,11 +166,7 @@ def projection(
         member = projected_member(find, receiver.receiver_type, part)
         if member is None:
             break
-        # A unary projection such as List.head? has no arguments left.
-        # Keep its element type for subsequent selectors in the same name.
-        if member.element_result and member.receiver_type and receiver.components:
-            member = replace(member, components=receiver.components)
-        receiver = member
+        receiver = _element_type(receiver, member)
         if part == path:
             return receiver
         path = path[len(part) + 1 :]
@@ -236,7 +189,11 @@ def named_receiver(
                 return value
             if value.components:
                 result = projection(find, value, tail)
-                if result and result.element_result and result.components:
+                if (
+                    result
+                    and result.components
+                    and (result.element_result or result.result_element_inputs)
+                ):
                     return result
             break
         owner = parent_name(owner)
@@ -328,6 +285,7 @@ class Record:
     constructors: list[int] = field(default_factory=list)
     field_starts: dict[str, int] = field(default_factory=dict)
     field_types: dict[int, int] = field(default_factory=dict)
+    inherited: Exports = field(default_factory=dict)
 
 
 @dataclass

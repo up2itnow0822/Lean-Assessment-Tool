@@ -34,7 +34,7 @@ class CSLibScope(unittest.TestCase):
         path = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"
         self.assertEqual(
             hashlib.sha256(path.read_bytes()).hexdigest(),
-            "f9d7fc6624e985d1f4303c83200a550c478038e2e90b7263c54ca5db1c6f545a",
+            "7d32f28813fafcf94e56f613e0a7f2de0fd4024bcdd6a7638d24a490803a7bb8",
         )
         header, *rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
         self.assertEqual(header[::2], ["cslib-4.38.0-rc2", 351])
@@ -47,6 +47,16 @@ class CSLibScope(unittest.TestCase):
         self.assertEqual(sum(v is True for v in flags), 6)
         self.assertTrue(all(isinstance(v, bool) for v in flags))
         self.assertIsNone(packaged("CslibTests/Reduction"))
+
+    def test_inherited_receiver_in_public_interface(self):
+        machine = packaged("Cslib/Computability/Machines/Turing/MultiTape/Deterministic")
+        if machine is None:
+            self.fail("Missing deterministic machine interface")
+        layout = machine.names.public["Turing.MultiTapeTM"].shape
+        if layout is None:
+            self.fail("Missing fields of MultiTapeTM")
+        self.assertIs(dict(layout.fields)["deterministic"], True)
+        self.assertIs(dict(layout.fields)["Tr"], False)
 
     def test_bundled_dependencies(self):
         path = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"

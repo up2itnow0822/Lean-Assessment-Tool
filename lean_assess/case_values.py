@@ -17,10 +17,10 @@ from .case_fields import (
     _introduce,
     _sequence,
     accessor_arguments,
-    same_receiver,
     select,
 )
 from .case_terms import Arm, alternatives, separate
+from .choice_values import common, empty_owner, factory
 from .collection_types import transformed
 from .identifiers import canonical, components, first_component
 from .input_links import as_value
@@ -29,7 +29,7 @@ from .mapped_calls import returned_call
 from .model import Token
 from .names import Declaration, Exports, TypeArguments
 from .operator_results import numeral, operator_result
-from .prop_types import DATA_TYPES, PropNames
+from .prop_types import PropNames
 from .sequence_literals import opener
 from .signature_terms import Call, annotated, application, tactic_result
 from .type_arguments import matched_operands, signature_of
@@ -103,7 +103,10 @@ def _constructor(
         fn = subject(scope, env, pair[0], depth + 1)
         if not pair[1]:
             return fn
-        return _called_value(scope, env, Call(name, pair[1], False), fn)
+        application = Call(name, pair[1], False)
+        if fn.result_element_inputs:
+            return transformed(scope, env, application, fn) or _UNKNOWN
+        return _called_value(scope, env, application, fn)
     owner = CONSTRUCTORS.get(name.removeprefix("_root_."))
     if not owner or shadowed or scope._visible(name):
         return decl
@@ -143,10 +146,19 @@ def _local(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Dec
         return None
     if choices := list(alternatives(term)):
         values = []
+        empty = set()
         for choice in choices:
             inner = env | introductions(choice, scope, env, depth)
-            values.append(subject(scope, inner, choice.result, depth))
-        return _common(values)
+            if owner := empty_owner(scope, inner, choice.result):
+                empty.add(owner)
+            else:
+                values.append(subject(scope, inner, choice.result, depth))
+        result = common(values)
+        return (
+            result
+            if not empty or empty == {result.receiver_type.removeprefix("_root_.")}
+            else _UNKNOWN
+        )
     if binding := local_binding(term):
         name, head, typ, rhs, body = binding
         if not name or head:
@@ -173,7 +185,26 @@ def _apply(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Dec
                 else subject(scope, env, value, depth)
             )
         return subject(scope, inner, body, depth)
-    return _annotated_call(scope, env, term)
+    return _annotated_call(scope, env, term) or _grouped_call(scope, env, term, depth)
+
+
+def _grouped_call(
+    scope: PropNames, env: Exports, term: list[Token], depth: int
+) -> Declaration | None:
+    """A grouped application can already have supplied its optional parameters."""
+    end = matching_pairs(term).get(0, len(term))
+    if end + 1 >= len(term) or term[end + 1].value == ".":
+        return None
+    args = atoms(term[end + 1 :])
+    if not args or not atomic_arguments(args):
+        return None
+    value = subject(scope, env, term[1:end], depth)
+    call = Call("", args, False)
+    if value.result_element_inputs:
+        return transformed(scope, env, call, value)
+    if value.inputs and value.receiver_type:
+        return called_alias(scope, value, call)
+    return None
 
 
 def _annotated_call(scope: PropNames, env: Exports, term: list[Token]) -> Declaration | None:
@@ -188,53 +219,6 @@ def _annotated_call(scope: PropNames, env: Exports, term: list[Token]) -> Declar
         called_alias(scope, fn, Call("", args, False))
         if fn.inputs and atomic_arguments(args)
         else None
-    )
-
-
-def _common(values: list[Declaration]) -> Declaration:
-    """Keep roles shared by every alternative, down to each individual field."""
-    # Two copies of an existing pair need only one comparison. Keep this
-    # cache local so identity keys live no longer than their input objects.
-    memo: dict[tuple[int, ...], Declaration] = {}
-
-    def merge(parts: tuple[Declaration, ...]) -> Declaration:
-        first = parts[0]
-        if all(v is first for v in parts):
-            return first
-        key = tuple(map(id, parts))
-        if key in memo:
-            return memo[key]
-        if len(memo) >= 256:
-            return _UNKNOWN
-        memo[key] = _UNKNOWN
-        if all(v.witness for v in parts):
-            result = _PROOF
-        elif same_receiver(parts):
-            result = first
-        elif _same_container(parts):
-            fields = zip(*(v.components for v in parts), strict=True)
-            result = _container(first.receiver_type, [merge(column) for column in fields])
-        elif all(map(_data_member, parts)):
-            result = _DATA
-        else:
-            result = _UNKNOWN
-        memo[key] = result
-        return result
-
-    return merge(tuple(values))
-
-
-def _data_member(value: Declaration) -> bool:
-    return value.data_result or value.receiver_type.removeprefix("_root_.") in DATA_TYPES
-
-
-def _same_container(parts: tuple[Declaration, ...]) -> bool:
-    first = parts[0]
-    owner = first.receiver_type.removeprefix("_root_.")
-    return bool(first.components) and all(
-        v.receiver_type.removeprefix("_root_.") == owner
-        and len(v.components) == len(first.components)
-        for v in parts
     )
 
 
@@ -272,6 +256,8 @@ def _value(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Dec
 
 def _applied_value(scope: PropNames, env: Exports, call: Call, depth: int) -> Declaration:
     decl = scope._head(call.name, env)
+    if result := factory(scope, env, call, lambda t: subject(scope, env, t, depth + 1)):
+        return result
     if result := transformed(scope, env, call, decl):
         return result
     if direct := dot_result(scope, env, call, decl):
@@ -353,7 +339,7 @@ def _receiver_end(term: list[Token], pairs: dict[int, int]) -> int:
     return end
 
 
-def _piped_method(scope: PropNames, term: list[Token], pairs: dict[int, int]) -> int:
+def piped_method(scope: PropNames, term: list[Token], pairs: dict[int, int]) -> int:
     """In xs.map f |>.map g the whole application is the second receiver."""
     if not any(t.value == "|>" for t in term) or scope.notation.defines("|"):
         return 0
@@ -374,7 +360,7 @@ def projected(
     pairs = matching_pairs(term)
     if any(t.value == "[" for t in term) and (result := _indexed(scope, env, term, pairs, depth)):
         return result
-    if pipe := _piped_method(scope, term, pairs):
+    if pipe := piped_method(scope, term, pairs):
         return _chain(scope, env, term[:pipe] + term[pipe + 1 :], pipe, depth)
     end = _receiver_end(term, pairs)
     if end + 1 < len(term) and term[end].value == ".":
@@ -392,8 +378,23 @@ def _chain(
         fields.extend(components(canonical(term[end + 1].value)))
         end += 2
     arguments = atoms(term[end:])
-    if len(fields) == 1 and value.receiver_type:
-        path = fields[0]
+    if fields and value.receiver_type:
+        base = value
+        for label in fields[:-1]:
+            method = scope._project(base, label)
+            group = transformed(scope, env, Call(label, [], False), method, base)
+            if not group:
+                break
+            base = group
+        else:
+            return _last(scope, env, base, fields[-1], arguments)
+    return select(value, fields, arguments)
+
+
+def _last(
+    scope: PropNames, env: Exports, value: Declaration, path: str, arguments: list[list[Token]]
+) -> Declaration | None:
+    if value.receiver_type:
         method = scope._project(value, path)
         call = Call(path, arguments, False)
         if (value.components or method.result_element_inputs) and (
@@ -402,7 +403,7 @@ def _chain(
             return item
         if result := method_value(scope, method, call):
             return result
-    return select(value, fields, arguments)
+    return select(value, [path], arguments)
 
 
 def _subjects(arm: Arm, scope: PropNames, env: Exports, depth: int) -> list[Declaration]:
@@ -429,5 +430,5 @@ def introductions(arm: Arm, scope: PropNames, env: Exports, depth: int = 0) -> E
         rows.append(bound)
     for name in {name for row in rows for name in row}:
         values = [row.get(name, _UNKNOWN) for row in rows]
-        proof[name] = _common(values)
+        proof[name] = common(values)
     return proof

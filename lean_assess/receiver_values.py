@@ -76,7 +76,9 @@ def _known(props: PropNames, env: Exports, term: list[Token]) -> Declaration | N
 def _group_value(scope: PropNames, env: Exports, section: list[Token]) -> Declaration | None:
     if inner := scope._identity(section, env):
         return literal_receiver(scope, inner) or subject(scope, env, inner)
-    if section[0].value in {"show", "let", "(", "have"}:
+    # A complete call to a file-level function is as informative as a
+    # local binding. A bare name has separate shadow and namespace rules.
+    if len(section) > 1:
         value = subject(scope, env, section)
         if value.receiver_type and (not value.arity or value.arity.accepts(0)):
             return value
@@ -101,6 +103,26 @@ def grouped_owner(n: Projection, a: int, b: int) -> Declaration | None:
     return owner if owner and owner.receiver_type else None
 
 
+def piped_owner(n: Projection, first: int, pipe: int) -> Declaration | None:
+    """The operator supplies an entire call to a method on its result."""
+    term = n.tokens[first:pipe]
+    scope = n.scope_at(first)
+    if not term or scope.notation.defines("|"):
+        return None
+    value = subject(scope, n.visible_types(term, first), term)
+    if not value.receiver_type or value.witness or (value.arity and not value.arity.accepts(0)):
+        return None
+    return value
+
+
+def _settled(value: Declaration | None) -> bool:
+    """Some calls still carry their original parameters in an expression.
+
+    The local initializer can establish that all of them have been filled.
+    """
+    return bool(value and value.receiver_type and (not value.arity or value.arity.accepts(0)))
+
+
 def inferred_member(n: Projection, i: int, name: str) -> tuple[str, Declaration] | None:
     t = n.tokens[i]
     props = n.scope_at(i)
@@ -108,8 +130,12 @@ def inferred_member(n: Projection, i: int, name: str) -> tuple[str, Declaration]
         if n.tokens[binder + 1].value != ":=":
             return None
         key = first_component(name)
-        owner = n.visible_types([t], i).get(key)
-        if owner and owner.receiver_type and (not owner.arity or owner.arity.accepts(0)):
+        # A saved expression can return a function, and applying that
+        # function changes which namespace owns the following member.
+        owner = n.receiver_bindings.get(t.start)
+        if not _settled(owner):
+            owner = n.visible_types([t], i).get(key)
+        if owner and _settled(owner):
             return name[len(key) + 1 :], owner
         return None
     key = parent_name(name)

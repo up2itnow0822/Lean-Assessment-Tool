@@ -21,7 +21,7 @@ from .model import Span, Token
 from .names import Declaration, Exports, Parameter, Parameters, TypeArguments
 from .nested import Nested
 from .recursor_inputs import elimination
-from .signature_containers import container_call, receiver_for, selected_function
+from .signature_containers import Receiver, container_call, receiver_for, selected_function
 from .signature_context import (
     DATA_RELATIONS,
     callback_locals,
@@ -153,7 +153,7 @@ class OperandReader:
         return returned_inputs(self.n.props, self.local, slots, call)
 
     def _arguments(
-        self, slots: Parameters, call: Call, receiver: list[Token] | None = None
+        self, slots: Parameters, call: Call, receiver: Receiver | None = None
     ) -> list[tuple[Parameter, list[Token]]]:
         matched = list(matched_operands(slots, call.args, call.explicit))
         if self.focus is None:
@@ -167,12 +167,12 @@ class OperandReader:
     def _bind_element(
         self,
         call: Call,
-        receiver: list[Token] | None,
+        receiver: Receiver | None,
         slots: Parameters,
         matched: list[tuple[Parameter, list[Token]]],
     ) -> None:
         scope = self.n.props
-        source = receiver_for(scope, self.local, call.name, slots, receiver or [])
+        source = receiver or receiver_for(scope, self.local, call.name, slots, [])
         if item := element_parameter(scope, self.local, matched, source):
             site, fields = item
             self.elements[site.start] = fields
@@ -182,7 +182,7 @@ class OperandReader:
     def _focus_arguments(
         self,
         call: Call,
-        receiver: list[Token] | None,
+        receiver: Receiver | None,
         slots: Parameters,
         matched: list[tuple[Parameter, list[Token]]],
     ) -> None:
@@ -342,8 +342,8 @@ class OperandReader:
         if inner := consumed(self.n.props, term):
             self.read(inner, False, depth)
             return True
-        if access := container_call(self.n.props, self.local, term):
-            self.read(access.receiver, False, depth)
+        if access := container_call(self.n.props, self.local, term, self.n.receiver_bindings):
+            self.read(access.receiver.term, False, depth)
             slots = access_inputs(self.n.props, self.local, access)
             for slot, arg in self._arguments(slots, Call("", access.args, False), access.receiver):
                 self.read(arg, slot.proof, depth)

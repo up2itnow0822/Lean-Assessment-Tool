@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from .input_roles import input_shape
 from .model import Token
-from .names import Exports
+from .names import Exports, Shape
 from .prop_types import PropNames
 from .records import Projection
 from .recursive_layout import RESULT_TAIL, Scope
@@ -45,9 +46,11 @@ def _exact_value(n: Projection, first: int, end: int) -> tuple[int, int]:
     return first, end
 
 
-def _data_term(n: Projection, first: int, end: int, returned: set[int]) -> None:
+def _data_term(
+    n: Projection, first: int, end: int, returned: set[int], shape: Shape | None
+) -> None:
     """In `have x := value; x`, the value inherits the term's data type."""
-    n.argument(first, end, False)
+    n.argument(first, end, False, shape)
     if end - first > 512:
         return
     first, end = group_span(n.tokens, n.pairs, first, end)
@@ -64,7 +67,10 @@ def _ascribed_results(n: Projection, types: TermContext, native: bool) -> set[in
         if domain := ascription(n.tokens, n.pairs, left, end):
             role = types.role(left, domain)
             if role is False:
-                _data_term(n, left + 1, end - len(domain) - 1, returned)
+                shape = (
+                    None if native else input_shape(n.scope_at(left), domain, types.context(domain))
+                )
+                _data_term(n, left + 1, end - len(domain) - 1, returned, shape)
             elif role and not native:
                 n.hide(left, end + 1)
     return returned
@@ -87,6 +93,16 @@ def _shown_end(n: Projection, show: int, first: int) -> int:
     return i
 
 
+def _show_proof(n: Projection, i: int, first: int) -> int | None:
+    if not i or n.tokens[i - 1].value != "(":
+        return None
+    close = n.pairs.get(i - 1)
+    if close is None or not standalone(n.tokens, n.pairs, first, close):
+        return None
+    n.hide(i - 1, close + 1)
+    return close + 1
+
+
 def explicit_results(n: Projection, types: TermContext, native: bool) -> set[int]:
     """Mark data tactics and proof operands while preserving adjacent program terms."""
     returned = _ascribed_results(n, types, native)
@@ -97,13 +113,12 @@ def explicit_results(n: Projection, types: TermContext, native: bool) -> set[int
             continue
         if (separator := show_separator(t, i, n.pairs)) is None:
             continue
-        role = types.role(i, t[i + 1 : separator])
+        domain = t[i + 1 : separator]
+        role = types.role(i, domain)
         first = separator + int(t[separator].value == "from")
         if role is False:
-            _data_term(n, first, _shown_end(n, i, first), returned)
-        elif role and not native and i and t[i - 1].value == "(":
-            close = n.pairs.get(i - 1)
-            if close is not None and standalone(t, n.pairs, first, close):
-                covered = close + 1
-                n.hide(i - 1, covered)
+            shape = None if native else input_shape(n.scope_at(i), domain, types.context(domain))
+            _data_term(n, first, _shown_end(n, i, first), returned, shape)
+        elif role and not native:
+            covered = _show_proof(n, i, first) or covered
     return returned

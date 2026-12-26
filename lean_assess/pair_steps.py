@@ -21,7 +21,7 @@ def _goals(layout: Pair) -> dict[str, Field]:
     if layout.property:
         # Lean's constructor solves independent goals first. The
         # property depends on the metavariable for the actual value.
-        return {"property": Field(None, True), "val": Field(layout.first)}
+        return {"property": Field(None, True), "val": Field(layout.first, layout.first_proof)}
     return {"fst": Field(layout.first), "snd": Field(layout.second)}
 
 

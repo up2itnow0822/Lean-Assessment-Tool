@@ -11,33 +11,17 @@ from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical, first_component, parent_name
 from .input_links import as_value
 from .input_roles import InputScope, explicit_inputs, function_inputs
-from .library import LIBRARY
 from .mapped_calls import apply_inputs
-from .mapped_types import Mapping, mapped_inputs
+from .mapped_types import TRANSFORMS, Mapping, mapped_inputs, receiver_mapper
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters
 from .sequence_literals import PREFIXES, opener
-from .type_arguments import matched_operands
 from .type_ascriptions import ascribed_domain, shown_domain
-from .type_terms import matching_pairs, result_forms, ungroup
+from .type_terms import CONTAINERS, element_type, result_forms, ungroup
 from .value_scope import ValueScope, complete_application, literal_receiver
 
-_CONTAINERS = {"List", "Array", "Option", "Vector", "Subarray"}
 _SOME = {"some", "Option.some", "_root_.Option.some"}
 _INITIALIZERS = {"(", "[", *PREFIXES, "show"} | _SOME
-
-
-def _element_type(typ: list[Token], owner: str) -> list[Token]:
-    if not 2 <= len(typ) <= 96:
-        return []
-    name = typ[0].value.removeprefix("_root_.")
-    if name not in _CONTAINERS or owner != "_root_." + name:
-        return []
-    end = matching_pairs(typ).get(1, 1)
-    # Only Vector has another argument after its element type.
-    if (name == "Vector") != (end + 1 < len(typ)):
-        return []
-    return ungroup(typ[1 : end + 1])
 
 
 def collection_alias(scope: ValueScope, rhs: list[Token], decl: Declaration) -> Declaration:
@@ -48,7 +32,7 @@ def collection_alias(scope: ValueScope, rhs: list[Token], decl: Declaration) -> 
     if len(results) != 1 or not (target := results[0][0]):
         return decl
     owner = scope.nominal(canonical(target[0].value))
-    if not (typ := _element_type(target, owner)):
+    if not (typ := element_type(target, owner)):
         return decl
     args, _ = function_inputs(scope, typ, {})
     if not args:
@@ -78,7 +62,7 @@ def callable_elements(
     """Use only a known core receiver and a complete function type."""
     if not typ or len(typ) > 96:
         return decl
-    if decl.receiver_type.removeprefix("_root_.") not in _CONTAINERS:
+    if decl.receiver_type.removeprefix("_root_.") not in CONTAINERS:
         if len(typ) == 1 and typ[0].kind == "ident" and canonical(typ[0].value) not in local:
             return _named_collection(scope, local, decl)
         return decl
@@ -93,11 +77,11 @@ def _typed_collection(
     header: list[Token] | None,
 ) -> Declaration:
     """A function may take both named parameters and arrow arguments before returning the collection."""
-    direct = _element_type(typ, decl.receiver_type)
+    direct = element_type(typ, decl.receiver_type)
     item = direct
     if not item:
         results = list(result_forms(typ))
-        if len(results) != 1 or not (item := _element_type(results[0][0], decl.receiver_type)):
+        if len(results) != 1 or not (item := element_type(results[0][0], decl.receiver_type)):
             return decl
     if header:
         if not (binding := explicit_inputs(scope, header, local)):
@@ -202,14 +186,6 @@ def _converted(scope: ValueScope, local: Exports, term: list[Token]) -> Declarat
     return replace(owner, receiver_type=method.element_result)
 
 
-_TRANSFORMS = {
-    id(decl): ("_root_." + owner, wrapper)
-    for owner in _CONTAINERS
-    for name, wrapper in (("map", ""), ("filterMap", "Option"), ("flatMap", owner), ("bind", owner))
-    if (decl := LIBRARY.declarations.get(owner + "." + name)) and decl.inputs
-}
-
-
 def _source_collection(
     scope: ValueScope,
     local: Exports,
@@ -227,34 +203,6 @@ def _source_collection(
         if item := transformed(scope, local, call, decl, depth=depth + 1):
             return item
     return _untyped(scope, term, local)
-
-
-def _unary_input(call: Call, method: Declaration) -> list[Token] | None:
-    if method.receiver_type and not method.components and len(call.args) == 1 and not call.explicit:
-        return call.args[0]
-    return None
-
-
-def _receiver(
-    scope: ValueScope,
-    local: Exports,
-    call: Call,
-    method: Declaration,
-    owner: Declaration | None,
-) -> tuple[list[Token], list[Token]] | None:
-    """Resolve the receiver and any type-changing mapper separately."""
-    slots = scope.call(call.name, local) if owner is None else scope.method(owner, call.name)
-    if not slots:
-        value = _unary_input(call, method)
-        return (value, []) if value else None
-    if not complete_application(slots, call.args, call.explicit):
-        return None
-    matched = list(matched_operands(slots, call.args, call.explicit))
-    value = next((arg for p, arg in matched if p.receiver), [])
-    if method.element_result:
-        return value, []
-    mapper = next((arg for p, arg in matched if not p.implicit and not p.receiver), [])
-    return (value, mapper) if mapper else None
 
 
 def _inputs(owner: Declaration | None) -> Parameters:
@@ -290,7 +238,7 @@ def _produced(
             return None
         element = Declaration(False, inputs=method.result_element_inputs)
         target = method.receiver_type
-        if target.removeprefix("_root_.") not in _CONTAINERS:
+        if target.removeprefix("_root_.") not in CONTAINERS:
             target = scope._head(target, None).function_result or target
         return Declaration(False, data_result=True, receiver_type=target, components=(element,))
     # A saved partial application can finish later. Keep the element
@@ -299,6 +247,12 @@ def _produced(
         count = sum(not p.implicit for p in rest)
         return replace(method, inputs=rest, arity=Arity(count, count))
     return None
+
+
+def method_owner(scope: ValueScope, base: Declaration, path: str) -> Declaration:
+    """Use the result of each preceding projection, as in (xs).swapped.map."""
+    prefix = parent_name(path)
+    return scope._project(base, prefix) if prefix else base
 
 
 def transformed(
@@ -312,14 +266,14 @@ def transformed(
     """Read the element type produced by a fully applied library method."""
     if method.result_element_inputs and not method.data_family:
         return _produced(scope, local, call, method, owner)
-    result, wrapper = _TRANSFORMS.get(id(method), (method.element_result, ""))
+    result, wrapper = TRANSFORMS.get(id(method), (method.element_result, ""))
     if not result:
         return None
     if method.receiver_type and not call.args and method.components:
         return Declaration(
             False, data_result=True, receiver_type=result, components=method.components
         )
-    if not (parts := _receiver(scope, local, call, method, owner)):
+    if not (parts := receiver_mapper(scope, local, call, method, owner)):
         return None
     value, mapper = parts
     if value:

@@ -6,11 +6,12 @@ from dataclasses import dataclass, field
 
 from .applications import Signature
 from .call_groups import Supplied
+from .collection_types import method_owner
 from .function_values import FunctionValues
 from .identifiers import canonical, first_component
 from .input_links import as_value
 from .model import Token
-from .names import Exports, Parameter, Parameters
+from .names import Declaration, Exports, Parameter, Parameters
 from .pattern_fields import matched_fields
 from .receivers import Receivers
 from .records import Projection
@@ -77,9 +78,11 @@ class DirectCalls(FunctionValues):
         self.opened: dict[int, Parameters] = {}
         self.passed: dict[int, Signature] = {}
         self.resolved: dict[int, Signature] = {}
+        self.collections: dict[int, Declaration] = {}
 
     def _grouped(self, start: int) -> None:
-        for i, member, label, receiver in Receivers(self.n).grouped_receivers(start):
+        receivers = Receivers(self.n)
+        for i, member, label, receiver in receivers.grouped_receivers(start):
             if receiver is None:
                 self.grouped[i] = label, member + 1
             else:
@@ -89,6 +92,10 @@ class DirectCalls(FunctionValues):
                 if inputs := scope.method(receiver, label):
                     self.grouped[i] = "", member + 1
                     self.ascribed[i] = inputs
+                    source = method_owner(scope, receiver, label)
+                    if source.components and i < member:
+                        self.collections[i] = source
+        self.collections.update(receivers.stages.prefixes)
 
     def _spelling(self, i: int) -> str:
         """A parenthesized receiver and its member can form one name."""
@@ -252,6 +259,10 @@ class DirectCalls(FunctionValues):
         return self._alias(first, i, sig, scopes)
 
     def apply_signature(self, first: int, i: int, end: int, sig: Signature) -> None:
+        # With a verified prefix like |> List.map f, the last visible
+        # slot is already filled. Do not assign it again to the whole pipe.
+        if i in self.collections and i not in self.grouped:
+            sig = Signature(tuple(p for p in sig.inputs if not p.receiver), sig.proves)
         self.resolved[i] = sig
         if not sig.proves and (identity := self._identity(first, i)) is not None:
             # id consumes the function first. Additional arguments
@@ -329,6 +340,9 @@ class DirectCalls(FunctionValues):
     def _piped(self, first: int, left: int, i: int, args: Supplied) -> int:
         # Lean expands x |> f a <| b to (f a x) b. A leading pipe
         # belongs to the current group before a trailing expression.
+        # The receiver of |>.field has already filled the method slot.
+        if self._word(left) == "." or (left in self.collections and left not in self.grouped):
+            return left
         pipe = left - 1
         if pipe <= first or self._word(pipe) != "|>" or self._word(i) in {"do", "by"}:
             return left

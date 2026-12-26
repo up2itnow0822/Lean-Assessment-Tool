@@ -443,6 +443,13 @@ predict accuracy on a new library.
 modules. Its output records 6,636 public names and signatures and 86
 notation forms, with module dependencies and content digests. No example
 labels, test files, implementations or proofs are needed at runtime.
+
+A child record can refer to an inherited field. For example,
+[the deterministic machine](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/Cslib/Computability/Machines/Turing/MultiTape/Deterministic.lean#L55-L69)
+uses `toMultiTapeNTM.IsDeterministic`. The inherited receiver selects
+a predicate returning `Prop`. Its `deterministic` field holds evidence.
+The transition relation `Tr` remains part of the program.
+
 The reader follows the selected sources first. A missing import can use
 the pinned public interface. Ambiguous local paths block that fallback.
 An incomplete project or a library from another release can have different

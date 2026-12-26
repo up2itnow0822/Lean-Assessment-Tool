@@ -16,24 +16,6 @@ from .names import Declaration, Exports, Record
 from .nested import Nested
 from .signature_functions import typed_callback
 from .signature_proofs import OperandReader
-from .specialization import arity
-from .type_terms import ARROWS, typed_binders
-
-
-def _body_binders(n: Nested) -> Exports:
-    """Keep the declared arity of a parameter with an explicit result type."""
-    values = dict(n.binders)
-    for name, domain in typed_binders(n.tokens[n.parameters_start : n.parameters_end]):
-        key = canonical(name)
-        decl = values.get(key)
-        if (
-            decl
-            and decl.receiver_type
-            and not decl.arity
-            and any(t.value in ARROWS for t in domain)
-        ):
-            values[key] = replace(decl, arity=arity([], domain))
-    return values
 
 
 def expression_bindings(n: Nested) -> None:
@@ -59,7 +41,7 @@ def expression_bindings(n: Nested) -> None:
         return
     local = copy(n)
     local.props = n.implementation
-    OperandReader(local, _body_binders(n), focus=set()).read(term, False)
+    OperandReader(local, dict(n.binders), focus=set()).read(term, False)
 
 
 def signature_proofs(n: Nested, result: list[Token]) -> None:
@@ -123,6 +105,7 @@ def record_arguments(n: Nested, record: Record, name: str) -> None:
     visible = _type_parameters(n)
     if not record.field_types or n.semantic.version:
         return
+    visible.update(record.inherited)
     for start, end in record.field_types.items():
         label = canonical(n.tokens[start].value)
         signature = n.tokens[start + 1 : end]

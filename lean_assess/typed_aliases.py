@@ -106,7 +106,9 @@ def called_alias(scope: ValueScope, decl: Declaration, call: Call) -> Declaratio
     if consumed is None:
         return Declaration(False)
     for _ in range(16):
-        if complete_application(consumed, call.args, call.explicit):
+        if (not consumed and not call.args) or complete_application(
+            consumed, call.args, call.explicit
+        ):
             return Declaration(
                 False, receiver_type=owner, data_result=True, inputs=alias.function_domain
             )
@@ -135,6 +137,8 @@ def method_value(scope: ValueScope, decl: Declaration, call: Call) -> Declaratio
     """A method can return another callable, even when no more arguments are written."""
     if not (bound := bound_method(decl)):
         return None
+    if not call.args and bound.arity and bound.arity.required:
+        return bound
     if result := called_alias(scope, bound, call):
         return result
     if (

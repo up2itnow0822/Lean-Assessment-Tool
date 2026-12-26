@@ -230,6 +230,15 @@ selected source. A named field can come from a parent. With one known
 explicit structure parent, the first constructor argument can itself be
 a record. For classes, implicit parents or multiple inheritance, the
 reader can use known labels even when the order of arguments is unclear.
+An inherited name can also set the type of a later field. To refer to a
+global declaration with the same spelling, use the `_root_.` prefix.
+
+The [parcel count exercise](record-inputs.md) shows how a conditional
+can supply a record whose fields have a different order from the
+enclosing result. The reader follows the input of a known call through
+the branches. It can also use an explicit type or a named record update.
+For `{h : True // True}` both fields are proofs. For `{n : Nat // True}`
+the first field is a number.
 An unrecognized field type can leave an uncertain region in the report.
 Inspect these regions before using a score to make a decision.
 

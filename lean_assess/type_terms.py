@@ -425,3 +425,19 @@ def subtype_carrier(t: list[Token]) -> list[Token] | None:
         if t[i].value == "/" and t[i + 1].value == "/" and t[i].end == t[i + 1].start:
             return t[3:i] if i > 3 and t[2].value == ":" else []
     return None
+
+
+CONTAINERS = {"List", "Array", "Option", "Vector", "Subarray"}
+
+
+def element_type(typ: list[Token], owner: str) -> list[Token]:
+    if not 2 <= len(typ) <= 96:
+        return []
+    name = typ[0].value.removeprefix("_root_.")
+    if name not in CONTAINERS or owner != "_root_." + name:
+        return []
+    end = matching_pairs(typ).get(1, 1)
+    # Only Vector has another argument after its element type.
+    if (name == "Vector") != (end + 1 < len(typ)):
+        return []
+    return ungroup(typ[1 : end + 1])

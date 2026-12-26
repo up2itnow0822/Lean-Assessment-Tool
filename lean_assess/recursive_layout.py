@@ -135,7 +135,7 @@ class Body:
             self.pattern = True
         elif v in {":=", "=>"}:
             self.pattern = False
-        elif v in {"by", "do"} and following != "{":
+        elif v in {"by", "do", "decreasing_by", "monotonicity_by"} and following != "{":
             self.tactic = Scope(0, block=True)
         elif v in LOCAL_BINDINGS and previous not in {"if", "unless"}:
             self.pending += 1

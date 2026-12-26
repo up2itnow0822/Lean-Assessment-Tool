@@ -388,7 +388,8 @@ class Resolution:
         """A namespace, open alias or variable can introduce a different ite."""
         if name.startswith("_root_."):
             return name[7:] in {"ite", "dite"}
-        return name in {"ite", "dite"} and self._find(name, None) is None
+        # When reading Init itself, the root declaration may already be in scope.
+        return name in {"ite", "dite"} and self._find(name, None) is self._visible(name)
 
     def _lookup(self, label: str, protected: bool = True) -> Declaration | None:
         decl = self._direct(label)

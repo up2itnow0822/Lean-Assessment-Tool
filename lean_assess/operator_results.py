@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from .application_terms import application, split_at
-from .identifiers import first_component
+from .application_terms import direct_hole, split_at
+from .choice_values import empty_owner, shared_collection
 from .local_terms import standard_arithmetic
 from .model import Token
 from .names import Declaration, Exports
@@ -16,34 +16,29 @@ from .value_scope import ValueScope, literal_receiver, whole_application
 Reader = Callable[[list[Token]], Declaration]
 
 
-def _replicated(scope: ValueScope, env: Exports, term: list[Token]) -> str:
-    """Recognize only an unshadowed call to a standard constructor."""
-    if not (call := application(term)) or call.explicit or len(call.args) != 2:
-        return ""
-    owner, _, label = call.name.removeprefix("_root_.").rpartition(".")
-    if label != "replicate" or owner not in {"List", "Array", "Vector"}:
-        return ""
-    if first_component(call.name) in env or scope._find(call.name, None) is not None:
-        return ""
-    return owner
-
-
-def _sequence(scope: ValueScope, env: Exports, value: list[Token], read: Reader) -> str:
+def _sequence(scope: ValueScope, value: list[Token], read: Reader) -> Declaration | None:
     term = ungroup(value)
     if len(term) == 1 and term[0].value.startswith(('literal:"', "literal:r")):
-        return "String"
-    if literal := literal_receiver(scope, term):
-        return literal.receiver_type.removeprefix("_root_.")
+        return Declaration(False, receiver_type="_root_.String")
     item = read(value)
+    if literal := literal_receiver(scope, term):
+        return Declaration(False, receiver_type=literal.receiver_type, components=item.components)
     name = item.receiver_type.removeprefix("_root_.")
-    if item.receiver_type.startswith("_root_.") and name in APPEND_ARITIES and not item.witness:
-        if item.arity is None:
-            return name
-        if len(term) == 1:
-            return name if item.arity.accepts(0) else ""
-        if whole_application(term, item):
-            return name
-    return _replicated(scope, env, term)
+    if not item.receiver_type.startswith("_root_.") or name not in APPEND_ARITIES or item.witness:
+        return None
+    if item.arity is None:
+        return item
+    if len(term) == 1:
+        return item if item.arity.accepts(0) else None
+    return item if whole_application(term, item) else None
+
+
+def _append_at(term: list[Token]) -> int | None:
+    outside = group_indices(term, matching_pairs(term), 0, len(term))
+    indices = [i for i in outside if term[i].value == "++"]
+    if not indices or not indices[0] or indices[-1] + 1 == len(term):
+        return None
+    return indices[0]
 
 
 def _appended(
@@ -51,16 +46,22 @@ def _appended(
 ) -> Declaration | None:
     if scope.operator_override("++") or scope.competing("instance HAppend"):
         return None
-    outside = group_indices(term, matching_pairs(term), 0, len(term))
-    indices = [i for i in outside if term[i].value == "++"]
-    if not indices or not indices[0] or indices[-1] + 1 == len(term):
+    if (pos := _append_at(term)) is None:
         return None
     # A heterogeneous or unknown append need not return either operand.
-    pos = indices[0]
-    left = _sequence(scope, env, term[:pos], read)
-    if left and left == _sequence(scope, env, term[pos + 1 :], read):
-        return Declaration(False, receiver_type="_root_." + left, data_result=True)
-    return None
+    left = _sequence(scope, term[:pos], read)
+    right = _sequence(scope, term[pos + 1 :], read)
+    if not left or not right or left.receiver_type != right.receiver_type:
+        return None
+    if shared := shared_collection((left, right)):
+        return shared
+    owner = left.receiver_type.removeprefix("_root_.")
+    fields = ()
+    if empty_owner(scope, env, term[:pos]) == owner:
+        fields = right.components
+    elif empty_owner(scope, env, term[pos + 1 :]) == owner:
+        fields = left.components
+    return Declaration(False, receiver_type=left.receiver_type, data_result=True, components=fields)
 
 
 def operator_result(
@@ -108,7 +109,9 @@ def _numeric_result(scope: ValueScope, term: list[Token], read: Reader) -> Decla
         return None
     known = False
     for index, part in enumerate(split_at(term, cuts)):
-        if numeral(scope, part):
+        # A missing operand supplies no type of its own. Require the
+        # other operand to establish Nat under the standard operations.
+        if numeral(scope, part) or direct_hole(part):
             continue
         value = read(part)
         if value.receiver_type != "_root_.Nat" or value.inputs or value.witness:

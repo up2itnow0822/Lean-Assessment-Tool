@@ -5,12 +5,14 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from .applications import BOUNDARY
+from .collection_stages import Stages, step
+from .completed_calls import pipe_start
 from .identifiers import canonical, first_component
 from .local_scopes import LocalScopes
 from .model import Token
 from .names import Declaration, Exports
 from .pattern_fields import matched_fields
-from .receiver_values import grouped_owner, inferred_member, inferred_members
+from .receiver_values import grouped_owner, inferred_member, inferred_members, piped_owner
 from .records import Projection
 from .sequence_literals import prefix
 from .syntax import FUN_ARROWS, outer_indices
@@ -38,6 +40,7 @@ class Receivers(LocalScopes):
     def __init__(self, projection: Projection):
         super().__init__(projection)
         self.receiver_sites: dict[int, Token] = {}
+        self.stages = Stages(projection, self.openers)
         self.fields: dict[int, tuple[int, Declaration]] = {}
 
     def _ascribed(self, a: int, b: int) -> Declaration | None:
@@ -82,29 +85,52 @@ class Receivers(LocalScopes):
             return known
         return label, None
 
+    def _piped_call(self, start: int, pipe: int) -> Declaration | None:
+        owner = self.n.receiver_bindings.get(self.t[pipe + 1].start)
+        if owner or pipe < self.n.body:
+            return owner
+        first = pipe_start(self.t, self.openers, start, pipe)
+        if (
+            first + 1 >= pipe
+            or self.n.pairs.get(first) == pipe - 1
+            or not self._pipe_head(start, first)
+        ):
+            return None
+        return piped_owner(self.n, first, pipe)
+
+    def _direct_pipe(self, start: int, i: int) -> tuple[int, str, Declaration | None] | None:
+        """Retain the binding of a name, including one wrapped by id."""
+        left = self.openers.get(i, i) - 1
+        if (
+            left >= start
+            and self._word(left) in {"id", "_root_.id"}
+            and self._pipe_head(start, left)
+        ):
+            owner = self.n.receiver_bindings.get(self.t[left].start) or grouped_owner(
+                self.n, left, i + 1
+            )
+            if owner:
+                return left, canonical(self._word(i + 3)), owner
+            return None
+        if self.t[i].kind == "ident" and self._pipe_head(start, i):
+            label, binding = self._named(i, i + 3)
+            return i, label, binding
+        return None
+
     def _piped_names(self, start: int) -> Iterator[tuple[int, int, str, Declaration | None]]:
         for i in range(start, len(self.t) - 3):
-            if self.t[i + 1].value != "|>" or self.t[i + 2].value != ".":
+            if self._word(i + 1) != "|>":
                 continue
-            left = self.openers.get(i, i) - 1
-            if (
-                left >= start
-                and self._word(left) in {"id", "_root_.id"}
-                and self._pipe_head(start, left)
-            ):
-                owner = self.n.receiver_bindings.get(self.t[left].start) or grouped_owner(
-                    self.n, left, i + 1
-                )
-                if owner:
-                    yield left, i + 3, canonical(self._word(i + 3)), owner
+            carried = self.stages.advance(start, i + 1) if i >= self.n.body else None
+            if self._word(i + 2) != "." or self.t[i + 3].kind != "ident":
                 continue
-            if (
-                self.t[i].kind != "ident"
-                or self.t[i + 3].kind != "ident"
-                or not self._pipe_head(start, i)
-            ):
-                continue
-            yield i, i + 3, *self._named(i, i + 3)
+            if owner := carried or self._piped_call(start, i + 1):
+                # Start at the dot. The call before the pipe must still
+                # have its own proof and value arguments assessed.
+                yield i + 2, i + 3, canonical(self._word(i + 3)), owner
+            elif short := self._direct_pipe(start, i):
+                left, label, binding = short
+                yield left, i + 3, label, binding
 
     def _dot(self, start: int, left: int, stop: int) -> int | None:
         dot = stop + 1
@@ -130,18 +156,41 @@ class Receivers(LocalScopes):
             if owner := literal_type(self.n.scope_at(i), marker):
                 yield left, dot + 1, canonical(self._word(dot + 1)), owner
 
+    def _mapped(self, known: dict[int, Declaration], first: int, end: int) -> Declaration | None:
+        """Each group closes after its own receiver. Read only the new method.
+
+        A long series of grouped maps can exceed the limit on one expression
+        while each step is small. No step may borrow a neighbouring binding.
+        """
+        base = known.get(first)
+        if not base or not base.components:
+            return None
+        dot = self.n.pairs[first] + 1
+        if not 2 <= end - dot <= 96 or self._word(dot) != ".":
+            return None
+        return step(self.n, base, dot + 1, end)
+
+    def _group_owner(
+        self, known: dict[int, Declaration], i: int, a: int, b: int
+    ) -> Declaration | None:
+        owner = self.n.receiver_bindings.get(self.t[i].start)
+        if not owner:
+            owner = self._mapped(known, a, b) or grouped_owner(self.n, a, b)
+        if owner and owner.components:
+            known[i] = owner
+        return owner
+
     def grouped_receivers(self, start: int) -> Iterator[tuple[int, int, str, Declaration | None]]:
         """In (xs).head the method name and receiver are separate tokens."""
         yield from inferred_members(self.n, start)
         yield from self._piped_names(start)
         yield from self._literals(start)
+        known: dict[int, Declaration] = {}
         for i, stop in self.n.pairs.items():
             if i < start or self._word(i) != "(" or (dot := self._dot(start, i, stop)) is None:
                 continue
             a, b = group_span(self.t, self.n.pairs, i + 1, stop)
-            if owner := self.n.receiver_bindings.get(self.t[i].start) or grouped_owner(
-                self.n, a, b
-            ):
+            if owner := self._group_owner(known, i, a, b):
                 yield i, dot + 1, canonical(self._word(dot + 1)), owner
             elif a + 1 == b and self.t[a].kind == "ident":
                 yield i, dot + 1, *self._named(a, dot + 1)

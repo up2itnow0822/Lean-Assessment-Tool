@@ -28,6 +28,7 @@ from .section_vars import SectionSlots
 from .specialization import arity, declared_result, lambda_parts, specialized, type_argument
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, TYPES, VALUES, Command, Scope, outer_indices
 from .type_terms import (
+    ARROWS,
     Binding,
     hoare_triple,
     is_predicate_type,
@@ -93,7 +94,13 @@ class PropNames(ValueScope):
         value = self.binding(typ, local, header)
         if self.proposition(typ, local):
             return replace(value, witness=True, arity=arity(header or [], typ))
-        return replace(value, arity=arity(header, typ)) if header else value
+        # A parameter may return another callable type. Count its own
+        # inputs separately when reading either short or long applications.
+        if header or (
+            value.receiver_type and not value.arity and any(t.value in ARROWS for t in typ)
+        ):
+            return replace(value, arity=arity(header or [], typ))
+        return value
 
     def binders(
         self, tokens: list[Token], outer: Exports | None = None, *, evidence: bool = False

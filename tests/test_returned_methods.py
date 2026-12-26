@@ -24,11 +24,29 @@ PROOF = "(let _ticket := badge; sorry)"
 
 def rates():
     lines: list[str] = [*HEADER.splitlines()]
+    lines.extend(
+        [
+            "def Meter.step (m : Meter) (k : Nat := 1) : Meter := fun n => m n + k",
+            "def Meter.current (m : Meter) : Meter := m",
+        ]
+    )
     expected = []
     owners = {}
     checks = []
     forms = (
         ("m.raiseBy 2", "Meter", 7),
+        ("(m.raiseBy 2).current", "Meter", 7),
+        ("(m.current).raiseBy 1", "Meter", 6),
+        ("m.current.current", "Meter", 5),
+        ("m.current 1", "Nat", 6),
+        # Grouping fills the default before the next argument is supplied.
+        ("m.step 3", "Meter", 8),
+        ("(m.step) 3", "Nat", 9),
+        ("(m.step 2) 3", "Nat", 10),
+        ("(Meter.step m) 3", "Nat", 9),
+        ("(relay m.step) 3", "Nat", 9),
+        ("(m.step (k := 2)) 3", "Nat", 10),
+        ("(m.step 2).current 3", "Nat", 10),
         ("(m.raiseBy 1).raiseBy 2", "Meter", 8),
         ("if active then m else normal", "Meter", 5),
         ("if active then normal else m", "Meter", 6),

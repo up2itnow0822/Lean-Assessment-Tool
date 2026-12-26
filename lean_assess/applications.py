@@ -58,6 +58,11 @@ class Applications(LocalScopes):
             return first
         if self._word(first) == "(" and self._word(first + 2) == ":=":  # named argument
             return first
+        # In (f x).map g the adjoining dot continues the result.
+        # Treating it as a separate constructor argument would apply f's
+        # remaining slots to g and rescan every enclosing method.
+        if self._word(first) == "." and first and self.t[first - 1].end == self.t[first].start:
+            return first
         return atom_end(self.n, first, end)
 
     def _head(self, first: int, i: int) -> bool:
@@ -126,7 +131,9 @@ class Applications(LocalScopes):
         self, first: int, left: int, right: int, proof: bool | None, proves: bool
     ) -> None:
         pipe = left - 1
-        if pipe <= first or self._word(pipe) != "|>":
+        # In |> .update x, dot notation already supplied the object.
+        # An omitted proof default cannot consume the receiver again.
+        if pipe <= first or self._word(pipe) != "|>" or self._word(left) == ".":
             return
         start = self._left_operand(first, pipe)
         if proves and start < pipe:

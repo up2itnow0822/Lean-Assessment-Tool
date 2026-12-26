@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import NamedTuple
 
 from .identifiers import canonical
 from .input_roles import input_shape
 from .model import Token
-from .names import Exports, Shape
+from .names import Declaration, Exports, Shape
 from .prop_types import PropNames
 from .syntax import outer_indices
 from .type_terms import matching_pairs, typed_binders
@@ -122,3 +123,39 @@ def extended_shape(
     fields = ((parent.label, parent.proof),) + tuple((k, role) for k, role, _ in members)
     owners = (parent.owner,) + tuple(owner for _, _, owner in members)
     return Shape(fields, names, constructor, owners, named=labels)
+
+
+def bindings(parents: list[Parent | None]) -> Exports:
+    """Bring each known label into scope, even if its domain is unavailable.
+
+    Fields are local variables in the child declaration. A projection such
+    as Base.Valid has an extra receiver that the variable Valid lacks.
+    """
+    result: Exports = {}
+    unknown = Declaration(False)
+    for parent in parents:
+        if not parent:
+            continue
+        domains = dict(parent.shape.domains)
+        for label, _, _ in _inherited(parent):
+            value = domains.get(label, unknown)
+            if label == parent.label:
+                value = Declaration(False, receiver_type=parent.owner)
+            if result.setdefault(label, value) != value:
+                result[label] = unknown
+        if len(result) > 256:
+            return {}
+    return result
+
+
+def member_domain(decl: Declaration) -> Declaration:
+    """Retain role and arity without embedding the whole ancestor graph."""
+    inputs = tuple(replace(p, shape=None) for p in decl.field_inputs)
+    return Declaration(
+        decl.predicate,
+        receiver_type=decl.receiver_type,
+        data_family=decl.data_family,
+        arity=decl.arity,
+        inputs=inputs,
+        field_inputs=inputs,
+    )

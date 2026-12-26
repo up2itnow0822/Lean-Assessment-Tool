@@ -7,9 +7,9 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from itertools import pairwise
 
-from .arguments import lambda_value
 from .domain_names import parameter_ranges
 from .identifiers import canonical
+from .lambda_values import lambda_value
 from .lexer import CLOSE
 from .local_scopes import LocalScopes, Shadows
 from .model import Semantic, Token
@@ -100,7 +100,7 @@ class RecursiveGroups(LocalScopes):
         typ = self.t[colon:sep]
         head = self.t[name + 1 : colon - int(bool(typ))]
         proof, data = self._result(base, head, typ, sep, end)
-        if not proof and (shape := result_pair(typ, self.n.scope_at(base))):
+        if not proof and (shape := result_pair(typ, self.n.scope_at(base), self.n.binders)):
             self.pair_bodies[sep + int(self.t[sep].value == ":=")] = end, shape
         return Member(first, name, end, proof, sep, data)
 
@@ -337,6 +337,11 @@ class RecursiveGroups(LocalScopes):
         A label cannot hide a global in its own declaration. Its parameters
         end after its default, while the field is available in later fields.
         """
+        if record.inherited:
+            first = min(record.field_types)
+            self.introduced.setdefault(first, {}).update(
+                dict.fromkeys(record.inherited, len(self.t))
+            )
         for start, end in record.field_types.items():
             key = canonical(self.t[start].value)
             stop = record.field_starts[key]

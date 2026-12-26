@@ -11,6 +11,7 @@ from .records import Projection
 from .recursion import RecursiveGroups
 from .recursive_layout import RESULT_TAIL, Scope
 from .result_helpers import ResultHelpers
+from .statements import statements
 from .syntax import LOCAL_BINDINGS
 from .type_terms import lambda_arrow
 
@@ -133,6 +134,37 @@ class ResultBodies:
                 continue
             for a, b in self._parts(start, stop, product):
                 pending.append((a, b, extra + int((a, b) in self.helpers.evidence)))
+
+    def _last_action(self, first: int, end: int) -> Span | None:
+        """In a do sequence only its final action determines the type of the result."""
+        self.remaining -= end - first
+        if self.remaining <= 0:
+            return None
+        outer = None
+        last = None
+        for i, block, start in statements(self.t, self.pairs, first, end):
+            if outer is None:
+                outer = block
+            if start and block is outer:
+                last = i
+        return (last, end) if last else None
+
+    def direct(self, first: int, end: int) -> Iterator[Span]:
+        """Only direct results inherit a constructor layout, never call operands."""
+        pending = [(first, end)]
+        while pending:
+            for i, j, _ in self._values(*pending.pop(), False):
+                word = self.t[i].value
+                if word == "by" and i + 2 < j and self.t[i + 1].value in {"refine", "refine'"}:
+                    yield i + 2, j
+                elif word == "return" and i + 1 < j:
+                    yield i + 1, j
+                else:
+                    yield i, j
+                if word == "do" and (last := self._last_action(i, j)):
+                    pending.append(last)
+                if word == "let" and (loop := self.helpers.returned_loop(i, j)):
+                    pending.append((loop[0], self.expression_end(*loop)))
 
     def lambdas(self, first: int, end: int) -> Iterator[tuple[int, int, int]]:
         """Yield alternative functions before consuming their input arguments."""

@@ -30,6 +30,16 @@ def _head(t: list[Token], reverse: dict[int, int], lower: int, end: int) -> int:
     return i if i >= lower and end - i <= 96 else end
 
 
+def pipe_start(t: list[Token], reverse: dict[int, int], lower: int, end: int) -> int:
+    """Keep preceding dot stages when asking for the result of a pipeline."""
+    first = _head(t, reverse, lower, end)
+    while lower + 2 <= first < end and t[first - 1].value == "." and t[first - 2].value == "|>":
+        if end - first >= 96:
+            return end
+        first = _head(t, reverse, lower, first - 2)
+    return first if end - first <= 96 else end
+
+
 def _projection(n: Projection, i: int, end: int) -> int:
     """A field following a grouped operand is part of that operand."""
     close = n.pairs.get(i)

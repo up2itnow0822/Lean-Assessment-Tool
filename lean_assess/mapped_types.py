@@ -19,6 +19,7 @@ from .domain_names import DOMAIN_LIMIT
 from .forwarded_inputs import infer_lambda
 from .identifiers import canonical
 from .input_roles import explicit_inputs, lambda_binders, local_inputs
+from .library import LIBRARY
 from .mapped_calls import (
     apply_inputs,
     common_inputs,
@@ -30,10 +31,45 @@ from .model import Token
 from .names import Declaration, Exports, Parameters, Signature
 from .signature_terms import annotated, tactic_result
 from .specialization import lambda_parts
-from .type_arguments import signature_of
-from .type_terms import Binding, local_binding, matching_pairs, ungroup
+from .type_arguments import matched_operands, signature_of
+from .type_terms import CONTAINERS, Binding, local_binding, matching_pairs, ungroup
 from .typed_aliases import callable_inputs
 from .value_scope import ValueScope, complete_application
+
+TRANSFORMS = {
+    id(decl): ("_root_." + owner, wrapper)
+    for owner in CONTAINERS
+    for name, wrapper in (("map", ""), ("filterMap", "Option"), ("flatMap", owner), ("bind", owner))
+    if (decl := LIBRARY.declarations.get(owner + "." + name)) and decl.inputs
+}
+
+
+def _unary_input(call: Call, method: Declaration) -> list[Token] | None:
+    if method.receiver_type and not method.components and len(call.args) == 1 and not call.explicit:
+        return call.args[0]
+    return None
+
+
+def receiver_mapper(
+    scope: ValueScope,
+    local: Exports,
+    call: Call,
+    method: Declaration,
+    owner: Declaration | None,
+) -> tuple[list[Token], list[Token]] | None:
+    """Resolve the receiver and any type-changing mapper separately."""
+    slots = scope.call(call.name, local) if owner is None else scope.method(owner, call.name)
+    if not slots:
+        value = _unary_input(call, method)
+        return (value, []) if value else None
+    if not complete_application(slots, call.args, call.explicit):
+        return None
+    matched = list(matched_operands(slots, call.args, call.explicit))
+    value = next((arg for p, arg in matched if p.receiver), [])
+    if method.element_result:
+        return value, []
+    mapper = next((arg for p, arg in matched if not p.implicit and not p.receiver), [])
+    return (value, mapper) if mapper else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,9 +192,11 @@ class Mapping:
         if end + 1 >= len(term):
             return None
         inner = ungroup(term[: end + 1])
-        if end + 3 == len(term) and term[end + 1].value == ".":
-            item = projected_item(self.scope, term, inner, self.wrapper)
-            return self.read(item, depth)
+        if term[end + 1].value == ".":
+            if end + 3 == len(term):
+                item = projected_item(self.scope, term, inner, self.wrapper)
+                return self.read(item, depth)
+            return self._nested_map(term, end, depth)
         if fn := applied_lambda(term, self.scope.notation.argument):
             return self._apply(fn, depth)
         args = atoms(term[end + 1 :])
@@ -169,6 +207,23 @@ class Mapping:
         if not self.wrapper and inner[0].value in {"if", "match", "let", "show", "by"}:
             return self._supplied(self._value().read(inner, depth), Call("", args, False))
         return None
+
+    def _nested_map(self, term: list[Token], end: int, depth: int) -> Parameters:
+        """A bind callback can map the functions in the collection it returns."""
+        if not self.wrapper or self.element is not None or end + 3 >= len(term):
+            return ()
+        owner = Declaration(False, receiver_type="_root_." + self.wrapper)
+        name = canonical(term[end + 2].value)
+        method = self.scope._project(owner, name)
+        if not (transform := TRANSFORMS.get(id(method))) or transform[0] != owner.receiver_type:
+            return ()
+        call = Call(name, atoms(term[end + 3 :]), False)
+        if not (args := receiver_mapper(self.scope, self.local, call, method, owner)):
+            return ()
+        inputs = self.read(term[: end + 1], depth)
+        if not inputs:
+            return ()
+        return replace(self, element=inputs, wrapper=transform[1]).read(args[1], depth)
 
     def _partial(
         self, parts: tuple[list[Token], list[Token]], args: list[list[Token]], depth: int
@@ -234,7 +289,11 @@ class Mapping:
 
     def _wrapped_result(self, call: Call, decl: Declaration) -> Parameters:
         """Read the declared result of an ordinary project mapper."""
-        if not decl.result_element_inputs or decl.receiver_type != "_root_." + self.wrapper:
+        if decl.receiver_type.removeprefix("_root_.") != self.wrapper:
+            return ()
+        if not decl.result_element_inputs:
+            if decl.components and self.element is None and not call.args:
+                return decl.components[0].inputs
             return ()
         if self.element is None or _section(call):
             complete = complete_application(decl.inputs, call.args, call.explicit)

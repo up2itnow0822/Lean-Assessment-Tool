@@ -9,11 +9,12 @@ from dataclasses import dataclass, field, replace
 from .application_terms import direct_hole
 from .applications import Signature
 from .argument_defaults import initializers, local_defaults
-from .arguments import Arguments, lambda_value
+from .arguments import Arguments
 from .callbacks import Callbacks
 from .delayed import Delayed
 from .domain_names import TypeScopes
 from .free_names import Captures
+from .lambda_values import lambda_value
 from .lexer import CLOSE
 from .local_scopes import LocalScopes
 from .local_terms import (
@@ -70,6 +71,7 @@ class Nested:
         # autoParam tactic syntax only elaborates at the call site.
         self.semantic = Semantic() if self.deferred else self.program.semantic
         self.pairs = matching_pairs(self.tokens)
+        self.field_targets: list[tuple[int, int, Shape]] = []
         self.receiver_bindings: dict[int, Declaration] = {}
         self.type_scopes = TypeScopes.read(self.tokens, self.pairs, self.body, self.field_types)
         self._initializer_limits: dict[int, int] | None = None
@@ -157,8 +159,8 @@ class Nested:
             return
         if end <= self.body and (hole := direct_hole(self.tokens[first:end])):
             self.program.signature_holes.add(hole.start)
-        if shape and self.tokens[first].value in {"⟨", "{", "("}:
-            Arguments(self, term_end).supplied(first, end, shape)
+        if shape and not self.semantic.version:
+            self.field_targets.append((first, end, shape))
         while first < end and self.tokens[first].value == "(":
             first += 1
         if first < end:
@@ -353,35 +355,26 @@ class Nested:
                 self.spans.append((a, b))
         self.data.update(i for i in local.data if contains(skipped, self.tokens[i].start))
 
-    def _delayed_scopes(self, args: Arguments, bindings: RecursiveGroups) -> None:
-        for members in bindings.groups.values():
-            for member in members:
-                args.scopes.local(member.name, member.separator, member.end)
-        for i in range(self.body, len(self.tokens)):
-            word = self.tokens[i].value
-            if word in {"let", "have"} and i not in bindings.groups:
-                args.scopes.local(i, binding_separator(self.tokens, i))
-            elif word in {"finally", "refine", "refine'"}:
-                args.scopes.subgoals(i)
-
     def _arguments(
         self, typ: list[Token], tail: list[str], bindings: RecursiveGroups, delayed: bool
-    ) -> dict[int, int]:
-        args = Arguments(self, term_end)
-        if delayed:
-            self._delayed_scopes(args, bindings)
+    ) -> Arguments:
+        inner = LocalScopes(self)
+        paths = ResultBodies(self, lambda i: self._continuation(i, bindings, inner), bindings)
+        args = Arguments(self, term_end, paths)
+        if delayed or any(t.value in {"⟨", "{", "."} for t in self.tokens[self.body :]):
+            args.scopes.index(bindings)
         result = args.scopes.result(typ, tail, len(self.tokens))
         known = bool(tail and tail[0] in DATA) or bool(result.shape)
         product = "×" in tail or tail[:1] == ["Prod"]
         args.pair_results = self._paths(typ, bindings, product, known)
         start = self._result_start(bindings) if known else self.body
         args.classify(result, start)
-        return args.scopes.previous
+        return args
 
     def _paths(
         self, typ: list[Token], bindings: RecursiveGroups, product: bool, known: bool
     ) -> bool:
-        layout = result_pair(typ, self.props) if known or product else None
+        layout = result_pair(typ, self.props, self.binders) if known or product else None
         candidates = any(t.value in {"by", "⟨"} for t in self.tokens[self.body :])
         if layout or bindings.pair_bodies or candidates:
             scopes = LocalScopes(self)
@@ -426,18 +419,22 @@ class Nested:
         )
         # Native ranges already include elaborated argument positions, even when
         # implicit parameters are supplied explicitly or reordered by name.
-        previous = {}
+        args = None
         self.returned_data = explicit_results(self, self.local_types, bool(self.semantic.version))
         if not self.semantic.version:
             lambda_value(self, self.body, bool(tail and tail[0] in DATA))
             for i, t in enumerate(self.tokens):
                 if t.kind == "html_splice":
                     self._html_term(i)
-            previous = self._arguments(typ, tail, bindings, delayed)
+            args = self._arguments(typ, tail, bindings, delayed)
         self._callbacks(bindings, typ)
+        if args:
+            args.supplied(self.field_targets)
         self.initial = merge_spans(self.spans)
-        if delayed:
-            Delayed(self, self.initial, self.data, self.permutations, previous).project()
+        if delayed and args:
+            Delayed(
+                self, self.initial, self.data, self.permutations, args.scopes.previous
+            ).project()
             self.initial = merge_spans(self.spans)
         if self.props.variables:
             # Even a local proof can introduce a section parameter. Keep

@@ -21,6 +21,12 @@
   Follow nested calls and distinguish the row number in a `Fin` field
   from its proof. Keep field labels and proof-only references out of
   **Uses**. Try [the fare and seat exercise](docs/returned-collections.md).
+- Keep the right field order in [branches and record updates](docs/record-inputs.md).
+  Resolve inherited names before global declarations. Recognize subtypes
+  whose first field is itself a proof. Preserve function inputs through
+  standard appends, empty alternatives and grouped method calls.
+  Keep amounts visible when a method takes a default proof. Distinguish
+  local versions of `List.map` from the standard operation in a pipeline.
 - Follow a selected function's proof and program arguments through
   named types, list and array operations, and option lookups. Keep
   missing amounts visible inside callbacks and simple tactic wrappers.

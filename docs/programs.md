@@ -792,6 +792,13 @@ When a custom method or an overloaded operator leaves the result type
 unclear, the source reader may omit a link. Check the original program
 with Lean in a trusted project before relying on that part of the graph.
 
+### Does a branch construct the input or the result?
+
+In the [parcel count exercise](record-inputs.md), the function returns a
+receipt with a proof in its first field. Follow the call to its input
+type and the first field is a number. Try repairing that number while
+leaving the proof unfinished. The saved comparison shows what changed.
+
 ### Why does the report flag just one missing input?
 
 Save this as `Prices.lean`. Each price needs approval and a distance.

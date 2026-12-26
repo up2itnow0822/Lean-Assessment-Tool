@@ -16,7 +16,16 @@ from .application_terms import (
 )
 from .applications import Signature
 from .call_groups import function_alias
-from .call_values import UNKNOWN, Value, callback_signature, choice, component, remaining
+from .call_values import (
+    UNKNOWN,
+    Value,
+    callback_signature,
+    choice,
+    component,
+    projections,
+    remaining,
+    select,
+)
 from .case_terms import alternatives, separate
 from .case_values import declared, introductions, projected, subject
 from .domain_names import DOMAIN_LIMIT
@@ -30,6 +39,7 @@ from .prop_types import PropNames
 from .recursor_inputs import recursor_signature
 from .signature_containers import (
     Access,
+    Receiver,
     container_call,
     container_parameters,
     lookup_slots,
@@ -116,7 +126,7 @@ class Grouped(NamedTuple):
 
 def grouped(scope: PropNames, env: Exports, term: list[Token], depth: int = 0) -> Grouped | None:
     """Keep the function expression whole until the caller supplies its arguments."""
-    if len(term) < 2 or len(term) > DOMAIN_LIMIT or depth >= 16:
+    if not 2 <= len(term) <= DOMAIN_LIMIT or depth >= 16:
         return None
     if term[0].value not in {"(", "⟨", "@"} and not any(t.value == "|>" for t in term):
         return _projection(scope, env, term, depth)
@@ -128,15 +138,11 @@ def grouped(scope: PropNames, env: Exports, term: list[Token], depth: int = 0) -
     head = parts.pop(0)
     if len(ungroup(head)) <= 1:
         return None
-    value = _select(saved_call(scope, env, head, depth + 1), parts)
+    fields = projections(head, parts)
+    if fields is None:
+        return None
+    value = select(saved_call(scope, env, head, depth + 1), fields)
     return Grouped(head, value, parts, explicit) if value != UNKNOWN else None
-
-
-def _select(value: Value, parts: list[list[Token]]) -> Value:
-    while len(parts) >= 2 and parts[0][0].value == ".":
-        value = component(value, canonical(parts[1][0].value))
-        del parts[:2]
-    return value
 
 
 def _projection(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Grouped | None:
@@ -212,7 +218,7 @@ def returned_inputs(
     slots: Parameters,
     call: Call,
     depth: int = 0,
-    receiver: list[Token] | None = None,
+    receiver: Receiver | None = None,
 ) -> Parameters:
     """The result of a lookup can consume its own arguments immediately."""
     if not lookup_slots(slots):
@@ -223,7 +229,7 @@ def returned_inputs(
         return sig.inputs if sig else ()
 
     matched = matched_operands(slots, call.args, call.explicit)
-    source = receiver_for(scope, env, call.name, slots, receiver or [])
+    source = receiver or receiver_for(scope, env, call.name, slots, [])
     target = selected_inputs(scope, env, slots, matched, source, resolve)
     return slots + target
 

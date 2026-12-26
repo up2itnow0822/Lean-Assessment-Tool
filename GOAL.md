@@ -1222,3 +1222,24 @@ intermediate candidates, the review findings and the regression studies.
   signature table and checked it byte for byte. Anvil quality passed
   across 358 files. Installed verification, a whole-collection comparison
   and independent reviews of the new revision remain open.
+
+- 2026-12-26 — Held `8b299ce` after independent reviewers reported
+  four code findings and five boundary findings. All 96 acceptance
+  checks passed on that revision. Reproduced a missing number and a
+  false proof finding in the same conditional and added
+  [an exercise](docs/record-inputs.md) that teaches the distinction.
+  Both readers now locate the missing input at line 12, column 36.
+  After repair Lean accepts both parcel counts and pinpoints a
+  deliberately wrong expectation at line 13. Compared 40 exports.
+- Checked inherited propositions, local type names and 22 constructor
+  expressions. Lean confirmed eight additional proof omissions, bringing
+  the comparison with v1.20 to 116 placeholders in 16 files. Regenerated
+  the CSLib table after confirming the inherited proposition in
+  `Turing.MultiTapeTM.deterministic`.
+- Traced 140 missing values through 94 method calls and 64 more through
+  39 collection transformations, including finite bounds. Compared
+  local and standard versions of `List.map`. A whole-collection run
+  caught five lost program references across four files. Restored
+  all five and added examples where a method with a default proof
+  receives a missing number through a pipe. Installed checks and
+  independent review of the revised code remain open.

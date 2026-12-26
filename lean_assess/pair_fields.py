@@ -6,7 +6,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 from .init_shapes import BUILTINS
+from .input_roles import written_carrier
 from .model import Token
+from .names import Exports
 from .prop_types import PropNames
 from .records import Projection
 from .type_terms import (
@@ -15,7 +17,6 @@ from .type_terms import (
     group_indices,
     matching_pairs,
     result_forms,
-    subtype_carrier,
     ungroup,
 )
 
@@ -25,9 +26,10 @@ class Pair:
     first: Pair | None = None
     second: Pair | None = None
     property: bool = False
+    first_proof: bool = False
 
 
-def _pair(t: list[Token], props: PropNames, depth: int) -> Pair | None:
+def _pair(t: list[Token], props: PropNames, local: Exports, depth: int) -> Pair | None:
     if depth >= 16:
         return None
     t = ungroup(t)
@@ -39,22 +41,32 @@ def _pair(t: list[Token], props: PropNames, depth: int) -> Pair | None:
         return None
     for i in outer:
         if t[i].value == "×":
-            return Pair(_pair(t[:i], props, depth + 1), _pair(t[i + 1 :], props, depth + 1))
-    if (carrier := subtype_carrier(t)) is not None:
-        return Pair(_pair(carrier, props, depth + 1), property=True)
+            return Pair(
+                _pair(t[:i], props, local, depth + 1), _pair(t[i + 1 :], props, local, depth + 1)
+            )
+    return _bounded(t, props, local, depth)
+
+
+def _bounded(t: list[Token], props: PropNames, local: Exports, depth: int) -> Pair | None:
+    """Read both roles of a directly written subtype or finite index."""
+    if (carrier := written_carrier(t)) is not None and (
+        t[0].value == "{" or props.shape(t[0].value) == BUILTINS["Subtype"]
+    ):
+        proof = bool(carrier) and props.role(carrier, local) is True
+        return Pair(_pair(carrier, props, local, depth + 1), property=True, first_proof=proof)
     name = t[0].value.removeprefix("_root_.")
     if name in {"Fin", "Subtype"} and props.shape(t[0].value) == BUILTINS[name]:
         return Pair(property=True)
     return None
 
 
-def result_pair(typ: list[Token], props: PropNames) -> Pair | None:
+def result_pair(typ: list[Token], props: PropNames, local: Exports) -> Pair | None:
     """Require visible, unambiguous fields and bounds."""
     if len(typ) > 256 or not any(
         t.value.removeprefix("_root_.") in {"×", "{", "Fin", "Subtype"} for t in typ
     ):
         return None
-    layouts = {_pair(section, props, 0) for section, _ in result_forms(typ)}
+    layouts = {_pair(section, props, local, 0) for section, _ in result_forms(typ)}
     layout = layouts.pop() if len(layouts) == 1 else None
     return layout if layout and (layout.property or layout.first or layout.second) else None
 
@@ -74,7 +86,7 @@ def ascribed_pairs(n: Projection) -> Iterator[tuple[int, int, Pair]]:
         colon = next((i for i in reversed(outer) if n.tokens[i].value == ":"), None)
         if colon is None or end - colon > 257:
             continue
-        if layout := result_pair(n.tokens[colon + 1 : end], n.scope_at(colon)):
+        if layout := result_pair(n.tokens[colon + 1 : end], n.scope_at(colon), n.binders):
             yield begin, colon, layout
 
 
@@ -109,7 +121,7 @@ def project_pair(n: Projection, first: int, stop: int, layout: Pair) -> None:
     comma = _separator(n, first + 1, stop - 1)
     if comma is None or comma <= first + 1 or comma >= stop - 2:
         return
-    n.argument(first + 1, comma, False)
+    n.argument(first + 1, comma, layout.first_proof)
     n.argument(comma + 1, stop - 1, layout.property)
     if layout.first:
         project_pair(n, first + 1, comma, layout.first)

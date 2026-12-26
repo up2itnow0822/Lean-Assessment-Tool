@@ -7,7 +7,8 @@ from typing import NamedTuple
 
 from .application_terms import application, application_groups
 from .case_terms import separate
-from .case_values import subject
+from .case_values import piped_method, subject
+from .collection_types import method_owner
 from .identifiers import canonical, first_component, parent_name
 from .library import LIBRARY
 from .model import Token
@@ -153,7 +154,7 @@ def container_parameters(
 
 
 class Access(NamedTuple):
-    receiver: list[Token]
+    receiver: Receiver
     slots: Parameters
     args: list[list[Token]]
 
@@ -221,21 +222,26 @@ def _indirect_access(
         if stop < len(term) and (inputs := indirect_inputs(scope, env, term[:stop], member)):
             rest = term[after:]
             return Access(
-                term[:stop],
+                Receiver(term[:stop]),
                 inputs,
                 application_groups(rest, group_indices(rest, matching_pairs(rest), 0, len(rest))),
             )
     return None
 
 
-def container_call(scope: PropNames, env: Exports, term: list[Token]) -> Access | None:
+def container_call(
+    scope: PropNames,
+    env: Exports,
+    term: list[Token],
+    receivers: dict[int, Declaration] | None = None,
+) -> Access | None:
     """A grouped or piped receiver occupies one position even in a partial call."""
     if not term or not any(t.value in {".", "["} for t in term):
         return None
     pairs = matching_pairs(term)
     if access := _indirect_access(scope, env, term, pairs):
         return access
-    return _direct_access(scope, env, term, pairs)
+    return _direct_access(scope, env, term, pairs, receivers=receivers)
 
 
 # Dot notation removes a receiver but keeps the other formal parameters.
@@ -278,11 +284,16 @@ def _result_owner(scope: PropNames, env: Exports, value: list[Token], depth: int
     return _updated(scope, env, value, depth) or owner
 
 
-def _direct_access(
-    scope: PropNames, env: Exports, term: list[Token], pairs: dict[int, int], depth: int = 0
-) -> Access | None:
-    outer = group_indices(term, pairs, 0, len(term))
-    dot = next((i for i in outer if term[i].value == "."), None)
+def _selector(
+    scope: PropNames, term: list[Token], pairs: dict[int, int]
+) -> tuple[int, str, list[Token]] | None:
+    # In a pipeline each new method acts on the entire previous
+    # result. Its callback cannot reuse the first stage's input type.
+    if pipe := piped_method(scope, term, pairs):
+        dot = pipe + 1
+    else:
+        outer = group_indices(term, pairs, 0, len(term))
+        dot = next((i for i in outer if term[i].value == "."), None)
     if not dot or dot + 1 >= len(term):
         return None
     field = canonical(term[dot + 1].value)
@@ -291,9 +302,29 @@ def _direct_access(
     value = term[: dot - int(term[dot - 1].value == "|>")]
     if not value:
         return None
+    return dot, field, value
+
+
+def _direct_access(
+    scope: PropNames,
+    env: Exports,
+    term: list[Token],
+    pairs: dict[int, int],
+    depth: int = 0,
+    receivers: dict[int, Declaration] | None = None,
+) -> Access | None:
+    selected = _selector(scope, term, pairs)
+    if not selected:
+        return None
+    dot, field, value = selected
     owner = _result_owner(scope, env, value, depth)
     if owner.witness or not (slots := scope.method(owner, field)):
         return None
+    if receivers is not None and term[dot - 1].value == "|>":
+        # Keep the receiver at the dot. Its expression may also call
+        # other methods and have a different meaning in an outer scope.
+        receivers[term[dot].start] = owner
     call = term[dot + 1 :]
     args = application_groups(call, group_indices(call, matching_pairs(call), 0, len(call)))
-    return Access(value, slots, args[1:])
+    source = method_owner(scope, owner, field)
+    return Access(Receiver(value, source if source.components else None), slots, args[1:])
