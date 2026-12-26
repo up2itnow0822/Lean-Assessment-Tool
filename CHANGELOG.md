@@ -10,6 +10,11 @@
   callbacks. Keep proofs out of the report when a branch chooses a
   function with different parameter names. Respect declaration order
   and leave a method unresolved when its receiver has duplicate definitions.
+- Trace missing numbers through conditions, folds, lookups and recursion
+  inside types. Recognize data goals recorded by Lean even if the same
+  function already has an error in its body. Keep named input labels
+  out of the dependency graph. Respect local bracket syntax when tracing
+  methods on list and array literals.
 - Distinguish local binders, method calls, name literals and checked names.
   In trusted mode, match Lean's same-file constants to surviving program
   tokens. Keep explicitly shown evidence and local proof edits out of the

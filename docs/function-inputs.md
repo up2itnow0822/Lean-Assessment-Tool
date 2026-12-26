@@ -72,6 +72,20 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   distinction applies when a typed callback computes the bound. For
   `f : True → Nat` the input of `f sorry` is evidence. For `f : Nat → Nat`
   it is a missing value. Inspect the input types when reviewing a repair.
+* A condition can select the function before its arguments arrive.
+  Suppose `cap` and `extra` both take a proof followed by a number.
+  In `Fin ((if b then cap else extra) sorry sorry)`, only the second
+  `sorry` makes the bound incomplete. The same rule applies if you
+  first save the selected function in a local variable.
+* For `xs : List Nat`, both `xs.getD 0 sorry` and
+  `xs.foldl (fun a b => a + b) sorry` need a number. In the first call
+  the missing value is the fallback. In the second it starts the sum.
+  The list fills different input positions in the two functions.
+* The `motive` of a recursor tells Lean what each branch returns.
+  In `Nat.rec (motive := fun _ => Nat) sorry (fun _ n => n + 1) 3`
+  the base case needs a number. With `True` as the motive's result,
+  the base case needs evidence. The source reader uses the
+  [recorded order of the arguments](../tools/RecursorOracle.lean).
 * Each arm of `dite` takes a hypothesis before it can return a
   function. For an arm written as `fun _ f g ↦ f n + g h`, the
   first input of the result describes `f`. It still describes `f`
@@ -211,7 +225,12 @@ can leave those clauses visible. On **trusted input only**, run
 `lean-assess --trusted-lean Bins.lean` with Lean 4.38.0-rc2. Lean can
 execute arbitrary code during compilation. The compiler review uses
 the goal types and assignments available in Lean's elaboration records.
-Recovery after an error and custom elaborators can limit these records.
+For example, in `Fin (by cases true <;> exact sorry)` the source
+reader can identify the expected number, but Lean knows which goals
+the tactic actually solved. A finding that depends on this information
+has compiler evidence. A tactic inside an excluded proof remains outside
+the assessment. Recovery after an error and custom elaborators can
+limit these records.
 
 ## Scores at a threshold
 

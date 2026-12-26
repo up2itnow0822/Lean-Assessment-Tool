@@ -38,6 +38,17 @@ mode provides a whole-project call graph.
 
 ### Check why a name appears
 
+In `seats (fee := 3)`, `fee` names an input. In `seats (fee := fee)`,
+the second `fee` can refer to a definition in this file. Only the second
+call can create that dependency. A definition used solely to construct
+a proof of payment should never add a link.
+
+A list or array literal can also supply an input. In `[3, 5].cost` the
+reader can look for `List.cost`, and in `#[3, 5].cost` for `Array.cost`.
+In `rows[0].cost` the receiver is the element at index zero. If visible
+syntax also defines square brackets for a different collection, the
+source reader leaves the ambiguous literal unresolved.
+
 Try these declarations together.
 
 ```lean

@@ -1108,3 +1108,17 @@ intermediate candidates, the review findings and the regression studies.
   8,972 branches and two additional sets of 13,827 and 3,360 cases.
   Forty-one scope, import and dependency tests passed. These checks
   do not replace independent review of the packaged revision.
+- 2026-12-26 — Held the twenty-eighth archive. Both reviewers requested
+  changes. Selecting a function inside a bound could expose proof text.
+  A missing amount could escape a check in a condition, a match subject
+  or a collection lookup. An argument label could change the cohesion
+  score by pointing to an unrelated definition. Retest the reported
+  examples against the installed package and require fresh reviews.
+- 2026-12-26 — Compared 50 files with independent Lean locations and
+  named program uses during development. Both readers located 1,878
+  unfinished values, confirmed 1,305 repairs and matched 2,872 program
+  links across 2,953 declarations. Lean identified two further missing
+  values in tactics. Checked all five exports for private markers.
+  In the 9,246-file comparison, separating tactic names from program
+  uses removed 13 spurious links to `exact` and `my_intro`. Neither
+  change lost a link confirmed by the index.
