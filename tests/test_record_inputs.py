@@ -71,7 +71,8 @@ def examples(value, proof, checks=False, *, header=HEADER, cases=terms):
     for k, (expr, typ, field) in enumerate(cases()):
         name = f"sample{k}"
         expr = re.sub(r"\b[TPV]\b", lambda m: slots[m[0]], expr)
-        lines.append(f"def {name} : {typ} := {expr}")
+        annotation = f" : {typ}" if typ else ""
+        lines.append(f"def {name}{annotation} := {expr}")
         if value in (VALUE, SENSITIVE_VALUE):
             needle = "sorry" if value == VALUE else OP
             expected.append((len(lines), lines[-1].index(value) + value.index(needle) + 1))

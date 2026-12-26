@@ -1,8 +1,10 @@
 """Read record labels, updates and nested assignments inside a value."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
+from .collection_operands import LayoutReader
 from .identifiers import canonical, components
+from .input_roles import lambda_binders
 from .mapped_wrappers import unwrapped
 from .model import Token
 from .names import FieldType, Parameter, Shape
@@ -67,8 +69,12 @@ def _wrapper(n: Projection, first: int, end: int, shape: Shape) -> bool:
     env = n.visible_types(term, first)
     if value := scope._identity(term, env):
         return _supply(n, first, end, value, shape)
-    if not shape.sequence:
-        return False
+    handled = False
+    for arg, ref in LayoutReader(scope, env).expected(term, shape):
+        if expected := resolve_type(n, ref):
+            handled |= _supply(n, first, end, arg, expected)
+    if handled or not shape.sequence:
+        return handled
     owner, field = shape.sequence
     element = resolve_type(n, field)
     if not element:
@@ -77,15 +83,42 @@ def _wrapper(n: Projection, first: int, end: int, shape: Shape) -> bool:
     return len(values) == 1 and _supply(n, first, end, values[0], element)
 
 
+def record_inputs(n: Projection, start: int, stop: int) -> bool:
+    """Limit extra inference to short applications that actually contain a constructor."""
+    if not 1 < stop - start <= 512:
+        return False
+    return any(t.value in {"⟨", "{"} or t.value == "mk" for t in n.tokens[start:stop])
+
+
+def _receivers(n: Projection, start: int, stop: int) -> Iterator[tuple[int, int]]:
+    """A trailing projection or pipe can consume the result of a complete application."""
+    yield start, stop
+    for i in group_indices(n.tokens, n.pairs, start, stop):
+        word = n.tokens[i].value
+        if word == "|>" and i > start:
+            yield start, i
+        elif word == "(" and i in n.pairs and n.pairs[i] < stop - 1:
+            yield i + 1, n.pairs[i]
+
+
+def inferred_operands(n: Projection, first: int, end: int) -> None:
+    """A stored collection or a type argument can settle an unannotated input."""
+    for a, b in _receivers(n, first, end):
+        if not record_inputs(n, a, b):
+            continue
+        term = n.tokens[a:b]
+        reader = LayoutReader(n.scope_at(a), n.visible_types(term, a))
+        for arg, ref in reader.expected(term):
+            if layout := resolve_type(n, ref):
+                _supply(n, a, b, arg, layout)
+
+
 def _sequence(n: Projection, i: int, end: int, sequence: tuple[str, FieldType]) -> bool:
     """The element shape is local to each complete literal element."""
     name, ref = sequence
     shape = resolve_type(n, ref)
     if not shape:
         return False
-    if i and n.tokens[i - 1].value == "return":
-        n.argument(i, end, False, shape)
-        return True
     bracket = opener(n.tokens, i)
     if bracket >= end or n.tokens[bracket].value != "[" or n.pairs.get(bracket) != end - 1:
         return False
@@ -121,17 +154,33 @@ def _pair(n: Projection, i: int, end: int, shape: Shape) -> None:
         n.argument(start, end - 1, False, current)
 
 
+def body_type(n: Projection, shape: Shape | None, head: list[Token]) -> Shape | None:
+    """Consume one result arrow per binder, including grouped parameters."""
+    if not head or not shape:
+        return shape
+    params = lambda_binders(head)
+    if not params:
+        return None
+    for _ in params:
+        if not shape or not shape.callback:
+            return None
+        shape = resolve_type(n, shape.callback)
+    return shape
+
+
 def project_elements(n: Projection, i: int, end: int, shape: Shape) -> None:
     word = n.tokens[i].value
     if shape.sequence and _sequence(n, i, end, shape.sequence):
         return
-    if word == "(" and n.pairs.get(i) == end - 1:
+    if word in {"(", "⟨"} and n.pairs.get(i) == end - 1:
         if shape.product:
             _pair(n, i, end, shape)
         return
     if shape.callback and word in {"fun", "λ"}:
         if offset := lambda_arrow(n.tokens[i + 1 : min(i + 97, end)]):
-            n.argument(i + offset + 2, end, False, resolve_type(n, shape.callback))
+            result = body_type(n, shape, n.tokens[i + 1 : i + offset + 1])
+            if result:
+                n.argument(i + offset + 2, end, False, result)
         return
     if word not in {"if", "bif", "by", "match", "let", "fun", "λ", "do", "show", "return"}:
         _wrapper(n, i, end, shape)

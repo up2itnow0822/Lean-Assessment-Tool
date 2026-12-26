@@ -97,6 +97,14 @@ class DirectCalls(FunctionValues):
                         self.collections[i] = source
         self.collections.update(receivers.stages.prefixes)
 
+    def element_methods(self, base: int) -> None:
+        """A callback can call methods on a bare parameter, its alias or the result."""
+        previous = set(self.ascribed)
+        self._grouped(base)
+        for i, inputs in self.ascribed.items():
+            if i not in previous:
+                self.apply_signature(base, i, len(self.t), Signature(inputs))
+
     def _spelling(self, i: int) -> str:
         """A parenthesized receiver and its member can form one name."""
         return self.grouped[i][0] if i in self.grouped else canonical(self.t[i].value)

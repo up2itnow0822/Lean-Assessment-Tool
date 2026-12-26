@@ -74,7 +74,7 @@ class OperandReader:
     roles: dict[Span, bool] = field(default_factory=dict)
     origins: dict[int, tuple[Declaration, OperandReader, list[Token]]] = field(default_factory=dict)
     visited: set[tuple[Span, bool]] = field(default_factory=set)
-    elements: dict[int, Parameters] = field(default_factory=dict)
+    elements: dict[int, Declaration] = field(default_factory=dict)
     # In implementations, collect facts only inside a recognized callback
     # or arguments of a method or a function returned by a lookup.
     focus: set[int] | None = None

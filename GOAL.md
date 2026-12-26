@@ -1259,3 +1259,27 @@ intermediate candidates, the review findings and the regression studies.
   maps in `Follows` return structures. Regenerated the CSLib index.
   Retained direct constructor types from Lean for 876 library signatures.
   Independent reviews and checks on the next revision remain open.
+
+- 2026-12-26 — Held `c7c7f1b` after five independent code findings
+  and three security findings. A proof and an amount could switch roles
+  after a getter, a map or a saved function. Some anonymous records
+  lost their field order inside a collection. Both could change a gate.
+- Tested 82 collection and callback inputs, including 24 with no written
+  result type. Checked exact error positions, proof edits, all five
+  formats and a security threshold. Lean checked the repaired numbers
+  and 245 calculations using selected functions. In [the weekend fare
+  example](docs/guide.md#which-method-prices-the-trip) both readers
+  link `price` to `Weekend.bill` and identify the missing distance at
+  line 8, column 38. Lean confirms that the repaired price is 16.
+- Regenerated 336 input and result layouts from Lean and checked four
+  additional CSLib record aliases against their declarations. Anvil
+  quality passed on 374 files before packaging, with all three
+  Pyright batches complete.
+- A comparison of every reference in two review files found 12 missing
+  links. Six were methods on a callback parameter and six followed a
+  getter in the same identifier. After the fix both readers agree on
+  all 676 references per file. Added 160 regression cases and checked
+  the calculated results with Lean. In a separate group of 280 cases,
+  both readers found the correct error and method in every example.
+  Full checks, the library comparison and independent reviews of this
+  revision are open.

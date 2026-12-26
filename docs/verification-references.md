@@ -161,5 +161,6 @@ python3 -m unittest -v tests.test_term_scopes tests.test_default_bindings tests.
 lean --run tools/InputOracle.lean | diff -u lean_assess/std-inputs.txt -
 lean --run tools/RecursorOracle.lean | diff -u lean_assess/init-recursors.txt -
 lean --run tools/ExportTypeInputs.lean | diff -u lean_assess/init-types.txt -
+lean --run tools/ExportTypeInputs.lean layouts | diff -u lean_assess/init-layouts.txt -
 python3 -m tools.library_study --trusted-reference /path/to/lean4-4.38.0-rc2
 ```

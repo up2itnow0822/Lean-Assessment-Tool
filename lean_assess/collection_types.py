@@ -10,10 +10,10 @@ from .case_terms import separate
 from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical, first_component, parent_name
 from .input_links import as_value
-from .input_roles import InputScope, explicit_inputs, function_inputs
-from .mapped_aliases import mapped_alias, named_result
+from .input_roles import InputScope, explicit_inputs, function_inputs, input_shape
+from .mapped_aliases import map_result, mapped_alias, named_result
 from .mapped_calls import apply_inputs
-from .mapped_types import TRANSFORMS, Mapping, mapped_inputs, receiver_mapper
+from .mapped_types import TRANSFORM_NAMES, TRANSFORMS, Mapping, mapped_inputs, receiver_mapper
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters
 from .sequence_literals import PREFIXES, opener
@@ -38,9 +38,11 @@ def collection_alias(scope: ValueScope, rhs: list[Token], decl: Declaration) -> 
     args, _ = function_inputs(scope, typ, {})
     if not args:
         return decl
+    name = _callable_name(scope, typ, {})
+    result = replace(decl, result_element_inputs=args, element_type=name)
     if decl.function_domain:
-        return replace(decl, function_result=owner, result_element_inputs=args)
-    return replace(decl, alias_of=owner, result_element_inputs=args)
+        return replace(result, function_result=owner)
+    return replace(result, alias_of=owner)
 
 
 def _named_collection(scope: InputScope, local: Exports, decl: Declaration) -> Declaration:
@@ -48,8 +50,9 @@ def _named_collection(scope: InputScope, local: Exports, decl: Declaration) -> D
         return decl
     if alias.data_family and (inputs := alias.result_element_inputs):
         if alias.function_domain or decl.inputs:
-            return replace(decl, result_element_inputs=inputs)
-        return replace(decl, components=(Declaration(False, inputs=inputs),))
+            return replace(decl, result_element_inputs=inputs, element_type=alias.element_type)
+        item = Declaration(False, inputs=inputs, receiver_type=alias.element_type)
+        return replace(decl, components=(item,))
     return decl
 
 
@@ -67,7 +70,16 @@ def callable_elements(
         if len(typ) == 1 and typ[0].kind == "ident" and canonical(typ[0].value) not in local:
             return _named_collection(scope, local, decl)
         return decl
+    if len(typ) > 1 and typ[0].value.removeprefix("_root_.") in CONTAINERS:
+        layout = input_shape(scope, typ, local)
+        if layout and layout.sequence:
+            decl = replace(decl, value_shape=layout)
     return _typed_collection(scope, typ, local, decl, header)
+
+
+def _result_element(typ: list[Token], owner: str) -> list[Token]:
+    results = list(result_forms(typ))
+    return element_type(results[0][0], owner) if len(results) == 1 else []
 
 
 def _typed_collection(
@@ -79,11 +91,9 @@ def _typed_collection(
 ) -> Declaration:
     """A function may take both named parameters and arrow arguments before returning the collection."""
     direct = element_type(typ, decl.receiver_type)
-    item = direct
+    item = direct or _result_element(typ, decl.receiver_type)
     if not item:
-        results = list(result_forms(typ))
-        if len(results) != 1 or not (item := element_type(results[0][0], decl.receiver_type)):
-            return decl
+        return decl
     if header:
         if not (binding := explicit_inputs(scope, header, local)):
             return decl
@@ -95,7 +105,7 @@ def _typed_collection(
         rest, local = function_inputs(scope, typ, local)
     inputs, _ = function_inputs(scope, item, local)
     if not inputs:
-        return decl
+        return _value_item(scope, local, decl, direct) if not header else decl
     # A method may belong to the function alias itself, and another with
     # the same name to its result. Retain the defining namespace with the
     # inputs until projection or application decides between the two.
@@ -111,11 +121,28 @@ def _typed_collection(
     return replace(decl, element_type="", components=(component,))
 
 
+def _value_item(
+    scope: InputScope, local: Exports, decl: Declaration, term: list[Token]
+) -> Declaration:
+    """Even a non-callable value can have methods with proof inputs."""
+    if decl.inputs or not (owner := _item_name(scope, term, local)):
+        return decl
+    item = Declaration(False, receiver_type=owner, data_result=True)
+    return replace(decl, components=(item,))
+
+
 def _callable_name(scope: InputScope, term: list[Token], local: Exports) -> str:
+    return _item_name(scope, term, local, callable_only=True)
+
+
+def _item_name(
+    scope: InputScope, term: list[Token], local: Exports, *, callable_only: bool = False
+) -> str:
+    term = ungroup(term)
     if len(term) != 1 or term[0].kind != "ident":
         return ""
     key = canonical(term[0].value)
-    if key in local or not scope._head(key, local).function_domain:
+    if key in local or callable_only and not scope._head(key, local).function_domain:
         return ""
     name = scope.nominal(key)
     return name if name.startswith("_root_.") else ""
@@ -167,10 +194,17 @@ def collection_value(
     if rhs[0].value in _INITIALIZERS:
         if domain := ascribed_domain(rhs) or shown_domain(term):
             item = bind(domain, local)
-            return item if item.components else None
+            return item if item.components or item.value_shape else None
         if result := _untyped(scope, term, local):
             return result
-    return _application(scope, term, local)
+    return _copy(scope, term, local) or _application(scope, term, local)
+
+
+def _copy(scope: ValueScope, term: list[Token], local: Exports) -> Declaration | None:
+    if len(term) != 1 or term[0].kind != "ident":
+        return None
+    named = scope._head(canonical(term[0].value), local)
+    return named if named.value_shape and not named.inputs else None
 
 
 def _application(scope: ValueScope, term: list[Token], local: Exports) -> Declaration | None:
@@ -336,11 +370,22 @@ def transformed(
     if not (parts := receiver_mapper(scope, local, call, method, owner)):
         return _pending(scope, local, call, method) if owner is None else None
     value, mapper = parts
+    if alias := map_result(scope, local, call, TRANSFORM_NAMES.get(id(method), ""), not value):
+        return Declaration(False, data_result=True, receiver_type=result, components=(alias,))
     if value:
         owner = resolve(value) if resolve else _source_collection(scope, local, value, 0)
-    elif owner is None:
-        owner = scope._head(parent_name(call.name), local)
-    return _mapped_value(scope, local, owner, mapper, result, wrapper)
+    return _mapped_value(
+        scope, local, _origin(scope, local, owner, call, value), mapper, result, wrapper
+    )
+
+
+def _origin(
+    scope: ValueScope, local: Exports, owner: Declaration | None, call: Call, receiver: list[Token]
+) -> Declaration | None:
+    """In a direct method call the receiver may be part of the dotted name."""
+    if not receiver and owner is None:
+        return scope._head(parent_name(call.name), local)
+    return owner
 
 
 def _mapped_value(
@@ -351,7 +396,9 @@ def _mapped_value(
     result: str,
     wrapper: str,
 ) -> Declaration:
-    if not wrapper and (alias := mapped_alias(scope, local, mapper, owner)) and alias.inputs:
+    if (alias := mapped_alias(scope, local, mapper, owner, wrapper)) and (
+        alias.inputs or alias.receiver_type
+    ):
         return Declaration(False, data_result=True, receiver_type=result, components=(alias,))
     inputs = _inputs(owner)
     if mapper:

@@ -34,7 +34,7 @@ class CSLibScope(unittest.TestCase):
         path = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"
         self.assertEqual(
             hashlib.sha256(path.read_bytes()).hexdigest(),
-            "112ce950cf7680d41b709e28a36759790c4e8631d1d033686c9f2935b97baa6a",
+            "80d86ddc9375729be64d285efea1b910426aca4a725da9e9584996ea10bf2aa9",
         )
         header, *rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
         self.assertEqual(header[::2], ["cslib-4.38.0-rc2", 351])
@@ -47,6 +47,28 @@ class CSLibScope(unittest.TestCase):
         self.assertEqual(sum(v is True for v in flags), 6)
         self.assertTrue(all(isinstance(v, bool) for v in flags))
         self.assertIsNone(packaged("CslibTests/Reduction"))
+
+    def test_structure_aliases(self):
+        # The two CLL subtypes package an inductive value in Type and a proof.
+        cll = "Cslib/Logics/LinearLogic/CLL/"
+        subtype = {"val": False, "property": True}
+        for path, name, expected in (
+            (DEFS.replace(".", "/"), "HasInferenceSystem", {"derivation": False}),
+            (cll + "CutElimination", "CLL.CutFreeProof", subtype),
+            (cll + "MLL", "CLL.MLL.Proof", subtype),
+            (
+                "Cslib/Logics/Modal/Unimodal/Basic",
+                "Modal.Unimodal.Model",
+                {"toFrame": False, "r": False, "v": False},
+            ),
+        ):
+            item = packaged(path)
+            if item is None:
+                self.fail(path)
+            shape = item.names.public["Cslib.Logic." + name].shape
+            if shape is None:
+                self.fail(name)
+            self.assertEqual(dict(shape.fields), expected, name)
 
     def test_inherited_receiver_in_public_interface(self):
         machine = packaged("Cslib/Computability/Machines/Turing/MultiTape/Deterministic")

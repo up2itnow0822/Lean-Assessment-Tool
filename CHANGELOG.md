@@ -27,14 +27,14 @@
   standard appends, empty alternatives and grouped method calls.
   Keep amounts visible when a method takes a default proof. Distinguish
   local versions of `List.map` from the standard operation in a pipeline.
-- Track the type of a function through lookups and maps, including
-  aliases with different methods. Preserve field order inside options,
-  pairs, collection elements and callbacks. Check the index supplied
-  to `List.get` while excluding its bounds proof.
-- Follow a selected function's proof and program arguments through
-  named types, list and array operations, and option lookups. Keep
-  missing amounts visible inside callbacks and simple tactic wrappers.
-  Use the receiver in scope when a local name shadows a parameter.
+- Follow [the selected billing method](docs/guide.md#which-method-prices-the-trip)
+  even after the program saves a function under another name. Use
+  written type arguments and respect local names that shadow parameters.
+  Keep amounts visible inside callbacks and simple tactic wrappers.
+- Find missing values in collection fallbacks and anonymous records
+  without a written result type. Preserve field order inside pairs
+  and multi-input callbacks. Check an index supplied to `List.get`
+  while excluding its bounds proof.
 - Trace missing numbers through conditions, folds, lookups and recursion
   inside types. Recognize data goals recorded by Lean even if the same
   function already has an error in its body. Keep named input labels

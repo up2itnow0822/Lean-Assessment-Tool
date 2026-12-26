@@ -10,11 +10,10 @@ from .identifiers import canonical, first_component
 from .mapped_calls import common_inputs
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters
-from .prop_types import DATA_TYPES
 from .sequence_literals import opener
 from .type_arguments import matched_operands
-from .type_terms import CONTAINERS, ungroup
-from .value_scope import ValueScope, literal_receiver
+from .type_terms import CONTAINERS, group_indices, matching_pairs, ungroup
+from .value_scope import DATA_TYPES, ValueScope, literal_receiver
 
 
 def empty_owner(scope: ValueScope, env: Exports, term: list[Token]) -> str:
@@ -86,7 +85,15 @@ def shared_collection(parts: tuple[Declaration, ...]) -> Declaration | None:
         )
     if any(map(_requires_input, parts)):
         return None
-    return _container("_root_." + name, [Declaration(False, inputs=shared)])
+    return _container("_root_." + name, [_common_element(parts, shared)])
+
+
+def _common_element(parts: tuple[Declaration, ...], shared: Parameters) -> Declaration:
+    """When two collections agree on inputs they can still use different method names."""
+    elements = tuple(d.components[0] for d in parts if d.components)
+    if len(elements) == len(parts) and same_receiver(elements):
+        return elements[0]
+    return Declaration(False, inputs=shared)
 
 
 def _identical(parts: tuple[Declaration, ...]) -> bool:
@@ -140,3 +147,18 @@ def _same_container(parts: tuple[Declaration, ...]) -> bool:
         and len(v.components) == len(first.components)
         for v in parts
     )
+
+
+def cons_value(
+    scope: ValueScope, term: list[Token], resolve: Callable[[list[Token]], Declaration]
+) -> Declaration | None:
+    """Recover the element of a standard list constructor. Append has its own operator rules."""
+    if not any(t.value == "::" for t in term) or scope.operator_override("::"):
+        return None
+    for i in group_indices(term, matching_pairs(term), 0, len(term)):
+        word = term[i].value
+        if word in {"|>", "<|", "$", "fun", "λ", "by", "then", "else", "let", "match"}:
+            break
+        if word == "::" and i and i + 1 < len(term):
+            return _container("_root_.List", [resolve(term[:i])])
+    return None

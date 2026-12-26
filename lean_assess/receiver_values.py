@@ -127,7 +127,7 @@ def inferred_member(n: Projection, i: int, name: str) -> tuple[str, Declaration]
     t = n.tokens[i]
     props = n.scope_at(i)
     if (binder := n.local_binder(t)) is not None:
-        if n.tokens[binder + 1].value != ":=":
+        if binder not in n.local_types.elements and n.tokens[binder + 1].value != ":=":
             return None
         key = first_component(name)
         # A saved expression can return a function, and applying that

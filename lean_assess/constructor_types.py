@@ -173,3 +173,15 @@ def parameter_type(
     if role is False or (shape and (shape.product or shape.callback)):
         return False, shape
     return None, None
+
+
+def type_abbreviation(
+    scope: InputScope, decl: Declaration, typ: list[Token], rhs: list[Token], local: Exports
+) -> Declaration:
+    """Keep the layout in the declaring namespace, even through a second name."""
+    if typ and typ[0].value not in {"Type", "Sort"}:
+        return decl
+    shape = input_shape(scope, rhs, local)
+    if shape and not shape.callback:
+        return replace(decl, shape=shape, data_family=True)
+    return decl

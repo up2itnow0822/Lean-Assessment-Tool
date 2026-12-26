@@ -5,14 +5,16 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .application_terms import applied_lambda, data_result, piped_lambda, placeholder
+from .case_values import saved_element
 from .collection_types import callable_elements, collection_alias, collection_value
+from .constructor_types import type_abbreviation
 from .cslib_syntax import judgment
 from .domain_names import DOMAIN_LIMIT, shadows_type
 from .identifiers import canonical
 from .input_roles import result_bindings
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters, Registration, Shape
-from .notation import SCALAR_TYPES, scalar_types
+from .notation import scalar_types
 from .open_scope import standard_bool
 from .parameters import (
     complete_binders,
@@ -23,7 +25,6 @@ from .parameters import (
     with_type_arguments,
 )
 from .precedence import Product, relations_in
-from .resolution import DATA
 from .section_vars import SectionSlots
 from .specialization import arity, declared_result, lambda_parts, specialized, type_argument
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, TYPES, VALUES, Command, Scope, outer_indices
@@ -41,9 +42,7 @@ from .type_terms import (
     ungroup,
 )
 from .typed_aliases import alias_signature, applied_local
-from .value_scope import ValueScope
-
-DATA_TYPES = DATA.union(SCALAR_TYPES)
+from .value_scope import DATA_TYPES, ValueScope
 
 
 @dataclass
@@ -240,6 +239,7 @@ class PropNames(ValueScope):
                 decl = replace(decl, data_result=True)
             if len(header) == cmd.parameters_start + 1 and header[-1].value == ":=":
                 decl = alias_signature(self, rhs, decl)
+                decl = saved_element(self, local, rhs, decl)
         elif (
             cmd.kind == "abbrev"
             and len(header) == cmd.parameters_start
@@ -269,6 +269,8 @@ class PropNames(ValueScope):
         if cmd.kind == "abbrev" and not sig.inputs:
             decl = self._family_alias(cmd.tokens[body:], decl)
             decl = collection_alias(self, cmd.tokens[body:], decl)
+            local = self._function_binders(cmd.header(typ, body)[cmd.parameters_start :])
+            decl = type_abbreviation(self, decl, typ, cmd.tokens[body:], local)
         self.names.register(name, decl, record.projections, scope.exposed(cmd))
 
     def binding_result(

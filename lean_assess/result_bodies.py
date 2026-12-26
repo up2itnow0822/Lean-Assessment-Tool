@@ -149,11 +149,11 @@ class ResultBodies:
                 last = i
         return (last, end) if last else None
 
-    def direct(self, first: int, end: int) -> Iterator[Span]:
+    def direct(self, first: int, end: int, *, stop_at_lambda: bool = False) -> Iterator[Span]:
         """Only direct results inherit a constructor layout, never call operands."""
         pending = [(first, end)]
         while pending:
-            for i, j, _ in self._values(*pending.pop(), False):
+            for i, j, _ in self._values(*pending.pop(), False, stop_at_lambda=stop_at_lambda):
                 word = self.t[i].value
                 if word == "by" and i + 2 < j and self.t[i + 1].value in {"refine", "refine'"}:
                     yield i + 2, j

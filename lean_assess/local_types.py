@@ -34,6 +34,7 @@ class LocalTypes(Captures):
         self.arguments: dict[int, Exports] = {}
         self._separators = [h.separator for h in helpers] if helpers else []
         self._known: dict[int, Declaration] = {}
+        self.elements: dict[int, Declaration] = {}
         self._headers = {h.first for h in helpers} if helpers else set()
         if helpers:
             self.binders = self.binders | dict.fromkeys(
@@ -220,7 +221,17 @@ class LocalTypes(Captures):
             return replace(decl, predicate_domain=arity([], term))
         return decl
 
+    def collection_elements(self, bindings: dict[int, Declaration]) -> None:
+        """Revisit cached initializer types once after resolving the enclosing map."""
+        self.elements.update(bindings)
+        first = min(bindings)
+        indices = (k for k in self._known if k >= first)
+        for i in sorted(indices, key=lambda i: (self.initializers.get(i - 1, i), -i)):
+            self._known[i] = self._value(i, self._known)
+
     def _value(self, i: int, known: dict[int, Declaration]) -> Declaration:
+        if i in self.elements:
+            return self.elements[i]
         scope = self.n.scope_at(i)
         if signature := self._binding_signature(i):
             head, typ, assign = signature

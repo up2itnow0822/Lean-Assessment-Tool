@@ -5,7 +5,6 @@ from __future__ import annotations
 from bisect import bisect_left
 
 from .application_terms import Call, application, direct_hole
-from .call_groups import function_alias
 from .case_values import subject
 from .identifiers import canonical, first_component
 from .input_roles import local_inputs
@@ -57,7 +56,7 @@ def type_input(signature: TypeArguments, call: Call) -> list[Token]:
 def callback_locals(
     scope: PropNames,
     local: Exports,
-    elements: dict[int, Parameters],
+    elements: dict[int, Declaration],
     fields: list[tuple[str, list[Token]]],
     head: list[Token],
 ) -> Exports:
@@ -66,9 +65,8 @@ def callback_locals(
         if domain and any(t.value in {"→", "->"} for t in domain):
             env[name] = typed_callback(scope, domain, local)
     for token in head:
-        if inputs := elements.get(token.start):
-            key = canonical(token.value)
-            env[key] = function_alias(env[key], inputs)
+        if element := elements.get(token.start):
+            env[canonical(token.value)] = element
     return env
 
 

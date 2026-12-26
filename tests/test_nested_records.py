@@ -81,24 +81,165 @@ def wrapped():
         yield "let " + f + "; some ⟨P, V⟩", "Option Batch", ".map Batch.size |>.getD 0"
 
 
+STOCK = (
+    START
+    + """abbrev Inventory := List Batch
+abbrev Pending := Option Batch
+abbrev Stock := Batch
+def spare : Batch := acquire 0
+def crates : List Batch := []
+def waiting : Option Batch := none
+def emptyShelf : Array Batch := #[]
+def copyAt (f : Nat → Nat → Batch) := f 0 1
+structure Plan where
+  select (i : Nat) : Batch
+structure Office where
+  dispatch : Nat → Option Batch
+"""
+)
+
+
+def through_collections():
+    # Each repaired result must contain the exact number written in the program.
+    # In particular every fallback is exercised at runtime by a guard.
+    total = ".map amount |>.sum"
+    optional = ".map amount |>.getD 0"
+    for expr in (
+        "T :: crates",
+        "spare :: T :: []",
+        "T :: [spare]",
+        "[T] ++ crates",
+        "[spare] ++ [T]",
+        ".cons T []",
+        "List.cons spare [T]",
+        "List.singleton T",
+        "List.append [T] []",
+        "List.replicate 1 T",
+        "[spare].set 0 T",
+        "List.set [spare] 0 T",
+        "[T,spare].reverse",
+        "(T :: crates).reverse",
+        "[T].filter fun _ => true",
+        "List.map (fun _ => T) [0]",
+        "[0].map (fun _ => T)",
+        "[0] |>.map (fun _ => T)",
+        "[spare].map fun _ => T",
+        "if true then T :: crates else []",
+        "let b : Batch := T; [b]",
+    ):
+        yield expr, "List Batch", total
+    for expr in (
+        "@some Batch T",
+        "Option.some (α := Batch) T",
+        ".some (val := T)",
+        "T |> some",
+        "Option.guard (fun _ => true) T",
+        "do pure T",
+        "do let x : Batch := T; return x",
+        "do if true then return T else return spare",
+        "Option.map (fun _ => T) (some 0)",
+        "(some 1).map (fun _ => T)",
+        "let some := fromReceipt; .some T",
+        "let pure := fromReceipt; pure ⟨P, V⟩",
+    ):
+        yield expr, "Option Batch", optional
+    for expr in (
+        "emptyShelf.push T",
+        "Array.push emptyShelf T",
+        "#[spare].set 0 T (by decide)",
+        "#[0].map (fun _ => T)",
+    ):
+        yield expr, "Array Batch", ".toList" + total
+    for expr in (
+        "crates.headD T",
+        "crates.getLastD T",
+        "crates.getD 0 T",
+        "waiting.getD T",
+        "emptyShelf.getD 0 T",
+        "List.headD crates T",
+        "Option.getD waiting T",
+        "copyAt (fun _ _ => T)",
+        "id (α := Batch) T",
+    ):
+        yield expr, "Batch", ".size"
+    yield from inferred_collections(total, optional)
+    yield from other_containers(total, optional)
+
+
+def inferred_collections(total, optional):
+    # No written result type. Infer the input from the receiver or a supplied type.
+    for expr in (
+        "crates.headD T",
+        "crates.reverse.headD T",
+        "emptyShelf.toList.headD T",
+        "crates.headD (fallback := T)",
+        "List.headD (as := crates) (fallback := T)",
+        "crates.headD (by exact T)",
+        "Option.getD (α := Batch) none T",
+        "(none : Option Batch).getD T",
+        "let typed := crates; typed.headD T",
+        "let pending : Option Batch := none; pending.getD T",
+        "(crates.map id).headD T",
+        "(crates.map (fun x => x)).headD T",
+        "(crates.map (β := Batch) id).headD T",
+        "id (α := Batch) T",
+    ):
+        yield expr, "", ".size"
+    for expr in (
+        "crates.headD T |>.size",
+        "(waiting |>.getD T).size",
+        "let b := waiting.getD T; b.size",
+    ):
+        yield expr, "", ""
+    for expr in ("emptyShelf.push T", "@Array.push Batch emptyShelf T"):
+        yield expr, "", ".toList" + total
+    for expr in (
+        "[T] ++ crates",
+        "spare :: [T]",
+        "List.cons T crates",
+        "List.map (β := Batch) (fun _ => T) [0]",
+    ):
+        yield expr, "", total
+    yield "some (α := Batch) T", "", optional
+
+
+def other_containers(total, optional):
+    yield "[T]", "Inventory", total
+    yield "pure T", "Pending", optional
+    yield "[T]", "List Stock", total
+    yield "[.some T, none]", "List (Option Batch)", ".map weight |>.sum"
+    yield "some [T]", "Option (List Batch)", ".map sizes |>.getD 0"
+    yield "⟨(), T, ()⟩", "Unit × Batch × Unit", ".2.1.size"
+    yield "⟨(), (), T⟩", "Unit × Unit × Batch", ".2.2.size"
+    yield ".mk () T", "Prod Unit Batch", ".2.size"
+    yield "⟨fun _ => T⟩", "Plan", ".select 0 |>.size"
+    yield "{ select _ := T }", "Plan", ".select 0 |>.size"
+    yield "{ dispatch _ := some T }", "Office", ".dispatch 0 |> weight"
+    yield "[fun _ => T]", "List (Nat → Batch)", ".map (fun f => (f 0).size) |>.sum"
+
+
+def parcels(value, proof, checks=False):
+    return examples(value, proof, checks, header=STOCK, cases=through_collections)
+
+
 def inputs(value, proof, checks=False):
     return examples(value, proof, checks, header=START, cases=wrapped)
 
 
 class NestedRecords(unittest.TestCase):
-    def check_reader(self, read):
-        draft, expected = inputs(VALUE, PROOF)
+    def check_reader(self, read, generate):
+        draft, expected = generate(VALUE, PROOF)
         dirty = read(draft)
         self.assertEqual(locations(dirty), expected)
         self.assertFalse(gate(dirty, fail_on="error")["passed"])
-        clean = read(inputs("6", OK, True)[0], baseline=dirty)
+        clean = read(generate("6", OK, True)[0], baseline=dirty)
         self.assertEqual(clean["summary"]["checks"], len(expected))
         self.assertTrue(gate(clean, fail_on="error")["passed"])
         self.assertEqual(
             len([f for f in clean["comparison"]["resolved_findings"] if f["rule"] == "COR001"]),
             len(expected),
         )
-        private = read(inputs("6", SENSITIVE_PROOF, True)[0])
+        private = read(generate("6", SENSITIVE_PROOF, True)[0])
         self.assertEqual(private["score"]["dimensions"], clean["score"]["dimensions"])
         self.assertEqual(private["summary"]["checks"], len(expected))
         for report in (dirty, private):
@@ -106,7 +247,7 @@ class NestedRecords(unittest.TestCase):
             self.assertFalse(any("accountID" in refs for refs in references(report).values()))
             for fmt in ("text", "markdown", "json", "html", "sarif"):
                 self.assertNotIn("_privateEntry", render(report, fmt))
-        data, expected = inputs(SENSITIVE_VALUE, OK, True)
+        data, expected = generate(SENSITIVE_VALUE, OK, True)
         public = read(data)
         found = [(f["line"], f["column"]) for f in public["findings"] if f["rule"] == "SEC004"]
         self.assertEqual(found, expected)
@@ -114,8 +255,15 @@ class NestedRecords(unittest.TestCase):
         self.assertFalse(gate(public, thresholds={"security": 100})["passed"])
 
     def test_source(self):
-        self.check_reader(source)
+        self.check_reader(source, inputs)
+
+    def test_collection_operands(self):
+        self.check_reader(source, parcels)
 
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_compiler(self):
-        self.check_reader(evaluate)
+        self.check_reader(evaluate, inputs)
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_collection_compiler(self):
+        self.check_reader(evaluate, parcels)

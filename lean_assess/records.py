@@ -6,7 +6,7 @@ from collections.abc import Collection, Iterator
 from dataclasses import dataclass, replace
 from typing import Protocol
 
-from .call_groups import ArgumentTarget
+from .call_groups import ArgumentTarget, ElementBindings
 from .constructor_types import field_type
 from .domain_names import TypeScopes
 from .identifiers import KEYWORDS, canonical, first_component
@@ -43,6 +43,8 @@ class Projection(ArgumentTarget, Protocol):
     open_labels: set[int]
     open_terms: set[int]
 
+    @property
+    def local_types(self) -> ElementBindings: ...
     @property
     def type_scopes(self) -> TypeScopes: ...
     @property
@@ -159,6 +161,23 @@ def _field_type(
     return decl, props.role(typ, local)
 
 
+def _result_layout(
+    header: list[Token], typ: list[Token], params: Exports, props: PropNames
+) -> FieldType:
+    """A parameter written before the colon adds an arrow to the field type."""
+    if not header:
+        return field_type(props, typ, params)
+    binders = lambda_binders(header)
+    if not binders or len(binders) > 16:
+        return ""
+    target = field_type(props, typ, props.binders(header, params))
+    if not target:
+        return ""
+    for _ in binders:
+        target = Shape((), constructor=None, callback=target)
+    return target
+
+
 def _member(t: list[Token], params: Exports, props: PropNames) -> Member | None:
     if len(t) < 3 or t[0].kind != "ident":
         return None
@@ -174,7 +193,7 @@ def _member(t: list[Token], params: Exports, props: PropNames) -> Member | None:
     typ = t[colon + 1 : end]
     decl, role = _field_type(t[1:colon], typ, params, props)
     # Keep nominal types instead of recursively copying entire record layouts.
-    owner = field_type(props, typ, params) if colon == 1 and not role else ""
+    owner = _result_layout(t[1:colon], typ, params, props) if not role else ""
     return Member(canonical(t[0].value), decl, False if owner else role, end + 1, owner)
 
 

@@ -239,15 +239,20 @@ tests for the distinctions used to build the reader. Use a separate
 sample to estimate performance on your own project.
 
 The source reader uses parameter names and positions from 1,935 entries
-in the pinned Lean `Init` environment. To check those entries, run this
-command in the same trusted checkout.
+in the pinned Lean `Init` environment. A second table describes 336
+signatures where input and result types share information. For example,
+the elements of a list and the fallback to `List.headD` must have the
+same type. An explicit type argument can fix that type before the
+reader sees a value. Both tables come from Lean's elaborated types.
+Regenerate them in the same trusted checkout.
 
 ```sh
 lean --run tools/ExportTypeInputs.lean | diff -u lean_assess/init-types.txt -
+lean --run tools/ExportTypeInputs.lean layouts | diff -u lean_assess/init-layouts.txt -
 ```
 
-An empty diff means that the compiler emitted the packaged data. Scans
-read that local file without launching Lean. A project can introduce
+Empty diffs mean that the compiler emitted the packaged data. Scans
+read the local files without launching Lean. A project can introduce
 its own definitions and aliases. An unresolved overload, a different
 release or a helper defined outside the available modules can change
 which type Lean infers.

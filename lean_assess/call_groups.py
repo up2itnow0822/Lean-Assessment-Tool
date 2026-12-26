@@ -13,6 +13,14 @@ from .resolution import Resolution
 from .type_terms import group_indices, group_span, matching_pairs
 
 
+class ElementBindings(Protocol):
+    """Callable elements inferred at their particular lambda binders."""
+
+    elements: dict[int, Declaration]
+
+    def collection_elements(self, bindings: dict[int, Declaration]) -> None: ...
+
+
 class ArgumentTarget(Protocol):
     """A consumer of resolved arguments and their positional order."""
 

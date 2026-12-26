@@ -9,13 +9,15 @@ from itertools import islice
 from .completed_calls import completed_calls
 from .expected_dot import wrapped_member
 from .identifiers import canonical, components, first_component, parent_name
+from .mapped_wrappers import available
 from .model import Program, Token
 from .names import Declaration, Exports, member_owners
 from .receivers import Receivers
 from .result_terms import ResultTerms
+from .selected_values import core_value, select
 from .specialization import arity
 from .syntax import LOCAL_BINDINGS, outer_indices
-from .type_terms import typed_binders, ungroup
+from .type_terms import CONTAINERS, typed_binders, ungroup
 from .value_scope import literal_receiver
 
 _SOME = {"some", "Option.some", "_root_.Option.some"}
@@ -52,17 +54,42 @@ class MethodLinks(Receivers):
                 return prefix + path
         return ""
 
-    def _member(self, owner: Declaration, part: str) -> str:
+    def _member(self, owner: Declaration, part: str) -> str | None:
         typ = owner.receiver_type
         if not typ or first_component(typ) in self.n.binders:
             return ""
         for candidate in member_owners(lambda name, _: self.table.get(self._lookup(name)), typ):
             key = self._lookup(candidate + "." + part)
             if key in self.ambiguous or self._lookup(candidate) in self.ambiguous:
-                return ""
+                return None
             if key:
                 return key
         return ""
+
+    def _collection_step(self, i: int, owner: Declaration, part: str) -> Declaration | None:
+        """Cross a standard getter without inventing a local link for it."""
+        if not owner.components:
+            return None
+        scope = self.n.scope_at(i)
+        receiver = core_value(scope, owner)
+        key = receiver.receiver_type
+        if key.removeprefix("_root_.") not in CONTAINERS or not available(
+            scope, {}, key + "." + part
+        ):
+            return None
+        result = select(scope, {}, receiver, [part], [])
+        if not result or result.arity and result.arity.required:
+            return None
+        return result if result.receiver_type else None
+
+    def _complete(self, i: int, owner: Declaration, final: bool) -> bool:
+        """After supplying only the receiver, a method may still be a function."""
+        arity = owner.arity
+        if not arity:
+            return False
+        if final and arity.required > 1:
+            self.functions[i] = replace(owner, arity=arity.applied(1))
+        return arity.accepts(1)
 
     def _target(self, i: int, owner: Declaration, path: str, *, receiver: str = "") -> None:
         names = ["_root_." + receiver] if receiver else []
@@ -71,13 +98,14 @@ class MethodLinks(Receivers):
         parts = list(islice(components(path), 13))
         for index, part in enumerate(parts[:12], 1):
             key = self._member(owner, part)
+            if key == "" and index < len(parts) and (step := self._collection_step(i, owner, part)):
+                owner = step
+                continue
             if not key:
                 break
             names.append("_root_." + key)
             owner = self.table[key]
-            if not owner.arity or not owner.arity.accepts(1):
-                if index == len(parts) and owner.arity and owner.arity.required > 1:
-                    self.functions[i] = replace(owner, arity=owner.arity.applied(1))
+            if not self._complete(i, owner, index == len(parts)):
                 break
         else:
             # A partial chain cannot supply a receiver to the next expression.

@@ -57,6 +57,9 @@ def rightPad (v : Vector Nat 3) :=
 def leftPad (v : Vector Nat 3) :=
   (Vector.replicate 2 4 ++ v).days (by exact sorry) (let _tagKey := mark; sorry)
 end
+def BitVec.days {n : Nat} (_ : BitVec n) (count : Nat) (_paid : True) := count
+def daysInUse (v : BitVec 3) :=
+  (v ++ v).days (by exact sorry) (let _tagKey := mark; sorry)
 """
 
 SCOPES = """def Nat.days (n : Nat) := n
@@ -101,12 +104,14 @@ class MethodOperators(unittest.TestCase):
                 (14, 52),
                 (20, 46),
                 (22, 46),
+                (26, 27),
             ],
         )
         links = references(result)
         for group, name in (("ae", "Vector"), ("bf", "List"), ("cg", "Array"), ("dhs", "String")):
             for label in group:
                 self.assertEqual(links[label], [name + ".days"])
+        self.assertEqual(links["daysInUse"], ["BitVec.days"])
         for label in ("rightPad", "leftPad"):
             self.assertEqual(links[label], ["Vector.days"])
         scoped = reader(SCOPES)

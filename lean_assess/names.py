@@ -99,6 +99,9 @@ class Declaration:
     # Follow an alias only after checking the written owner for the method.
     alias_of: str = ""
     element_type: str = ""
+    # A collection value can supply the shape of a fallback without being
+    # a type constructor in its own right.
+    value_shape: Shape | None = None
     # Parameters after projection through an actual record. A direct
     # @Record.field call can have additional type and instance inputs.
     field_inputs: Parameters = ()

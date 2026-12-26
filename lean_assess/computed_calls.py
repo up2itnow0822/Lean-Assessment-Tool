@@ -350,6 +350,7 @@ class ComputedCalls:
         A lookup may itself use a saved function as its fallback, so resolve
         those calls only after saved values have their signatures.
         """
+        elements: dict[int, Declaration] = {}
         eligible = accepts_element if bind else lookup_slots
         for i, sig in self.calls.resolved.items():
             if not eligible(sig.inputs) or not self.calls._head(base, i):
@@ -370,12 +371,24 @@ class ComputedCalls:
                 )
             if bind:
                 if item := element_parameter(scope, env, matched, source):
-                    site, inputs = item
-                    self.local[self._index(site)] = Value(Signature(inputs))
+                    self._bind_element(elements, *item)
                 continue
             target = selected_inputs(scope, env, sig.inputs, matched, source, self._callback)
             if target:
                 self.calls._direct(base, i, len(self.t), sig.inputs + target)
+
+        if elements:
+            self.n.local_types.collection_elements(elements)
+            self.calls.element_methods(base)
+
+    def _bind_element(
+        self, elements: dict[int, Declaration], site: Token, element: Declaration
+    ) -> None:
+        k = self._index(site)
+        if element.receiver_type:
+            elements[k] = element
+        if element.inputs:
+            self.local[k] = Value(Signature(element.inputs))
 
     def _callback(self, term: list[Token]) -> Parameters:
         sig = self._value(term).signature

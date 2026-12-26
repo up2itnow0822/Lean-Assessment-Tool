@@ -10,7 +10,9 @@ from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical, first_component, parent_name
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters
+from .notation import SCALAR_TYPES
 from .open_scope import OpenScope
+from .resolution import DATA
 from .sequence_literals import PREFIXES, opener
 from .syntax import outer_indices
 from .type_arguments import matched_operands, result_operands, signature_of
@@ -23,6 +25,8 @@ from .type_terms import (
     projection_name,
     ungroup,
 )
+
+DATA_TYPES = DATA.union(SCALAR_TYPES)
 
 
 def literal_type(scope: OpenScope, prefix: str) -> Declaration | None:
@@ -96,6 +100,11 @@ class ValueScope(OpenScope, ABC):
 
     @abstractmethod
     def binding(self, typ: list[Token], binders: Exports) -> Declaration: ...
+
+    @abstractmethod
+    def typed_value(
+        self, typ: list[Token], local: Exports, header: list[Token] | None = None
+    ) -> Declaration: ...
 
     @abstractmethod
     def binding_result(

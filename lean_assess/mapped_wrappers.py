@@ -25,10 +25,10 @@ def standard(scope: ValueScope, local: Exports, name: str, owner: str) -> bool:
     key = name.removeprefix("_root_.")
     if key not in _CONSTRUCTORS.get(owner, ()) and key not in {"pure", "Pure.pure"}:
         return False
-    return _available(scope, local, name)
+    return available(scope, local, name)
 
 
-def _available(scope: ValueScope, local: Exports, name: str) -> bool:
+def available(scope: ValueScope, local: Exports, name: str) -> bool:
     first = first_component(name)
     if first in local or scope.section_variable(first):
         return False
@@ -50,7 +50,7 @@ def empty(scope: ValueScope, local: Exports, term: list[Token], owner: str) -> b
         return (
             len(term) == 1
             and term[0].value.removeprefix("_root_.") in {"none", "Option.none"}
-            and _available(scope, local, term[0].value)
+            and available(scope, local, term[0].value)
         )
     if owner in {"Array", "List", "Vector"} and len(term) == 2 + int(owner != "List"):
         item = literal_receiver(scope, term)
@@ -104,7 +104,7 @@ def _wrapped_call(
         owner == "Option"
         and call.name.removeprefix("_root_.") == "Option.guard"
         and len(call.args) == 2 + int(call.explicit)
-        and _available(scope, local, call.name)
+        and available(scope, local, call.name)
     ):
         return [call.args[-1]]
     return []

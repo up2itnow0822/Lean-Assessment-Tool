@@ -18,7 +18,7 @@ ARITHMETIC_CLASSES = {"+": "HAdd", "-": "HSub", "*": "HMul", "/": "HDiv", "%": "
 ARITHMETIC = frozenset(ARITHMETIC_CLASSES)
 _OPERATORS = ARITHMETIC | {"++", "::"}
 _OPERATOR_CLASSES = frozenset(ARITHMETIC_CLASSES.values()) | {"HAppend", "OfNat"}
-APPEND_ARITIES = {"Vector": 2, "Array": 1, "List": 1, "String": 0}
+APPEND_ARITIES = {"BitVec": 1, "Vector": 2, "Array": 1, "List": 1, "String": 0}
 
 
 def _same_append_type(cmd: Command) -> bool:

@@ -247,6 +247,11 @@ the bound. Only the number contributes to the assessment. A local
 function named `some` can have different inputs from `Option.some`.
 The reader uses a visible local declaration first.
 
+A fallback can supply its own context. If `crates` is a `List Delivery`,
+`crates.headD ⟨sorry, sorry⟩` needs a `Delivery` even when the result
+has no written type. In the parcel count exercise the first blank
+holds a number. Test with the empty list to exercise this fallback.
+
 An unrecognized field type can leave an uncertain region in the report.
 Inspect these regions before using a score to make a decision.
 
@@ -259,8 +264,52 @@ change their meaning. Method detection is limited to
 A getter can return a function. In `xs.head h n`, `h` proves the list
 has an element and `n` is an input to that element. A method on
 `(xs.head h n)` may have different arguments from a method on `(xs.head h)`.
+Inside `xs.map (fun x => x.fee ...)` the reader can use the declared
+element type of `xs` to identify `fee`. For a left fold, the element
+follows the accumulator. For a right fold it comes first. A new
+binding of `x` can change the method in the rest of the callback.
+
 A generic mapper, coercion or imported alias outside the visible
 signatures can leave the method unresolved.
+
+#### Which method prices the trip?
+
+Save this example as `Rates.lean`. Both kinds of rate take a distance
+and return a number. Their billing methods expect the inputs in
+opposite orders.
+
+```lean
+abbrev Standard := Nat → Nat
+abbrev Weekend := Nat → Nat
+def Standard.bill (f : Standard) (_ok : True) (miles : Nat) := f miles
+def Weekend.bill (f : Weekend) (miles : Nat) (_ok : True) := f miles + 10
+
+def rates : List Standard := [fun n => n + 1]
+def selected := (rates.map (β := Weekend) id).head (by decide)
+def price := selected.bill (by exact sorry) (by exact sorry)
+```
+
+Run `lean-assess scan Rates.lean --fail-on error --bundle rates`.
+Expect exit status 1. In `rates/report.html`, open **Programs**,
+find `price` and follow **Uses** to `Weekend.bill`. Although `id`
+keeps the same function, `β := Weekend` gives the output elements
+the type `Weekend`. Saving one of those elements as `selected` keeps
+that type. **COR001** points to the first `sorry` at line 8, column
+38. The second blank is a proof.
+
+Replace the last line with the following two lines.
+
+```lean
+def price := selected.bill 5 True.intro
+#guard price == 16
+```
+
+Run `lean-assess scan Rates.lean --baseline rates/report.json --fail-on error`
+to see the resolved finding. For this example you wrote and inspected,
+run `lean Rates.lean` to check the result. The rate adds one to five and
+the weekend charge adds ten. Source review alone does not run the guard.
+
+#### When does a declaration count as a proof?
 
 An unparenthesized lambda used as a predicate argument, for example in a
 `GetElem` instance, does not by itself turn an implementation into a proof.

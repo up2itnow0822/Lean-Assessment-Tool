@@ -17,7 +17,15 @@ from .local_scopes import LocalScopes
 from .local_terms import binding_separator
 from .model import Token
 from .names import Parameter, Shape
-from .record_values import project_elements, resolve_path, resolve_type, update_start
+from .record_values import (
+    body_type,
+    inferred_operands,
+    project_elements,
+    record_inputs,
+    resolve_path,
+    resolve_type,
+    update_start,
+)
 from .records import Projection, entries
 from .scoped import operand_start
 from .sequence_literals import prefix
@@ -212,9 +220,13 @@ class Arguments:
             if first >= end or (first, end) in seen:
                 continue
             seen.add((first, end))
-            for i, j in self.paths.direct(first, end):
+            for i, j in self.paths.direct(first, end, stop_at_lambda=bool(shape.callback)):
                 if self._word(i) == "by":
                     self.n.argument(i, j, False)
+                if i > first and self._word(i - 1) == "return" and shape.sequence:
+                    # Peel the monad once. A payload can itself be a container.
+                    self.n.argument(i, j, False, resolve_type(self.n, shape.sequence[1]))
+                    continue
                 project_elements(self.n, i, j, shape)
                 if self._word(i) in {"⟨", "{"} and self.pairs.get(i) != j - 1:
                     continue
@@ -269,9 +281,17 @@ class Arguments:
             slot = resolve_path(fields, key, self._fields)
             if slot and (start := self._initializer(a + 1, b)):
                 positions[key] = (start, b)
-                self._slot(start, b, slot)
+                self._assignment(a, start, b, slot)
         if shape.constructor:
             self.n.reorder([positions[key] for key in fields if key in positions])
+
+    def _assignment(self, label: int, start: int, end: int, slot: Parameter) -> None:
+        """In `{ dispatch i := value }` the field's first argument is already bound."""
+        if slot.shape and slot.shape.callback and start > label + 2:
+            applied = body_type(self.n, slot.shape, self.t[label + 1 : start - 1])
+            self.n.argument(start, end, False, applied)
+        else:
+            self._slot(start, end, slot)
 
     def _items(self, i: int) -> None:
         """An entire element of a standard List, Array or Vector has sort Type."""
@@ -370,6 +390,9 @@ class Arguments:
             # the value, even though its tactics may close fields of that value.
             end = self.paths.expression_end(i, active.end)
             self.n.argument(i, end, False, active.shape)
+        elif not active.wrapper and record_inputs(self.n, i, active.end):
+            for a, b in self.paths.direct(i, self.paths.expression_end(i, active.end)):
+                inferred_operands(self.n, a, b)
         self._expected(i, active.shape, active.wrapper)
 
     def _results(self, root: Result) -> Iterator[tuple[int, Result | None, Result | None, Result]]:

@@ -45,6 +45,11 @@ TRANSFORMS = {
 }
 
 
+TRANSFORM_NAMES = {
+    id(decl): name for name, decl in LIBRARY.declarations.items() if id(decl) in TRANSFORMS
+}
+
+
 def _unary_input(call: Call, method: Declaration) -> list[Token] | None:
     if method.receiver_type and not method.components and len(call.args) == 1 and not call.explicit:
         return call.args[0]

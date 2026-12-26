@@ -17,11 +17,12 @@ from .identifiers import canonical, first_component
 from .local_terms import proof_value
 from .model import Span, Token
 from .names import Declaration, Exports, TypeArguments
-from .prop_types import DATA_TYPES, PropNames
+from .prop_types import PropNames
 from .signature_functions import typed_callback, with_inputs
 from .signature_terms import Call, Equation, annotated, application, pieces, tactic_result
 from .type_arguments import matched_operands, result_operands, signature_of
 from .type_terms import Binding, local_binding, ungroup
+from .value_scope import DATA_TYPES
 
 Path = tuple[tuple[str, str], ...]
 

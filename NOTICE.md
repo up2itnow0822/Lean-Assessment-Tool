@@ -23,7 +23,7 @@ in `tools/` filter and transform that information for offline assessment.
 | `keywords.txt` | `ExportKeywords.lean` |
 | `public-names.txt` | `PublicNames.lean` |
 | `std-inputs.txt` | `InputOracle.lean` |
-| `init-types.txt` | `ExportTypeInputs.lean` |
+| `init-types.txt` and `init-layouts.txt` | `ExportTypeInputs.lean` |
 | `init-recursors.txt` | `RecursorOracle.lean` |
 | `std-predicates.txt` | `ExportPredicates.lean` |
 

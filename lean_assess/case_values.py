@@ -13,15 +13,11 @@ from .case_fields import (
     CONSTRUCTORS,
     FAMILIES,
     _container,
-    _field,
     _introduce,
     _sequence,
-    accessor_arguments,
-    after_select,
-    select,
 )
 from .case_terms import Arm, alternatives, separate
-from .choice_values import common, empty_owner, factory
+from .choice_values import common, cons_value, empty_owner, factory
 from .collection_types import transformed
 from .identifiers import canonical, components, first_component
 from .input_links import as_value
@@ -29,19 +25,52 @@ from .local_terms import proof_value
 from .mapped_calls import returned_call
 from .mapped_wrappers import piped_method
 from .model import Token
-from .names import Declaration, Exports, TypeArguments
+from .names import Arity, Declaration, Exports, TypeArguments
 from .operator_results import numeral, operator_result
-from .prop_types import PropNames
+from .selected_values import accessor, after_select, core_value, select
 from .sequence_literals import opener
 from .signature_terms import Call, annotated, application, tactic_result
 from .type_arguments import matched_operands, signature_of
 from .type_terms import local_binding, matching_pairs, ungroup
-from .typed_aliases import called_alias, dot_result, method_value
-from .value_scope import complete_application, literal_receiver
+from .typed_aliases import called_alias, dot_result
+from .value_scope import ValueScope, complete_application, literal_receiver
+
+_GETTERS = set().union(*_FIELDS.values())
+
+
+def _selection(rhs: list[Token]) -> bool:
+    if not 1 <= len(rhs) <= 96:
+        return False
+    # A single identifier may cover the entire chain, including a later method.
+    return any(
+        t.value == "[" or t.kind == "ident" and not _GETTERS.isdisjoint(t.value.split("."))
+        for t in rhs
+    )
+
+
+def saved_element(
+    scope: ValueScope, env: Exports, rhs: list[Token], decl: Declaration
+) -> Declaration:
+    """A file-level selection needs the same method namespace as a local let."""
+    if decl.witness or decl.predicate or decl.data_family or not _selection(rhs):
+        return decl
+    entry = subject(scope, env, rhs)
+    if not entry.inputs or not entry.receiver_type or entry.arity and entry.arity.total:
+        return decl
+    alias = scope._head(entry.receiver_type, None)
+    if not alias.function_domain or alias.function_domain != entry.inputs:
+        return decl
+    return replace(
+        decl,
+        receiver_type=entry.receiver_type,
+        arity=Arity(0, 0),
+        inputs=entry.inputs,
+        data_result=True,
+    )
 
 
 def declared(
-    scope: PropNames, typ: list[Token], env: Exports, header: list[Token] | None = None
+    scope: ValueScope, typ: list[Token], env: Exports, header: list[Token] | None = None
 ) -> Declaration:
     """Remember the types of nested fields, in their original lexical scope."""
     term = ungroup(typ)
@@ -55,7 +84,7 @@ def declared(
 
 
 def _fields_of_type(
-    scope: PropNames, env: Exports, term: list[Token], decl: Declaration
+    scope: ValueScope, env: Exports, term: list[Token], decl: Declaration
 ) -> Declaration:
     if len(parts := separate(term, "×")) > 1:
         return _container("Prod", [declared(scope, t, env) for t in parts])
@@ -74,7 +103,7 @@ def _fields_of_type(
     )
 
 
-def _called_value(scope: PropNames, env: Exports, call: Call, decl: Declaration) -> Declaration:
+def _called_value(scope: ValueScope, env: Exports, call: Call, decl: Declaration) -> Declaration:
     if result := called_alias(scope, decl, call):
         return result
     # A local value of an unknown callable type may produce an unrelated
@@ -92,7 +121,7 @@ def _called_value(scope: PropNames, env: Exports, call: Call, decl: Declaration)
 
 
 def _constructor(
-    scope: PropNames, env: Exports, call: Call, decl: Declaration, depth: int
+    scope: ValueScope, env: Exports, call: Call, decl: Declaration, depth: int
 ) -> Declaration:
     name = call.name
     shadowed = first_component(name) in env
@@ -116,7 +145,7 @@ def _constructor(
 
 
 def _pack(
-    scope: PropNames, env: Exports, call: Call, sig: TypeArguments, owner: str, depth: int
+    scope: ValueScope, env: Exports, call: Call, sig: TypeArguments, owner: str, depth: int
 ) -> Declaration:
     fields = [
         subject(scope, env, arg, depth + 1)
@@ -130,7 +159,7 @@ def _pack(
     return _container(owner, fields)
 
 
-def subject(scope: PropNames, env: Exports, tokens: list[Token], depth: int = 0) -> Declaration:
+def subject(scope: ValueScope, env: Exports, tokens: list[Token], depth: int = 0) -> Declaration:
     """Inspect the subject outside the branch. Do not consult the new binder yet."""
     if depth >= 24:
         return _UNKNOWN
@@ -142,7 +171,7 @@ def subject(scope: PropNames, env: Exports, tokens: list[Token], depth: int = 0)
     return _value(scope, env, term, depth)
 
 
-def _local(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Declaration | None:
+def _local(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> Declaration | None:
     """Read the selected subject under the names available at that exact position."""
     if len(term) < 2:
         return None
@@ -174,7 +203,7 @@ def _local(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Dec
     return _apply(scope, env, term, depth)
 
 
-def _apply(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Declaration | None:
+def _apply(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> Declaration | None:
     if term[0].value != "(":
         return None
     if fn := applied_lambda(term, scope.notation.argument):
@@ -191,7 +220,7 @@ def _apply(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Dec
 
 
 def _grouped_call(
-    scope: PropNames, env: Exports, term: list[Token], depth: int
+    scope: ValueScope, env: Exports, term: list[Token], depth: int
 ) -> Declaration | None:
     """A grouped application can already have supplied its optional parameters."""
     end = matching_pairs(term).get(0, len(term))
@@ -209,7 +238,7 @@ def _grouped_call(
     return None
 
 
-def _annotated_call(scope: PropNames, env: Exports, term: list[Token]) -> Declaration | None:
+def _annotated_call(scope: ValueScope, env: Exports, term: list[Token]) -> Declaration | None:
     if len(term) > 96 or not any(t.value == ":" for t in term):
         return None
     end = matching_pairs(term).get(0, len(term))
@@ -224,7 +253,7 @@ def _annotated_call(scope: PropNames, env: Exports, term: list[Token]) -> Declar
     )
 
 
-def _product(scope: PropNames, env: Exports, items: list[list[Token]], depth: int) -> Declaration:
+def _product(scope: ValueScope, env: Exports, items: list[list[Token]], depth: int) -> Declaration:
     fields = [
         Declaration(False, receiver_type="_root_.Nat", data_result=True)
         if numeral(scope, x)
@@ -234,9 +263,11 @@ def _product(scope: PropNames, env: Exports, items: list[list[Token]], depth: in
     return _container("Prod", fields)
 
 
-def _value(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Declaration:
+def _value(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> Declaration:
     if bound := _local(scope, env, term, depth + 1):
         return bound
+    if result := cons_value(scope, term, lambda part: subject(scope, env, part, depth + 1)):
+        return result
     if result := projected(scope, env, term, depth):
         return result
     if scope.proof_alias(term, env) or proof_value(term, scope, env):
@@ -256,7 +287,7 @@ def _value(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Dec
     return _applied_value(scope, env, call, depth)
 
 
-def _applied_value(scope: PropNames, env: Exports, call: Call, depth: int) -> Declaration:
+def _applied_value(scope: ValueScope, env: Exports, call: Call, depth: int) -> Declaration:
     decl = scope._head(call.name, env)
     if result := factory(scope, env, call, lambda t: subject(scope, env, t, depth + 1)):
         return result
@@ -274,24 +305,19 @@ def _applied_value(scope: PropNames, env: Exports, call: Call, depth: int) -> De
     return replace(decl, inputs=inputs) if inputs is not decl.inputs else decl
 
 
-def _prefix(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Declaration | None:
+def _prefix(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> Declaration | None:
     """In prefix syntax, require both a core accessor and its matching receiver."""
-    if len(term) < 2 or term[0].kind != "ident":
+    offset = int(term[0].value == "@")
+    if len(term) <= offset + 1 or term[offset].kind != "ident":
         return None
-    name = canonical(term[0].value)
-    owner, _, field = name.removeprefix("_root_.").rpartition(".")
-    if field not in _FIELDS.get(owner, ()) or first_component(name) in env or scope._visible(name):
+    name = canonical(term[offset].value)
+    if "." not in name:
         return None
-    if not (args := accessor_arguments(owner, field, atoms(term[1:]))):
-        return None
-    arg, remaining = args
-    receiver = subject(scope, env, arg, depth + 1)
-    if receiver.receiver_type.removeprefix("_root_.") == owner:
-        return after_select(scope, _field(receiver, field), remaining)
-    return None
+    call = Call(name, atoms(term[offset + 1 :]), bool(offset))
+    return accessor(scope, env, call, lambda t: subject(scope, env, t, depth + 1))
 
 
-def _suffix(scope: PropNames, env: Exports, term: list[Token]) -> Declaration | None:
+def _suffix(scope: ValueScope, env: Exports, term: list[Token]) -> Declaration | None:
     """Resolve one dotted token, including any arguments to its last selector."""
     name = canonical(term[0].value)
     base = first_component(name)
@@ -302,14 +328,14 @@ def _suffix(scope: PropNames, env: Exports, term: list[Token]) -> Declaration | 
         not (value := scope._find(base, None)) or not value.components or scope._find(name, None)
     ):
         return None
-    if value.receiver_type.removeprefix("_root_.") not in _FIELDS:
+    if core_value(scope, value).receiver_type.removeprefix("_root_.") not in _FIELDS:
         return None
-    item = select(scope, value, list(components(name[len(base) + 1 :])), atoms(term[1:]))
+    item = select(scope, env, value, list(components(name[len(base) + 1 :])), atoms(term[1:]))
     return None if item is _UNKNOWN else item
 
 
 def _indexed(
-    scope: PropNames, env: Exports, term: list[Token], pairs: dict[int, int], depth: int
+    scope: ValueScope, env: Exports, term: list[Token], pairs: dict[int, int], depth: int
 ) -> Declaration | None:
     first = opener(term)
     end = pairs.get(first, first) + 1
@@ -328,12 +354,13 @@ def _indexed(
         value = subject(scope, env, term[:end], depth + 1)
     else:
         return None
+    value = core_value(scope, value)
     if value.receiver_type.removeprefix("_root_.") not in {"List", "Array", "Vector", "Subarray"}:
         return None
     return _after_index(scope, value, term[pairs[end] + 1 :])
 
 
-def _after_index(scope: PropNames, owner: Declaration, rest: list[Token]) -> Declaration | None:
+def _after_index(scope: ValueScope, owner: Declaration, rest: list[Token]) -> Declaration | None:
     """In xs[i]! n the marker selects the element and n applies to that result."""
     marker = rest[0].value if rest and rest[0].value in {"!", "?"} else ""
     args = atoms(rest[1:] if marker else rest)
@@ -352,7 +379,7 @@ def _receiver_end(term: list[Token], pairs: dict[int, int]) -> int:
 
 
 def projected(
-    scope: PropNames, env: Exports, term: list[Token], depth: int = 0
+    scope: ValueScope, env: Exports, term: list[Token], depth: int = 0
 ) -> Declaration | None:
     """Follow a complete projection, keeping mixed proof and value fields separate."""
     if not term or depth >= 24:
@@ -371,7 +398,7 @@ def projected(
 
 
 def _chain(
-    scope: PropNames, env: Exports, term: list[Token], end: int, depth: int
+    scope: ValueScope, env: Exports, term: list[Token], end: int, depth: int
 ) -> Declaration | None:
     """Do not apply a selector to the head of a larger expression."""
     value = subject(scope, env, term[:end], depth + 1)
@@ -379,36 +406,10 @@ def _chain(
     while end + 1 < len(term) and term[end].value == ".":
         fields.extend(components(canonical(term[end + 1].value)))
         end += 2
-    arguments = atoms(term[end:])
-    if fields and value.receiver_type:
-        base = value
-        for label in fields[:-1]:
-            method = scope._project(base, label)
-            group = transformed(scope, env, Call(label, [], False), method, base)
-            if not group:
-                break
-            base = group
-        else:
-            return _last(scope, env, base, fields[-1], arguments)
-    return select(scope, value, fields, arguments)
+    return select(scope, env, value, fields, atoms(term[end:]))
 
 
-def _last(
-    scope: PropNames, env: Exports, value: Declaration, path: str, arguments: list[list[Token]]
-) -> Declaration | None:
-    if value.receiver_type:
-        method = scope._project(value, path)
-        call = Call(path, arguments, False)
-        if (value.components or method.result_element_inputs) and (
-            item := transformed(scope, env, call, method, value)
-        ):
-            return item
-        if result := method_value(scope, method, call):
-            return result
-    return select(scope, value, [path], arguments)
-
-
-def _subjects(arm: Arm, scope: PropNames, env: Exports, depth: int) -> list[Declaration]:
+def _subjects(arm: Arm, scope: ValueScope, env: Exports, depth: int) -> list[Declaration]:
     inputs = []
     for i, item in enumerate(arm.subjects):
         typ = arm.annotations[i] if i < len(arm.annotations) else []
@@ -420,7 +421,7 @@ def _subjects(arm: Arm, scope: PropNames, env: Exports, depth: int) -> list[Decl
     return inputs
 
 
-def introductions(arm: Arm, scope: PropNames, env: Exports, depth: int = 0) -> Exports:
+def introductions(arm: Arm, scope: ValueScope, env: Exports, depth: int = 0) -> Exports:
     """Grouped alternatives must agree on any name used by their common result."""
     inputs = _subjects(arm, scope, env, depth)
     proof = {canonical(t.value): _PROOF for t in arm.equations}

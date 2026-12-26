@@ -116,6 +116,7 @@ def _doctor() -> int:
         "std-predicates.txt",
         "std-inputs.txt",
         "init-types.txt",
+        "init-layouts.txt",
         "init-recursors.txt",
         "cslib-scope.txt",
         "public-names.txt",
