@@ -10,6 +10,10 @@
   callbacks. Keep proofs out of the report when a branch chooses a
   function with different parameter names. Respect declaration order
   and leave a method unresolved when its receiver has duplicate definitions.
+- Follow a selected function's proof and program arguments through
+  named types, list and array operations, and option lookups. Keep
+  missing amounts visible inside callbacks and simple tactic wrappers.
+  Use the receiver in scope when a local name shadows a parameter.
 - Trace missing numbers through conditions, folds, lookups and recursion
   inside types. Recognize data goals recorded by Lean even if the same
   function already has an error in its body. Keep named input labels

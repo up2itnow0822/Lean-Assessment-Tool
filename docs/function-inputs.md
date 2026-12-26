@@ -90,6 +90,21 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   an unfinished number. In `[air].head (by decide) sorry sorry`,
   `by decide` separately proves the list is nonempty. The same
   number is still missing.
+* The element type can also be written as a local type annotation
+  or a named function type, as in `abbrev Price := True → Nat → Nat`.
+  For `rates : List Price`, the `rate` in
+  `rates.map (fun rate => rate sorry sorry)` takes a proof, then a
+  distance. [Try a complete example](programs.md#why-does-the-report-flag-just-one-missing-input).
+  A selected function can keep its own parameter names even if its
+  fallback calls the same inputs by different names. Read those labels
+  on the collection element when you use named arguments.
+* A grouped receiver does not always have the same type as the input
+  to its left. In `convert xs |>.width`, look up `width` on the
+  result of `convert`. A nested `let` or pattern can give `xs` a
+  different type before a call. Check the receiver at the call site
+  when reviewing a link. The source reader follows simple written
+  types and bounded applications. It cannot reconstruct arbitrary
+  typeclass choices or the behavior of custom elaborators.
 * The `motive` of a recursor tells Lean what each branch returns.
   In `Nat.rec (motive := fun _ => Nat) sorry (fun _ n => n + 1) 3`
   the base case needs a number. With `True` as the motive's result,

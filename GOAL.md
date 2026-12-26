@@ -1139,3 +1139,18 @@ intermediate candidates, the review findings and the regression studies.
   and 17,187 further cases against Lean after fixing a mix-up between
   core functions with recorded inputs and project declarations.
   Independent review and the full installed checks remain open.
+- 2026-12-26 — Held the thirtieth candidate. Both reviewers found
+  cases where a list lookup, method, tactic wrapper or callback could
+  hide an amount or include an identifier from a proof. A local
+  parameter could also send a link to the wrong method.
+- 2026-12-26 — Replayed both reviewers' source cases with no failed
+  expectations. Compared 1,384 lookups and 1,764 collection callbacks
+  with labeled Lean examples. Each case supplied one proof and one
+  missing amount, in both input orders across the study. Checked 8,972
+  branch expressions and 17,187 further expressions against Lean.
+  Both readers reported the same missing distance at line 6, column
+  41 of the [price example](docs/programs.md#why-does-the-report-flag-just-one-missing-input).
+  Giving the distance cleared the error gate. Verified all 30 exports
+  and ran the repaired guard. The CSLib interface rebuilt identically.
+  Keep the merge on hold for fresh packaged checks and independent
+  review of the exact revision.

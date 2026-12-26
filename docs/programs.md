@@ -745,3 +745,38 @@ A version mismatch, user-defined instance or more complex macro can
 change the interpretation. Check a disputed case with the matching Lean
 toolchain if the entire project is trusted. A source-only result is
 evidence for review, never authority to remove an implementation.
+
+### Why does the report flag just one missing input?
+
+Save this as `Prices.lean`. Each price needs approval and a distance.
+The list holds functions. The calculation calls each one and adds up
+the results.
+
+```lean
+abbrev Price := True → Nat → Nat
+def express : Price := fun _ miles => miles + 3
+
+def today : Nat :=
+  let rates : List Price := [express]
+  (rates |>.map (fun rate => rate sorry sorry)).sum
+```
+
+```sh
+lean-assess scan Prices.lean --fail-on error --bundle pending-prices
+```
+
+Open `pending-prices/report.html` and look for **COR001** in `today`.
+The finding points to the second `sorry`, at line 6, column 41. Follow
+`Price` in **Programs**. The first input is a proof of `True`. The
+second input supplies the miles. Change just `rate sorry sorry` to
+`rate sorry 6` and compare the new assessment with the saved one.
+
+```sh
+lean-assess scan Prices.lean --baseline pending-prices/report.json --fail-on error
+```
+
+The error gate now passes. Lean still warns about the proof. To check
+the price, change the call to `rate True.intro 6`, add
+`#guard today == 9` on its own line and run `lean Prices.lean`.
+The distance determines the charge. Providing evidence for the same
+trip leaves the charge unchanged.
