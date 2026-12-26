@@ -100,7 +100,7 @@ def starts_term(symbol: str) -> bool:
 
 class TermBoundaries(unittest.TestCase):
     def test_adjacent_tokens(self):
-        for start in ("~~~", "↑", "⇑", "↥", ".some", ".none", "‹", "%[", "*..."):
+        for start in ("λ", "Σ", "Σ'", "~~~", "↑", "⇑", "↥", ".some", ".none", "‹", "%[", "*..."):
             self.assertTrue(starts_term(start), start)
         for continuation in ("%", "% [", "*", "* ..", ".{", "<->", "matches", "|||"):
             self.assertFalse(starts_term(continuation), continuation)

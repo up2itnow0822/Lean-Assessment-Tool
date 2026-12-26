@@ -8,7 +8,7 @@ TRAILING = {"else", "then", "with", "from", "in", "catch", "finally", "matches"}
 # The first lexical token of a leading term parser can be shorter
 # than its notation. For example, the scanner emits three '~' tokens
 # for '~~~'. Check against Std's Pratt tables in tools/TermSymbols.lean.
-BEGIN_SYMBOLS = set(OPEN) | set("@!?¬∅⊤⊥·.~`‹↑↥⇑∀∃⋯←") | {"<-"}
+BEGIN_SYMBOLS = set(OPEN) | set("@!?¬∅⊤⊥·.~`‹↑↥⇑∀∃⋯←λΣ") | {"<-", "Σ'"}
 # Distinguish list literals and ranges from remainder and multiplication,
 # and explicit universe levels and equivalence from .field and <-.
 JOINED = {("%", "["): True, ("*", ".."): True, (".", "{"): False, ("<-", ">"): False}
