@@ -319,6 +319,18 @@ class DirectCalls(FunctionValues):
             needed = sum(not p.implicit for p in rest)
         return self._outer_count(first, left, i, end, needed)
 
+    def _piped(self, first: int, left: int, i: int, args: Supplied) -> int:
+        # Lean expands x |> f a <| b to (f a x) b. A leading pipe
+        # belongs to the current group before a trailing expression.
+        pipe = left - 1
+        if pipe <= first or self._word(pipe) != "|>" or self._word(i) in {"do", "by"}:
+            return left
+        start = self._left_operand(first, pipe)
+        if start >= pipe:
+            return left
+        args.ordinary.append((start, pipe))
+        return start
+
     def _direct(self, first: int, name: int, end: int, inputs: Parameters) -> None:
         head = self.t[name]
         indent = self._indent(name)
@@ -339,7 +351,8 @@ class DirectCalls(FunctionValues):
             args, i = self._collect(right, end, head.line, indent, len(inputs))
             if explicit and not self._fits((first, end), left, i, args, inputs):
                 return
-            if i == right:
+            left = self._piped(first, left, i, args)
+            if not args.ordinary and not args.named:
                 if param := _next(inputs, explicit):
                     self._last(first, left, i, end, indent, param)
                 return

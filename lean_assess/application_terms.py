@@ -34,28 +34,49 @@ def split_at(term: list[Token], cuts: list[int]) -> Iterator[list[Token]]:
     yield term[first:]
 
 
-def spine(term: list[Token]) -> list[list[Token]]:
+def _chunks(term: list[Token], outer: list[int]) -> list[list[Token]]:
+    """Split off the two low-precedence pipes, respecting Lean's associativity."""
+    # A trailing lambda or tactic is a single operand. Its binders and
+    # internal pipes are not positional arguments of the enclosing call.
+    trailing = next(
+        (i for i in outer if i and term[i].value in {"fun", "λ", "by", "do"}), len(term)
+    )
+    left = next((i for i in outer if i < trailing and term[i].value in {"<|", "$"}), len(term))
+    right = next(
+        (i for i in reversed(outer) if i < min(left, trailing) and term[i].value == "|>"), -1
+    )
+    if right == 0 or right + 1 >= left or left == len(term) - 1:
+        return []
+    args = atoms(term[right + 1 : min(left, trailing)])
+    if trailing < left:
+        args.append(term[trailing:])
+    if right >= 0:
+        args.append(term[:right])
+    if left < len(term):
+        args.append(term[left + 1 :])
+    return args
+
+
+def spine(term: list[Token], outer: list[int] | None = None) -> list[list[Token]]:
     """Flatten grouped callees only. Never ungroup an operand into multiple arguments."""
-    args = atoms(term)
+    if outer is None:
+        outer = group_indices(term, matching_pairs(term), 0, len(term))
+    args = _chunks(term, outer)
     while args and args[0][0].value == "(" and len(args[0]) > 1:
         inside = ungroup(args[0])
         if not inside or inside[0].value in {"fun", "λ"}:
             break
-        args[:1] = atoms(inside)
+        outer = group_indices(inside, matching_pairs(inside), 0, len(inside))
+        head = _chunks(inside, outer)
+        if not head:
+            return []
+        args[:1] = head
     return args
 
 
 def pipeline(term: list[Token], outer: list[int]) -> list[list[Token]]:
-    """Place the piped operand after any arguments written with its callee."""
-    right = next((i for i in reversed(outer) if term[i].value == "|>"), None)
-    if right is not None:
-        if 0 < right < len(term) - 1:
-            return [*spine(term[right + 1 :]), term[:right]]
-        return []
-    left = next(i for i in outer if term[i].value in {"<|", "$"})
-    if 0 < left < len(term) - 1:
-        return [*spine(term[:left]), term[left + 1 :]]
-    return []
+    """A forward pipe supplies an input before a trailing reverse pipe."""
+    return spine(term, outer)
 
 
 class Call(NamedTuple):
@@ -68,10 +89,7 @@ def application(term: list[Token]) -> Call | None:
     """Flatten applications such as (keep price) amount, preserving argument groups."""
     term = ungroup(term)
     outer = group_indices(term, matching_pairs(term), 0, len(term))
-    if any(term[i].value in {"|>", "<|", "$"} for i in outer):
-        parts = pipeline(term, outer)
-    else:
-        parts = spine(term)
+    parts = spine(term, outer)
     explicit = bool(parts and parts[0][0].value == "@")
     if explicit:
         parts = parts[1:]
