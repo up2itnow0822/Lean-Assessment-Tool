@@ -37,6 +37,8 @@ def tactic (ctx : ContextInfo) (ti : TacticInfo) : IO (Option Span) := do
   let proof ← { ctx with mctx := ti.mctxBefore }.runMetaM {} do
     targets.allM fun (goal : MVarId) => goal.withContext do Meta.isProp (← goal.getType)
   if proof then return spanOf "term" ti.stx
+  if ti.stx[0].isToken "sorry" || ti.stx[0].isToken "admit" then
+    return spanOf "valueHole" ti.stx
   return spanOf (if wrapper then "dataTactic" else "value") ti.stx
 
 /-- A lifted local definition's BodyInfo can precede fixLevelParams. Restore its levels. -/
@@ -85,6 +87,15 @@ def classify (ctx : ContextInfo) (env : Environment) (info : Info) (multi : Bool
         let target ← instantiateMVars expected
         if !target.isMVar then return ← Meta.isProp target
       Meta.isProof ti.expr
+    -- Lean can elaborate the tactic in "show T by ..." without a
+    -- separate wrapper tactic node. Its result is still the value of T.
+    if !proof && ti.stx.isOfKind ``Lean.Parser.Term.«show» &&
+        ti.stx[2].isOfKind ``Lean.Parser.Term.byTactic' then
+      return spanOf "dataTactic" ti.stx[2]
+    -- Keep each original placeholder under a data goal. A second one
+    -- may occur in the same declaration, including its parameter types.
+    if !proof && ti.stx.isOfKind ``Lean.Parser.Term.«sorry» then
+      return spanOf "valueHole" ti.stx
     if !proof && !multi then return none
     return spanOf (if proof then "term" else "value") ti.stx
   | _ => return none
@@ -360,7 +371,7 @@ private def accumulate (s : Evidence) (ctx : ContextInfo) (env : Environment) (i
   if let .ofTacticInfo ti := info then
     if let _ :: _ :: _ := ti.goalsBefore then s := { s with multi := true }
   let some span ← classify ctx env info s.multi | return s
-  if s.multi && (span.kind == "value" || span.kind == "dataTactic") then
+  if s.multi && (span.kind == "value" || span.kind == "dataTactic" || span.kind == "valueHole") then
     s := { s with values := s.values.insert (span.start, span.stop) }
   if span.kind == "value" then return s
   -- Check for missing syntax only at the tail of an unfinished assertion.

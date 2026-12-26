@@ -3,8 +3,9 @@ Derive public Init and Std definition and constructor roles from the pinned tool
 Regenerate only in a clean toolchain directory, without a project LEAN_PATH.
 Module rows list public imports in dependency order. The first three columns
 of a signature are module, declaration and visibility. Include calls with
-proof arguments and Init functions whose arguments are all known scalar
-values. The latter often occur in numeric bounds on other arguments.
+proof arguments, Init functions over scalars, and Init functions taking a
+value of their generic result type, such as a fallback or accumulator.
+The latter require the result to live in Type for all instantiations.
 P marks a proof, R the first parameter with the enclosing namespace's type,
 and D an ordinary value. Lowercase
 marks inferred arguments which @ makes positional. An optional bit mask after
@@ -32,7 +33,7 @@ private structure Signature where
   roles : String
   labels : Array String
   result : Option Name
-  scalarInputs : Bool
+  knownInputs : Bool
 
 private def scalarTypes : List Name :=
   [`Nat, `Int, `Fin, `BitVec, `Bool, `Char, `String, `Float, `Float32,
@@ -40,6 +41,8 @@ private def scalarTypes : List Name :=
 
 private def describe (name : Name) (args : Array Expr) (result : Expr) : MetaM Signature := do
   let mut scalarInputs := true
+  let mut returnsInput := false
+  let mut dataResult := result.isFVar
   let mut slots := ""
   let mut defaults := ""
   let mut names := #[]
@@ -47,6 +50,12 @@ private def describe (name : Name) (args : Array Expr) (result : Expr) : MetaM S
     let slot ← x.fvarId!.getDecl
     unless slot.type.cleanupAnnotations.getAppFn.constName?.any scalarTypes.contains do
       scalarInputs := false
+    if dataResult && slot.type.cleanupAnnotations == result then
+      returnsInput := true
+    -- The universe of a Sort-polymorphic parameter may be zero. For
+    -- instance, the input of id can be evidence. Do not assume data.
+    if dataResult then
+      dataResult := (← Meta.getLevel slot.type).isNeverZero
     let role ← if ← Meta.isProp slot.type then pure 'P'
       else if !slots.contains 'R' && slot.binderInfo.isExplicit &&
           slot.type.cleanupAnnotations.getAppFn.constName? == some name.getPrefix then pure 'R'
@@ -55,7 +64,8 @@ private def describe (name : Name) (args : Array Expr) (result : Expr) : MetaM S
     defaults := defaults.push (if slot.type.isOptParam || slot.type.isAutoParam then '1' else '0')
     names := names.push (if readable slot.userName then slot.userName.toString else "_")
   if defaults.contains '1' then slots := slots ++ "/" ++ defaults
-  return ⟨slots, names, result.cleanupAnnotations.getAppFn.constName?, scalarInputs⟩
+  return ⟨slots, names, result.cleanupAnnotations.getAppFn.constName?,
+    scalarInputs || (returnsInput && dataResult)⟩
 
 private def publicName (n : Name) (info : ConstantInfo) : Bool := Id.run do
   if !readable n || isPrivateName n || n.toString.contains '«' then return false
@@ -113,7 +123,7 @@ private def collect : MetaM Unit := do
     let sig ← Meta.forallTelescope info.type (describe name)
     let visibility := if isProtected env name then "protected" else "open"
     let hasProof := sig.roles.contains 'P' || sig.roles.contains 'p'
-    if hasProof || (provider == `Init && sig.scalarInputs) then
+    if hasProof || (provider == `Init && sig.knownInputs) then
       let labels := String.intercalate " " sig.labels.toList
       let same := sig.roles.contains 'R' && sig.result == some name.getPrefix
       let roles := if same then sig.roles.push '=' else sig.roles

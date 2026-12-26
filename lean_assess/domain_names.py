@@ -10,7 +10,7 @@ from .identifiers import canonical, first_component
 from .lexer import CLOSE
 from .model import Token
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS, signature_tokens
-from .tactic_names import tactic_head
+from .tactic_names import tactic_command, tactic_head
 from .type_terms import (
     ARROWS,
     conditional_arms,
@@ -48,7 +48,7 @@ def supported_signature(head: list[Token], result: list[Token]) -> bool:
 def label(tokens: list[Token], i: int) -> bool:
     """A goal tag, field label or quoted name is not a variable use."""
     before = tokens[i - 1].value if i else ""
-    if before in {".", "`"} or tactic_head(tokens, i):
+    if before in {".", "`"} or tactic_command(tokens, i):
         return True
     if before in {"case", "case'"}:
         return tactic_head(tokens, i - 1)

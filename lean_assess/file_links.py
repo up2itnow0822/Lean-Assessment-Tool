@@ -14,6 +14,7 @@ from .records import Projection
 from .recursion import RecursiveGroups
 from .resolution import Resolution
 from .result_terms import ResultTerms
+from .tactic_names import tactic_command
 from .type_terms import matching_pairs
 
 
@@ -116,6 +117,14 @@ def _signature_locals(n: Projection) -> tuple[set[int], dict[str, int]]:
     start = n.parameters_start
     head = n.tokens[start : n.body]
     labels = {start + i for i in local_indices(head, matching_pairs(head))}
+    labels.update(start + i for i in range(1, len(head)) if tactic_command(head, i))
+    # In f (fee := fee), only the second fee can refer to another definition.
+    # Mark labels explicitly so the graph cannot resolve them on its fallback path.
+    labels.update(
+        start + i
+        for i in range(1, len(head) - 1)
+        if head[i + 1].value == ":=" and head[i - 1].value in {"(", "{", ",", "with", "where"}
+    )
     visible: dict[str, int] = {}
     for i, first in parameter_ranges(n.tokens, n.pairs, start, n.parameters_end):
         labels.add(i)

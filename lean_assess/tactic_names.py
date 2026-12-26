@@ -38,7 +38,7 @@ def _enclosing(tokens: list[Token], i: int) -> Iterator[int]:
             pending.pop()
 
 
-def _in_tactics(tokens: list[Token], i: int) -> bool:
+def _in_tactics(tokens: list[Token], i: int, *, aligned: bool = False) -> bool:
     # A new line to the left of the first tactic leaves that block. Continue
     # outwards: a completed local proof can itself be inside a tactic.
     column = tokens[i].column
@@ -54,7 +54,9 @@ def _in_tactics(tokens: list[Token], i: int) -> bool:
             and first.value != "{"
             and (first.line == tokens[i].line or first.column <= column)
         ):
-            return word != "do"
+            # An indented operand of "exact f" is an argument to f.
+            # A following tactic starts back at the block's own column.
+            return word != "do" and (not aligned or first.column == tokens[i].column)
         if tokens[j].line < first.line:
             column = min(column, first.column)
     return False
@@ -74,3 +76,76 @@ def tactic_head(tokens: list[Token], i: int) -> bool:
     if previous.line == tokens[i].line and previous.value not in {";", "|", "{", "=>"}:
         return False
     return _in_tactics(tokens, i)
+
+
+# At a sequence boundary these spellings can start tactics. In an
+# expression such as "exact cases 3" only the first word is a tactic.
+STEPS = {
+    "cases",
+    "induction",
+    "exact",
+    "refine",
+    "apply",
+    "first",
+    "simp",
+    "simpa",
+    "rw",
+    "rfl",
+    "decide",
+    "constructor",
+    "change",
+    "revert",
+    "assumption",
+    "trivial",
+    "unfold",
+    "generalize",
+    "skip",
+    "solve",
+}
+
+
+def _continuation(tokens: list[Token], i: int, starters: set[str]) -> bool:
+    """Look for a tactic's branch marker, stopping at an ordinary match or lambda."""
+    for j in _enclosing(tokens, i):
+        word = tokens[j].value
+        if word in starters:
+            return _in_tactics(tokens, j)
+        if word in {"match", "with", "fun", "λ", "by", "let", "do", ":=", "(", "{"}:
+            return False
+    return False
+
+
+def tactic_command(tokens: list[Token], i: int) -> bool:
+    """Distinguish a tactic invocation from a reference to a program of the same name."""
+    if not i or tokens[i].kind != "ident":
+        return False
+    prev = tokens[i - 1]
+    if prev.value in {"by", "<;>", "decreasing_by"}:
+        return True
+    if tokens[i].value not in STEPS:
+        return tactic_head(tokens, i)
+    if prev.value == "=>":
+        return _continuation(tokens, i, GOAL_CASES)
+    if prev.value == "|":
+        return _continuation(tokens, i, {"first", "solve"})
+    return _sequence_step(tokens, i)
+
+
+def _sequence_step(tokens: list[Token], i: int) -> bool:
+    """Separate a focused goal or new tactic from an indented operand."""
+    prev = tokens[i - 1]
+    if prev.value == "·" and i > 1 and tokens[i - 2].value == "(":
+        return False
+    if prev.value in {";", "·", "{"}:
+        return _in_tactics(tokens, i)
+    if prev.line == tokens[i].line or prev.value in {
+        "exact",
+        "refine",
+        "apply",
+        "(",
+        "let",
+        ":=",
+        ".",
+    }:
+        return False
+    return _in_tactics(tokens, i, aligned=True)

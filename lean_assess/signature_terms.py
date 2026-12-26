@@ -91,6 +91,15 @@ def _explicit(app: Call) -> Equation | None:
     return Equation(operands, name != "HEq", domain or [])
 
 
+def comparison(term: list[Token]) -> Equation | None:
+    """Find the operands of a comparison nested inside a program term."""
+    if not any(t.value in COMPARISONS or t.value in _ORDER for t in term):
+        return None
+    outer = group_indices(term, matching_pairs(term), 0, len(term))
+    eq = _direct(term, outer)
+    return eq if eq and not eq.call else None
+
+
 def _logical_parts(term: list[Token], outer: list[int]) -> Iterator[list[Token]]:
     """Keep equality operands separate from adjacent propositions."""
     start = 0
@@ -131,6 +140,30 @@ def _quantified(term: list[Token], outer: list[int]) -> int | None:
     if term[0].value in QUANTIFIERS:
         return next((i for i in outer if term[i].value == ","), None)
     return None
+
+
+def _numeric(cases: list[Arm], index: int) -> bool:
+    return any(
+        index < len(row) and row[index] and row[index][0].kind == "number"
+        for arm in cases
+        for row in arm.alternatives
+    )
+
+
+def inspected(term: list[Token], cases: list[Arm]) -> Iterator[tuple[list[Token], bool | None]]:
+    """A branch test and every pattern subject run before the new names exist."""
+    if not cases:
+        return
+    first = cases[0]
+    if first.subjects:
+        # Match rows refer to the same scrutinee. Visit it only once.
+        for i, value in enumerate(first.subjects):
+            yield value, False if _numeric(cases, i) else None
+    elif term and term[0].value in {"if", "bif"}:
+        outer = group_indices(term, matching_pairs(term), 0, len(term))
+        if split := conditional_arms(term, outer):
+            offset = 3 if first.equations else 1
+            yield term[offset : split[0]], False
 
 
 def _conditions(term: list[Token], bindings: Binders) -> Iterator[tuple[list[Token], Binders]]:

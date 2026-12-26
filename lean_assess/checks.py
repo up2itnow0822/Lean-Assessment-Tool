@@ -85,6 +85,16 @@ def _body(out: Emitter, u: Unit) -> None:
             _occurrence(out, u, t, prev, "a program argument in the signature")
         elif t.start in out.program.argument_defaults:
             _occurrence(out, u, t, prev, "a default argument")
+        elif t.value in {"sorry", "admit"} and t.start in out.program.semantic.value_holes:
+            # A tactic can solve several goals, including a mix of proofs
+            # and data. Only report surviving tokens with a known data goal.
+            out.add(
+                "COR001",
+                t,
+                f"Lean found {t.value} under a data goal in the signature.",
+                u,
+                compiler=True,
+            )
         prev = t.value
     for t in u.body:
         _occurrence(out, u, t, prev, "the implementation")

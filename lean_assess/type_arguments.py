@@ -12,7 +12,7 @@ from typing import Protocol, TypeVar
 from .domain_names import free_references
 from .identifiers import canonical
 from .model import Token
-from .names import Declaration, Parameter, TypeArguments, TypeSlot, Variable
+from .names import Declaration, TypeArguments, TypeSlot, Variable
 from .type_terms import codomain, ungroup
 
 
@@ -130,7 +130,15 @@ def partition_arguments(
     return named, iter(positional)
 
 
-Slot = TypeVar("Slot", Parameter, TypeSlot)
+class _Input(Protocol):
+    @property
+    def name(self) -> str: ...
+
+    @property
+    def implicit(self) -> bool: ...
+
+
+Slot = TypeVar("Slot", bound=_Input)
 
 
 def matched_operands(

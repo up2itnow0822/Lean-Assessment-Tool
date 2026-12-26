@@ -2,60 +2,34 @@
 
 from __future__ import annotations
 
-from .application_terms import Call, application, atoms, placeholder
+from collections.abc import Callable
+from typing import NamedTuple
+
+from .application_terms import (
+    Call,
+    Inputs,
+    application,
+    application_groups,
+    applied_lambda,
+    atoms,
+    placeholder,
+)
 from .applications import Signature
-from .call_values import Value, callback_signature, choice, remaining
-from .case_terms import alternatives
-from .case_values import declared, subject
-from .domain_names import DOMAIN_LIMIT
-from .forwarded_inputs import section
+from .call_values import UNKNOWN, Value, callback_signature, choice, component, remaining
+from .case_terms import alternatives, separate
+from .case_values import declared, introductions, projected, subject
+from .domain_names import DOMAIN_LIMIT, local_indices
+from .forwarded_inputs import Forwarded, section
 from .identifiers import canonical, first_component
 from .input_roles import explicit_inputs, lambda_binders, local_inputs
 from .model import Token
-from .names import Declaration, Exports, Parameter, Parameters
+from .names import Declaration, Exports, Parameters
 from .prop_types import PropNames
+from .signature_containers import Access, container_call, container_parameters
 from .signature_terms import annotated
 from .specialization import lambda_parts
-from .type_arguments import partition_arguments, signature_of
-from .type_terms import group_indices, matching_pairs
-
-# The element of each of these containers lives in Type. A lifted proof
-# inside the element still gets its own, more specific, argument role.
-_CONTAINER_CALLS = {"some", "Option.some", "Option.getD", "List.headD", "List.getD", "Array.getD"}
-
-
-def _container_parameters(
-    scope: PropNames, env: Exports, name: str, decl: Declaration
-) -> Parameters:
-    if name.removeprefix("_root_.") not in _CONTAINER_CALLS:
-        return ()
-    if first_component(name) in env or scope._find(name, None):
-        return ()
-    sig = signature_of(name, decl)
-    if not sig:
-        return ()
-    return tuple(Parameter(p.name, False, p.implicit, defaulted=False) for p in sig.slots)
-
-
-def container_call(scope: PropNames, env: Exports, term: list[Token]) -> Call | None:
-    """Read a grouped or piped lookup as a prefix call on the known receiver."""
-    if len(term) < 4 or not any(t.value == "." for t in term):
-        return None
-    outer = group_indices(term, matching_pairs(term), 0, len(term))
-    dot = next((i for i in outer if term[i].value == "."), None)
-    if not dot or dot + 1 >= len(term):
-        return None
-    field = canonical(term[dot + 1].value)
-    if field not in {"getD", "headD"}:
-        return None
-    value = term[: dot - int(term[dot - 1].value == "|>")]
-    if not value:
-        return None
-    owner = subject(scope, env, value).receiver_type.removeprefix("_root_.")
-    name = "_root_." + owner + "." + field
-    if name[7:] not in _CONTAINER_CALLS or scope._visible(name[7:]):
-        return None
-    return Call(name, [value, *atoms(term[dot + 2 :])], False)
+from .type_arguments import partition_arguments
+from .type_terms import Binding, group_indices, local_binding, matching_pairs, ungroup
 
 
 def typed_callback(
@@ -85,20 +59,110 @@ def parameters(scope: PropNames, env: Exports, name: str, decl: Declaration) -> 
     # A direct projection takes a record, while a dot access already supplied it.
     if "." in name and (decl.field_inputs or any(p.receiver for p in decl.inputs)):
         return scope.call(name, env)
-    return decl.inputs or decl.field_inputs or _container_parameters(scope, env, name, decl)
+    return decl.inputs or decl.field_inputs or container_parameters(scope, env, name, decl)
 
 
-def section_signature(scope: PropNames, env: Exports, term: list[Token]) -> Signature | None:
+def _resolve(
+    scope: PropNames, env: Exports, level: int
+) -> Callable[[list[list[Token]], int], Value]:
     def callee(parts: list[list[Token]], depth: int) -> Value:
         first = parts.pop(0)
-        if len(first) != 1 or first[0].kind != "ident":
+        if len(first) != 1:
+            return saved_call(scope, env, first, level + 1)
+        if first[0].kind != "ident":
             return Value()
         name = canonical(first[0].value)
         decl = scope._head(name, env)
         slots = parameters(scope, env, name, decl)
         return Value(Signature(slots, decl.witness)) if slots else Value()
 
-    return section(term, callee, 0)
+    return callee
+
+
+def _lambda(
+    scope: PropNames, env: Exports, parts: tuple[list[Token], list[Token]], depth: int
+) -> Value:
+    header, body = parts
+    fields = lambda_binders(header)
+    while nested := lambda_parts(body):
+        fields.extend(lambda_binders(nested[0]))
+        body = nested[1]
+    slots, local = local_inputs(scope, fields, env)
+    if not slots:
+        return Value()
+    hidden = {body[i].start for i in local_indices(body, matching_pairs(body))}
+
+    def bound(t: Token) -> bool:
+        return t.kind == "ident" and t.start not in hidden
+
+    def identity(t: Token) -> bool:
+        name = canonical(t.value)
+        return name in {"id", "_root_.id"} and scope.operation(name, local) == "id"
+
+    forward = Forwarded(bound, identity, _resolve(scope, local, depth))
+    return Value(Signature(forward.infer(slots, body, depth)))
+
+
+def _let(scope: PropNames, env: Exports, binding: Binding, depth: int) -> Value:
+    name, header, typ, rhs, body = binding
+    if not name:
+        return Value()
+    inner = scope.helper_binders(header, env)
+    if typ and not placeholder(typ):
+        decl = typed_callback(scope, typ, inner, header)
+    else:
+        decl = subject(scope, inner, rhs)
+        if value := saved_call(scope, inner, rhs, depth + 1).signature:
+            decl = scope._function_alias(decl, value.inputs)
+    if header and (params := explicit_inputs(scope, header, env)):
+        decl = scope._function_alias(decl, params[0] + decl.inputs)
+    return saved_call(scope, env | {name: decl}, body, depth + 1)
+
+
+class Grouped(NamedTuple):
+    term: list[Token]
+    value: Value
+    args: list[list[Token]]
+    explicit: bool
+
+
+def grouped(scope: PropNames, env: Exports, term: list[Token], depth: int = 0) -> Grouped | None:
+    """Keep the function expression whole until the caller supplies its arguments."""
+    if len(term) < 2 or len(term) > DOMAIN_LIMIT or depth >= 16:
+        return None
+    if term[0].value not in {"(", "⟨", "@"} and not any(t.value == "|>" for t in term):
+        return _projection(scope, env, term, depth)
+    parts = application_groups(term, group_indices(term, matching_pairs(term), 0, len(term)))
+    explicit = bool(parts and parts[0][0].value == "@")
+    parts = parts[int(explicit) :]
+    if len(parts) < 2 or parts[0][0].value not in {"(", "⟨"}:
+        return None
+    head = parts.pop(0)
+    if len(ungroup(head)) <= 1:
+        return None
+    value = _select(saved_call(scope, env, head, depth + 1), parts)
+    return Grouped(head, value, parts, explicit) if value != UNKNOWN else None
+
+
+def _select(value: Value, parts: list[list[Token]]) -> Value:
+    while len(parts) >= 2 and parts[0][0].value == ".":
+        value = component(value, canonical(parts[1][0].value))
+        del parts[:2]
+    return value
+
+
+def _projection(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Grouped | None:
+    name = canonical(term[0].value)
+    if name.removeprefix("_root_.") not in {"Prod.fst", "Prod.snd"}:
+        return None
+    if first_component(name) in env or scope._find(name, None):
+        return None
+    args = atoms(term[1:])
+    if len(args) < 2:
+        return None
+    receiver = args.pop(0)
+    value = component(saved_call(scope, env, receiver, depth + 1), name.rpartition(".")[2])
+    return Grouped(receiver, value, args, False) if value.signature else None
 
 
 def saved_call(scope: PropNames, env: Exports, tokens: list[Token], depth: int = 0) -> Value:
@@ -108,18 +172,68 @@ def saved_call(scope: PropNames, env: Exports, tokens: list[Token], depth: int =
     term, typ = annotated(tokens)
     if typ and not placeholder(typ):
         return Value(callback_signature(typ, scope, env))
-    if tokens[0].value == "(" and (sig := section_signature(scope, env, term)):
+    if tokens[0].value == "(" and (sig := section(term, _resolve(scope, env, depth), depth)):
         return Value(sig)
     return _saved_term(scope, env, term, depth)
 
 
+def _applied(scope: PropNames, env: Exports, call: tuple[Inputs, list[Token]], depth: int) -> Value:
+    inputs, body = call
+    local = env.copy()
+    for name, typ, arg in inputs:
+        if typ and not placeholder(typ):
+            local[name] = typed_callback(scope, typ, local)
+        else:
+            item = subject(scope, env, arg)
+            if value := saved_call(scope, env, arg, depth + 1).signature:
+                item = scope._function_alias(item, value.inputs)
+            local[name] = item
+    return saved_call(scope, local, body, depth + 1)
+
+
 def _saved_term(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Value:
     if parts := lambda_parts(term):
-        fields = lambda_binders(parts[0])
-        slots, _ = local_inputs(scope, fields, env)
-        return Value(Signature(slots)) if slots else Value()
+        return _lambda(scope, env, parts, depth)
+    if call := applied_lambda(term, scope.notation.argument):
+        return _applied(scope, env, call, depth)
+    if (binding := local_binding(term)) and binding[0]:
+        return _let(scope, env, binding, depth)
     if arms := list(alternatives(term)):
-        return choice([saved_call(scope, env, arm.result, depth + 1) for arm in arms])
+        return choice(
+            [
+                saved_call(scope, env | introductions(arm, scope, env), arm.result, depth + 1)
+                for arm in arms
+            ]
+        )
+    if item := grouped(scope, env, term, depth):
+        if not item.args:
+            return item.value
+        if item.value.signature:
+            return remaining(item.value.signature, item.args, item.explicit)
+    return _plain_value(scope, env, term, depth)
+
+
+def _access_value(scope: PropNames, env: Exports, access: Access) -> Value:
+    """A partial method still expects its remaining inputs before returning an element."""
+    residual = remaining(Signature(access.slots), access.args, False)
+    if residual.signature or not access.element:
+        return residual
+    receiver = subject(scope, env, access.receiver)
+    if receiver.components and receiver.components[0].inputs:
+        field = receiver.components[0]
+        return remaining(Signature(field.inputs, field.witness), [], False)
+    return Value()
+
+
+def _plain_value(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Value:
+    if len(term) > 1 and term[0].value == "⟨" and matching_pairs(term).get(0) == len(term) - 1:
+        term = term[1:-1]
+    if len(items := separate(term)) > 1:
+        return Value(fields=tuple(saved_call(scope, env, item, depth + 1) for item in items))
+    if access := container_call(scope, env, term):
+        return _access_value(scope, env, access)
+    if (field := projected(scope, env, term)) and field.inputs:
+        return remaining(Signature(field.inputs, field.witness), [], False)
     if not (call := application(term)):
         return Value()
     return _callee(scope, env, call, depth)

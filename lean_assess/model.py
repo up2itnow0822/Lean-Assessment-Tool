@@ -86,6 +86,7 @@ class Semantic:
     unused_data_binders: set[int] = field(default_factory=set)
     proof_defaults: dict[int, bool] = field(default_factory=dict)
     program_holes: set[int] = field(default_factory=set)
+    value_holes: set[int] = field(default_factory=set)
     guards: dict[int, int] = field(default_factory=dict)
     incomplete_guards: set[int] = field(default_factory=set)
     recursive_bindings: dict[int, tuple[int, bool]] = field(default_factory=dict)

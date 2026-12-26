@@ -18,6 +18,7 @@ fi
 lean lean_assess/Bridge.lean
 lean --run tools/ExportPredicates.lean | diff -u lean_assess/std-predicates.txt -
 lean --run tools/InputOracle.lean | diff -u lean_assess/std-inputs.txt -
+lean --run tools/RecursorOracle.lean | diff -u lean_assess/init-recursors.txt -
 lean --run tools/ExportTypeInputs.lean | diff -u lean_assess/init-types.txt -
 lean --run tools/PublicNames.lean | diff -u lean_assess/public-names.txt -
 lean --run tools/ExportKeywords.lean | diff -u lean_assess/keywords.txt -

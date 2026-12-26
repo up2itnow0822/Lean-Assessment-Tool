@@ -1990,12 +1990,16 @@ Init Acc.recC open dddDdP α r motive intro a t
 Init Acc.recOn' open ddddPD α r motive a t intro
 Init Acc.recOnC open ddddPD α r motive a t intro
 Init Add open names add mk
+Init Add.add open ddDD α self _ _
 Init Alternative open names failure mk orElse toApplicative
 Init And open names elim intro
 Init And.elim open dddDP a b α f h
 Init AndOp open names and mk
+Init AndOp.and open ddDD α self _ _
 Init AndThen open names andThen mk
+Init AndThen.andThen open ddDD α self _ _
 Init Append open names append mk
+Init Append.append open ddDD α self _ _
 Init Applicative open names mk toFunctor toPure toSeq toSeqLeft toSeqRight
 Init Array open names Mem Perm all allDiff allM any anyM anyMUnsafe attach attachWith back back! back? binInsert binInsertM binSearch binSearchAux binSearchContains contains count countP drop elem empty emptyWithCapacity erase eraseIdx eraseIdx! eraseIdxIfInBounds eraseP eraseReps extract filter filterM filterMap filterMapM filterRevM filterSepElems filterSepElemsM finIdxOf? find? findFinIdx? findIdx findIdx? findIdxM? findM? findRev? findRevM? findSome! findSome? findSomeM? findSomeRev? findSomeRevM? firstM flatMap flatMapM flatten foldl foldlM foldlMUnsafe foldr foldrM foldrMUnsafe forIn'Unsafe forRevM get!Internal get!InternalBorrowed getD getEvenElems getInternal getInternalBorrowed getLit getMax? getSepElems idxOf idxOf? idxOfAux insertIdx insertIdx! insertIdxIfInBounds insertionSort instBEq instDecidableEmpEq instDecidableEmpEqImpl instDecidableEq instDecidableEqEmp instDecidableEqEmpImpl instDecidableEqImpl instLE instLT instOrd instRepr isEmpty isEqv isEqvAux isPrefixOf isPrefixOfAux leftpad lex map mapFinIdx mapFinIdxM mapFinIdxMUnsafe mapIdx mapIdxM mapM mapM' mapMUnsafe mapMono mapMonoM mapSepElems mapSepElemsM markLinear mergeSort mk mkArray0 mkArray1 mkArray2 mkArray3 mkArray4 mkArray5 mkArray6 mkArray7 mkArray8 mkEmpty modify modifyM modifyMUnsafe modifyOp ofFn ofFnM ofSubarray partition pmap pmapImpl pop popWhile prod propagateMark push qpartition qsort qsortOrd range range' reduceOption replace replicate reverse rightpad set set! setIfInBounds shrink size sum sum_eq_sum_toList swap swapAt swapAt! swapIfInBounds take takeWhile toArrayLit toList toListAppend toListImpl toListLitAux toListRev toSubarray toVector uget ugetBorrowed unattach unzip uset usize zip zipIdx zipWith zipWithAll zipWithM zipWithMAux
 Init Array protected names append appendCore appendList compareLex finRange forIn' forM max max? min min? repr singleton
@@ -2018,12 +2022,15 @@ Init Array.extract open names loop
 Init Array.finRange protected D n
 Init Array.findIdx? open names loop
 Init Array.flatten open -> Array
+Init Array.foldl open ddDDRDD/0000011 α β f init as start stop
 Init Array.foldlM open names loop
 Init Array.foldlM.loop open ddddDDDPDDD α β m _ f as stop h i j b
+Init Array.foldr open ddDDRDD/0000011 α β f init as start stop
 Init Array.foldrM open names fold
 Init Array.foldrM.fold open ddddDDDDPD α β m _ f as stop i h b
 Init Array.forIn' open names loop
 Init Array.forIn'.loop open ddddDDDPD α β m _ as f i h b
+Init Array.getD open dRDD α a i v₀
 Init Array.getEvenElems open -> Array
 Init Array.getInternal open dRDP α a i h
 Init Array.getLit open ddRDPP α n xs i h₁ h₂
@@ -2306,6 +2313,7 @@ Init ByteArray.data open -> Array
 Init ByteArray.emptyWithCapacity open D c
 Init ByteArray.findFinIdx? open names loop
 Init ByteArray.findIdx? open names loop
+Init ByteArray.foldl open dDDRDD/000011 β f init as start stop
 Init ByteArray.foldlM open names loop
 Init ByteArray.foldlM.loop open dddDDDPDDD β m _ f as stop h i j b
 Init ByteArray.foldlMUnsafe open names fold
@@ -2399,6 +2407,7 @@ Init CoeT open names coe mk
 Init CoeTC open names coe mk
 Init CoeTail open names coe mk
 Init Complement open names complement mk
+Init Complement.complement open ddD α self _
 Init Continue open names runK
 Init ContinueT open names continue
 Init Decidable open names byCases decide falseTrueCases intro isFalse isTrue or_not_self predToBool
@@ -2411,6 +2420,7 @@ Init DecidableLE.ofOrd open Dddp α _ _ _
 Init DecidableLT open names ofOrd
 Init DecidableLT.ofOrd open Ddddpp α _ _ _ _ _
 Init Div open names div mk
+Init Div.div open ddDD α self _ _
 Init Dvd open names dvd mk
 Init Dyadic open names ble blt divAtPrec instAdd instLE instLT instMul instNeg instSub invAtPrec ofInt ofIntWithPrec ofOdd precision roundDown roundUp toRat zero
 Init Dyadic protected names add mul neg pow shiftLeft shiftRight sub
@@ -2427,6 +2437,7 @@ Init EST.Out open names error ok
 Init EStateM open names Backtrackable Result adaptExcept dummyRestore dummySave fromStateM instMonad nonBacktrackable run run'
 Init EStateM protected names bind get map modifyGet orElse orElse' pure seqRight set throw tryCatch
 Init EStateM.Backtrackable open names mk restore save
+Init EStateM.Backtrackable.restore open dddDD δ σ self _ _
 Init EStateM.Result open names error ok
 Init EarlyReturn open names runK
 Init EarlyReturnT open names return
@@ -2674,6 +2685,7 @@ Init FloatArray open names data empty emptyWithCapacity foldl foldlM foldlMUnsaf
 Init FloatArray protected names forIn
 Init FloatArray.data open -> Array
 Init FloatArray.emptyWithCapacity open D c
+Init FloatArray.foldl open dDDRDD/000011 β f init as start stop
 Init FloatArray.get open RDP/001 ds i h
 Init FloatArray.get! open access
 Init FloatArray.instBEq open names beq
@@ -2724,6 +2736,7 @@ Init HasSubset open names Subset mk
 Init Hashable open names hash mk
 Init HomogeneousPow open names mk
 Init HomogeneousPow protected names pow
+Init HomogeneousPow.pow protected ddDD α self _ _
 Init IO open names AccessRight CancelToken Error FileRight Promise RealWorld Ref TaskState addHeartbeats appDir appPath asTask bindTask cancel chainTask checkCanceled currentDir eprint eprintln getEnv getNumHeartbeats getRandomBytes getStderr getStdin getStdout getTID getTaskState hasFinished initializing iterate lazyPure mapTask mapTasks mkRef monoMsNow monoNanosNow ofExcept print println rand setAccessRights setNumHeartbeats setRandSeed setStderr setStdin setStdout sleep stdGenRef toEIO userError wait waitAny waitAny' withStderr withStdin withStdout
 Init IO.AccessRight open names execution flags mk read write
 Init IO.AccessRight.mk open DDD read write execution
@@ -2870,6 +2883,7 @@ Init Iff open names elim intro
 Init Iff.elim open dddDP a b α f h
 Init Inhabited open names default mk
 Init Insert open names insert mk
+Init Insert.insert open dddDD α γ self _ _
 Init Int open names NonNeg add_of_le bdiv bmod decLe decLt decNonneg decidableDvd dvdProdDvdOfDvdProd ediv emod fdiv fmod gcd instAdd instDiv instDvd instLEInt instLTInt instMax instMin instMod instMul instNegInt instRepr instSub lcm natAbs negOfNat negSucc ofNat sign subNatNat tdiv tmod toFloat toFloat32 toISize toInt16 toInt32 toInt64 toInt8 toNat toNat? trailingZeros
 Init Int protected names add add_k beq' beqZero_k ble' blt' bmod_k bneZero_k cast decEq divExact ediv_k emod_k gcd_k lcm_k le lt lt_iff_le_not_le mul mul_k natAbs_k neg negOfNat_k neg_k not pow pow_k repr shiftLeft shiftRight sub subNatNat_k sub_k toNat_k
 Init Int.Cooper open names resolve_left resolve_left' resolve_left_inv
@@ -3152,7 +3166,9 @@ Init Int8.xor protected RD= a b
 Init IntCast open names mk
 Init IntCast protected names intCast
 Init Inter open names inter mk
+Init Inter.inter open ddDD α self _ _
 Init Inv open names inv mk
+Init Inv.inv open ddD α self _
 Init LE open names le mk ofLT ofOrd opposite
 Init LT open names lt mk ofOrd opposite
 Init LawfulApplicative open names mk
@@ -3227,8 +3243,11 @@ Init Lean.Grind.CommRing.Mon protected names beq'
 Init Lean.Grind.CommRing.Mon.degree open -> Nat
 Init Lean.Grind.CommRing.Mon.degree_k open -> Nat
 Init Lean.Grind.CommRing.Mon.denote' open names go
+Init Lean.Grind.CommRing.Mon.denote'.go open ddDDD α _ ctx m acc
 Init Lean.Grind.CommRing.Mon.denote'_k open names go
+Init Lean.Grind.CommRing.Mon.denote'_k.go open ddDDD α _ ctx m _
 Init Lean.Grind.CommRing.Mon.denoteAsIntModule open names go
+Init Lean.Grind.CommRing.Mon.denoteAsIntModule.go open ddDDD α _ ctx m acc
 Init Lean.Grind.CommRing.Mon.length open -> Nat
 Init Lean.Grind.CommRing.Mon.mul open names go
 Init Lean.Grind.CommRing.Mon.toExpr open names go
@@ -3249,7 +3268,9 @@ Init Lean.Grind.CommRing.Poly.addConst open names go
 Init Lean.Grind.CommRing.Poly.cancelInv open names go
 Init Lean.Grind.CommRing.Poly.combine open names go
 Init Lean.Grind.CommRing.Poly.denote' open names go
+Init Lean.Grind.CommRing.Poly.denote'.go open ddDDD α _ ctx p acc
 Init Lean.Grind.CommRing.Poly.denote'_k open names go
+Init Lean.Grind.CommRing.Poly.denote'_k.go open ddDDD α _ ctx p _
 Init Lean.Grind.CommRing.Poly.gcdCoeffs open -> Nat
 Init Lean.Grind.CommRing.Poly.gcdCoeffs open names go
 Init Lean.Grind.CommRing.Poly.gcdCoeffs_k open -> Nat
@@ -3352,6 +3373,7 @@ Init Lean.Grind.Linarith.Poly open names NonnegCoeffs add append coeff coeff_k c
 Init Lean.Grind.Linarith.Poly protected names beq'
 Init Lean.Grind.Linarith.Poly.NonnegCoeffs open names add nil
 Init Lean.Grind.Linarith.Poly.denote' open names go
+Init Lean.Grind.Linarith.Poly.denote'.go open ddDDD α _ ctx r p
 Init Lean.Grind.Linarith.Poly.leadCoeff open -> Int
 Init Lean.Grind.Linarith.Var open names denote
 Init Lean.Grind.Linarith.instBEqExpr open names beq
@@ -3756,13 +3778,19 @@ Init List.flatMapM open names loop
 Init List.flatMapMTR open names loop
 Init List.flatten open -> List
 Init List.flattenTR open -> List
+Init List.foldl open ddDDR α β f init _
+Init List.foldr open ddDDR α β f init l
+Init List.foldrTR open ddDDR α β f init l
 Init List.forIn' open names loop
 Init List.forIn'.loop open ddddDDDDP α β m _ as f as' b _
+Init List.getD open dRDD α as i fallback
 Init List.getLast open dRP α as _
 Init List.getLast? open -> Option
+Init List.getLastD open dRD α as fallback
 Init List.head open dRP α as _
 Init List.head! open access
 Init List.head? open -> Option
+Init List.headD open dRD α as fallback
 Init List.iter open -> Std.Iter
 Init List.length open -> Nat
 Init List.lengthTR open -> Nat
@@ -3814,9 +3842,12 @@ Init List.zipWithM open names loop
 Init ListSlice open names instToIterator
 Init MProd open names fst mk snd
 Init Max open names leftLeaningOfLE max mk oppositeMin
+Init Max.max open ddDD α self _ _
 Init Membership open names mem mk
 Init Min open names leftLeaningOfLE min mk oppositeMax
+Init Min.min open ddDD α self _ _
 Init Mod open names mk mod
+Init Mod.mod open ddDD α self _ _
 Init Monad open names mk toApplicative toBind
 Init MonadAttach open names CanReturn attach mk pbind
 Init MonadAttach protected names trivial
@@ -3840,6 +3871,7 @@ Init MonadStateOf open names get mk modifyGet set
 Init MonadWithReader open names mk withReader
 Init MonadWithReaderOf open names mk withReader
 Init Mul open names mk mul
+Init Mul.mul open ddDD α self _ _
 Init Nat open names Coprime ExtendedGcdResult IsPowerOfTwo IsValidChar all allLTTR allM allTR any anyLTTR anyM anyTR beq bitwise ble blt decLe decLt decidableBallLE decidableBallLT decidableBallLTTR decidableExistsFin decidableExistsLE decidableExistsLE' decidableExistsLT decidableExistsLT' decidableExistsLT'TR decidableExistsLTTR decidableForallFin decidable_dvd dfold dfoldRev digitChar div2Induction dvdProdDvdOfDvdProd extendedGcd fold foldM foldRev foldRevM foldTR forM forRevM gcd instDiv instDvd instMax instMod instOrOp isPowerOfTwo isValidChar iterate iterateTR land lcm log2 lor lt_wfRel nextPowerOfTwo ofDigitChars powMod pred recCompiled repeat repeatTR reprFast shiftLeft shiftRight sqrt subDigitChar succ superDigitChar testBit toDigits toDigitsCore toFloat toFloat32 toISize toInt16 toInt32 toInt64 toInt8 toSubDigits toSubDigitsAux toSubscriptString toSuperDigits toSuperDigitsAux toSuperscriptString toUInt16 toUInt32 toUInt64 toUInt8 toUSize trailingZeros xor zero
 Init Nat protected names add caseStrongRecOn casesAuxOn cast decEq div divExact le le_or_ge le_or_le lt lt_iff_le_not_le lt_or_gt max min mod modCore mul not_lt_of_gt not_lt_of_lt one_pos pow recAux repr strongRecOn sub sub_lt_self
 Init Nat.Coprime open RD m n
@@ -3887,6 +3919,9 @@ Init Nat.dvdProdDvdOfDvdProd open dddP k m n h
 Init Nat.extendedGcd open RD a b
 Init Nat.extendedGcd open names go
 Init Nat.extendedGcd.go open DDDDDD r s t r' s' t'
+Init Nat.fold open dRDD α n f init
+Init Nat.foldRev open dRDD α n f init
+Init Nat.foldTR open dRDD α n f init
 Init Nat.gcd open RD= m n
 Init Nat.instDecidableEqExtendedGcdResult open names decEq
 Init Nat.instReprExtendedGcdResult open names repr
@@ -3960,8 +3995,10 @@ Init NatCast open names mk
 Init NatCast protected names natCast
 Init NatPow open names mk
 Init NatPow protected names pow
+Init NatPow.pow protected ddDD α self _ _
 Init NeZero open names mk
 Init Neg open names mk neg
+Init Neg.neg open ddD α self _
 Init NonScalar open names mk val
 Init NonScalar.mk open D val
 Init NonScalar.val open -> Nat
@@ -3981,6 +4018,7 @@ Init Option.attach open -> Option
 Init Option.attachWith open dRDP= α xs P H
 Init Option.get open dRP α o _
 Init Option.get! open access
+Init Option.getD open dRD α opt dflt
 Init Option.join open -> Option
 Init Option.pmap open dddDRP= α β p f o _
 Init Option.toArray open -> Array
@@ -3993,7 +4031,9 @@ Init Or protected names by_cases by_cases'
 Init Or.by_cases protected ddddPDD p q _ α h h₁ h₂
 Init Or.by_cases' protected ddddPDD q p _ α h h₁ h₂
 Init OrElse open names mk orElse
+Init OrElse.orElse open ddDD α self _ _
 Init OrOp open names mk or
+Init OrOp.or open ddDD α self _ _
 Init Ord open names compare mk
 Init Ord protected names lex lex' on opposite toBEq toLE toLT
 Init Ordering open names dthen eq gt isEq isGE isGT isLE isLT isNe lt swap then then'
@@ -4011,9 +4051,11 @@ Init PUnit open names unit
 Init PartialEquivBEq open names mk
 Init Pi open names instInhabited
 Init Pow open names mk pow
+Init Pow.pow open dddDD α β self _ _
 Init Prod open names RProd allI anyI foldI fst lex lexLt lexLtDec map mk rprod snd swap
 Init Prod protected names Lex repr reprTuple
 Init Prod.RProd open names intro
+Init Prod.foldI open dRDD α i f init
 Init Pure open names mk pure
 Init Quot open names lcInv sound
 Init Quot protected names hrecOn indep liftOn pliftOn rec recOn recOnSubsingleton
@@ -4058,7 +4100,9 @@ Init ReprAtom open names mk
 Init ReprTuple open names mk reprTuple
 Init Runtime open names deepCopy forget hold markMultiThreaded markPersistent releaseFreeMemory
 Init SDiff open names mk sdiff
+Init SDiff.sdiff open ddDD α self _ _
 Init SMul open names mk smul
+Init SMul.smul open dddDD M α self _ _
 Init ST open names Out Ref RefPointed mkRef
 Init ST protected names bind pure
 Init ST.Internal open names Void
@@ -4070,6 +4114,7 @@ Init ST.Ref open names get mk modify modifyGet ptrEq put ref set swap take toMon
 Init ST.Ref.mk open ddDP σ α ref h
 Init STWorld open names mk
 Init Sep open names mk sep
+Init Sep.sep open dddDD α γ self _ _
 Init Seq open names mk seq
 Init SeqLeft open names mk seqLeft
 Init SeqRight open names mk seqRight
@@ -4084,7 +4129,9 @@ Init ShareCommon.StateFactoryBuilder open names Map Set mapFind? mapInsert mk mk
 Init ShareCommonM open names run
 Init ShareCommonT open names monadShareCommon run withShareCommon
 Init ShiftLeft open names mk shiftLeft
+Init ShiftLeft.shiftLeft open ddDD α self _ _
 Init ShiftRight open names mk shiftRight
+Init ShiftRight.shiftRight open ddDD α self _ _
 Init Sigma open names fst mk snd
 Init Sigma protected names repr
 Init Singleton open names mk singleton
@@ -4165,6 +4212,7 @@ Init Std.Iter.ensureTermination open -> Std.Iter.Total
 Init Std.Iter.finitelyManySkips open dddpR α β _ _ it
 Init Std.Iter.finitelyManySteps open dddpR α β _ _ it
 Init Std.Iter.first? open -> Option
+Init Std.Iter.fold open dddddDDR α β γ _ _ f init it
 Init Std.Iter.inductSkips open dddpDDR α β _ _ motive step it
 Init Std.Iter.inductSteps open dddpDDR α β _ _ motive step it
 Init Std.Iter.joinString open -> String
@@ -4493,6 +4541,7 @@ Init Std.Slice.Internal.SubarrayData.stop open -> Nat
 Init Std.Slice.LawfulSliceSize open names mk
 Init Std.Slice.Self open names mk
 Init Std.Slice.SliceSize open names mk size
+Init Std.Slice.foldl open ddddDDdddR α γ β δ f init _ _ _ s
 Init Std.Slice.size open -> Nat
 Init Std.Slice.toArray open -> Array
 Init Std.Slice.toList open -> List
@@ -4732,6 +4781,8 @@ Init String.Slice.copy open -> String
 Init String.Slice.endExclusive open -> String.Pos
 Init String.Slice.endPos open -> String.Slice.Pos
 Init String.Slice.findNextPos open DRP offset s h
+Init String.Slice.foldl open dDDR α f init s
+Init String.Slice.foldr open dDDR α f init s
 Init String.Slice.front? open -> Option
 Init String.Slice.getUTF8Byte open RDP s p h
 Init String.Slice.instDecidableEqPos open names decEq
@@ -4800,6 +4851,8 @@ Init String.endValidPos open -> String.Pos
 Init String.endValidPos open R s
 Init String.firstDiffPos open RD a b
 Init String.firstDiffPos open names loop
+Init String.foldl open dDDR α f init s
+Init String.foldr open dDDR α f init s
 Init String.fromUTF8 open DP a h
 Init String.front open R s
 Init String.front? open -> Option
@@ -4904,11 +4957,14 @@ Init String.utf8ByteSize open R s
 Init String.utf8EncodeChar open D c
 Init String.utf8EncodeCharFast open D c
 Init Sub open names mk sub
+Init Sub.sub open ddDD α self _ _
 Init Subarray open names all allM any anyM array copy drop findRev? findRevM? findSomeRevM? foldr foldrM forIn forM forRevM get get! getD instToIterator mergeSort popFront split start start_le_stop stop stop_le_array_size take
 Init Subarray protected names empty
 Init Subarray.array open -> Array
 Init Subarray.copy open -> Array
+Init Subarray.foldr open ddDDR α β f init as
 Init Subarray.get! open access
+Init Subarray.getD open dRDD α s i v₀
 Init Subarray.start open -> Nat
 Init Subarray.stop open -> Nat
 Init SubarrayIterator open names mk step xs
@@ -4917,6 +4973,8 @@ Init Substring open names Raw atEnd beq bsize isEmpty next prev toIterator toStr
 Init Substring.Raw open names all any atEnd beq bsize commonPrefix commonSuffix contains drop dropPrefix? dropRight dropRightWhile dropSuffix? dropWhile extract foldl foldr front get hasBeq isEmpty isNat mk next nextn ofSlice posOf prev prevn repair sameAs splitOn startPos stopPos str take takeRight takeRightWhile takeRightWhileAux takeWhile takeWhileAux toLegacyIterator toName toNat? toSlice? toString trim trimLeft trimRight
 Init Substring.Raw.Internal open names all allImpl beq beqImpl drop dropImpl extract extractImpl front frontImpl get getImpl isEmpty isEmptyImpl prev prevImpl takeWhile takeWhileImpl toString toStringImpl
 Init Substring.Raw.bsize open -> Nat
+Init Substring.Raw.foldl open dDDR α f init s
+Init Substring.Raw.foldr open dDDR α f init s
 Init Substring.Raw.startPos open -> String.Pos.Raw
 Init Substring.Raw.stopPos open -> String.Pos.Raw
 Init Substring.Raw.str open -> String
@@ -5235,6 +5293,7 @@ Init USize.toUInt8 open -> UInt8
 Init USize.toUInt8 open R a
 Init USize.xor protected RD= a b
 Init Union open names mk union
+Init Union.union open ddDD α self _ _
 Init Unit open names unit
 Init Vector open names Mem Perm add all allM any anyM append attach attachWith back back! back? contains count countP drop elimAsArray elimAsList emptyWithCapacity eraseIdx eraseIdx! extract finIdxOf? find? findFinIdx? findM? findRev? findRevM? findSome? findSomeM? findSomeRev? findSomeRevM? firstM flatMap flatMapM flatten foldl foldlM foldr foldrM get getD head hmul insertIdx insertIdx! instAdd instBEq instDecidableExistsVectorSucc instDecidableExistsVectorZero instDecidableForallVectorSucc instDecidableForallVectorZero instHMul instLE instLT instMul instNeg instOrd instSMul instSub instZero isEqv isPrefixOf leftpad lex map mapFinIdx mapFinIdxM mapIdx mapIdxM mapM markLinear mk modify mul neg ofFn ofFnM pmap pmapImpl pop prod propagateMark push range range' replace replicate reverse rightpad set set! setIfInBounds shrink singleton size smul sub sum swap swapAt swapAt! swapIfInBounds tail take toArray toList uget unattach unexpandMk unzip zero zip zipIdx zipWith
 Init Vector protected names cast compareLex finRange forM
@@ -5251,6 +5310,9 @@ Init Vector.cast protected dddPR= n m α h xs
 Init Vector.eraseIdx open ddRDP/00001= α n xs i h
 Init Vector.finRange protected D n
 Init Vector.flatten open -> Vector
+Init Vector.foldl open dddDDR β α n f b xs
+Init Vector.foldr open dddDDR α β n f b xs
+Init Vector.getD open ddRDD α n xs i default
 Init Vector.head open ddpR n α _ xs
 Init Vector.insertIdx open ddRDDP/000001= α n xs i x h
 Init Vector.mapFinIdxM open names map
@@ -5295,11 +5357,15 @@ Init WellFounded.wrap open ddPD α r h x
 Init WellFoundedRelation open names mk rel
 Init WellFoundedRelation.mk open dDP α rel wf
 Init XorOp open names mk xor
+Init XorOp.xor open ddDD α self _ _
 Init Zero open names mk ofOfNat0 toOfNat0 zero
 Init _root_ open names Acc Add Alternative And AndOp AndThen Append Applicative Array BEq BaseIO Bind BitVec Bool BreakT ByteArray Char Coe CoeDep CoeFun CoeHTC CoeHTCT CoeHead CoeOTC CoeOut CoeSort CoeT CoeTC CoeTail Complement ContinueT Decidable DecidableEq DecidableLE DecidableLT DecidablePred DecidableRel Div Dvd Dyadic Dynamic EIO EST EStateM EarlyReturnT Empty EmptyCollection Eq EquivBEq Equivalence Erased Except ExceptCpsT ExceptT Exists False Fin Float Float32 FloatArray ForIn ForIn' ForInStep ForM Functor GetElem GetElem? HAdd HAnd HAndThen HAppend HDiv HEq HMod HMul HOr HOrElse HPow HSMul HShiftLeft HShiftRight HSub HXor HasEquiv HasSSubset HasSubset Hashable HomogeneousPow IO ISize Id Iff Inhabited Insert Int Int16 Int32 Int64 Int8 IntCast Inter Inv InvImage LE LT LawfulApplicative LawfulBEq LawfulFunctor LawfulGetElem LawfulHashable LawfulMonad LawfulMonadAttach LawfulMonadLift LawfulMonadLiftT LawfulSingleton List ListSlice MProd Max Membership Min Mod Monad MonadAttach MonadControl MonadControlT MonadEval MonadEvalT MonadExcept MonadExceptOf MonadFinally MonadFunctor MonadFunctorT MonadLift MonadLiftT MonadReader MonadReaderOf MonadShareCommon MonadState MonadStateOf MonadWithReader MonadWithReaderOf Mul Nat NatCast NatPow Ne NeZero Neg NonScalar Nonempty NonemptyType Not OfNat OfScientific One Option OptionT Or OrElse OrOp Ord Ordering PEmpty PLift PNonScalar PProd PSigma PSum PULift PUnit PartialEquivBEq Pow Prod Pure Quotient RandomGen Rat ReaderM ReaderT ReflBEq Repr ReprAtom ReprTuple SDiff SMul SSuperset ST STWorld Sep Seq SeqLeft SeqRight Setoid ShareCommonM ShareCommonT ShiftLeft ShiftRight Sigma Singleton SizeOf Squash StateCpsT StateM StateRefT' StateT StdGen Stream String Sub Subarray SubarrayIterator Subrelation Subsingleton Substring Subtype Sum Superset Task Thunk ToBool ToStream ToString Trans True TypeName TypeNameData UInt16 UInt32 UInt64 UInt8 ULift USize Union Unit Vector WeaklyLawfulMonadAttach WellFounded WellFoundedRelation XorOp Zero absurd addParenHeuristic allocprof andM autoParam beqOfOrd binderNameHint bne bool boolIfThenElse boolPredToPred boolRelToRel boolToProp boolToSort cast coeFunNotation coeNotation coeSortNotation compareLex compareOfLessAndBEq compareOfLessAndEq compareOn cond control controlAt dbgSleep dbgStackTrace dbgStackTraceIf dbgTrace dbgTraceIfShared dbgTraceVal decEq decPropToBool decidableGetElem? decidable_of_bool decidable_of_decidable_of_eq decidable_of_decidable_of_iff decidable_of_iff decidable_of_iff' dite eagerReduce emptyRelation emptyWf exists_prop_decidable flip forall_forall_prop_decidable forall_prop_decidable getModify getObjTagNat getThe guard hash64 hexDigitRepr id inferInstance inferInstanceAs inline instAddNat instCoeSubarrayArray instCoeT instDecidableEqOfLawfulBEq instForInOfForIn' instHAdd instHDiv instHMod instHMul instHPow instHSMul instHSub instLENat instLTNat instMulNat instNatPowNat instOfNat instOfNatNat instPowNat instSizeOfDefault instSubNat invImage isExclusiveUnsafe isScalarObj isValidChar ite iteInduction lcAny lcCase lcCaseDefault lcCases lcCast lcErased lcProof lcUnreachable lcUnusedSpec lcVoid leOfOrd letFun lexOrd liftExcept liftM liftOption listTreeLit ltOfOrd maxOfLe maxOn measure minOfLe minOn mixHash mixHash32 mkPanicMessage mkPanicMessageWithDecl mkRat mkStdGen modify modifyGetThe modifyThe monadFunctorRefl namedPattern noConfusionEnum noConfusionTypeEnum notM npowRec nsmulRec observing optParam optionCoe optional orM outOfBounds outParam panic panicCore panicWithPos panicWithPosWithDecl precArg precLead precMax precMin precMin1 prioDefault prioHigh prioLow prioMid propext ptrAddrUnsafe ptrEq ptrEqList randBool randNat rawNatLit readThe repeatM repr reprArg reprStr rfl runEST runST semiOutParam shareCommonM sizeOfWFRel sorryAx stdNext stdRange stdSplit strictAnd strictOr stx!_ stx_? subtypeCoe term!_ termDepIfThenElse termIfLet termIfThenElse termMax_prec termWithout_expected_type_ throwThe thunkCoe timeit toBoolUsing tryCatchThe tryFinally unexpandArrayEmpty unexpandEqNDRec unexpandEqRec unexpandExists unexpandGetElem unexpandGetElem! unexpandGetElem? unexpandIte unexpandListCons unexpandListNil unexpandListToArray unexpandMkArray0 unexpandMkArray1 unexpandMkArray2 unexpandMkArray3 unexpandMkArray4 unexpandMkArray5 unexpandMkArray6 unexpandMkArray7 unexpandMkArray8 unexpandPSigma unexpandProdMk unexpandSigma unexpandSubtype unexpandTSepArray unexpandTSyntax unexpandTSyntaxArray unexpandUnit unsafeBaseIO unsafeCast unsafeEIO unsafeIO wfParam withIsExclusive withIsExclusiveUnsafe withPtrAddr withPtrAddrUnsafe withPtrEq withPtrEqDecEq withPtrEqUnsafe withShareCommon withTheReader
 Init absurd open ddPP a b h₁ h₂
 Init addParenHeuristic open D s
+Init bool open dddDDD β α _ f t b
 Init cast open ddPD α β h a
+Init dbgTraceIfShared open dDD α s a
+Init dbgTraceVal open ddD α _ a
 Init decidable_of_bool open dDP a b h
 Init decidable_of_decidable_of_eq open dddP p q _ h
 Init decidable_of_decidable_of_iff open dddP p q dp h
@@ -5332,6 +5398,8 @@ Init mkRat open DD num den
 Init mkStdGen open D/1 s
 Init namedPattern open dDDP α x a h
 Init noConfusionEnum open dDdddP α f P x y h
+Init npowRec open dddDD M _ _ _ _
+Init nsmulRec open dddDD M _ _ _ _
 Init repeatM open ddddpDD α m _ β _ f a
 Init repeatM open names body
 Init strictAnd open DD b₁ b₂

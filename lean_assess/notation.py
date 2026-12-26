@@ -19,7 +19,9 @@ from .notation_forms import (
     Pattern,
     atomic_argument,
     binder_operators,
+    collection_syntax,
     covered_operators,
+    literal_marker,
 )
 from .precedence import LEVELS, Binding, Operator, Product, binding, classify_chain, level, spells
 from .syntax import EXISTENTIALS, QUANTIFIERS, Command, Scope
@@ -61,12 +63,6 @@ def scalar_types(tokens: list[Token], active: Callable[[str], bool]) -> list[Tok
             result.append(tokens[i])
             i += 1
     return result
-
-
-def literal_marker(t: Token) -> str:
-    if t.value.startswith('literal:"') and t.value.endswith('"'):
-        return t.value.removeprefix('literal:"')[:-1].strip()
-    return ""
 
 
 def _form(tokens: list[Token]) -> list[str] | None:
@@ -303,7 +299,7 @@ class Judgments:
         depth = len(scope.stack)
         if cmd.kind == "end":
             self._close(depth)
-        if cmd.kind in OPERATORS and len(cmd.tokens) <= 64:
+        if cmd.kind in OPERATORS | {"syntax", "macro"}:
             self._register(cmd, scope, known)
         if self.scoped:
             self.active = opened.scopes()
@@ -313,12 +309,20 @@ class Judgments:
                 namespace = parent_name(namespace)
 
     def _register(self, cmd: Command, scope: Scope, known: Resolve) -> None:
+        if cmd.kind in {"syntax", "macro", "notation"} and (literal := collection_syntax(cmd)):
+            self._publish(cmd, scope, literal)
+        if cmd.kind not in OPERATORS or len(cmd.tokens) > 64:
+            return
         rest = cmd.rest
         split = next((i for i, t in enumerate(rest) if t.value == "=>"), None)
         if split is None:
             return
         form = _expansion(cmd.kind, rest[:split], rest[split + 1 :], known)
-        if form is None or not (marker := form.marker()):
+        if form is not None:
+            self._publish(cmd, scope, form)
+
+    def _publish(self, cmd: Command, scope: Scope, form: Form) -> None:
+        if not (marker := form.marker()):
             return
         namespace = canonical(scope.namespace) if "scoped" in cmd.modifiers else ""
         if (scope.public or "public" in cmd.modifiers) and not cmd.modifiers & {"local", "private"}:

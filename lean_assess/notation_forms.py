@@ -7,8 +7,8 @@ from typing import NamedTuple
 from .lexer import CLOSE, OPEN
 from .model import Token
 from .precedence import LEVELS, MAX_CHAIN, Covered, Operator, Product, spells
-from .syntax import EXISTENTIALS
-from .type_terms import matching_pairs
+from .syntax import EXISTENTIALS, Command
+from .type_terms import group_indices, matching_pairs
 
 PUNCTUATION = set(OPEN) | set(CLOSE) | {",", ";"}
 MAX_FORMS = 8
@@ -27,6 +27,30 @@ class Form(NamedTuple):
         if fixed == ";" and len(self.operator.symbol) > 1:
             return fixed
         return "" if fixed in PUNCTUATION else fixed
+
+
+def literal_marker(t: Token) -> str:
+    if t.value.startswith('literal:"') and t.value.endswith('"'):
+        return t.value.removeprefix('literal:"')[:-1].strip()
+    return ""
+
+
+def collection_syntax(cmd: Command) -> Form | None:
+    """Record an overloaded literal without trying to evaluate its expansion.
+
+    A whole delimiter pair is a visibility key. The lexer emits each bracket
+    separately, so this entry cannot act as a term or operator in an expression.
+    """
+    rest = cmd.rest
+    for i in group_indices(rest, matching_pairs(rest), 0, len(rest)):
+        if rest[i].value in {"term", "ident", "=>", ":="}:
+            break
+        if symbol := literal_marker(rest[i]):
+            if symbol not in {"[", "[]", "#[", "#[]"}:
+                break
+            key = "#[]" if symbol.startswith("#") else "[]"
+            return Form((key,), Operator((key,), None, False), frozenset())
+    return None
 
 
 def _slot_end(tokens: list[Token], pairs: dict[int, int], index: int, stop: str | None) -> int:

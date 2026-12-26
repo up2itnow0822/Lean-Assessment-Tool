@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from .application_terms import Inputs, applied_lambda, atoms
+from .application_terms import Inputs, applied_lambda
 from .case_terms import Arm, alternatives
 from .case_values import introductions, projected
 from .declaration_header import signature_tokens
@@ -20,13 +20,14 @@ from .local_terms import proof_value
 from .model import Span, Token
 from .names import Declaration, Exports, Parameter, Parameters, Record, TypeArguments
 from .nested import Nested
+from .recursor_inputs import elimination
 from .resolution import PRIMITIVES
+from .signature_containers import container_call
 from .signature_functions import (
-    container_call,
+    grouped,
     identity_value,
     parameters,
     saved_call,
-    section_signature,
     typed_callback,
 )
 from .signature_roles import bound_value, shared_roles
@@ -36,12 +37,14 @@ from .signature_terms import (
     Equation,
     annotated,
     application,
+    comparison,
     equations,
+    inspected,
     pieces,
     tactic_result,
 )
 from .type_arguments import matched_operands, partition_arguments, result_operands, signature_of
-from .type_terms import Binding, local_binding, typed_binders, ungroup
+from .type_terms import Binding, local_binding, typed_binders
 
 # The Lean classes for order and membership take values in Type, not
 # arbitrary Sorts. A proof may still occur inside one of those values.
@@ -225,6 +228,10 @@ class _Operands:
             return True
         if not call.args:
             return False
+        if rec := elimination(scope, self.local, call, required):
+            for item in rec.operands:
+                replace(self, local=item.local).read(item.value, item.role, depth)
+            return rec.proof
         if self._identity(call, depth):
             return False
         decl = scope._head(call.name, self.local)
@@ -263,6 +270,8 @@ class _Operands:
         if required is False:
             _hole(term, self.n)
         if cases := list(alternatives(term)):
+            for item, role in inspected(term, cases):
+                self.read(item, role, depth)
             return self._alternatives(cases, required, depth)
         if local := local_binding(term):
             return self._binding(local, depth).read(local[-1], required, depth)
@@ -276,30 +285,31 @@ class _Operands:
             return child.read(tactic[1], required, depth)
         return self._expression(term, required, depth)
 
-    def _section(self, term: list[Token], depth: int) -> bool:
-        if term[0].value != "(" or not any(t.value == "·" for t in term):
+    def _grouped(self, term: list[Token], depth: int) -> bool:
+        item = grouped(self.n.props, self.local, term)
+        if not item or not item.value.signature:
             return False
-        groups = atoms(term)
-        if len(groups) < 2:
-            return False
-        sig = section_signature(self.n.props, self.local, ungroup(groups[0]))
-        if not sig:
-            return False
-        self.read(groups[0], None, depth + 1)
-        for slot, arg in matched_operands(sig.inputs, groups[1:], False):
+        self.read(item.term, None, depth + 1)
+        for slot, arg in matched_operands(item.value.signature.inputs, item.args, item.explicit):
             self.read(arg, slot.proof, depth + 1)
         return True
 
     def _expression(self, term: list[Token], required: bool | None, depth: int) -> bool:
         if (field := projected(self.n.props, self.local, term)) and field.witness:
             return True
-        if term and self._section(term, depth):
+        if eq := comparison(term):
+            self._relation_terms(eq, depth)
             return False
         if access := container_call(self.n.props, self.local, term):
-            return self._call(term, access, required, depth)
+            self.read(access.receiver, False, depth)
+            for slot, arg in matched_operands(access.slots, access.args, False):
+                self.read(arg, slot.proof, depth)
+            return False
         if units := list(pieces(term)):
             for value, role in units:
                 self.read(value, role, depth)
+            return False
+        if self._grouped(term, depth):
             return False
         if call := application(term):
             return self._call(term, call, required, depth)
@@ -349,10 +359,6 @@ class _Operands:
     def domain(self, domain: list[Token]) -> None:
         for eq in equations(domain):
             visible = self._bound(eq.binders)
-            if eq.relation and not self.n.props.notation.defines(eq.relation):
-                for term in eq.terms:
-                    visible.read(term, False)
-                continue
             if eq.call and visible._relation(eq.call):
                 continue
             if eq.call:
@@ -360,12 +366,19 @@ class _Operands:
                 # a complete signature. The type constructor sets their roles.
                 visible._call(eq.terms[0], eq.call, None, 0)
                 continue
-            visible._compare(eq)
+            visible._relation_terms(eq, 0)
 
-    def _compare(self, eq: Equation) -> None:
+    def _relation_terms(self, eq: Equation, depth: int) -> None:
+        if eq.relation and not self.n.props.notation.defines(eq.relation):
+            for term in eq.terms:
+                self.read(term, False, depth)
+        else:
+            self._compare(eq, depth)
+
+    def _compare(self, eq: Equation, depth: int = 0) -> None:
         shared = self.n.props.role(eq.domain, self.local) if eq.domain and eq.homogeneous else None
         visible = replace(self, roles=shared_roles(eq, self.n.props, self.local))
-        results = [visible.read(term, shared) for term in eq.terms]
+        results = [visible.read(term, shared, depth) for term in eq.terms]
         # Both sides of Eq or Ne inhabit the same type. HEq allows two
         # different types, so a known proof cannot decide its other side.
         if eq.homogeneous and any(results):

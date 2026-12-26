@@ -40,6 +40,8 @@ def _span(result: Semantic, kind: str, start: int, end: int) -> None:
             result.terms.append((start, end))
             if kind == "incompleteProof":
                 result.incomplete_proof_ends.add(end)
+        case "valueHole":
+            result.value_holes.add(start)
         case "programHole":
             result.program_holes.add(start)
         case "guard" | "incompleteGuard":

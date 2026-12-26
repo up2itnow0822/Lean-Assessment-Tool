@@ -23,7 +23,7 @@ lean-assess = "lean_assess.cli:main"
 packages = ["lean_assess"]
 
 [tool.setuptools.package-data]
-lean_assess = ["Bridge.lean", "report-v1.schema.json", "std-predicates.txt", "std-inputs.txt", "init-types.txt", "cslib-scope.txt", "public-names.txt", "keywords.txt", "ui/*.html", "ui/*.css", "ui/*.js", "ui/*.lean"]
+lean_assess = ["Bridge.lean", "report-v1.schema.json", "std-predicates.txt", "std-inputs.txt", "init-types.txt", "init-recursors.txt", "cslib-scope.txt", "public-names.txt", "keywords.txt", "ui/*.html", "ui/*.css", "ui/*.js", "ui/*.lean"]
 
 [tool.ruff]
 line-length = 100

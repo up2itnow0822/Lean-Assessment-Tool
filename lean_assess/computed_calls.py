@@ -19,6 +19,7 @@ from .forwarded_inputs import Forwarded, section
 from .identifiers import canonical, components
 from .input_roles import lambda_binders, local_inputs
 from .model import Token
+from .signature_functions import saved_call
 from .signature_terms import annotated
 from .type_arguments import partition_arguments
 from .type_terms import group_indices, lambda_arrow, local_binding, matching_pairs
@@ -159,7 +160,16 @@ class ComputedCalls:
             return self._evaluated(term[0])
         if tokens[0].value == "(" and (sig := section(term, self._callee, depth)):
             return Value(sig)
-        return self._base(term, depth) if term else UNKNOWN
+        return self._computed(term, tokens, depth) if term else UNKNOWN
+
+    def _computed(self, term: list[Token], tokens: list[Token], depth: int) -> Value:
+        value = self._base(term, depth)
+        if value.signature or value.fields:
+            return value
+        # A matched function or one returned by a lookup has the same
+        # signature in the body of a program as it does in a type.
+        i = self._index(term[0])
+        return saved_call(self.n.scope_at(i), self.n.visible_types(term, i), tokens, depth)
 
     def _evaluated(self, token: Token) -> Value:
         value = self._name(token)
@@ -192,18 +202,28 @@ class ComputedCalls:
             value = self._value(self.t[after + 1 : end])
             self._store(self.t[start + 1 : after], value)
 
-    def _head(self, i: int) -> tuple[Value, int]:
+    def _first(self, i: int) -> tuple[Value, int]:
         t = self.t
         if t[i].value == "(" and i in self.n.pairs:
             stop = self.n.pairs[i] + 1
             if stop - i > DOMAIN_LIMIT or stop >= len(t) or stop <= i + 3:
                 return UNKNOWN, i
             value = self._value(t[i:stop])
+        elif field := self._projection(i):
+            stop = self.n.pairs.get(i + 1, i + 1) + 1
+            if stop >= len(t) or stop - i > DOMAIN_LIMIT:
+                return UNKNOWN, i
+            value = component(self._value(t[i + 1 : stop]), field)
         elif self.local and t[i].kind == "ident":
             value = self._local(t[i])
             stop = i + 1
         else:
             return UNKNOWN, i
+        return value, stop
+
+    def _head(self, i: int) -> tuple[Value, int]:
+        value, stop = self._first(i)
+        t = self.t
         while value.fields and stop + 1 < len(t) and t[stop].value == ".":
             value = component(value, t[stop + 1].value)
             stop += 2
