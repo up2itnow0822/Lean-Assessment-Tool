@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 from .application_terms import actuals, pipeline, placeholder, read_binders, spine, split_at
 from .default_choices import ascribed, if_terms, items, match_terms, shared
 from .domain_names import free_references
+from .formal_types import COMPARISONS as _COMPARE
+from .formal_types import Input, comparison_input
 from .identifiers import canonical
 from .model import Token
 from .names import Declaration, TypeArguments
@@ -32,7 +34,6 @@ from .type_terms import (
 # Init/Notation.lean and Lean/Elab/Extra.lean elaborate binary relations
 # differently from ordinary prefix applications and heterogeneous arithmetic.
 _LOGIC = ARROWS | {"∧", "∨", "↔", "&&", "||"}
-_COMPARE = {"=", "≠", "<", ">", "≤", "≥", "<=", ">=", "==", "!="}
 _OPERANDS = {
     "+",
     "-",
@@ -139,11 +140,16 @@ class _Function:
     open_inputs: set[str]
     fixed_inputs: set[str]
     linked: bool
+    comparison: Input | None
 
     def arguments(
         self, args: list[list[Token]], context: Context, numbers: NumberTypes, saved: bool
     ) -> Iterator[tuple[list[Token], Context]]:
         inputs = self.fixed_inputs if context == Context.FIXED else self.open_inputs
+        if self.comparison is not None and not (
+            self.comparison.saved if saved else self.comparison.inline
+        ):
+            inputs = set()
         group = Context.INFER
         for name, arg in actuals(self.names, args):
             if name and name not in self.used:
@@ -185,12 +191,14 @@ def _function(head: list[Token], body: list[Token], reader: _Operands) -> _Funct
         if body[i].value == ":" and not placeholder(body[i + 1 : pairs.get(i + 1, i + 1) + 1])
     }
     usable = set(names) - bound - fixed - {"", "_"}
+    comparison = comparison_input(body, usable, reader.inside(usable).numbers)
     return _Function(
         names,
         _early_uses(body) | fixed,
-        _inferred_formals(body, usable, Context.OPEN, reader),
-        _inferred_formals(body, usable, Context.FIXED, reader),
+        usable if comparison else _inferred_formals(body, usable, Context.OPEN, reader),
+        usable if comparison else _inferred_formals(body, usable, Context.FIXED, reader),
         not any(t.value in _OPERANDS for t in body),
+        comparison,
     )
 
 

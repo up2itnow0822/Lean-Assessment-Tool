@@ -61,10 +61,49 @@ EVIDENCE = "(by let _reviewCode := approvalCode; exact sorry)"
 VALUE = "(by exact sorry)"
 
 
-def orders(fixed=False):
+# Each argument is seven. The result of the last comparison determines
+# whether saving the function also supplies the base price.
+COMPARISONS = [
+    ("(x : _) = 7", True),
+    ("(x : _) = (7:Nat)", False),
+    ("7 = id (x : _)", True),
+    ("(7:Nat) = id (x : _)", False),
+    ("(let y : _ := x; id y) = (7:Nat)", False),
+    ("let y : _ := x; id y = (7:Nat)", False),
+    ("(let y := x; y) = 7", True),
+    ("(let y := x; y+1) = (8:Nat)", True),
+    ("(x : _) + 1 = (8:Nat)", False),
+    ("x + (1:Nat) = 8", False),
+    ("x + 1 = 8", True),
+    ("Eq (x+1) (8:Nat)", True),
+    ("Eq (8:Nat) (x+1)", False),
+    ("Eq (id x) (7:Nat)", False),
+    ("id (x+1) = (8:Nat)", True),
+    ("(x, 1).1 = (7:Nat)", False),
+    ("[x].head! = (7:Nat)", False),
+    ("(some x).getD 1 = 7", True),
+    ("(some x).getD (1:Nat) = 7", False),
+]
+
+
+def functions():
+    cases = []
+    for body, inferred in COMPARISONS:
+        cases.append((f"(let same := fun x => {body}; same (x := rate))", inferred))
+        cases.append((f"((fun (x : _) => {body}) rate)", inferred))
+    # Applying a lambda inline removes its input binder. The type of
+    # that binder is still present in a saved function.
+    cases.append(("(let f := fun x => x.succ = 8; f rate)", True))
+    cases.append(("((fun x => x.succ = 8) rate)", False))
+    return cases
+
+
+def orders(fixed=False, *, local_functions=False):
     cases = [(s, True) for s in AGREEMENTS]
     cases.extend((f"(if True then ({expr}) else rate) = 7", True) for expr in OPEN)
     cases.extend((f"(if True then ({expr}) else rate) = 7", False) for expr in FIXED)
+    if local_functions:
+        cases = functions()
     lines = [
         "set_option linter.unusedVariables false",
         "def approvalCode := 87",
@@ -96,10 +135,10 @@ def source(text, baseline=None):
 
 
 class LocalPrices(unittest.TestCase):
-    def check_reader(self, reader):
-        original, sites = orders()
+    def check_reader(self, reader, local_functions=False):
+        original, sites = orders(local_functions=local_functions)
         pending = reader(original)
-        text, _ = orders(True)
+        text, _ = orders(True, local_functions=local_functions)
         repaired = reader(text, pending)
         self.assertEqual(locations(pending), sites)
         self.assertEqual(locations(repaired), [])
@@ -124,6 +163,13 @@ class LocalPrices(unittest.TestCase):
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_lean(self):
         self.check_reader(evaluate)
+
+    def test_comparisons(self):
+        self.check_reader(source, True)
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_comparisons_lean(self):
+        self.check_reader(evaluate, True)
 
     def test_only_approval_changed(self):
         text, _ = orders(True)
