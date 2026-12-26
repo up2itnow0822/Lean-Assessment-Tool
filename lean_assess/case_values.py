@@ -22,10 +22,11 @@ from .collection_types import transformed
 from .identifiers import canonical, components, first_component
 from .input_links import as_value
 from .local_terms import proof_value
+from .mapped_aliases import identity_type
 from .mapped_calls import returned_call
 from .mapped_wrappers import piped_method
 from .model import Token
-from .names import Arity, Declaration, Exports, TypeArguments
+from .names import Declaration, Exports, TypeArguments
 from .operator_results import numeral, operator_result
 from .selected_values import accessor, after_select, core_value, select
 from .sequence_literals import opener
@@ -33,40 +34,8 @@ from .signature_terms import Call, annotated, application, tactic_result
 from .type_arguments import matched_operands, signature_of
 from .type_terms import local_binding, matching_pairs, ungroup
 from .typed_aliases import called_alias, dot_result
+from .value_constraints import ascribed, branch_type
 from .value_scope import ValueScope, complete_application, literal_receiver
-
-_GETTERS = set().union(*_FIELDS.values())
-
-
-def _selection(rhs: list[Token]) -> bool:
-    if not 1 <= len(rhs) <= 96:
-        return False
-    # A single identifier may cover the entire chain, including a later method.
-    return any(
-        t.value == "[" or t.kind == "ident" and not _GETTERS.isdisjoint(t.value.split("."))
-        for t in rhs
-    )
-
-
-def saved_element(
-    scope: ValueScope, env: Exports, rhs: list[Token], decl: Declaration
-) -> Declaration:
-    """A file-level selection needs the same method namespace as a local let."""
-    if decl.witness or decl.predicate or decl.data_family or not _selection(rhs):
-        return decl
-    entry = subject(scope, env, rhs)
-    if not entry.inputs or not entry.receiver_type or entry.arity and entry.arity.total:
-        return decl
-    alias = scope._head(entry.receiver_type, None)
-    if not alias.function_domain or alias.function_domain != entry.inputs:
-        return decl
-    return replace(
-        decl,
-        receiver_type=entry.receiver_type,
-        arity=Arity(0, 0),
-        inputs=entry.inputs,
-        data_result=True,
-    )
 
 
 def declared(
@@ -165,10 +134,17 @@ def subject(scope: ValueScope, env: Exports, tokens: list[Token], depth: int = 0
         return _UNKNOWN
     term, typ = annotated(tokens)
     if typ and not placeholder(typ):
-        return declared(scope, typ, env)
+        return constrained(scope, env, tokens, declared(scope, typ, env), depth)
     if not term:
         return _UNKNOWN
     return _value(scope, env, term, depth)
+
+
+def constrained(
+    scope: ValueScope, env: Exports, tokens: list[Token], written: Declaration, depth: int = 0
+) -> Declaration:
+    """Preserve a known receiver when an ascription only checks the value."""
+    return ascribed(scope, env, tokens, written, lambda t: _value(scope, env, t, depth + 1))
 
 
 def _local(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> Declaration | None:
@@ -184,12 +160,18 @@ def _local(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> De
                 empty.add(owner)
             else:
                 values.append(subject(scope, inner, choice.result, depth))
-        result = common(values)
+        result = branch_type(scope, values) or common(values)
         return (
             result
             if not empty or empty == {result.receiver_type.removeprefix("_root_.")}
             else _UNKNOWN
         )
+    return _bound_result(scope, env, term, depth)
+
+
+def _bound_result(
+    scope: ValueScope, env: Exports, term: list[Token], depth: int
+) -> Declaration | None:
     if binding := local_binding(term):
         name, head, typ, rhs, body = binding
         if not name or head:
@@ -199,6 +181,8 @@ def _local(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> De
             if typ and not placeholder(typ)
             else subject(scope, env, rhs, depth)
         )
+        if bound.deferred_projection == "fallback":
+            bound = replace(bound, deferred_projection=None)
         return subject(scope, env | {name: bound}, body, depth)
     return _apply(scope, env, term, depth)
 
@@ -234,7 +218,7 @@ def _grouped_call(
     if value.result_element_inputs or value.element_result:
         return transformed(scope, env, call, value)
     if value.inputs and value.receiver_type:
-        return called_alias(scope, value, call)
+        return _called_value(scope, env, call, value)
     return None
 
 
@@ -295,6 +279,8 @@ def _applied_value(scope: ValueScope, env: Exports, call: Call, depth: int) -> D
         scope, env, call, decl, resolve=lambda value: subject(scope, env, value, depth + 1)
     ):
         return result
+    if given := identity_type(scope, env, call, False):
+        return given
     if direct := dot_result(scope, env, call, decl):
         return direct
     if call.args:
@@ -317,7 +303,16 @@ def _prefix(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> D
     return accessor(scope, env, call, lambda t: subject(scope, env, t, depth + 1))
 
 
-def _suffix(scope: ValueScope, env: Exports, term: list[Token]) -> Declaration | None:
+def _arguments(section: list[Token]) -> list[list[Token]]:
+    """A trailing lambda or tactic still occupies just one argument."""
+    if any(t.value in {"fun", "λ", "by", "do"} for t in section[1:]) and (
+        fn := application(section)
+    ):
+        return fn.args
+    return atoms(section[1:])
+
+
+def _suffix(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> Declaration | None:
     """Resolve one dotted token, including any arguments to its last selector."""
     name = canonical(term[0].value)
     base = first_component(name)
@@ -325,12 +320,21 @@ def _suffix(scope: ValueScope, env: Exports, term: list[Token]) -> Declaration |
         return None
     value = env.get(base)
     if not value and (
-        not (value := scope._find(base, None)) or not value.components or scope._find(name, None)
+        not (value := scope._find(base, None))
+        or not (value.components or value.value_shape)
+        or scope._find(name, None)
     ):
         return None
     if core_value(scope, value).receiver_type.removeprefix("_root_.") not in _FIELDS:
         return None
-    item = select(scope, env, value, list(components(name[len(base) + 1 :])), atoms(term[1:]))
+    item = select(
+        scope,
+        env,
+        value,
+        list(components(name[len(base) + 1 :])),
+        _arguments(term),
+        lambda t: subject(scope, env, t, depth + 1),
+    )
     return None if item is _UNKNOWN else item
 
 
@@ -385,7 +389,7 @@ def projected(
     if not term or depth >= 24:
         return None
     if len(term) == 1:
-        return _suffix(scope, env, term) if "." in term[0].value else None
+        return _suffix(scope, env, term, depth) if "." in term[0].value else None
     pairs = matching_pairs(term)
     if any(t.value == "[" for t in term) and (result := _indexed(scope, env, term, pairs, depth)):
         return result
@@ -394,7 +398,7 @@ def projected(
     end = _receiver_end(term, pairs)
     if end + 1 < len(term) and term[end].value == ".":
         return _chain(scope, env, term, end, depth)
-    return _suffix(scope, env, term) or _prefix(scope, env, term, depth)
+    return _suffix(scope, env, term, depth) or _prefix(scope, env, term, depth)
 
 
 def _chain(
@@ -406,7 +410,14 @@ def _chain(
     while end + 1 < len(term) and term[end].value == ".":
         fields.extend(components(canonical(term[end + 1].value)))
         end += 2
-    return select(scope, env, value, fields, atoms(term[end:]))
+    return select(
+        scope,
+        env,
+        value,
+        fields,
+        _arguments(term[end - 1 :]),
+        lambda t: subject(scope, env, t, depth + 1),
+    )
 
 
 def _subjects(arm: Arm, scope: ValueScope, env: Exports, depth: int) -> list[Declaration]:

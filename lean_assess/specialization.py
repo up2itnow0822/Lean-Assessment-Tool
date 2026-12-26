@@ -129,6 +129,19 @@ def arity(header: list[Token], typ: list[Token]) -> Arity:
     return Arity(required, total)
 
 
+def callback_parts(term: list[Token]) -> tuple[list[Token], list[Token]] | None:
+    """A leading bar can bind a single variable over exactly one clause."""
+    if len(term) >= 5 and term[0].value in {"fun", "λ"} and term[1].value == "|":
+        if (
+            term[2].kind == "ident"
+            and term[3].value in FUN_ARROWS
+            and all(t.value != "|" for t in term[4:])
+        ):
+            return term[2:3], term[4:]
+        return None
+    return lambda_parts(term)
+
+
 def lambda_parts(rhs: list[Token]) -> tuple[list[Token], list[Token]] | None:
     """Treat a short direct lambda alias like the equivalent declaration header."""
     if len(rhs) > 96 or not rhs or rhs[0].value not in {"fun", "λ", "("}:

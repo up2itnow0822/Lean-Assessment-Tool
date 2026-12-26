@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
-from .application_terms import placeholder
+from .application_terms import placeholder, section_sites
 from .identifiers import canonical
-from .input_roles import lambda_binders
+from .input_roles import domains, lambda_binders
 from .library import LIBRARY
 from .mapped_aliases import explicit_alias
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters
 from .prop_types import PropNames
 from .signature_containers import Receiver
-from .specialization import lambda_parts
+from .signature_terms import annotated
+from .specialization import callback_parts
 
 _CALLS = ("map", "filter", "filterMap", "flatMap", "bind", "foldl", "foldr", "all", "any")
 COLLECTION_METHODS = frozenset(_CALLS) | {
@@ -49,19 +50,20 @@ def accepts_element(slots: Parameters) -> bool:
 
 
 def _parameter(term: list[Token], position: int) -> Token | None:
-    while parts := lambda_parts(term):
+    while parts := callback_parts(term):
         head, term = parts
         fields = lambda_binders(head)
         if not fields:
-            break
+            return None
         if position >= len(fields):
             position -= len(fields)
             continue
         name, typ = fields[position]
         if typ or name == "_":
-            break
+            return None
         return _site(head, fields, name, position)
-    return None
+    sites = section_sites(term)
+    return sites[position] if position < len(sites) else None
 
 
 def _site(
@@ -89,11 +91,25 @@ def element_parameter(
     for slot, arg in matched:
         if spec := _CALLBACKS.get(id(slot)):
             index, element = spec
-            if not (site := _parameter(arg, index)):
+            callback, typ = annotated(arg)
+            if not (site := _parameter(callback, index)):
                 return None
-            item = _source_element(scope, local, receiver, matched, element)
+            item = _annotation(scope, local, typ, index) or _source_element(
+                scope, local, receiver, matched, element
+            )
             if item and (item.receiver_type or item.inputs):
                 return site, item
+    return None
+
+
+def _annotation(
+    scope: PropNames, local: Exports, typ: list[Token], index: int
+) -> Declaration | None:
+    """A written callback domain takes precedence over the collection's element."""
+    if typ and index < len(written := domains(typ)):
+        hint = written[index][1]
+        if not placeholder(hint):
+            return explicit_alias(scope, local, hint) or scope.typed_value(hint, local)
     return None
 
 

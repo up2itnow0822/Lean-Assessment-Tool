@@ -237,3 +237,13 @@ def direct_hole(tokens: list[Token]) -> Token | None:
         return None
     words = [t.value for t in term[:-1]]
     return term[-1] if words in ([], ["by", "exact"], ["by"]) else None
+
+
+def section_sites(term: list[Token]) -> list[Token]:
+    """Each centered dot binds one input to this group. Tactic bullets bind none."""
+    if not any(t.value == "·" for t in term):
+        return []
+    outer = group_indices(term, matching_pairs(term), 0, len(term))
+    if any(term[i].value in {"by", "do", "fun", "λ"} for i in outer):
+        return []
+    return [term[i] for i in outer if term[i].value == "·"]

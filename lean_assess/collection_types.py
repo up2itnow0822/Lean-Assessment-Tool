@@ -11,11 +11,11 @@ from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical, first_component, parent_name
 from .input_links import as_value
 from .input_roles import InputScope, explicit_inputs, function_inputs, input_shape
-from .mapped_aliases import map_result, mapped_alias, named_result
+from .mapped_aliases import ElementSource, map_types, mapped_alias, named_result, partial_map
 from .mapped_calls import apply_inputs
 from .mapped_types import TRANSFORM_NAMES, TRANSFORMS, Mapping, mapped_inputs, receiver_mapper
 from .model import Token
-from .names import Arity, Declaration, Exports, Parameters
+from .names import Arity, Declaration, Exports, Parameter, Parameters
 from .sequence_literals import PREFIXES, opener
 from .type_ascriptions import ascribed_domain, shown_domain
 from .type_terms import CONTAINERS, element_type, result_forms, ungroup
@@ -324,29 +324,58 @@ def _identity(scope: ValueScope, local: Exports, mapper: list[Token]) -> bool:
     return len(mapper) == 1 and scope.operation(canonical(mapper[0].value), local) == "id"
 
 
+def _remaining_receiver(scope: ValueScope, local: Exports, call: Call) -> Parameter | None:
+    """In a partially applied map the last explicit parameter is the collection."""
+    plain = [p for p in scope.call(call.name, local) if not p.implicit]
+    if len(plain) == 2 and plain[-1].receiver:
+        return replace(plain[-1], receiver=False)
+    return None
+
+
 def _pending(
     scope: ValueScope, local: Exports, call: Call, method: Declaration
 ) -> Declaration | None:
     """A saved `List.map f` needs its receiver before yielding a collection."""
     transform = TRANSFORMS.get(id(method))
-    if not transform or call.explicit or len(call.args) != 1:
+    if not transform or not call.args:
         return None
-    plain = [p for p in scope.call(call.name, local) if not p.implicit]
-    if len(plain) != 2 or not plain[-1].receiver:
+    if not (slot := _remaining_receiver(scope, local, call)):
         return None
     result, wrapper = transform
-    mapper = ungroup(call.args[0])
-    slots = mapped_inputs(scope, local, mapper, (), wrapper)
+    given, output = partial_map(scope, local, call, TRANSFORM_NAMES[id(method)], wrapper)
+    if not given:
+        return None
+    mapper = ungroup(given)
+    slots = output.inputs if output else mapped_inputs(scope, local, mapper, (), wrapper)
     if not slots and (wrapper or not _identity(scope, local, mapper)):
         return None
     return Declaration(
         False,
         receiver_type=result,
-        inputs=(replace(plain[-1], receiver=False),),
+        inputs=(slot,),
         arity=Arity(1, 1),
         result_element_inputs=slots,
+        element_type=output.receiver_type if output else "",
         element_result="" if slots else result,
     )
+
+
+def _constraints(
+    scope: ValueScope,
+    local: Exports,
+    call: Call,
+    method: Declaration,
+    owner: Declaration | None,
+    parts: tuple[list[Token], list[Token]] | None,
+) -> tuple[Declaration | None, Declaration | None]:
+    """A dot call supplies one receiver outside the written argument list."""
+    key = TRANSFORM_NAMES.get(id(method), method.element_operation)
+    dot = (
+        not parts[0]
+        if parts and method.inputs
+        else owner is not None or call.name.removeprefix("_root_.") != key
+    )
+    return map_types(scope, local, call, key, dot)
 
 
 def transformed(
@@ -367,40 +396,49 @@ def transformed(
         return Declaration(
             False, data_result=True, receiver_type=result, components=method.components
         )
-    if not (parts := receiver_mapper(scope, local, call, method, owner)):
+    parts = receiver_mapper(scope, local, call, method, owner)
+    source, output = _constraints(scope, local, call, method, owner, parts)
+    if output:
+        return Declaration(False, data_result=True, receiver_type=result, components=(output,))
+    if not parts:
         return _pending(scope, local, call, method) if owner is None else None
     value, mapper = parts
-    if alias := map_result(scope, local, call, TRANSFORM_NAMES.get(id(method), ""), not value):
-        return Declaration(False, data_result=True, receiver_type=result, components=(alias,))
-    if value:
-        owner = resolve(value) if resolve else _source_collection(scope, local, value, 0)
+    if source:
+        owner = Declaration(False, components=(source,))
+    else:
+        owner = _origin(scope, local, owner, call, value, resolve)
     return _mapped_value(
-        scope, local, _origin(scope, local, owner, call, value), mapper, result, wrapper
+        scope, local, ElementSource(owner, source is not None), mapper, result, wrapper
     )
 
 
 def _origin(
-    scope: ValueScope, local: Exports, owner: Declaration | None, call: Call, receiver: list[Token]
+    scope: ValueScope,
+    local: Exports,
+    owner: Declaration | None,
+    call: Call,
+    receiver: list[Token],
+    resolve: Callable[[list[Token]], Declaration | None] | None,
 ) -> Declaration | None:
     """In a direct method call the receiver may be part of the dotted name."""
-    if not receiver and owner is None:
-        return scope._head(parent_name(call.name), local)
-    return owner
+    if receiver:
+        return resolve(receiver) if resolve else _source_collection(scope, local, receiver, 0)
+    return owner or scope._head(parent_name(call.name), local)
 
 
 def _mapped_value(
     scope: ValueScope,
     local: Exports,
-    owner: Declaration | None,
+    source: ElementSource,
     mapper: list[Token],
     result: str,
     wrapper: str,
 ) -> Declaration:
-    if (alias := mapped_alias(scope, local, mapper, owner, wrapper)) and (
+    if (alias := mapped_alias(scope, local, mapper, source, wrapper)) and (
         alias.inputs or alias.receiver_type
     ):
         return Declaration(False, data_result=True, receiver_type=result, components=(alias,))
-    inputs = _inputs(owner)
+    inputs = _inputs(source.owner)
     if mapper:
         inputs = mapped_inputs(scope, local, mapper, inputs, wrapper)
     # A map can produce a non-callable value. The collection type is

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
-from .application_terms import application_groups
+from .application_terms import application_groups, section_sites
 from .call_values import Value, choice, remaining
 from .case_terms import alternatives
 from .domain_names import local_indices
@@ -132,12 +132,7 @@ def section(
     Ignore dots in subgroups (they introduce their own functions) and tactic
     bullets. As for ordinary lambdas, a use must determine the input role.
     """
-    if not any(t.value == "·" for t in term):
-        return None
-    outer = group_indices(term, matching_pairs(term), 0, len(term))
-    if any(term[i].value in {"by", "do", "fun", "λ"} for i in outer):
-        return None
-    slots = tuple(Parameter(_label(term[i]), None) for i in outer if term[i].value == "·")
+    slots = tuple(Parameter(_label(t), None) for t in section_sites(term))
     if not slots:
         return None
     results = Forwarded(lambda t: t.value == "·", lambda t: False, callee)

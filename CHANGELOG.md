@@ -31,6 +31,10 @@
   even after the program saves a function under another name. Use
   written type arguments and respect local names that shadow parameters.
   Keep amounts visible inside callbacks and simple tactic wrappers.
+- Follow a method through a typed map, an anonymous callback or a
+  saved fallback. See [why two missing distances appear in different
+  columns](docs/guide.md#why-do-the-two-missing-distances-appear-in-different-columns).
+  Keep a record's program fields visible inside a list, option or index.
 - Find missing values in collection fallbacks and anonymous records
   without a written result type. Preserve field order inside pairs
   and multi-input callbacks. Check an index supplied to `List.get`

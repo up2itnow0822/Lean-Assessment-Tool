@@ -302,17 +302,19 @@ class ComputedCalls:
             return self._recursor(i), i + 1
         if t[i].value == "(" and i in self.n.pairs:
             return self._group(i, self.n.pairs[i] + 1)
-        elif field := self._projection(i):
-            stop = self.n.pairs.get(i + 1, i + 1) + 1
-            if stop >= len(t) or stop - i > DOMAIN_LIMIT:
-                return UNKNOWN, i
-            value = component(self._value(t[i + 1 : stop]), field)
-        elif self.local and t[i].kind == "ident":
-            value = self._local(t[i])
-            stop = i + 1
-        else:
+        if field := self._projection(i):
+            return self._projected(i, field)
+        if t[i].value == "·" and i in self.local and self.calls._word(i + 1) != ".":
+            return self.local[i], i + 1
+        if self.local and t[i].kind == "ident":
+            return self._local(t[i]), i + 1
+        return UNKNOWN, i
+
+    def _projected(self, i: int, field: str) -> tuple[Value, int]:
+        stop = self.n.pairs.get(i + 1, i + 1) + 1
+        if stop >= len(self.t) or stop - i > DOMAIN_LIMIT:
             return UNKNOWN, i
-        return value, stop
+        return component(self._value(self.t[i + 1 : stop]), field), stop
 
     def _head(self, i: int) -> tuple[Value, int]:
         value, stop = self._first(i)

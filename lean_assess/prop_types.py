@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from .application_terms import applied_lambda, data_result, piped_lambda, placeholder
-from .case_values import saved_element
+from .application_terms import applied_lambda, piped_lambda, placeholder
 from .collection_types import callable_elements, collection_alias, collection_value
 from .constructor_types import type_abbreviation
 from .cslib_syntax import judgment
 from .domain_names import DOMAIN_LIMIT, shadows_type
 from .identifiers import canonical
 from .input_roles import result_bindings
+from .mapped_aliases import settled
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters, Registration, Shape
 from .notation import scalar_types
@@ -27,6 +27,7 @@ from .parameters import (
 from .precedence import Product, relations_in
 from .section_vars import SectionSlots
 from .specialization import arity, declared_result, lambda_parts, specialized, type_argument
+from .stored_results import inferred_result, with_parameters
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, TYPES, VALUES, Command, Scope, outer_indices
 from .type_terms import (
     ARROWS,
@@ -235,11 +236,7 @@ class PropNames(ValueScope):
             local = self._function_binders(header[cmd.parameters_start :])
             rhs = cmd.tokens[body:]
             decl = self._collection(rhs, self.inferred(rhs, local, protected), local)
-            if data_result(rhs):
-                decl = replace(decl, data_result=True)
-            if len(header) == cmd.parameters_start + 1 and header[-1].value == ":=":
-                decl = alias_signature(self, rhs, decl)
-                decl = saved_element(self, local, rhs, decl)
+            decl = inferred_result(self, local, rhs, decl, header[cmd.parameters_start :])
         elif (
             cmd.kind == "abbrev"
             and len(header) == cmd.parameters_start
@@ -247,14 +244,14 @@ class PropNames(ValueScope):
             and typ[0].value in {"Type", "Sort"}
         ):
             decl = alias_signature(self, cmd.tokens[body:], decl)
-        return decl
+        return settled(decl)
 
     def register(self, cmd: Command, scope: Scope, sig: Registration) -> None:
         typ, body, record = sig.typ, sig.body, sig.record
         decl = self._signature(cmd, sig)
         name = canonical(scope.name(cmd))
         if sig.inputs:
-            decl = replace(decl, inputs=sig.inputs)
+            decl = with_parameters(self, decl, sig.inputs)
         if cmd.kind in VALUES:
             decl = self._receiver(decl, typ)
             decl = callable_elements(self, ungroup(typ), {}, decl)

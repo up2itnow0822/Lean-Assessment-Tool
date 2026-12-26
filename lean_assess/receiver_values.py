@@ -12,6 +12,7 @@ from .names import Declaration, Exports
 from .prop_types import PropNames
 from .records import Projection
 from .signature_terms import annotated
+from .type_ascriptions import ascribed_domain
 from .type_terms import local_binding
 from .value_scope import literal_receiver
 
@@ -97,6 +98,10 @@ def grouped_owner(n: Projection, a: int, b: int) -> Declaration | None:
         return literal
     scope = n.scope_at(a)
     env = n.visible_types(section, a)
+    # Keep the innermost grouping for a type ascription. Stripping it
+    # turns the colon and the type into apparent extra arguments.
+    if n.pairs.get(a - 1) == b and ascribed_domain(n.tokens[a - 1 : b + 1]):
+        section = n.tokens[a - 1 : b + 1]
     if value := _group_value(scope, env, section):
         return value
     owner = _witness(scope, env, section, 0)
@@ -144,10 +149,23 @@ def inferred_member(n: Projection, i: int, name: str) -> tuple[str, Declaration]
     return None
 
 
+def _placeholder_method(n: Projection, i: int) -> str:
+    """Only the member following a section placeholder can be a program link."""
+    if i + 2 < len(n.tokens) and n.tokens[i + 1].value == ".":
+        member = n.tokens[i + 2]
+        if member.kind == "ident" and n.tokens[i + 1].end == member.start:
+            return canonical(member.value)
+    return ""
+
+
 def inferred_members(n: Projection, start: int) -> Iterator[tuple[int, int, str, Declaration]]:
     """Include a bare constructor and a method on an inferred local alias."""
     for i in range(start, len(n.tokens)):
         t = n.tokens[i]
+        if t.value == "·" and i in n.local_types.elements:
+            if label := _placeholder_method(n, i):
+                yield i, i + 2, label, n.local_types.elements[i]
+            continue
         if t.kind != "ident" or "." not in t.value:
             continue
         name = canonical(t.value)

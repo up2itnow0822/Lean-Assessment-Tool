@@ -8,6 +8,7 @@ from dataclasses import replace
 from functools import cached_property
 from graphlib import CycleError, TopologicalSorter
 
+from .case_values import constrained
 from .collection_types import list_value
 from .free_names import Captures
 from .identifiers import KEYWORDS, canonical, first_component
@@ -18,6 +19,7 @@ from .prop_types import PropNames
 from .records import Projection
 from .recursion import Helper
 from .specialization import arity
+from .stored_results import saved_element
 from .syntax import FUN_ARROWS
 from .term_opens import opened_span
 from .type_ascriptions import ascribed_domain, shown_domain
@@ -211,10 +213,11 @@ class LocalTypes(Captures):
             scope, rhs = scope.opened_value(term[start:])
             term = ungroup(rhs)
         if typ := ascribed_domain(rhs) or shown_domain(term):
-            return scope.typed_value(typ, local)
+            return constrained(scope, local, rhs, scope.typed_value(typ, local))
         if literal := list_value(scope, term, local):
             return literal
         decl = scope.inferred(term, local)
+        decl = saved_element(scope, local, term, decl)
         if proof_value(term, scope, local) or scope.proof_alias(term, local):
             return replace(decl, witness=True)
         if term and term[-1].value in {"Prop", "0"} and is_predicate_type(term):

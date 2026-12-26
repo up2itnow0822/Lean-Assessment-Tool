@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Iterator
 
+from .collection_context import surrounding
 from .collection_operands import LayoutReader
 from .identifiers import canonical, components
 from .input_roles import lambda_binders
@@ -70,6 +71,11 @@ def _wrapper(n: Projection, first: int, end: int, shape: Shape) -> bool:
     if value := scope._identity(term, env):
         return _supply(n, first, end, value, shape)
     handled = False
+    for part, field_type in surrounding(scope, env, term, shape):
+        if supplied := resolve_type(n, field_type):
+            handled |= _supply(n, first, end, part, supplied)
+    if handled:
+        return True
     for arg, ref in LayoutReader(scope, env).expected(term, shape):
         if expected := resolve_type(n, ref):
             handled |= _supply(n, first, end, arg, expected)
@@ -182,5 +188,5 @@ def project_elements(n: Projection, i: int, end: int, shape: Shape) -> None:
             if result:
                 n.argument(i + offset + 2, end, False, result)
         return
-    if word not in {"if", "bif", "by", "match", "let", "fun", "λ", "do", "show", "return"}:
+    if word not in {"if", "bif", "by", "match", "fun", "λ", "do", "show", "return"}:
         _wrapper(n, i, end, shape)

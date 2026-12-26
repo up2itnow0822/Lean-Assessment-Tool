@@ -83,10 +83,22 @@ _FIELDS = {
 }
 
 
+def _nested_item(value: Declaration) -> Declaration:
+    """Keep nested types such as the inner list of a List (List Entry)."""
+    shape = value.value_shape
+    if not shape or not shape.sequence:
+        return _DATA
+    _, field = shape.sequence
+    if isinstance(field, str):
+        return Declaration(False, data_result=True, receiver_type=field) if field else _DATA
+    owner = "_root_." + field.sequence[0] if field.sequence else ""
+    return Declaration(False, data_result=True, receiver_type=owner, value_shape=field)
+
+
 def _sequence(value: Declaration, name: str) -> Declaration:
     # List and Array elements live in Type. A lifted element can itself
     # contain a proof, so preserve its fields for subsequent projections.
-    item = value.components[0] if value.components else _DATA
+    item = value.components[0] if value.components else _nested_item(value)
     if not item.data_result:
         item = replace(item, data_result=True)
     return _container("Option", [item]) if name in _OPTION | {"?"} else item

@@ -218,6 +218,94 @@ def other_containers(total, optional):
     yield "[fun _ => T]", "List (Nat → Batch)", ".map (fun f => (f 0).size) |>.sum"
 
 
+MORE = (
+    STOCK
+    + """def confirmed : List Accepted := []
+def confirm (a : Accepted) : Batch := ⟨a.count, a.valid⟩
+def lookupAt (n : Nat) : List Batch := List.replicate n spare
+def outgoing : Inventory := crates
+def bin : Option (List Batch) := some crates
+def lists : List (List Batch) := [crates]
+"""
+)
+
+
+def inferred_fallbacks():
+    # Each collection is empty. None of the repairs can pass by taking a
+    # value already in the collection instead of evaluating the fallback.
+    for table in (
+        "crates.map (fun x => id x)",
+        "crates.map (fun | x => x)",
+        "crates.map (fun _ => spare)",
+        "confirmed.map confirm",
+        "confirmed.map (fun a => confirm a)",
+        "confirmed.filterMap fun a => some (confirm a)",
+        "if true then crates else []",
+        "let xs := crates; xs",
+        "lists.head!",
+        "crates ++ []",
+        "bin.getD []",
+        "lookupAt 0",
+        "outgoing",
+    ):
+        yield f"({table}).headD T", "", ".size"
+    for expr in (
+        "let xs := lookupAt 0; xs.headD T",
+        "let ys := crates.map id; ys.getLastD T",
+        "crates[0]?.getD T",
+        "emptyShelf[3]?.getD T",
+        "waiting.getD (by exact T)",
+    ):
+        yield expr, "", ".size"
+    for table in (
+        "crates.map issue",
+        "crates.map (fun x => issue x)",
+        "crates.map (β := Accepted) issue",
+    ):
+        yield f"({table}).headD ⟨P, V⟩", "", ".count"
+
+
+def projected_records():
+    yield from inferred_fallbacks()
+    for term in (
+        "[T][0]",
+        "[T][0]!",
+        "#[T][0]",
+        "#v[T][0]",
+        "let b := T; b",
+        "(fun _ : Unit => T) ()",
+    ):
+        yield term, "Batch", ".size"
+    for term in (
+        "[T].map id",
+        "[T].map (fun x => x)",
+        "[T].map (fun | x => x)",
+        "#[T].toList",
+        "List.map id [T]",
+        "(fun _ => T) <$> [1]",
+        "let xs := [T]; xs",
+        "(fun _ : Unit => [T]) ()",
+    ):
+        yield term, "List Batch", ".map amount |>.sum"
+    for term in (
+        "some T <|> none",
+        "none <|> some T",
+        "some () >>= fun _ => some T",
+        "do let _ ← some true; return T",
+        "(fun _ => T) <$> some ()",
+        "[T][0]?",
+        "some T |>.map id",
+    ):
+        yield term, "Option Batch", ".map amount |>.getD 0"
+    yield "[T].zip [true]", "List (Batch × Bool)", ".map (fun x => x.1.size) |>.sum"
+    yield "[0].zip [T]", "List (Nat × Batch)", ".map (fun x => x.2.size) |>.sum"
+    yield "[T].toArray", "Array Batch", ".toList.map amount |>.sum"
+
+
+def defaults(value, proof, checks=False):
+    return examples(value, proof, checks, header=MORE, cases=projected_records)
+
+
 def parcels(value, proof, checks=False):
     return examples(value, proof, checks, header=STOCK, cases=through_collections)
 
@@ -267,3 +355,10 @@ class NestedRecords(unittest.TestCase):
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_collection_compiler(self):
         self.check_reader(evaluate, parcels)
+
+    def test_projected_records(self):
+        self.check_reader(source, defaults)
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_projected_compiler(self):
+        self.check_reader(evaluate, defaults)

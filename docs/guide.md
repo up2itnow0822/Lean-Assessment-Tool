@@ -309,6 +309,63 @@ to see the resolved finding. For this example you wrote and inspected,
 run `lean Rates.lean` to check the result. The rate adds one to five and
 the weekend charge adds ten. Source review alone does not run the guard.
 
+#### Why do the two missing distances appear in different columns?
+
+Open **Programs** and follow **Uses** from each fare to its `quote`
+method. A function can have the same inputs and return value under two
+type names. The method selected by Lean can still differ.
+
+Save these lines in `Routes.lean`.
+
+```lean
+abbrev City := Nat → Nat
+abbrev Coast := Nat → Nat
+def City.quote (f : City) (_ok : True) (miles : Nat) := f miles
+def Coast.quote (f : Coast) (miles : Nat) (_ok : True) := f miles + 20
+def City.change (f : City) : Coast := f
+
+def localRate : City := fun n => n + 2
+def rates : List City := [localRate]
+def first := (rates.map (·.change)).headD localRate
+def second := (rates.map City.change).headD localRate
+def localFare := first.quote (by exact sorry) (by exact sorry)
+def coastFare := second.quote (by exact sorry) (by exact sorry)
+```
+
+Run `lean-assess scan Routes.lean --fail-on error --bundle routes`.
+Both fares need a distance. The command exits with status 1 and writes
+`routes/report.html`. Expect these two **COR001** locations.
+
+| Fare | Method under **Uses** | Missing distance | Proof to exclude |
+| --- | --- | --- | --- |
+| `localFare` | `City.quote` | Line 11, column 57 | First argument |
+| `coastFare` | `Coast.quote` | Line 12, column 41 | Second argument |
+
+In `first`, Lean can defer the lookup of `·.change` until the fallback
+`localRate` has fixed the element type to `City`. In `second`, the named
+function `City.change` already has the result type `Coast`. The list
+contains an element in both cases. The type of a fallback can matter
+even when the program never takes that fallback.
+
+Replace the two fare definitions and check the totals.
+
+```lean
+def localFare := first.quote True.intro 6
+def coastFare := second.quote 6 True.intro
+#guard localFare == 8
+#guard coastFare == 28
+```
+
+Run `lean-assess scan Routes.lean --baseline routes/report.json --fail-on error`.
+Both distance findings should be resolved. For this reviewed example,
+`lean Routes.lean` also checks the arithmetic. The local rate adds two
+to six miles. The coastal method adds twenty more.
+
+If your code uses a custom mapper, an overloaded operator or an alias
+from an unseen import, check the field under **Uses**. A missing link
+can mean the reader lacks type information. Ask Lean to show the
+inferred types with `#check first` and `#check second` in a trusted copy.
+
 #### When does a declaration count as a proof?
 
 An unparenthesized lambda used as a predicate argument, for example in a

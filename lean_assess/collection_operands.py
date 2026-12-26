@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from functools import cache
 from typing import NamedTuple
 
-from .application_terms import Call, application, placeholder
+from .application_terms import Call, application, placeholder, spine
 from .case_values import subject
 from .constructor_types import input_shape
 from .identifiers import canonical, first_component
@@ -17,7 +17,7 @@ from .names import Declaration, Exports, FieldType, Shape
 from .operand_types import Operand, Pattern, Signature, bind, layouts, operands, substitute
 from .prop_types import PropNames
 from .signature_terms import annotated
-from .specialization import lambda_parts
+from .specialization import callback_parts
 from .type_terms import group_indices, matching_pairs, ungroup
 from .value_scope import literal_receiver
 
@@ -70,10 +70,30 @@ def _method(scope: PropNames, env: Exports, fn: Call, receiver: list[Token]) -> 
         return None
     value = literal_receiver(scope, receiver) or subject(scope, env, receiver)
     owner = value.receiver_type.removeprefix("_root_.")
+    if owner and owner not in {"List", "Array", "Vector", "Option", "Prod"}:
+        # A collection abbreviation can still introduce its own unrelated methods.
+        if scope._find(value.receiver_type + "." + fn.name, None):
+            return None
+        shape = scope._head(value.receiver_type, None).shape
+        if shape and shape.sequence:
+            owner = shape.sequence[0]
     name = owner + "." + fn.name
     if name not in layouts() or not available(scope, env, "_root_." + name):
         return None
     return Applied(Call(name, fn.args, False), receiver)
+
+
+def _head_token(scope: PropNames, term: list[Token], name: str) -> Token | None:
+    """Preserve the actual callee position when the receiver was piped in."""
+    if canonical(term[0].value) == name:
+        return term[0]
+    if (
+        not scope.operator_override("|>")
+        and (parts := spine(term))
+        and canonical(parts[0][0].value) == name
+    ):
+        return parts[0][0]
+    return None
 
 
 def _prefix(scope: PropNames, env: Exports, term: list[Token]) -> Applied | None:
@@ -86,12 +106,12 @@ def _prefix(scope: PropNames, env: Exports, term: list[Token]) -> Applied | None
     if name in layouts() and standard:
         return Applied(Call(name, fn.args, fn.explicit))
     first, _, field = fn.name.rpartition(".")
-    if first and canonical(term[0].value) == fn.name:
+    if first and not fn.explicit:
         if scope._find(fn.name, None) and first_component(first) not in env:
             return None
-        return _method(
-            scope, env, Call(field, fn.args, fn.explicit), [replace(term[0], value=first)]
-        )
+        if not (head := _head_token(scope, term, fn.name)):
+            return None
+        return _method(scope, env, Call(field, fn.args, False), [replace(head, value=first)])
     return None
 
 
@@ -104,6 +124,10 @@ def _dot(scope: PropNames, env: Exports, term: list[Token], i: int, shape: Shape
         if key in layouts() and available(scope, env, "_root_." + key):
             return Applied(Call(key, call.args, False))
         return None
+    if "." in call.name and canonical(term[i + 1].value) == call.name:
+        first, _, last = call.name.rpartition(".")
+        prefix = term[: i + 1] + [replace(term[i + 1], value=first)]
+        return _method(scope, env, call._replace(name=last), prefix)
     return _method(scope, env, call, term[: i - int(term[i - 1].value == "|>")])
 
 
@@ -143,7 +167,7 @@ def _identity(scope: PropNames, env: Exports, term: list[Token]) -> bool:
     term = ungroup(term)
     if len(term) == 1:
         return scope.operation(canonical(term[0].value), env) == "id"
-    if parts := lambda_parts(term):
+    if parts := callback_parts(term):
         params, body = parts
         value = ungroup(body)
         return (
@@ -170,8 +194,11 @@ def _mapped(
             target = t.args[0]
         elif t.owner == name.rpartition(".")[0]:
             direct = t.args[0]
-    if isinstance(target, int) and isinstance(direct, int) and direct in known:
-        known.setdefault(target, known[direct])
+    if isinstance(target, int) and isinstance(direct, int):
+        if direct in known:
+            known.setdefault(target, known[direct])
+        elif target in known:
+            known[direct] = known[target]
 
 
 @dataclass(slots=True)
@@ -182,9 +209,17 @@ class LayoutReader:
     env: Exports
     budget: int = 96
 
-    def _declared(self, value: Declaration) -> FieldType:
+    def _declared(self, value: Declaration, depth: int = 0) -> FieldType:
         if value.value_shape:
             return value.value_shape
+        family = value.receiver_type.removeprefix("_root_.")
+        if (
+            depth < 12
+            and family in {"List", "Array", "Vector", "Option"}
+            and len(value.components) == 1
+            and (field := self._declared(value.components[0], depth + 1))
+        ):
+            return Shape((), constructor=None, sequence=(family, field))
         if not value.receiver_type or value.witness or value.data_family:
             return ""
         typ = self.scope._head(value.receiver_type, None)
@@ -217,9 +252,9 @@ class LayoutReader:
         if applied := _resolve(self.scope, self.env, term, UNKNOWN):
             sig = layouts().get(applied.call.name)
             if sig and (parts := operands(sig, *applied)):
-                return substitute(
-                    sig.result, self._solve(applied.call.name, sig, parts, UNKNOWN, depth + 1)
-                )
+                known = self._solve(applied.call.name, sig, parts, UNKNOWN, depth + 1)
+                if result := substitute(sig.result, known):
+                    return result
         return self._declared(subject(self.scope, self.env, term))
 
     def _solve(

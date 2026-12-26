@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 
 from .identifiers import canonical, components, first_component, parent_name
 from .model import Token
@@ -119,6 +119,12 @@ class Declaration:
     # The result may change collection (List → Option) while retaining
     # exactly the same element type. A generic map has no such guarantee.
     element_result: str = ""
+    # Keep the library name across projection, even for unary methods
+    # whose only other parameter is an implicit element type.
+    element_operation: str = ""
+    # A callback's dot projection can wait for an expected type. A fallback
+    # fixes it at a local binding. A declaration closes both kinds of delay.
+    deferred_projection: Literal["method", "fallback"] | None = None
     # Inputs of a returned item, such as Rate in a function returning Option Rate.
     result_element_inputs: Parameters = ()
     # A pattern may select a field containing evidence or data. A collection

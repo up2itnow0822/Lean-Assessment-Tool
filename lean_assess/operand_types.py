@@ -105,6 +105,22 @@ class Application(NamedTuple):
     missing: list[int]
     rest: list[list[Token]]
 
+    def receiver_element(self, owner: str) -> list[Token]:
+        """Read a written input type from the receiver's formal type variables."""
+        target = next(
+            (
+                a.typ
+                for a in self.values
+                if not a.implicit and isinstance(a.typ, Pattern) and a.typ.owner == owner
+            ),
+            None,
+        )
+        if isinstance(target, Pattern) and len(target.args) == 1:
+            return next(
+                (a.term for a in self.values if a.implicit and a.position == target.args[0]), []
+            )
+        return []
+
     def result_type(self, signature: Signature) -> list[Token]:
         """The written type of a returned element, even when two aliases reduce alike."""
         target = signature.result

@@ -15,9 +15,11 @@ from .model import Token
 from .names import Arity, Declaration, Exports, member_owners
 from .operand_types import Application, layouts, match_layout
 from .type_arguments import matched_operands, signature_of
-from .type_terms import CONTAINERS
+from .type_terms import CONTAINERS, ungroup
 from .typed_aliases import called_alias, method_value
 from .value_scope import ValueScope
+
+Reader = Callable[[list[Token]], Declaration]
 
 
 def core_value(scope: ValueScope, value: Declaration) -> Declaration:
@@ -44,26 +46,50 @@ def after_select(
 def _pending(name: str, field: Declaration, missing: list[int]) -> Declaration | None:
     """A grouped or saved getter may receive its nonempty proof or index later."""
     fn = LIBRARY.declarations.get(name)
-    if not field.inputs or not fn or not fn.inputs or max(missing) >= len(fn.inputs):
+    if not field.inputs and not field.receiver_type:
+        return None
+    if not fn or not fn.inputs or max(missing) >= len(fn.inputs):
         return None
     before = tuple(replace(fn.inputs[i], implicit=False, receiver=False) for i in missing)
     return replace(field, inputs=before + field.inputs, arity=Arity(len(before), len(before)))
 
 
+def _fallback(
+    name: str, args: Application, field: Declaration, resolve: Reader | None
+) -> Declaration:
+    """A projected method may wait for the type of a fallback argument."""
+    if not resolve or not field.deferred_projection:
+        return field
+    target = layouts()[name].result
+    for arg in args.values:
+        if arg.implicit or arg.typ != target:
+            continue
+        term = ungroup(arg.term)
+        if not term or term[0].value == "by":
+            continue
+        given = resolve(arg.term)
+        if given.receiver_type and given.inputs == field.inputs and not given.witness:
+            return replace(given, deferred_projection=given.deferred_projection or "fallback")
+    return field
+
+
 def _element_result(
-    scope: ValueScope, env: Exports, value: Declaration, name: str, args: Application
+    scope: ValueScope,
+    env: Exports,
+    value: Declaration,
+    name: str,
+    args: Application,
+    resolve: Reader | None,
 ) -> Declaration | None:
     if written := explicit_alias(scope, env, args.result_type(layouts()[name])):
         value = replace(value, components=(written,))
     field = _field(value, name.rpartition(".")[2])
     if args.missing:
         return None if args.rest else _pending(name, field, args.missing)
-    return after_select(scope, field, args.rest)
+    return after_select(scope, _fallback(name, args, field, resolve), args.rest)
 
 
-def _plain_field(
-    scope: ValueScope, call: Call, resolve: Callable[[list[Token]], Declaration]
-) -> Declaration | None:
+def _plain_field(scope: ValueScope, call: Call, resolve: Reader) -> Declaration | None:
     """Products and lifts do not need a collection signature."""
     owner, _, field = call.name.rpartition(".")
     if sig := signature_of(call.name, None):
@@ -82,16 +108,29 @@ def _plain_field(
     return after_select(scope, _field(receiver, field), rest)
 
 
-def accessor(
-    scope: ValueScope, env: Exports, call: Call, resolve: Callable[[list[Token]], Declaration]
+def _projected_field(
+    scope: ValueScope, env: Exports, call: Call, key: str, resolve: Reader
 ) -> Declaration | None:
+    """An explicitly typed product projection can name the resulting callable."""
+    if key.startswith("Prod.") and (signature := layouts().get(key)):
+        match = match_layout(signature, call, None)
+        if (
+            match
+            and not match.missing
+            and (given := explicit_alias(scope, env, match.result_type(signature)))
+        ):
+            return after_select(scope, given, match.rest)
+    return _plain_field(scope, call._replace(name=key), resolve)
+
+
+def accessor(scope: ValueScope, env: Exports, call: Call, resolve: Reader) -> Declaration | None:
     """Recognize the exact core accessor in prefix notation, including @ applications."""
     key = call.name.removeprefix("_root_.")
     owner, _, field = key.rpartition(".")
     if field not in _FIELDS.get(owner, ()) or not available(scope, env, call.name):
         return None
     if not _element(owner, field):
-        return _plain_field(scope, call._replace(name=key), resolve)
+        return _projected_field(scope, env, call, key, resolve)
     sig = layouts()[key]
     if not (args := match_layout(sig, call, None)):
         return None
@@ -103,7 +142,7 @@ def accessor(
     receiver = core_value(scope, resolve(token))
     if receiver.receiver_type.removeprefix("_root_.") != owner:
         return None
-    return _element_result(scope, env, receiver, key, args)
+    return _element_result(scope, env, receiver, key, args, resolve)
 
 
 def select(
@@ -112,6 +151,7 @@ def select(
     value: Declaration,
     fields: list[str],
     arguments: list[list[Token]],
+    resolve: Reader | None = None,
 ) -> Declaration | None:
     """An ordinary dotted chain and an explicitly grouped one take the same path."""
     if not fields or len(fields) > 24:
@@ -121,11 +161,16 @@ def select(
         if not result or result is _UNKNOWN or result.arity and result.arity.required:
             return None
         value = result
-    return _last(scope, env, value, fields[-1], arguments)
+    return _last(scope, env, value, fields[-1], arguments, resolve)
 
 
 def _last(
-    scope: ValueScope, env: Exports, value: Declaration, path: str, arguments: list[list[Token]]
+    scope: ValueScope,
+    env: Exports,
+    value: Declaration,
+    path: str,
+    arguments: list[list[Token]],
+    resolve: Reader | None = None,
 ) -> Declaration | None:
     if value.receiver_type:
         method = scope._project(value, path)
@@ -141,5 +186,5 @@ def _last(
     if _element(owner, path):
         key = owner + "." + path
         args = match_layout(layouts()[key], Call(key, arguments, False), [])
-        return _element_result(scope, env, receiver, key, args) if args else None
+        return _element_result(scope, env, receiver, key, args, resolve) if args else None
     return after_select(scope, _field(value, path), arguments)

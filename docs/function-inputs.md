@@ -98,6 +98,13 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   A selected function can keep its own parameter names even if its
   fallback calls the same inputs by different names. Read those labels
   on the collection element when you use named arguments.
+* A lookup can take its fallback later. Given the definition
+  `def fetch (xs : List City) := xs.headD`, the expression
+  `fetch rates` still needs a fallback. In
+  `(fetch rates localRate).quote True.intro 6` the fallback is
+  `localRate`, the proof is `True.intro`, and the distance is `6`.
+  [Compare the two routes](guide.md#why-do-the-two-missing-distances-appear-in-different-columns)
+  to see how the element type determines the method and its argument order.
 * A grouped receiver does not always have the same type as the input
   to its left. In `convert xs |>.width`, look up `width` on the
   result of `convert`. A nested `let` or pattern can give `xs` a

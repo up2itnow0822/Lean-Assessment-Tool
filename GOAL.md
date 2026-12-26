@@ -1283,3 +1283,35 @@ intermediate candidates, the review findings and the regression studies.
   both readers found the correct error and method in every example.
   Full checks, the library comparison and independent reviews of this
   revision are open.
+
+- 2026-12-26 — Held `caf90e6` after four independent code findings and
+  three security findings. Two function types can accept the same
+  arguments but give different meanings to a method call. We could
+  flag the proof and miss the distance. We also lost the order of
+  fields inside some records selected from a collection.
+- Added 158 fare examples and 45 record examples. In [the two
+  routes](docs/guide.md#why-do-the-two-missing-distances-appear-in-different-columns)
+  both readers now identify the distances at line 11, column 57
+  and line 12, column 41. Lean checks the repaired fares of 8 and
+  28. Both readers find the same direct methods in the report.
+- Compared 740 expressions with Lean's inferred types. In a separate
+  exercise we used each of the first 516 expressions in three call
+  forms. Lean accepted 1,343 of the 1,548 calls. For every accepted
+  call both readers located the missing amount, kept the proof
+  private in five exports and cleared the error on repair. A further
+  204 calculations checked helpers that can take a fallback later.
+  We found and corrected 18 mistakes in the first reading of those
+  examples. The cases exercise related variations of the same rules.
+- A lookup returning a record could also wait for its fallback.
+  In a five-fare trial the source reader missed three errors. Checked
+  540 calls involving lists, arrays, options and vectors. Lean accepted
+  the repaired results. Parentheses on the getter still changed
+  36 reports. After preserving the remaining input slots, both
+  readers located all 540 missing amounts and the correct methods.
+- The independent examples on the development build covered
+  35 files per reader, 875 missing inputs, 768 checks and four
+  references to a process API in data. Both readers agreed on all
+  5,432 direct references. The full Anvil quality scan passed on
+  378 files. After timeouts, three Pyright workers completed all
+  367 Python files within the same time limit. The packaged build
+  still needs verification, independent reviews and protected checks.
