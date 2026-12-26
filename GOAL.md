@@ -1091,3 +1091,20 @@ intermediate candidates, the review findings and the regression studies.
   caught three missing term starters. Require each example in both
   readers, proof edits across all five exports, Lean's complete starter
   inventory, equivalent named array updates and fresh independent reviews.
+- 2026-12-26 — Held the twenty-seventh archive. Both reviewers requested
+  changes. A selected function with renamed parameters could exchange
+  a proof with a price. A missing number in a finite bound could escape
+  the regression gate, and a callback in a type could expose proof text.
+  Renaming an unrelated theorem could change an earlier dependency.
+  Four tests also found a method chosen through a duplicate name.
+  Require both readers to agree on all returned examples, gate new
+  missing values, preserve private proof edits across the five exports
+  and respect declaration order. Require two new independent reviews.
+- 2026-12-26 — Rechecked 102 unfinished inputs in type bounds and
+  short functions. Source and trusted review found every labelled site
+  and cleared each after repair. The previous and current versions of
+  the reader agreed on 64,035 distinct type expressions. The separate
+  source comparisons found no missed labels over 12,586 expressions,
+  8,972 branches and two additional sets of 13,827 and 3,360 cases.
+  Forty-one scope, import and dependency tests passed. These checks
+  do not replace independent review of the packaged revision.

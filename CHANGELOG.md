@@ -6,6 +6,10 @@
   Filter by visibility, trace direct local references in either direction
   and return to the same link. Open a declaration in a live working copy.
   Saved JSON and standalone reports remain read-only.
+- Check numbers used in finite bounds, including named arguments and
+  callbacks. Keep proofs out of the report when a branch chooses a
+  function with different parameter names. Respect declaration order
+  and leave a method unresolved when its receiver has duplicate definitions.
 - Distinguish local binders, method calls, name literals and checked names.
   In trusted mode, match Lean's same-file constants to surviving program
   tokens. Keep explicitly shown evidence and local proof edits out of the
