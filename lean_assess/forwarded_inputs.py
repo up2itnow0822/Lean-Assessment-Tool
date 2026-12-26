@@ -6,15 +6,16 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
 from .application_terms import application_groups
-from .applications import Signature
 from .call_values import Value, choice, remaining
 from .case_terms import alternatives
+from .domain_names import local_indices
 from .identifiers import canonical
 from .model import Token
-from .names import Parameter, Parameters
+from .names import Exports, Parameter, Parameters, Signature
 from .signature_terms import annotated, pieces
 from .type_arguments import matched_operands, partition_arguments
 from .type_terms import group_indices, local_binding, matching_pairs
+from .value_scope import ValueScope
 
 
 @dataclass
@@ -89,6 +90,27 @@ class Forwarded:
         if named or next(positional, None):
             return Value()
         return self._read(value, role, depth)
+
+
+def infer_lambda(
+    scope: ValueScope,
+    local: Exports,
+    slots: Parameters,
+    body: list[Token],
+    callee: Callable[[list[list[Token]], int], Value],
+    depth: int = 0,
+) -> Parameters:
+    """Only the unshadowed uses of these binders can establish their roles."""
+    hidden = {body[i].start for i in local_indices(body, matching_pairs(body))}
+
+    def bound(t: Token) -> bool:
+        return t.kind == "ident" and t.start not in hidden
+
+    def identity(t: Token) -> bool:
+        name = canonical(t.value)
+        return name in {"id", "_root_.id"} and scope.operation(name, local) == "id"
+
+    return Forwarded(bound, identity, callee).infer(slots, body, depth)
 
 
 def _label(t: Token) -> str:

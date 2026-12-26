@@ -313,7 +313,9 @@ class Resolution:
         receiver = local.get(first) if local else None
         if not receiver and (bound := self.section_variable(first)):
             receiver = bound.declaration
-        if receiver and name != first:
+        if receiver:
+            if name == first:
+                return receiver.operation
             return self.field_operation(receiver, name[len(first) + 1 :])
         if decl := self._find(name, None):
             return decl.operation

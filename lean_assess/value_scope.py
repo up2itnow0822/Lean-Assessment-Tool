@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from dataclasses import replace
 
 from .application_terms import Call, application
@@ -12,7 +13,15 @@ from .names import Arity, Declaration, Exports, Parameters
 from .open_scope import OpenScope
 from .syntax import outer_indices
 from .type_arguments import matched_operands, result_operands, signature_of
-from .type_terms import atoms, codomain, group_indices, matching_pairs, projection_name, ungroup
+from .type_terms import (
+    Binding,
+    atoms,
+    codomain,
+    group_indices,
+    matching_pairs,
+    projection_name,
+    ungroup,
+)
 
 
 def literal_type(scope: OpenScope, array: bool) -> Declaration | None:
@@ -41,7 +50,7 @@ def _arguments(tokens: list[Token]) -> int | None:
     return len(args)
 
 
-def _whole_application(term: list[Token], decl: Declaration) -> bool:
+def whole_application(term: list[Token], decl: Declaration) -> bool:
     """A proof operand of a pipe, rewrite or tuple has a different result."""
     if len(term) == 1:
         return True
@@ -78,7 +87,23 @@ def _matching_family(alias: Declaration, target: Declaration) -> bool:
     return (alias.data_family and target.data_family) or (alias.predicate and target.predicate)
 
 
-class ValueScope(OpenScope):
+class ValueScope(OpenScope, ABC):
+    """Operations a value reader needs from the enclosing type environment."""
+
+    @abstractmethod
+    def role(self, domain: list[Token], local: Exports) -> bool | None: ...
+
+    @abstractmethod
+    def binding(self, typ: list[Token], binders: Exports) -> Declaration: ...
+
+    @abstractmethod
+    def binding_result(
+        self, parts: Binding, binders: Exports | None, depth: int
+    ) -> tuple[list[Token], Exports | None]: ...
+
+    @abstractmethod
+    def proposition(self, tokens: list[Token], binders: Exports | None = None) -> bool: ...
+
     def _receiver(self, decl: Declaration, typ: list[Token]) -> Declaration:
         """Remember a nominal return type for a later field or method lookup."""
         if typ and not decl.predicate and (result := codomain(typ)):
@@ -222,7 +247,7 @@ class ValueScope(OpenScope):
         if len(term) == 1 and name not in local and (bound := self.section_variable(name)):
             return bound.proof is True
         decl = self._head(name, local)
-        return decl.witness and _whole_application(term, decl)
+        return decl.witness and whole_application(term, decl)
 
     def proof_constant(self, name: str, local: Exports) -> bool:
         """A known proof spelling is only a fallback after lexical lookup."""

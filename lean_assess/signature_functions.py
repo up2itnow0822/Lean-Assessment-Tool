@@ -19,8 +19,8 @@ from .call_groups import function_alias
 from .call_values import UNKNOWN, Value, callback_signature, choice, component, remaining
 from .case_terms import alternatives, separate
 from .case_values import declared, introductions, projected, subject
-from .domain_names import DOMAIN_LIMIT, local_indices
-from .forwarded_inputs import Forwarded, section
+from .domain_names import DOMAIN_LIMIT
+from .forwarded_inputs import infer_lambda, section
 from .identifiers import canonical, first_component
 from .input_roles import explicit_inputs, lambda_binders, local_inputs
 from .model import Token
@@ -99,17 +99,8 @@ def _lambda(
     slots, local = local_inputs(scope, fields, env)
     if not slots:
         return Value()
-    hidden = {body[i].start for i in local_indices(body, matching_pairs(body))}
-
-    def bound(t: Token) -> bool:
-        return t.kind == "ident" and t.start not in hidden
-
-    def identity(t: Token) -> bool:
-        name = canonical(t.value)
-        return name in {"id", "_root_.id"} and scope.operation(name, local) == "id"
-
-    forward = Forwarded(bound, identity, _resolve(scope, local, depth))
-    return Value(Signature(forward.infer(slots, body, depth)))
+    inputs = infer_lambda(scope, local, slots, body, _resolve(scope, local, depth), depth)
+    return Value(Signature(inputs))
 
 
 def _let(scope: PropNames, env: Exports, binding: Binding, depth: int) -> Value:

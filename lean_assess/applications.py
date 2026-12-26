@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 from .atoms import atom_end
 from .local_scopes import LocalScopes
-from .names import Parameters
+from .names import Signature as Signature
 from .records import Projection
 from .recursive_layout import Scope
 from .syntax import FUN_ARROWS
@@ -20,14 +18,6 @@ HEAD |= {"|||", "&&&", "^^^", "<<<", ">>>", "^"}
 HEAD |= {"if", "bif", "unless", "match", "match?", "from", "while", "in", "do", "refine"}
 HEAD |= {"<-", "|>", "$", "!", "¬", "=", "≠", ">=", "<=", "∧", "∨", "∈", "::"}
 STOP = {"by", "do", "if", "then", "else", "fun", "λ", "match", "with", "let", "have"}
-
-
-@dataclass(frozen=True, slots=True)
-class Signature:
-    """The ordinary argument positions in one explicitly typed call."""
-
-    inputs: Parameters
-    proves: bool = False
 
 
 BOUNDARY = FUN_ARROWS | {

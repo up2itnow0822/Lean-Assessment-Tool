@@ -4,18 +4,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .applications import Signature
 from .call_groups import Supplied
 from .input_links import as_value
 from .input_roles import function_inputs
 from .model import Token
-from .names import Exports, Parameters
-from .prop_types import PropNames
+from .names import Exports, Parameters, Signature
 from .type_arguments import partition_arguments
+from .value_scope import ValueScope
 
 
 def callback_signature(
-    typ: list[Token], props: PropNames, local: Exports, prefix: Parameters = ()
+    typ: list[Token], props: ValueScope, local: Exports, prefix: Parameters = ()
 ) -> Signature | None:
     """Resolve the result type after the written parameters of a local helper."""
     rest, result = function_inputs(props, typ, local)

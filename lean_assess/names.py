@@ -113,6 +113,14 @@ PatternFields = tuple[tuple[str, str, Parameters], ...]
 
 
 @dataclass(frozen=True, slots=True)
+class Signature:
+    """The ordinary argument positions in one explicitly typed call."""
+
+    inputs: Parameters
+    proves: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class Declaration:
     predicate: bool
     protected: bool = False

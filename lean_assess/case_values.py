@@ -29,7 +29,7 @@ from .names import Declaration, Exports, TypeArguments
 from .prop_types import DATA_TYPES, PropNames
 from .signature_terms import Call, annotated, application, tactic_result
 from .type_arguments import matched_operands, result_operands, signature_of
-from .type_terms import local_binding, matching_pairs, ungroup
+from .type_terms import group_indices, local_binding, matching_pairs, ungroup
 
 
 def declared(
@@ -288,6 +288,16 @@ def _receiver_end(term: list[Token], pairs: dict[int, int]) -> int:
     return end
 
 
+def _piped_method(scope: PropNames, term: list[Token], pairs: dict[int, int]) -> int:
+    """In xs.map f |>.map g the whole application is the second receiver."""
+    if not any(t.value == "|>" for t in term) or scope.notation.defines("|"):
+        return 0
+    for i in reversed(group_indices(term, pairs, 0, len(term))):
+        if term[i].value == "|>":
+            return i if i + 2 < len(term) and term[i + 1].value == "." else 0
+    return 0
+
+
 def projected(
     scope: PropNames, env: Exports, term: list[Token], depth: int = 0
 ) -> Declaration | None:
@@ -299,6 +309,8 @@ def projected(
     pairs = matching_pairs(term)
     if any(t.value == "[" for t in term) and (result := _indexed(scope, env, term, pairs, depth)):
         return result
+    if pipe := _piped_method(scope, term, pairs):
+        return _chain(scope, env, term[:pipe] + term[pipe + 1 :], pipe, depth)
     end = _receiver_end(term, pairs)
     if end + 1 < len(term) and term[end].value == ".":
         return _chain(scope, env, term, end, depth)

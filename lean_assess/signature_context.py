@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .application_terms import Call
+from .application_terms import Call, application
 from .call_groups import function_alias
 from .case_values import subject
 from .identifiers import canonical, first_component
@@ -15,6 +15,7 @@ from .resolution import PRIMITIVES
 from .signature_functions import typed_callback
 from .type_arguments import matched_operands
 from .type_terms import matching_pairs, ungroup
+from .value_scope import whole_application
 
 # The Lean classes for order and membership take values in Type, not
 # arbitrary Sorts. A proof may still occur inside one of those values.
@@ -80,6 +81,18 @@ def consumed(scope: PropNames, term: list[Token]) -> list[Token]:
     return []
 
 
+def _known_result(scope: PropNames, owner: Declaration, local: Exports, inner: list[Token]) -> bool:
+    if not owner.receiver_type:
+        return False
+    # A local value can itself be callable. When only the name of a
+    # function type is known, (f s).run need not be a method on that type.
+    call = application(inner)
+    if call and call.args and owner is local.get(call.name):
+        result = scope._head(owner.receiver_type, None)
+        return not result.function_domain and whole_application(inner, owner)
+    return not owner.arity or owner.arity.accepts(0)
+
+
 def _group(
     scope: PropNames, local: Exports, term: list[Token], receivers: dict[int, Declaration]
 ) -> Token | None:
@@ -91,7 +104,7 @@ def _group(
         return inner[0]
     if len(inner) <= 96:
         owner = subject(scope, local, term[: end + 1])
-        if owner.receiver_type and (not owner.arity or owner.arity.accepts(0)):
+        if _known_result(scope, owner, local, inner):
             receivers[term[0].start] = owner
     return None
 

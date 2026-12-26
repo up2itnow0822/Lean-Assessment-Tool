@@ -12,8 +12,9 @@ from .identifiers import canonical, first_component, parent_name
 from .input_links import as_value
 from .input_roles import InputScope, function_inputs
 from .library import LIBRARY
+from .mapped_types import mapped_inputs
 from .model import Token
-from .names import Declaration, Exports
+from .names import Declaration, Exports, Parameters
 from .type_arguments import matched_operands
 from .type_ascriptions import ascribed_domain, shown_domain
 from .type_terms import matching_pairs, ungroup
@@ -115,14 +116,6 @@ _MAP = {
 }
 
 
-def _identity(scope: ValueScope, local: Exports, arg: list[Token]) -> bool:
-    term = ungroup(arg)
-    if len(term) != 1 or term[0].kind != "ident":
-        return False
-    name = canonical(term[0].value)
-    return name in {"id", "_root_.id"} and scope.operation(name, local) == "id"
-
-
 def _named_or_literal(scope: ValueScope, local: Exports, value: list[Token]) -> Declaration | None:
     term = ungroup(value)
     if len(term) == 1 and term[0].kind == "ident":
@@ -142,19 +135,24 @@ def _receiver(
     call: Call,
     method: Declaration,
     owner: Declaration | None,
-) -> list[Token] | None:
-    """An empty argument denotes a receiver already supplied by dot notation."""
+) -> tuple[list[Token], list[Token]] | None:
+    """Resolve the receiver and any type-changing mapper separately."""
     slots = scope.call(call.name, local) if owner is None else scope.method(owner, call.name)
     if not slots:
-        return _unary_input(call, method)
+        value = _unary_input(call, method)
+        return (value, []) if value else None
     if not complete_application(slots, call.args, call.explicit):
         return None
     matched = list(matched_operands(slots, call.args, call.explicit))
-    if not method.element_result and not any(
-        _identity(scope, local, arg) for p, arg in matched if not p.implicit and not p.receiver
-    ):
-        return None
-    return next((arg for p, arg in matched if p.receiver), [])
+    value = next((arg for p, arg in matched if p.receiver), [])
+    if method.element_result:
+        return value, []
+    mapper = next((arg for p, arg in matched if not p.implicit and not p.receiver), [])
+    return (value, mapper) if mapper else None
+
+
+def _inputs(owner: Declaration | None) -> Parameters:
+    return owner.components[0].inputs if owner and owner.components else ()
 
 
 def transformed(
@@ -164,11 +162,7 @@ def transformed(
     method: Declaration,
     owner: Declaration | None = None,
 ) -> Declaration | None:
-    """Propagate the stored function only when Lean guarantees the same element.
-
-    A map may change the type. Only the standard identity is transparent.
-    The method must be fully applied, including any non-default arguments.
-    """
+    """Read the element type produced by a fully applied library method."""
     result = method.element_result or _MAP.get(id(method))
     if not result:
         return None
@@ -176,13 +170,17 @@ def transformed(
         return Declaration(
             False, data_result=True, receiver_type=result, components=method.components
         )
-    value = _receiver(scope, local, call, method, owner)
-    if value is None:
+    if not (parts := _receiver(scope, local, call, method, owner)):
         return None
+    value, mapper = parts
     if value:
         owner = _named_or_literal(scope, local, value)
     elif owner is None:
         owner = scope._head(parent_name(call.name), local)
-    if not owner or not owner.components or not owner.components[0].inputs:
-        return None
-    return Declaration(False, data_result=True, receiver_type=result, components=owner.components)
+    inputs = _inputs(owner)
+    if mapper:
+        inputs = mapped_inputs(scope, local, mapper, inputs)
+    # A map can produce a non-callable value. The collection type is
+    # still known, so a following .getD can be read in its own scope.
+    items = (Declaration(False, inputs=inputs),) if inputs else ()
+    return Declaration(False, data_result=True, receiver_type=result, components=items)
