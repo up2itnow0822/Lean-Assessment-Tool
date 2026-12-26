@@ -230,6 +230,36 @@ class ValueScope(OpenScope):
             return decl.arity
         return None
 
+    def core_witness(self, name: str, local: Exports) -> Declaration | None:
+        """Recognize the standard True constructor only after lexical lookup."""
+        if name.removeprefix("_root_.") not in {"trivial", "True.intro"}:
+            return None
+        if (
+            name in local
+            or self.section_variable(name)
+            or self._find(name, None)
+            or not self.proof_constant(name, local)
+        ):
+            return None
+        return Declaration(False, receiver_type="_root_.True", witness=True, arity=Arity(0, 0))
+
+    def _updated(self, body: list[Token], local: Exports | None, count: int) -> str:
+        """Only a complete application of a type-preserving method returns its owner."""
+        name = canonical(body[0].value)
+        if "." not in name:
+            return ""
+        first = first_component(name)
+        receiver = local.get(first) if local and name != first else None
+        target = self._head(name, local, count)
+        if not target.returns_receiver:
+            return ""
+        inputs = self.method(receiver, name[len(first) + 1 :]) if receiver else target.inputs
+        visible = [slot for slot in inputs if not slot.implicit]
+        required = sum(not slot.defaulted for slot in visible)
+        if not required <= count <= len(visible):
+            return ""
+        return receiver.receiver_type if receiver else "_root_." + parent_name(name)
+
     def _alias_inputs(
         self, rhs: list[Token], local: Exports | None
     ) -> tuple[Arity | None, bool, str]:
@@ -243,6 +273,10 @@ class ValueScope(OpenScope):
         if args is None:
             return None, False, ""
         name = canonical(body[0].value)
+        if not args and (proof := self.core_witness(name, local or {})):
+            return proof.arity, False, proof.receiver_type
+        if owner := self._updated(body, local, args):
+            return Arity(0, 0), False, owner
         # A method reference already supplies the receiver.
         if local and first_component(name) in local and name not in local:
             return None, False, ""

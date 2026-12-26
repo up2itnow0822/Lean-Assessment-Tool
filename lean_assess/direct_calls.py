@@ -82,9 +82,13 @@ class DirectCalls(FunctionValues):
         for i, member, label, receiver in Receivers(self.n).grouped_receivers(start):
             if receiver is None:
                 self.grouped[i] = label, member + 1
-            elif inputs := self.n.scope_at(i).method(receiver, label):
-                self.grouped[i] = "", member + 1
-                self.ascribed[i] = inputs
+            else:
+                scope = self.n.scope_at(i)
+                if i < member and receiver.witness and scope._projection(receiver, label):
+                    self.n.hide(i, member - 1)
+                if inputs := scope.method(receiver, label):
+                    self.grouped[i] = "", member + 1
+                    self.ascribed[i] = inputs
 
     def _spelling(self, i: int) -> str:
         """A parenthesized receiver and its member can form one name."""

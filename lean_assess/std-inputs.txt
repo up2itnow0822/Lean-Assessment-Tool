@@ -2006,13 +2006,13 @@ Init Array.anyM open names loop
 Init Array.anyM.loop open dddDDDPD α m _ p as stop h j
 Init Array.appendCore open names loop
 Init Array.attach open -> Array
-Init Array.attachWith open dRDP α xs P H
-Init Array.back open dRP α xs h
+Init Array.attachWith open dRDP= α xs P H
+Init Array.back open dRP/001 α xs h
 Init Array.back! open access
 Init Array.back? open -> Option
 Init Array.binSearchAux open ddDDRDDDP α β lt found as k lo hi _
 Init Array.compareLex open names go
-Init Array.eraseIdx open dRDP α xs i h
+Init Array.eraseIdx open dRDP/0001= α xs i h
 Init Array.eraseReps open -> Array
 Init Array.extract open names loop
 Init Array.findIdx? open names loop
@@ -2027,7 +2027,7 @@ Init Array.getEvenElems open -> Array
 Init Array.getInternal open dRDP α a i h
 Init Array.getLit open ddRDPP α n xs i h₁ h₂
 Init Array.getSepElems open -> Array
-Init Array.insertIdx open dRDDP α as i a _
+Init Array.insertIdx open dRDDP/00001= α as i a _
 Init Array.isEqvAux open dRDPDDP α xs ys hsz p i _
 Init Array.isPrefixOfAux open ddRDPD α _ as bs hle i
 Init Array.lex open names go
@@ -2041,19 +2041,19 @@ Init Array.min protected ddRP α _ arr h
 Init Array.min? protected -> Option
 Init Array.ofFn open names go
 Init Array.ofFn.go open ddDDDP α n f acc i _
-Init Array.pmap open dddDRP α β P f xs H
-Init Array.pmapImpl open dddDRP α β P f xs H
+Init Array.pmap open dddDRP= α β P f xs H
+Init Array.pmapImpl open dddDRP= α β P f xs H
 Init Array.pop open -> Array
-Init Array.qpartition open ddDDDDPPP α n as lt lo hi w hlo hhi
+Init Array.qpartition open ddDDDDPPP/000000111 α n as lt lo hi w hlo hhi
 Init Array.qsortOrd open -> Array
 Init Array.reduceOption open -> Array
 Init Array.reverse open -> Array
 Init Array.reverse open names loop
-Init Array.set open dRDDP α xs i v h
+Init Array.set open dRDDP/00001= α xs i v h
 Init Array.size open -> Nat
-Init Array.swap open dRDDPP α xs i j hi hj
-Init Array.swapAt open dRDDP α xs i v hi
-Init Array.toArrayLit open dRDP α xs n hsz
+Init Array.swap open dRDDPP/000011= α xs i j hi hj
+Init Array.swapAt open dRDDP/00001 α xs i v hi
+Init Array.toArrayLit open dRDP= α xs n hsz
 Init Array.toList open -> List
 Init Array.toListImpl open -> List
 Init Array.toListLitAux open dRDPDPD α xs n hsz i _ _
@@ -2061,7 +2061,7 @@ Init Array.toListRev open -> List
 Init Array.toVector open -> Vector
 Init Array.uget open dRDP α xs i h
 Init Array.unattach open -> Array
-Init Array.uset open dRDDP α xs i v h
+Init Array.uset open dRDDP= α xs i v h
 Init Array.usize open -> USize
 Init BEq open names beq mk ofOrd
 Init BaseIO open names asTask bindTask chainTask map mapTask mapTasks toEIO toIO
@@ -2088,23 +2088,23 @@ Init BitVec.DivModState open names Lawful Poised init lawful_init toNat_shiftRig
 Init BitVec.DivModState.Lawful open names hw
 Init BitVec.aandRec open dRDDP w x y s hs
 Init BitVec.abs protected -> BitVec
-Init BitVec.cast protected ddPR n m eq x
+Init BitVec.cast protected ddPR= n m eq x
 Init BitVec.clz open -> BitVec
 Init BitVec.clz open names log2Aux
 Init BitVec.clzFast open -> BitVec
 Init BitVec.cpop open -> BitVec
-Init BitVec.cpopLayer open dddRDP len w iterNum oldLayer newLayer hold
+Init BitVec.cpopLayer open dddRDP= len w iterNum oldLayer newLayer hold
 Init BitVec.cpopRec open -> BitVec
 Init BitVec.cpopTree open -> BitVec
 Init BitVec.ctz open -> BitVec
-Init BitVec.extractAndExtendAux open dDDRDP w k len x acc hle
+Init BitVec.extractAndExtendAux open dDDRDP= w k len x acc hle
 Init BitVec.flattenList open names toNatAux
 Init BitVec.neg protected -> BitVec
 Init BitVec.not protected -> BitVec
 Init BitVec.ofNatLT protected dDP w i p
 Init BitVec.resRec open dRDDPP w x y s hs hslt
 Init BitVec.reverse open -> BitVec
-Init BitVec.setWidth' open ddPR n w le x
+Init BitVec.setWidth' open ddPR= n w le x
 Init BitVec.toFin open -> Fin
 Init BitVec.toHex protected -> String
 Init BitVec.toInt protected -> Int
@@ -2133,7 +2133,7 @@ Init ByteArray.Iterator.curr open -> UInt8
 Init ByteArray.Iterator.curr' open RP it h
 Init ByteArray.Iterator.idx open -> Nat
 Init ByteArray.Iterator.next open -> ByteArray.Iterator
-Init ByteArray.Iterator.next' open RP it _
+Init ByteArray.Iterator.next' open RP= it _
 Init ByteArray.Iterator.pos open -> Nat
 Init ByteArray.Iterator.prev open -> ByteArray.Iterator
 Init ByteArray.Iterator.remainingBytes open -> Nat
@@ -2147,25 +2147,25 @@ Init ByteArray.foldlMUnsafe open names fold
 Init ByteArray.forIn open names loop
 Init ByteArray.forIn.loop open dddDDDPD β m _ as f i h b
 Init ByteArray.forInUnsafe open names loop
-Init ByteArray.get open RDP a i h
+Init ByteArray.get open RDP/001 a i h
 Init ByteArray.get! open access
 Init ByteArray.getAsNat! open names go
 Init ByteArray.iter open -> ByteArray.Iterator
 Init ByteArray.markLinear open -> ByteArray
 Init ByteArray.mkIterator open -> ByteArray.Iterator
 Init ByteArray.quote open -> String
-Init ByteArray.set open RDDP a i _ h
+Init ByteArray.set open RDDP/0001= a i _ h
 Init ByteArray.size open -> Nat
 Init ByteArray.toList open -> List
 Init ByteArray.toList open names loop
-Init ByteArray.uget open RDP a i h
-Init ByteArray.ugetUInt16LE open RDP a i h
-Init ByteArray.ugetUInt32LE open RDP a i h
-Init ByteArray.ugetUInt64LE open RDP a i h
-Init ByteArray.uset open RDDP a i _ h
-Init ByteArray.usetUInt16LE open RDDP a i v _
-Init ByteArray.usetUInt32LE open RDDP a i v _
-Init ByteArray.usetUInt64LE open RDDP a i v _
+Init ByteArray.uget open RDP/001 a i h
+Init ByteArray.ugetUInt16LE open RDP/001 a i h
+Init ByteArray.ugetUInt32LE open RDP/001 a i h
+Init ByteArray.ugetUInt64LE open RDP/001 a i h
+Init ByteArray.uset open RDDP/0001= a i _ h
+Init ByteArray.usetUInt16LE open RDDP/0001= a i v _
+Init ByteArray.usetUInt32LE open RDDP/0001= a i v _
+Init ByteArray.usetUInt64LE open RDDP/0001= a i v _
 Init ByteArray.usize open -> USize
 Init ByteArray.utf8Decode? open -> Option
 Init ByteArray.utf8Decode? open names go
@@ -2262,9 +2262,9 @@ Init Fin.Internal protected names ofNat
 Init Fin.Internal.ofNat protected DPD n hn a
 Init Fin.NatCast open names instNatCast
 Init Fin.NatCast.instNatCast open Dp n _
-Init Fin.cast protected ddPR n m eq i
-Init Fin.castLE open ddPR n m h i
-Init Fin.castLT open ddRP n m i h
+Init Fin.cast protected ddPR= n m eq i
+Init Fin.castLE open ddPR= n m h i
+Init Fin.castLT open ddRP= n m i h
 Init Fin.castSucc open -> Fin
 Init Fin.foldl open names loop
 Init Fin.foldr open names loop
@@ -2278,11 +2278,11 @@ Init Fin.intCast open dpD n _ a
 Init Fin.log2 open -> Fin
 Init Fin.mk open dDP n val isLt
 Init Fin.ofNat protected DpD n _ a
-Init Fin.pred open dRP n i h
+Init Fin.pred open dRP= n i h
 Init Fin.rev open -> Fin
 Init Fin.reverseInduction open names go
 Init Fin.reverseInduction.go open ddDDDPPD n motive cast i j h h2 x
-Init Fin.subNat open dDRP n m i h
+Init Fin.subNat open dDRP= n m i h
 Init Fin.succ open -> Fin
 Init Fin.toNat protected -> Nat
 Init Fin.val open -> Nat
@@ -2297,7 +2297,7 @@ Init Float.Model.Format.exponentBits open -> Nat
 Init Float.Model.Format.mantissaBits open -> Nat
 Init Float.Model.Format.mantissaBitsWithoutImplicit open -> Nat
 Init Float.Model.Format.minExponent open -> Int
-Init Float.Model.Format.mk open DPDP mantissaBitsWithoutImplicit hm exponentBits he
+Init Float.Model.Format.mk open DPDP/0101 mantissaBitsWithoutImplicit hm exponentBits he
 Init Float.Model.Format.numBits open -> Nat
 Init Float.Model.UnpackedFloat open names Accuracy ExtendedMantissa Sign abs accuracyOfFraction add decreaseExponent div divCore finite fma infinity isFinite isInf isNaN maximum maximumNumber minimum minimumNumber mul neg normalize notANumber ofISize ofInt ofInt16 ofInt32 ofInt64 ofInt8 ofNat ofScientific ofUInt16 ofUInt32 ofUInt64 ofUInt8 ofUSize pack packComponents packedInfinity packedNaN packedZero round roundToInt roundWithAccuracy shiftToExponent shiftToTargetExponent sqrt sqrtCore sub toISize toInt toInt16 toInt32 toInt64 toInt8 toUInt16 toUInt32 toUInt64 toUInt8 toUSize unpack unpackExponent unpackMantissa unpackSign zero
 Init Float.Model.UnpackedFloat protected names beq compare le lt
@@ -2337,15 +2337,15 @@ Init Float32.toUSize open -> USize
 Init FloatArray open names data empty emptyWithCapacity foldl foldlM foldlMUnsafe forInUnsafe get get! get? isEmpty markLinear mk propagateMark push set set! size toList uget uset usize
 Init FloatArray protected names forIn
 Init FloatArray.data open -> Array
-Init FloatArray.get open RDP ds i h
+Init FloatArray.get open RDP/001 ds i h
 Init FloatArray.get! open access
 Init FloatArray.instBEq open names beq
 Init FloatArray.markLinear open -> FloatArray
-Init FloatArray.set open RDDP ds i _ h
+Init FloatArray.set open RDDP/0001= ds i _ h
 Init FloatArray.size open -> Nat
 Init FloatArray.toList open -> List
 Init FloatArray.uget open RDP a i _
-Init FloatArray.uset open RDDP a i _ h
+Init FloatArray.uset open RDDP/0001= a i _ h
 Init FloatArray.usize open -> USize
 Init ForIn open names forIn mk toArray toList
 Init ForIn' open names forIn' mk
@@ -2436,7 +2436,7 @@ Init IO.TaskState protected names toString
 Init IO.TaskState.toString protected -> String
 Init IO.instOrdTaskState open names ord
 Init IO.instReprTaskState open names repr
-Init IO.waitAny' open dDP α tasks h
+Init IO.waitAny' open dDP/001 α tasks h
 Init ISize open names decEq decLe decLt instNeg instOfNat instOrd instRxcHasSize instRxiHasSize instRxoHasSize maxValue minValue ofBitVec ofInt ofIntClamp ofIntLE ofIntTruncate ofNat ofUSize size toBitVec toBitVec32 toBitVec64 toFloat toFloat32 toInt toInt16 toInt32 toInt64 toInt8 toNatClampNeg toUSize
 Init ISize protected names abs add complement div land le lor lt mod mul neg pow shiftLeft shiftRight sub xor
 Init ISize.abs protected -> ISize
@@ -2476,7 +2476,7 @@ Init Int.Internal.Linear.instBEqPoly open names beq
 Init Int.NonNeg open names mk
 Init Int.Nonneg open names num_cert
 Init Int.add_of_le open ddP a b h
-Init Int.divExact protected RDP x y h
+Init Int.divExact protected RDP= x y h
 Init Int.dvdProdDvdOfDvdProd open dddP k m n h
 Init Int.natAbs open -> Nat
 Init Int.natAbs_k protected -> Nat
@@ -2732,9 +2732,9 @@ Init Lean.Grind.Ring open names intCast mk toAddCommGroup toIntModule toNeg toSe
 Init Lean.Grind.Ring.OfSemiring open names Q add intCast mul natCast neg npow nsmul ofSemiring r sub toQ zsmul
 Init Lean.Grind.Ring.OfSemiring.Q open names liftOn₂ mk
 Init Lean.Grind.Ring.OfSemiring.Q.liftOn₂ open dddRDDP α _ β q₁ q₂ f h
-Init Lean.Grind.Ring.mk open ddddddPPPPPP α toSemiring toNeg toSub intCast zsmul neg_add_cancel sub_eq_add_neg neg_zsmul zsmul_natCast_eq_nsmul intCast_ofNat intCast_neg
+Init Lean.Grind.Ring.mk open ddddddPPPPPP/000000000111 α toSemiring toNeg toSub intCast zsmul neg_add_cancel sub_eq_add_neg neg_zsmul zsmul_natCast_eq_nsmul intCast_ofNat intCast_neg
 Init Lean.Grind.Semiring open names mk natCast npow nsmul ofNat toAdd toMul toNatModule
-Init Lean.Grind.Semiring.mk open dddddddPPPPPPPPPPPPPPP α toAdd toMul natCast ofNat nsmul npow add_zero add_comm add_assoc mul_assoc mul_one one_mul left_distrib right_distrib zero_mul mul_zero pow_zero pow_succ ofNat_succ ofNat_eq_natCast nsmul_eq_natCast_mul
+Init Lean.Grind.Semiring.mk open dddddddPPPPPPPPPPPPPPP/0000000000000000000111 α toAdd toMul natCast ofNat nsmul npow add_zero add_comm add_assoc mul_assoc mul_one one_mul left_distrib right_distrib zero_mul mul_zero pow_zero pow_succ ofNat_succ ofNat_eq_natCast nsmul_eq_natCast_mul
 Init Lean.Grind.ToInt open names mk
 Init Lean.Grind.instBEqConfig open names beq
 Init Lean.Grind.intro_with_eq open DDDPDP p p' q he h _
@@ -2887,8 +2887,8 @@ Init Lean.Runtime.Big.BigNat.get open RDP a i h
 Init Lean.Runtime.Big.BigNat.mk open DPP bytes size_mod size_le
 Init Lean.Runtime.Big.BigNat.n open -> Nat
 Init Lean.Runtime.Big.BigNat.normalize open -> Lean.Runtime.Big.BigNat
-Init Lean.Runtime.Big.BigNat.set open RDPD a i h v
-Init Lean.Runtime.Big.BigNat.take open RDP a k hk
+Init Lean.Runtime.Big.BigNat.set open RDPD= a i h v
+Init Lean.Runtime.Big.BigNat.take open RDP= a k hk
 Init Lean.Runtime.Big.BigNat.topNonzero open RDP a k hk
 Init Lean.Runtime.Big.BigNat.usize open -> USize
 Init Lean.Runtime.Big.BigNat.zeros open DP k h
@@ -2985,7 +2985,7 @@ Init List.Perm open names cons nil swap trans
 Init List.Sublist open names cons cons_cons cons₂ slnil
 Init List.asString open -> String
 Init List.attach open -> List
-Init List.attachWith open dRDP α l P H
+Init List.attachWith open dRDP= α l P H
 Init List.countP open names go
 Init List.dropLast open -> List
 Init List.dropLastTR open -> List
@@ -3032,8 +3032,8 @@ Init List.minIdxOn open ddddDRP β α _ _ f xs h
 Init List.minOn protected ddddDRP β α _ _ f l h
 Init List.modifyTailIdx open names go
 Init List.partition open names loop
-Init List.pmap open dddDRP α β P f l H
-Init List.pmapImpl open dddDRP α β P f l H
+Init List.pmap open dddDRP= α β P f l H
+Init List.pmapImpl open dddDRP= α β P f l H
 Init List.range open names loop
 Init List.range'TR open names go
 Init List.reduceOption open -> List
@@ -3112,7 +3112,7 @@ Init Nat.Internal.SOM.Poly open names add denote insertSorted mul mulMon
 Init Nat.Internal.elimOffset open dDDDPD α a b k h₁ h₂
 Init Nat.div open names go inductionOn
 Init Nat.div.go open DPDDP y hy fuel x hfuel
-Init Nat.divExact protected RDP x y h
+Init Nat.divExact protected RDP= x y h
 Init Nat.dvdProdDvdOfDvdProd open dddP k m n h
 Init Nat.extendedGcd open names go
 Init Nat.instDecidableEqExtendedGcdResult open names decEq
@@ -3158,11 +3158,11 @@ Init Option.Rel open names none some
 Init Option.SomeLTNone open names LE LT
 Init Option.SomeLtNone open names le lt
 Init Option.attach open -> Option
-Init Option.attachWith open dRDP α xs P H
+Init Option.attachWith open dRDP= α xs P H
 Init Option.get open dRP α o _
 Init Option.get! open access
 Init Option.join open -> Option
-Init Option.pmap open dddDRP α β p f o _
+Init Option.pmap open dddDRP= α β p f o _
 Init Option.toArray open -> Array
 Init Option.toList open -> List
 Init Option.unattach open -> Option
@@ -3221,8 +3221,8 @@ Init Rat.ceil protected -> Int
 Init Rat.den open -> Nat
 Init Rat.floor protected -> Int
 Init Rat.maybeNormalize open DDDPPPP num den g dvd_num dvd_den den_nz reduced
-Init Rat.mk' open DDPP num den den_nz reduced
-Init Rat.normalize open DDP num den den_nz
+Init Rat.mk' open DDPP/0011 num den den_nz reduced
+Init Rat.normalize open DDP/011 num den den_nz
 Init Rat.num open -> Int
 Init ReaderT open names mk run tryFinally
 Init ReaderT protected names adapt bind failure orElse pure read
@@ -3333,7 +3333,7 @@ Init Std.Iter.Total.toList open -> List
 Init Std.Iter.Total.toList open dddpR α β _ _ it
 Init Std.Iter.Total.toListRev open -> List
 Init Std.Iter.Total.toListRev open dddpR α β _ _ it
-Init Std.Iter.attachWith open dddRDP α β _ it P h
+Init Std.Iter.attachWith open dddRDP= α β _ it P h
 Init Std.Iter.ensureTermination open -> Std.Iter.Total
 Init Std.Iter.finitelyManySkips open dddpR α β _ _ it
 Init Std.Iter.finitelyManySteps open dddpR α β _ _ it
@@ -3349,7 +3349,7 @@ Init Std.Iter.toListRev open -> List
 Init Std.Iter.toStringArray open -> Array
 Init Std.Iter.toStringList open -> List
 Init Std.Iter.toTake open -> Std.Iter
-Init Std.Iter.toTake open dddpR α β _ _ it
+Init Std.Iter.toTake open dddpR= α β _ _ it
 Init Std.Iter.uLift open -> Std.Iter
 Init Std.IterM open names IsPlausibleIndirectOutput IsPlausibleIndirectSuccessorOf IsPlausibleNthOutputStep IsPlausibleOutput IsPlausibleSkipSuccessorOf IsPlausibleStep IsPlausibleSuccessorOf Partial Step Total all allM allowNontermination any anyM append atIdx? attachWith count count_attachWith count_eq_fold count_eq_forIn count_eq_match_step count_map count_uLift drain ensureTermination filter filterM filterMap filterMapM filterMapWithPostcondition filterWithPostcondition find? findM? findSome? findSomeM? finitelyManySkips finitelyManySkips! finitelyManySteps finitelyManySteps! first? flatMap flatMapAfter flatMapAfterM flatMapM fold foldM inductSkips inductSteps instForIn' instForInOfIteratorLoop instForMOfIteratorLoop internalState isEmpty length map mapM mapWithPostcondition mk mk' nextAtIdx? size step take toArray toIter toList toListRev toTake uLift up_length_toListRev_eq_count up_length_toList_eq_count up_size_toArray_eq_count
 Init Std.IterM.DefaultConsumers open names forIn'
@@ -3390,7 +3390,7 @@ Init Std.IterM.Total.it open -> Std.IterM
 Init Std.IterM.Total.toArray open dddddpR α m β _ _ _ it
 Init Std.IterM.Total.toList open dddddpR α m β _ _ _ it
 Init Std.IterM.Total.toListRev open dddddpR α m β _ _ _ it
-Init Std.IterM.attachWith open dddddRDP α β m _ _ it P h
+Init Std.IterM.attachWith open dddddRDP= α β m _ _ it P h
 Init Std.IterM.ensureTermination open -> Std.IterM.Total
 Init Std.IterM.finitelyManySkips open ddddpR α m β _ _ it
 Init Std.IterM.finitelyManySteps open ddddpR α m β _ _ it
@@ -3400,7 +3400,7 @@ Init Std.IterM.toArray open names RecursionRel go
 Init Std.IterM.toIter open -> Std.Iter
 Init Std.IterM.toListRev open names go
 Init Std.IterM.toTake open -> Std.IterM
-Init Std.IterM.toTake open ddddpR α m β _ _ it
+Init Std.IterM.toTake open ddddpR= α m β _ _ it
 Init Std.IterStep open names done mapIterator skip successor yield
 Init Std.IterStep.successor open -> Option
 Init Std.Iterator open names IsPlausibleStep mk step
@@ -3501,17 +3501,17 @@ Init Std.PRange.UpwardEnumerable.succ open ddpD α _ _ a
 Init Std.PRange.UpwardEnumerable.succMany open ddppDD α _ _ _ n a
 Init Std.Packages open names LinearOrderOfLEArgs LinearOrderOfOrdArgs LinearPreorderOfLEArgs LinearPreorderOfOrdArgs PartialOrderOfLEArgs PreorderOfLEArgs
 Init Std.Packages.LinearOrderOfLEArgs open names max min mk toLinearPreorderOfLEArgs toPartialOrderOfLEArgs
-Init Std.Packages.LinearOrderOfLEArgs.mk open dDPDDPP α toLinearPreorderOfLEArgs le_antisymm min max min_eq max_eq
+Init Std.Packages.LinearOrderOfLEArgs.mk open dDPDDPP/0011111 α toLinearPreorderOfLEArgs le_antisymm min max min_eq max_eq
 Init Std.Packages.LinearOrderOfOrdArgs open names max min mk toLinearPreorderOfOrdArgs
-Init Std.Packages.LinearOrderOfOrdArgs.mk open dDPDDPP α toLinearPreorderOfOrdArgs eq_of_compare min max min_eq max_eq
+Init Std.Packages.LinearOrderOfOrdArgs.mk open dDPDDPP/0011111 α toLinearPreorderOfOrdArgs eq_of_compare min max min_eq max_eq
 Init Std.Packages.LinearPreorderOfLEArgs open names mk ord toPreorderOfLEArgs
-Init Std.Packages.LinearPreorderOfLEArgs.mk open dDDPPP α toPreorderOfLEArgs ord le_total isLE_compare isGE_compare
+Init Std.Packages.LinearPreorderOfLEArgs.mk open dDDPPP/001111 α toPreorderOfLEArgs ord le_total isLE_compare isGE_compare
 Init Std.Packages.LinearPreorderOfOrdArgs open names beq decidableLE decidableLT le lt mk ord
-Init Std.Packages.LinearPreorderOfOrdArgs.mk open dDPDPDDPDDP α ord transOrd le lawfulOrderOrd decidableLE lt lt_iff decidableLT beq beq_iff
+Init Std.Packages.LinearPreorderOfOrdArgs.mk open dDPDPDDPDDP/01111111111 α ord transOrd le lawfulOrderOrd decidableLE lt lt_iff decidableLT beq beq_iff
 Init Std.Packages.PartialOrderOfLEArgs open names mk toPreorderOfLEArgs
-Init Std.Packages.PartialOrderOfLEArgs.mk open dDP α toPreorderOfLEArgs le_antisymm
+Init Std.Packages.PartialOrderOfLEArgs.mk open dDP/001 α toPreorderOfLEArgs le_antisymm
 Init Std.Packages.PreorderOfLEArgs open names beq decidableLE decidableLT le lt mk
-Init Std.Packages.PreorderOfLEArgs.mk open dDDDDPDPPP α le decidableLE lt beq lt_iff decidableLT beq_iff_le_and_ge le_refl le_trans
+Init Std.Packages.PreorderOfLEArgs.mk open dDDDDPDPPP/0111111111 α le decidableLE lt beq lt_iff decidableLT beq_iff_le_and_ge le_refl le_trans
 Init Std.PartialOrderPackage open names mk ofLE toPreorderPackage
 Init Std.PartialOrderPackage.mk open ddP α toPreorderPackage le_antisymm
 Init Std.PlausibleIterStep open names casesOn done skip yield
@@ -3701,7 +3701,7 @@ Init String.Legacy.Iterator open names atEnd curr curr' extract find foldUntil f
 Init String.Legacy.Iterator.curr' open RP it h
 Init String.Legacy.Iterator.i open -> String.Pos.Raw
 Init String.Legacy.Iterator.next open -> String.Legacy.Iterator
-Init String.Legacy.Iterator.next' open RP it h
+Init String.Legacy.Iterator.next' open RP= it h
 Init String.Legacy.Iterator.pos open -> String.Pos.Raw
 Init String.Legacy.Iterator.prev open -> String.Legacy.Iterator
 Init String.Legacy.Iterator.remainingBytes open -> Nat
@@ -3725,27 +3725,27 @@ Init String.Pos.Raw.extract open names go₁ go₂
 Init String.Pos.Raw.get! open access
 Init String.Pos.Raw.get' open DRP s p h
 Init String.Pos.Raw.inc open -> String.Pos.Raw
-Init String.Pos.Raw.next' open DRP s p h
+Init String.Pos.Raw.next' open DRP= s p h
 Init String.Pos.Splits open names mk rotateLeft rotateRight
 Init String.Pos.Splits.rotateLeft open dddddP s p t₁ t₂ t₃ h
 Init String.Pos.Splits.rotateRight open dddddP s p t₁ t₂ t₃ h
 Init String.Pos.byte open dRP s pos h
-Init String.Pos.cast open ddRP s t pos h
+Init String.Pos.cast open ddRP= s t pos h
 Init String.Pos.get open dRP s pos h
 Init String.Pos.get! open access
 Init String.Pos.get? open -> Option
 Init String.Pos.mk open dDP s offset isValid
 Init String.Pos.modify open dRDP s p f hp
-Init String.Pos.next open dRP s pos h
+Init String.Pos.next open dRP= s pos h
 Init String.Pos.next! open -> String.Pos
 Init String.Pos.next? open -> Option
 Init String.Pos.ofCopy open -> String.Slice.Pos
 Init String.Pos.ofEqAppend open dddP s t₁ t₂ h
 Init String.Pos.ofSlice open dddpD s p₀ p₁ h pos
 Init String.Pos.offset open -> String.Pos.Raw
-Init String.Pos.pastModify open dRDP s p f hp
-Init String.Pos.pastSet open dRDP s p c hp
-Init String.Pos.prev open dRP s pos h
+Init String.Pos.pastModify open dRDP= s p f hp
+Init String.Pos.pastSet open dRDP= s p c hp
+Init String.Pos.prev open dRP= s pos h
 Init String.Pos.prev! open -> String.Pos
 Init String.Pos.prev? open -> Option
 Init String.Pos.remainingBytes open -> Nat
@@ -3754,10 +3754,10 @@ Init String.Pos.slice open dRDDPP s pos p₀ p₁ h₁ h₂
 Init String.Pos.sliceFrom open dRDP s p₀ pos h
 Init String.Pos.sliceOrPanic open dRDDp s pos p₀ p₁ h
 Init String.Pos.sliceTo open dRDP s p₀ pos h
-Init String.Pos.toModifyOfLE open dRDDPP s q p f hp hpq
+Init String.Pos.toModifyOfLE open dRDDPP= s q p f hp hpq
 Init String.Pos.toReplaceEnd open dRDP s p₀ pos h
 Init String.Pos.toReplaceStart open dRDP s p₀ pos h
-Init String.Pos.toSetOfLE open dRDDPP s q p c hp hpq
+Init String.Pos.toSetOfLE open dRDDPP= s q p c hp hpq
 Init String.Pos.toSlice open -> String.Slice.Pos
 Init String.Slice open names ByteIterator Pos PosIterator RevByteIterator RevPosIterator RevSplitIterator SplitInclusiveIterator SplitIterator Subslice all any back back? beq blt bytes chars contains copy drop dropEnd dropEndWhile dropPrefix dropPrefix? dropRight dropSuffix dropSuffix? dropWhile endExclusive endPos endsWith eqIgnoreAsciiCase extract find find? findNextPos foldl foldr front front? getUTF8Byte getUTF8Byte! instBEq instLE instLT instMax instMin instOrd intercalate isEmpty isInt isNat join length lines mk pos pos! pos? posGE posGT posLE posLT positions positionsFrom rawEndPos replace replaceEnd replaceStart replaceStartEnd replaceStartEnd! revAll revBytes revChars revFind? revPositions revPositionsFrom revSplit skipPrefix? skipPrefixWhile skipSuffix? skipSuffixWhile slice slice! slice? sliceFrom sliceTo split splitInclusive splitToSubslice startInclusive startPos startsWith str subslice subslice! subsliceFrom take takeEnd takeEndWhile takeRight takeWhile toInt! toInt? toName toNat! toNat? toNatImpl! toString toSubslice trim trimAscii trimAsciiEnd trimAsciiStart trimLeft trimRight utf8ByteSize
 Init String.Slice protected names compare hash
@@ -3807,7 +3807,7 @@ Init String.Slice.Pattern.Model.RevMatchesAt open names mk
 Init String.Slice.Pattern.Model.StrictPatternModel open names mk
 Init String.Slice.Pattern.Model.split protected dDdpdDDP ρ pat _ _ s firstRejected curr hle
 Init String.Slice.Pattern.SearchStep open names cast endPos matched ofSliceFrom rejected startPos
-Init String.Slice.Pattern.SearchStep.cast open ddPR s t hst _
+Init String.Slice.Pattern.SearchStep.cast open ddPR= s t hst _
 Init String.Slice.Pattern.SearchStep.endPos open -> String.Slice.Pos
 Init String.Slice.Pattern.SearchStep.ofSliceFrom open -> String.Slice.Pattern.SearchStep
 Init String.Slice.Pattern.SearchStep.startPos open -> String.Slice.Pos
@@ -3827,41 +3827,41 @@ Init String.Slice.Pos.Splits open names mk rotateLeft rotateRight
 Init String.Slice.Pos.Splits.rotateLeft open dddddP s p t₁ t₂ t₃ h
 Init String.Slice.Pos.Splits.rotateRight open dddddP s p t₁ t₂ t₃ h
 Init String.Slice.Pos.byte open dRP s pos h
-Init String.Slice.Pos.cast open ddRP s t pos h
+Init String.Slice.Pos.cast open ddRP= s t pos h
 Init String.Slice.Pos.copy open -> String.Pos
 Init String.Slice.Pos.get open dRP s pos h
 Init String.Slice.Pos.get! open access
 Init String.Slice.Pos.get? open -> Option
 Init String.Slice.Pos.mk open dDP s offset isValidForSlice
-Init String.Slice.Pos.next open dRP s pos h
+Init String.Slice.Pos.next open dRP= s pos h
 Init String.Slice.Pos.next! open -> String.Slice.Pos
 Init String.Slice.Pos.next? open -> Option
-Init String.Slice.Pos.nextFast open dRP s pos h
+Init String.Slice.Pos.nextFast open dRP= s pos h
 Init String.Slice.Pos.ofEqAppend open dddP s t₁ t₂ h
 Init String.Slice.Pos.ofReplaceEnd open -> String.Slice.Pos
 Init String.Slice.Pos.ofReplaceStart open -> String.Slice.Pos
 Init String.Slice.Pos.ofSlice open -> String.Slice.Pos
-Init String.Slice.Pos.ofSlice open dddpR s p₀ p₁ h pos
+Init String.Slice.Pos.ofSlice open dddpR= s p₀ p₁ h pos
 Init String.Slice.Pos.ofSlice! open -> String.Slice.Pos
 Init String.Slice.Pos.ofSliceFrom open -> String.Slice.Pos
 Init String.Slice.Pos.ofSliceTo open -> String.Slice.Pos
 Init String.Slice.Pos.ofStr open dDPP s pos h₁ h₂
 Init String.Slice.Pos.offset open -> String.Pos.Raw
-Init String.Slice.Pos.prev open dRP s pos h
+Init String.Slice.Pos.prev open dRP= s pos h
 Init String.Slice.Pos.prev! open -> String.Slice.Pos
 Init String.Slice.Pos.prev? open -> Option
 Init String.Slice.Pos.prevAux open dRP s pos h
 Init String.Slice.Pos.prevAux open names go
 Init String.Slice.Pos.prevAux.go open dDP s off h₁
 Init String.Slice.Pos.remainingBytes open -> Nat
-Init String.Slice.Pos.slice open dRDDPP s pos p₀ p₁ h₁ h₂
-Init String.Slice.Pos.sliceFrom open dRDP s p₀ pos h
-Init String.Slice.Pos.sliceOrPanic open dRDDp s pos p₀ p₁ h
-Init String.Slice.Pos.sliceTo open dRDP s p₀ pos h
+Init String.Slice.Pos.slice open dRDDPP= s pos p₀ p₁ h₁ h₂
+Init String.Slice.Pos.sliceFrom open dRDP= s p₀ pos h
+Init String.Slice.Pos.sliceOrPanic open dRDDp= s pos p₀ p₁ h
+Init String.Slice.Pos.sliceTo open dRDP= s p₀ pos h
 Init String.Slice.Pos.str open -> String.Pos
 Init String.Slice.Pos.toCopy open -> String.Pos
-Init String.Slice.Pos.toReplaceEnd open dRDP s p₀ pos h
-Init String.Slice.Pos.toReplaceStart open dRDP s p₀ pos h
+Init String.Slice.Pos.toReplaceEnd open dRDP= s p₀ pos h
+Init String.Slice.Pos.toReplaceStart open dRDP= s p₀ pos h
 Init String.Slice.PosIterator open names currPos mk
 Init String.Slice.PosIterator.currPos open -> String.Slice.Pos
 Init String.Slice.RevByteIterator open names mk offset s
@@ -3874,10 +3874,10 @@ Init String.Slice.RevSplitIterator open names atEnd operating
 Init String.Slice.SplitInclusiveIterator open names atEnd operating
 Init String.Slice.SplitIterator open names PlausibleStep atEnd operating
 Init String.Slice.Subslice open names cast copy endExclusive extendLeft mk ofSliceFrom startInclusive toSlice toString
-Init String.Slice.Subslice.cast open ddPR s t h sl
+Init String.Slice.Subslice.cast open ddPR= s t h sl
 Init String.Slice.Subslice.copy open -> String
 Init String.Slice.Subslice.endExclusive open -> String.Slice.Pos
-Init String.Slice.Subslice.extendLeft open dRDP s sl newStart h
+Init String.Slice.Subslice.extendLeft open dRDP= s sl newStart h
 Init String.Slice.Subslice.mk open dDDP s startInclusive endExclusive startInclusive_le_endExclusive
 Init String.Slice.Subslice.ofSliceFrom open -> String.Slice.Subslice
 Init String.Slice.Subslice.startInclusive open -> String.Slice.Pos
@@ -3904,11 +3904,11 @@ Init String.Slice.posGT open RDP s offset h
 Init String.Slice.posLT open RDP s offset _
 Init String.Slice.positions open -> Std.Iter
 Init String.Slice.rawEndPos open -> String.Pos.Raw
-Init String.Slice.replaceStartEnd open RDDP s newStart newEnd h
+Init String.Slice.replaceStartEnd open RDDP= s newStart newEnd h
 Init String.Slice.revBytes open -> Std.Iter
 Init String.Slice.revChars open -> Std.Iter
 Init String.Slice.revPositions open -> Std.Iter
-Init String.Slice.slice open RDDP s newStart newEnd h
+Init String.Slice.slice open RDDP= s newStart newEnd h
 Init String.Slice.startInclusive open -> String.Pos
 Init String.Slice.startPos open -> String.Slice.Pos
 Init String.Slice.str open -> String
@@ -4117,28 +4117,28 @@ Init Vector.Perm open names of_toArray_perm
 Init Vector.Vector open names instRepr
 Init Vector.Vector protected names repr
 Init Vector.attach open -> Vector
-Init Vector.attachWith open ddRDP α n xs P H
+Init Vector.attachWith open ddRDP= α n xs P H
 Init Vector.back open ddpR n α _ xs
 Init Vector.back! open access
 Init Vector.back? open -> Option
-Init Vector.cast protected dddPR n m α h xs
-Init Vector.eraseIdx open ddRDP α n xs i h
+Init Vector.cast protected dddPR= n m α h xs
+Init Vector.eraseIdx open ddRDP/00001= α n xs i h
 Init Vector.flatten open -> Vector
 Init Vector.head open ddpR n α _ xs
-Init Vector.insertIdx open ddRDDP α n xs i x h
+Init Vector.insertIdx open ddRDDP/000001= α n xs i x h
 Init Vector.mapFinIdxM open names map
 Init Vector.mapFinIdxM.map open dddddDDDDPD n α β m _ xs f i j inv ys
 Init Vector.markLinear open -> Vector
 Init Vector.mk open ddDP α n toArray size_toArray
 Init Vector.neg open -> Vector
-Init Vector.pmap open ddddDRP α β n P f xs H
-Init Vector.pmapImpl open ddddDRP α β n P f xs H
+Init Vector.pmap open ddddDRP= α β n P f xs H
+Init Vector.pmapImpl open ddddDRP= α β n P f xs H
 Init Vector.pop open -> Vector
 Init Vector.reverse open -> Vector
-Init Vector.set open ddRDDP α n xs i x h
+Init Vector.set open ddRDDP/000001= α n xs i x h
 Init Vector.size open -> Nat
-Init Vector.swap open ddRDDPP α n xs i j hi hj
-Init Vector.swapAt open ddRDDP α n xs i x hi
+Init Vector.swap open ddRDDPP/0000011= α n xs i j hi hj
+Init Vector.swapAt open ddRDDP/000001 α n xs i x hi
 Init Vector.tail open -> Vector
 Init Vector.toArray open -> Array
 Init Vector.toList open -> List
@@ -9791,12 +9791,12 @@ Std.Async.System Std.Async.System.instReprOSInfo open names repr
 Std.Async.System Std.Async.System.instReprSystemUser open names repr
 Std.Async.TCP Std.Async.TCP.Socket open names Client Server
 Std.Async.TCP Std.Async.TCP.Socket.Client open names bind close connect getPeerName getSockName keepAlive mk native noDelay recv? recvSelector send sendAll shutdown
-Std.Async.TCP Std.Async.TCP.Socket.Client.keepAlive open RDDP s enable delay _
+Std.Async.TCP Std.Async.TCP.Socket.Client.keepAlive open RDDP/0001 s enable delay _
 Std.Async.TCP Std.Async.TCP.Socket.Server open names accept acceptSelector bind close getSockName keepAlive listen mk native noDelay tryAccept
-Std.Async.TCP Std.Async.TCP.Socket.Server.keepAlive open RDDP s enable delay _
+Std.Async.TCP Std.Async.TCP.Socket.Server.keepAlive open RDDP/0001 s enable delay _
 Std.Async.Timer Std.Async open names Interval Sleep sleep
 Std.Async.Timer Std.Async.Interval open names mk native reset stop tick
-Std.Async.Timer Std.Async.Interval.mk open DP duration _
+Std.Async.Timer Std.Async.Interval.mk open DP/01 duration _
 Std.Async.Timer Std.Async.Selector open names sleep
 Std.Async.Timer Std.Async.Sleep open names mk native reset selector stop wait
 Std.Async.UDP Std.Async.UDP open names Membership Socket
@@ -9827,7 +9827,7 @@ Std.Data.DHashMap.Basic Std.DHashMap.Const.get open ddddDDP α _ _ β m a h
 Std.Data.DHashMap.Basic Std.DHashMap.Const.get! open access
 Std.Data.DHashMap.Basic Std.DHashMap.Equiv open names mk
 Std.Data.DHashMap.Basic Std.DHashMap.Internal open names numBuckets
-Std.Data.DHashMap.Basic Std.DHashMap.alter open ddddpRDD α β _ _ _ m a f
+Std.Data.DHashMap.Basic Std.DHashMap.alter open ddddpRDD= α β _ _ _ m a f
 Std.Data.DHashMap.Basic Std.DHashMap.beq open ddddpdRD α β _ _ _ _ a b
 Std.Data.DHashMap.Basic Std.DHashMap.get open ddddpRDP α β _ _ _ m a h
 Std.Data.DHashMap.Basic Std.DHashMap.get! open access
@@ -9842,7 +9842,7 @@ Std.Data.DHashMap.Basic Std.DHashMap.keys open -> List
 Std.Data.DHashMap.Basic Std.DHashMap.keysArray open -> Array
 Std.Data.DHashMap.Basic Std.DHashMap.markLinear open -> Std.DHashMap
 Std.Data.DHashMap.Basic Std.DHashMap.mk open ddddDP α β _ _ inner wf
-Std.Data.DHashMap.Basic Std.DHashMap.modify open ddddpRDD α β _ _ _ m a f
+Std.Data.DHashMap.Basic Std.DHashMap.modify open ddddpRDD= α β _ _ _ m a f
 Std.Data.DHashMap.Basic Std.DHashMap.size open -> Nat
 Std.Data.DHashMap.Basic Std.DHashMap.toArray open -> Array
 Std.Data.DHashMap.Basic Std.DHashMap.toList open -> List
@@ -9851,7 +9851,7 @@ Std.Data.DHashMap.Basic Std.DHashMap.valuesArray open -> Array
 Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal open names AssocList
 Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList open names alter cons contains erase filter filterMap foldl foldlM foldr foldrM forInStep forM get get! get? getCast getCast! getCast? getCastD getD getEntry getEntry! getEntry? getEntryD getKey getKey! getKey? getKeyD length map modify nil replace toList
 Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.Const open names alter modify
-Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.alter open dddpDDR α β _ _ a f _
+Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.alter open dddpDDR= α β _ _ a f _
 Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.get open dddDRP α β _ a l _
 Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.get! open access
 Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.getCast open dddpDRP α β _ _ a l _
@@ -9861,7 +9861,7 @@ Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.getCa
 Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.getEntry open dddDRP α β _ a l _
 Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.getKey open dddDRP α β _ a l _
 Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.length open -> Nat
-Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.modify open dddpDDR α β _ _ a f _
+Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.modify open dddpDDR= α β _ _ a f _
 Std.Data.DHashMap.Internal.AssocList.Basic Std.DHashMap.Internal.AssocList.toList open -> List
 Std.Data.DHashMap.Internal.AssocList.Iterator Std.DHashMap.Internal.AssocList open names AssocListIterator iter
 Std.Data.DHashMap.Internal.AssocList.Iterator Std.DHashMap.Internal.AssocList.AssocListIterator open names l mk
@@ -9877,7 +9877,7 @@ Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀ open names alter be
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.Const open names alter beq get get! get? getD getThenInsertIfNew? insertMany insertManyIfNewUnit modify
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.Const.get open ddddDDP α β _ _ m a hma
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.Const.get! open access
-Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.alter open ddddpRDD α β _ _ _ m a f
+Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.alter open ddddpRDD= α β _ _ _ m a f
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.beq open dddpddRD α β _ _ _ _ m₁ m₂
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.expandIfNecessary open -> Std.DHashMap.Internal.Raw₀
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.get open dddpdRDP α β _ _ _ m a hma
@@ -9888,21 +9888,21 @@ Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.getD open dddpdRDD 
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.getEntry open ddddRDP α β _ _ m a hma
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.getKey open ddddRDP α β _ _ m a hma
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.getThenInsertIfNew? open ddddpRDD α β _ _ _ m a b
-Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.modify open ddddpRDD α β _ _ _ m a f
+Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.modify open ddddpRDD= α β _ _ _ m a f
 Std.Data.DHashMap.Internal.Index Std.DHashMap.Internal open names mkIdx scrambleHash
 Std.Data.DHashMap.Internal.Index Std.DHashMap.Internal.mkIdx open DPD sz h hash
 Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal open names bucket updateAllBuckets updateBucket withComputedSize
 Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.Raw₀ open names alterₘ consₘ containsₘ diffₘ eraseListₘ eraseₘ eraseₘaux filterMapₘ filterₘ get!ₘ get?ₘ getDₘ getEntry!ₘ getEntry?ₘ getEntryDₘ getEntryₘ getKey!ₘ getKey?ₘ getKeyDₘ getKeyₘ getₘ insertIfNewₘ insertListIfNewₘ insertListₘ insertₘ interSmallerFnₘ mapₘ modifyₘ replaceₘ unionₘ
 Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.Raw₀.Const open names alterₘ get!ₘ get?ₘ getDₘ getₘ insertListIfNewUnitₘ insertListₘ modifyₘ
 Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.Raw₀.Const.getₘ open ddddDDP α β _ _ m a h
-Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.Raw₀.alterₘ open ddddpRDD α β _ _ _ m a f
+Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.Raw₀.alterₘ open ddddpRDD= α β _ _ _ m a f
 Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.Raw₀.get!ₘ open dddpdRDd α β _ _ _ m a _
 Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.Raw₀.get?ₘ open dddpdRD α β _ _ _ m a
 Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.Raw₀.getDₘ open dddpdRDD α β _ _ _ m a fallback
 Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.Raw₀.getEntryₘ open ddddRDP α β _ _ m a h
 Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.Raw₀.getKeyₘ open ddddRDP α β _ _ m a h
 Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.Raw₀.getₘ open dddpdRDP α β _ _ _ m a h
-Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.Raw₀.modifyₘ open ddddpRDD α β _ _ _ m a f
+Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.Raw₀.modifyₘ open ddddpRDD= α β _ _ _ m a f
 Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.bucket open dddDPD α β _ self h k
 Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.updateBucket open dddDPDD α β _ self h k f
 Std.Data.DHashMap.Internal.RawLemmas Std.DHashMap.Internal.Raw₀ open names decidableEquiv tacticEmpty
@@ -9926,7 +9926,7 @@ Std.Data.DHashMap.Raw Std.DHashMap.Raw.Const.modify open ddpddDDD α _ _ _ β m 
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.Equiv open names mk
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.Internal open names foldRev foldRevM numBuckets
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.WF open names alter₀ constAlter₀ constGetThenInsertIfNew?₀ constModify₀ containsThenInsertIfNew₀ containsThenInsert₀ emptyWithCapacity₀ empty₀ erase₀ filter₀ getThenInsertIfNew?₀ insertIfNew₀ insert₀ inter₀ modify₀ wf
-Std.Data.DHashMap.Raw Std.DHashMap.Raw.alter open dddpdRDD α β _ _ _ m a f
+Std.Data.DHashMap.Raw Std.DHashMap.Raw.alter open dddpdRDD= α β _ _ _ m a f
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.beq open ddddpdRD α β _ _ _ _ m₁ m₂
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.get open ddddpRDP α β _ _ _ m a h
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.get! open access
@@ -9939,7 +9939,7 @@ Std.Data.DHashMap.Raw Std.DHashMap.Raw.getThenInsertIfNew? open ddddpRDD α β _
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.keys open -> List
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.keysArray open -> Array
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.markLinear open -> Std.DHashMap.Raw
-Std.Data.DHashMap.Raw Std.DHashMap.Raw.modify open dddpdRDD α β _ _ _ m a f
+Std.Data.DHashMap.Raw Std.DHashMap.Raw.modify open dddpdRDD= α β _ _ _ m a f
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.toArray open -> Array
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.toList open -> List
 Std.Data.DHashMap.Raw Std.DHashMap.Raw.values open -> List
@@ -9973,7 +9973,7 @@ Std.Data.DTreeMap.Basic Std.DTreeMap.Const.get! open access
 Std.Data.DTreeMap.Basic Std.DTreeMap.Const.maxEntry open dddDP α cmp β t h
 Std.Data.DTreeMap.Basic Std.DTreeMap.Const.minEntry open dddDP α cmp β t h
 Std.Data.DTreeMap.Basic Std.DTreeMap.Equiv open names mk
-Std.Data.DTreeMap.Basic Std.DTreeMap.alter open dddpRDD α β cmp _ t a f
+Std.Data.DTreeMap.Basic Std.DTreeMap.alter open dddpRDD= α β cmp _ t a f
 Std.Data.DTreeMap.Basic Std.DTreeMap.beq open dddpdRD α β cmp _ _ t₁ t₂
 Std.Data.DTreeMap.Basic Std.DTreeMap.entryAtIdx open dddRDP α β cmp t n h
 Std.Data.DTreeMap.Basic Std.DTreeMap.get open dddpRDP α β cmp _ t a h
@@ -9992,13 +9992,13 @@ Std.Data.DTreeMap.Basic Std.DTreeMap.maxEntry open dddRP α β cmp t h
 Std.Data.DTreeMap.Basic Std.DTreeMap.maxEntry? open -> Option
 Std.Data.DTreeMap.Basic Std.DTreeMap.maxKey open dddRP α β cmp t h
 Std.Data.DTreeMap.Basic Std.DTreeMap.maxKey? open -> Option
-Std.Data.DTreeMap.Basic Std.DTreeMap.mergeWith open dddpDRD α β cmp _ mergeFn t₁ t₂
+Std.Data.DTreeMap.Basic Std.DTreeMap.mergeWith open dddpDRD= α β cmp _ mergeFn t₁ t₂
 Std.Data.DTreeMap.Basic Std.DTreeMap.minEntry open dddRP α β cmp t h
 Std.Data.DTreeMap.Basic Std.DTreeMap.minEntry? open -> Option
 Std.Data.DTreeMap.Basic Std.DTreeMap.minKey open dddRP α β cmp t h
 Std.Data.DTreeMap.Basic Std.DTreeMap.minKey? open -> Option
-Std.Data.DTreeMap.Basic Std.DTreeMap.mk open dddDP α β cmp inner wf
-Std.Data.DTreeMap.Basic Std.DTreeMap.modify open dddpRDD α β cmp _ t a f
+Std.Data.DTreeMap.Basic Std.DTreeMap.mk open dddDP/00100 α β cmp inner wf
+Std.Data.DTreeMap.Basic Std.DTreeMap.modify open dddpRDD= α β cmp _ t a f
 Std.Data.DTreeMap.Basic Std.DTreeMap.size open -> Nat
 Std.Data.DTreeMap.Basic Std.DTreeMap.toArray open -> Array
 Std.Data.DTreeMap.Basic Std.DTreeMap.toList open -> List
@@ -10007,16 +10007,16 @@ Std.Data.DTreeMap.Basic Std.DTreeMap.valuesArray open -> Array
 Std.Data.DTreeMap.Internal.Balanced Std.DTreeMap.Internal.Impl open names Balanced BalancedAtRoot
 Std.Data.DTreeMap.Internal.Balanced Std.DTreeMap.Internal.Impl.Balanced open names inner leaf
 Std.Data.DTreeMap.Internal.Balancing Std.DTreeMap.Internal.Impl open names BalanceLErasePrecond BalanceLPrecond balance balance! balanceL balanceL! balanceLErase balanceR balanceR! balanceRErase balanceₘ bin doubleL doubleR rotateL rotateR singleL singleR
-Std.Data.DTreeMap.Internal.Balancing Std.DTreeMap.Internal.Impl.balance open ddDDRDPPP α β k v l r hl hr h
-Std.Data.DTreeMap.Internal.Balancing Std.DTreeMap.Internal.Impl.balanceL open ddDDRDPPP α β k v l r hlb hrb hlr
-Std.Data.DTreeMap.Internal.Balancing Std.DTreeMap.Internal.Impl.balanceLErase open ddDDRDPPP α β k v l r hlb hrb hlr
-Std.Data.DTreeMap.Internal.Balancing Std.DTreeMap.Internal.Impl.balanceR open ddDDRDPPP α β k v l r hlb hrb hlr
-Std.Data.DTreeMap.Internal.Balancing Std.DTreeMap.Internal.Impl.balanceRErase open ddDDRDPPP α β k v l r hlb hrb hlr
+Std.Data.DTreeMap.Internal.Balancing Std.DTreeMap.Internal.Impl.balance open ddDDRDPPP= α β k v l r hl hr h
+Std.Data.DTreeMap.Internal.Balancing Std.DTreeMap.Internal.Impl.balanceL open ddDDRDPPP= α β k v l r hlb hrb hlr
+Std.Data.DTreeMap.Internal.Balancing Std.DTreeMap.Internal.Impl.balanceLErase open ddDDRDPPP= α β k v l r hlb hrb hlr
+Std.Data.DTreeMap.Internal.Balancing Std.DTreeMap.Internal.Impl.balanceR open ddDDRDPPP= α β k v l r hlb hrb hlr
+Std.Data.DTreeMap.Internal.Balancing Std.DTreeMap.Internal.Impl.balanceRErase open ddDDRDPPP= α β k v l r hlb hrb hlr
 Std.Data.DTreeMap.Internal.Cell Std.DTreeMap.Internal open names Cell
 Std.Data.DTreeMap.Internal.Cell Std.DTreeMap.Internal.Cell open names alter contains empty get? getEntry? getKey? inner mk of ofEq ofOption
 Std.Data.DTreeMap.Internal.Cell Std.DTreeMap.Internal.Cell.Const open names alter get?
 Std.Data.DTreeMap.Internal.Cell Std.DTreeMap.Internal.Cell.Const.alter open dddpdDD α β _ _ k f c
-Std.Data.DTreeMap.Internal.Cell Std.DTreeMap.Internal.Cell.alter open dddppdDR α β _ _ _ k f c
+Std.Data.DTreeMap.Internal.Cell Std.DTreeMap.Internal.Cell.alter open dddppdDR= α β _ _ _ k f c
 Std.Data.DTreeMap.Internal.Cell Std.DTreeMap.Internal.Cell.get? open -> Option
 Std.Data.DTreeMap.Internal.Cell Std.DTreeMap.Internal.Cell.get? open dddppdR α β _ _ _ k c
 Std.Data.DTreeMap.Internal.Cell Std.DTreeMap.Internal.Cell.getEntry? open -> Option
@@ -10039,18 +10039,18 @@ Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.Const.getₘ open dd
 Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.ExplorationStep open names eq gt lt
 Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.ExplorationStep.gt open ddddDDPD α β _ k _ a _ _
 Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.ExplorationStep.lt open ddddDPDD α β _ k a _ _ _
-Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.alterₘ open dddppDDRP α β _ _ _ k f t h
+Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.alterₘ open dddppDDRP= α β _ _ _ k f t h
 Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.applyPartition open names go
 Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.applyPartition.go open ddddDDDDDPD α β δ _ k l f ll m hm rr
-Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.eraseₘ open dddDRP α β _ k t h
+Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.eraseₘ open dddDRP= α β _ k t h
 Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.get!ₘ open dddppRDd α β _ _ _ l k _
 Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.get?ₘ open dddppRD α β _ _ _ l k
 Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.getDₘ open dddppDRD α β _ _ _ k l fallback
 Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.getEntryₘ open dddRDP α β _ l k h
 Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.getKeyₘ open dddRDP α β _ l k h
 Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.getₘ open dddppRDP α β _ _ _ l k h
-Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.insertIfNewₘ open dddDDRP α β _ k v l h
-Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.insertₘ open dddDDRP α β _ k v l h
+Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.insertIfNewₘ open dddDDRP= α β _ k v l h
+Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.insertₘ open dddDDRP= α β _ k v l h
 Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.minEntry?ₘ open -> Option
 Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.minEntry?ₘ' open -> Option
 Std.Data.DTreeMap.Internal.Model Std.DTreeMap.Internal.Impl.reverse open -> Std.DTreeMap.Internal.Impl
@@ -10075,13 +10075,13 @@ Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.Tree.impl open 
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.Tree.mk open dddDPP α β size impl balanced_impl size_impl
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.View open names k mk tree v
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.alter open dddpDDRP α β _ _ k f t hl
-Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.alter! open dddpDDR α β _ _ k f t
+Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.alter! open dddpDDR= α β _ _ k f t
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.beq open dddpdRD α β _ _ _ t₁ t₂
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.containsThenInsert open dddDDRP α β _ k v t hl
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.containsThenInsert open names size
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.containsThenInsert! open names size
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.containsThenInsertIfNew open dddDDRP α β _ k v t hl
-Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.diff open dddRDP α β _ t₁ t₂ h₁
+Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.diff open dddRDP= α β _ t₁ t₂ h₁
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.erase open dddDRP α β _ k t h
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.eraseMany open dddddRDP α β _ ρ _ t l h
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.eraseManyEntries open dddddRDP α β _ ρ _ t l h
@@ -10089,22 +10089,22 @@ Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.filter open ddd
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.filterMap open ddddDRP α β γ _ f t hl
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.getThenInsertIfNew? open dddpRDDP α β _ _ t k v ht
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.getThenInsertIfNew?! open dddpRDD α β _ _ t k v
-Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.glue open ddRDPPP α β l r hl hr hlr
+Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.glue open ddRDPPP= α β l r hl hr hlr
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.insert open dddDDRP α β _ k v t hl
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.insertIfNew open dddDDRP α β _ k v t hl
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.insertMany open dddddRDP α β _ ρ _ t l h
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.insertManyIfNew open dddddRDP α β _ ρ _ t l h
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.insertMax open ddDDRP α β k v t hl
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.insertMin open ddDDRP α β k v t hr
-Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.inter open dddRDP α β _ m₁ m₂ h₁
+Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.inter open dddRDP= α β _ m₁ m₂ h₁
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.link open ddDDRDPP α β k v l r hl hr
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.link2 open ddRDPP α β l r hl hr
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.maxView open ddDDRDPPP α β k v l r hl hr hlr
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.mergeWith open dddpDRDP α β _ _ mergeFn t₁ t₂ ht₁
-Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.mergeWith! open dddpDRD α β _ _ mergeFn t₁ t₂
+Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.mergeWith! open dddpDRD= α β _ _ mergeFn t₁ t₂
 Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.minView open ddDDRDPPP α β k v l r hl hr hlr
-Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.modify open dddpDDR α β _ _ k f t
-Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.union open dddRDPP α β _ t₁ t₂ h₁ h₂
+Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.modify open dddpDDR= α β _ _ k f t
+Std.Data.DTreeMap.Internal.Operations Std.DTreeMap.Internal.Impl.union open dddRDPP= α β _ t₁ t₂ h₁ h₂
 Std.Data.DTreeMap.Internal.Ordered Std.DTreeMap.Internal.Impl open names Ordered
 Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl open names Equiv all any contains entryAtIdx entryAtIdx! entryAtIdx? entryAtIdxD foldl foldlM foldr foldrM forIn forInStep forM get get! get? getD getEntry getEntry! getEntry? getEntryD getEntryGE getEntryGE! getEntryGE? getEntryGED getEntryGT getEntryGT! getEntryGT? getEntryGTD getEntryLE getEntryLE! getEntryLE? getEntryLED getEntryLT getEntryLT! getEntryLT? getEntryLTD getKey getKey! getKey? getKeyD getKeyGE getKeyGE! getKeyGE? getKeyGED getKeyGT getKeyGT! getKeyGT? getKeyGTD getKeyLE getKeyLE! getKeyLE? getKeyLED getKeyLT getKeyLT! getKeyLT? getKeyLTD isEmpty keyAtIdx keyAtIdx! keyAtIdx? keyAtIdxD keys keysArray maxEntry maxEntry! maxEntry? maxEntryD maxKey maxKey! maxKey? maxKeyD minEntry minEntry! minEntry? minEntryD minKey minKey! minKey? minKeyD toArray toList values valuesArray
 Std.Data.DTreeMap.Internal.Queries Std.DTreeMap.Internal.Impl.Const open names entryAtIdx entryAtIdx! entryAtIdx? entryAtIdxD get get! get? getD getEntryGE getEntryGE! getEntryGE? getEntryGED getEntryGT getEntryGT! getEntryGT? getEntryGTD getEntryLE getEntryLE! getEntryLE? getEntryLED getEntryLT getEntryLT! getEntryLT? getEntryLTD maxEntry maxEntry! maxEntry? maxEntryD minEntry minEntry! minEntry? minEntryD toArray toList
@@ -10297,7 +10297,7 @@ Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.Const.get open dddDDP α cmp β t a
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.Const.get! open access
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.Equiv open names mk
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.WF open names mk
-Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.alter open dddpRDD α β cmp _ t a f
+Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.alter open dddpRDD= α β cmp _ t a f
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.beq open dddpdRD α β cmp _ _ t₁ t₂
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.get open dddpRDP α β cmp _ t a h
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.get! open access
@@ -10312,10 +10312,10 @@ Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.keys open -> List
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.keysArray open -> Array
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.maxEntry? open -> Option
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.maxKey? open -> Option
-Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.mergeWith open dddpDRD α β cmp _ mergeFn t₁ t₂
+Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.mergeWith open dddpDRD= α β cmp _ mergeFn t₁ t₂
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.minEntry? open -> Option
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.minKey? open -> Option
-Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.modify open dddpRDD α β cmp _ t a f
+Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.modify open dddpRDD= α β cmp _ t a f
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.size open -> Nat
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.toArray open -> Array
 Std.Data.DTreeMap.Raw.Basic Std.DTreeMap.Raw.toList open -> List
@@ -10341,14 +10341,14 @@ Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.Const.getThenInsertIfNew? open ddddpp
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.Const.insertMany open dddppdddDD α _ _ _ _ β ρ _ m l
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.Const.insertManyIfNewUnit open dddppddDD α _ _ _ _ ρ _ m l
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.Const.modify open dddppdDDD α _ _ _ _ β m a f
-Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.alter open ddddpRDD α β _ _ _ m a f
+Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.alter open ddddpRDD= α β _ _ _ m a f
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.contains open ddddppRD α β _ _ _ _ m a
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.containsThenInsert open ddddppRDD α β _ _ _ _ m a b
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.containsThenInsertIfNew open ddddppRDD α β _ _ _ _ m a b
-Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.diff open ddddppRD α β _ _ _ _ m₁ m₂
-Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.erase open ddddppRD α β _ _ _ _ m a
-Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.filter open ddddppDR α β _ _ _ _ f m
-Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.filterMap open dddddppDR α β γ _ _ _ _ f m
+Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.diff open ddddppRD= α β _ _ _ _ m₁ m₂
+Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.erase open ddddppRD= α β _ _ _ _ m a
+Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.filter open ddddppDR= α β _ _ _ _ f m
+Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.filterMap open dddddppDR= α β γ _ _ _ _ f m
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.get open ddddpRDP α β _ _ _ m a h
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.get! open access
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.get! open ddddpRDd α β _ _ _ m a _
@@ -10360,19 +10360,19 @@ Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.getKey? open ddddppRD α β _ _ _ _ m
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.getKeyD open ddddppRDD α β _ _ _ _ m a fallback
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.getThenInsertIfNew? open ddddpRDD α β _ _ _ m a b
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.inner open -> Quotient
-Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.insert open ddddppRDD α β _ _ _ _ m a b
-Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.insertIfNew open ddddppRDD α β _ _ _ _ m a b
-Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.insertMany open ddddppddRD α β _ _ _ _ ρ _ m l
-Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.inter open ddddppRD α β _ _ _ _ m₁ m₂
+Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.insert open ddddppRDD= α β _ _ _ _ m a b
+Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.insertIfNew open ddddppRDD= α β _ _ _ _ m a b
+Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.insertMany open ddddppddRD= α β _ _ _ _ ρ _ m l
+Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.inter open ddddppRD= α β _ _ _ _ m₁ m₂
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.isEmpty open ddddppR α β _ _ _ _ m
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.lift open dddddDPR α β _ _ γ f h m
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.lift₂ open dddddDPRD α β _ _ γ f h m₁ m₂
-Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.map open dddddppDR α β γ _ _ _ _ f m
-Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.modify open ddddpRDD α β _ _ _ m a f
+Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.map open dddddppDR= α β γ _ _ _ _ f m
+Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.modify open ddddpRDD= α β _ _ _ m a f
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.pliftOn open dddddRDP α β _ _ γ m f h
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.size open -> Nat
 Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.size open ddddppR α β _ _ _ _ m
-Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.union open ddddppRD α β _ _ _ _ m₁ m₂
+Std.Data.ExtDHashMap.Basic Std.ExtDHashMap.union open ddddppRD= α β _ _ _ _ m₁ m₂
 Std.Data.ExtDTreeMap.Basic Std open names ExtDTreeMap
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap open names all alter any contains containsThenInsert containsThenInsertIfNew diff empty entryAtIdx entryAtIdx! entryAtIdx? entryAtIdxD erase eraseMany filter filterMap foldl foldlM foldr foldrM forIn forM get get! get? getD getEntryGE getEntryGE! getEntryGE? getEntryGED getEntryGT getEntryGT! getEntryGT? getEntryGTD getEntryLE getEntryLE! getEntryLE? getEntryLED getEntryLT getEntryLT! getEntryLT? getEntryLTD getKey getKey! getKey? getKeyD getKeyGE getKeyGE! getKeyGE? getKeyGED getKeyGT getKeyGT! getKeyGT? getKeyGTD getKeyLE getKeyLE! getKeyLE? getKeyLED getKeyLT getKeyLT! getKeyLT? getKeyLTD getThenInsertIfNew? inner insert insertIfNew insertMany inter isEmpty keyAtIdx keyAtIdx! keyAtIdx? keyAtIdxD keys keysArray lift liftOn₂ lift₂ map maxEntry maxEntry! maxEntry? maxEntryD maxKey maxKey! maxKey? maxKeyD mergeWith minEntry minEntry! minEntry? minEntryD minKey minKey! minKey? minKeyD mk mk' modify ofArray ofList partition pliftOn size toArray toList union values valuesArray
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.Const open names alter beq entryAtIdx entryAtIdx! entryAtIdx? entryAtIdxD forInUncurried forMUncurried get get! get? getD getEntryGE getEntryGE! getEntryGE? getEntryGED getEntryGT getEntryGT! getEntryGT? getEntryGTD getEntryLE getEntryLE! getEntryLE? getEntryLED getEntryLT getEntryLT! getEntryLT? getEntryLTD getThenInsertIfNew? insertMany insertManyIfNewUnit maxEntry maxEntry! maxEntry? maxEntryD mergeWith minEntry minEntry! minEntry? minEntryD modify ofArray ofList toArray toList unitOfArray unitOfList
@@ -10421,18 +10421,18 @@ Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.Const.modify open dddpDDD α cmp β _
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.Const.toArray open dddpD α cmp β _ t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.Const.toList open dddpD α cmp β _ t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.all open dddpRD α β cmp _ t p
-Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.alter open dddppRDD α β cmp _ _ t a f
+Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.alter open dddppRDD= α β cmp _ _ t a f
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.any open dddpRD α β cmp _ t p
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.contains open dddpRD α β cmp _ t a
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.containsThenInsert open dddpRDD α β cmp _ t a b
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.containsThenInsertIfNew open dddpRDD α β cmp _ t a b
-Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.diff open dddpRD α β cmp _ m₁ m₂
+Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.diff open dddpRD= α β cmp _ m₁ m₂
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.entryAtIdx open dddpRDP α β cmp _ t n h
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.entryAtIdx! open dddpdRD α β cmp _ _ t n
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.entryAtIdx? open dddpRD α β cmp _ t n
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.entryAtIdxD open dddpRDD α β cmp _ t n fallback
-Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.erase open dddpRD α β cmp _ t a
-Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.eraseMany open dddpddRD α β cmp _ ρ _ t l
+Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.erase open dddpRD= α β cmp _ t a
+Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.eraseMany open dddpddRD= α β cmp _ ρ _ t l
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.foldl open ddddpDDR α β cmp δ _ f init t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.foldlM open ddddddppDDR α β cmp δ m _ _ _ f init t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.foldr open ddddpDDR α β cmp δ _ f init t
@@ -10482,10 +10482,10 @@ Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.getKeyLT? open dddpRD α β cmp _ t k
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.getKeyLTD open dddpRDD α β cmp _ t k fallback
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.getThenInsertIfNew? open dddppRDD α β cmp _ _ t a b
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.inner open -> Quotient
-Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.insert open dddpRDD α β cmp _ t a b
-Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.insertIfNew open dddpRDD α β cmp _ t a b
-Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.insertMany open dddpddRD α β cmp _ ρ _ t l
-Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.inter open dddpRD α β cmp _ m₁ m₂
+Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.insert open dddpRDD= α β cmp _ t a b
+Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.insertIfNew open dddpRDD= α β cmp _ t a b
+Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.insertMany open dddpddRD= α β cmp _ ρ _ t l
+Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.inter open dddpRD= α β cmp _ m₁ m₂
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.keyAtIdx open dddpRDP α β cmp _ t n h
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.keyAtIdx! open dddpdRD α β cmp _ _ t n
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.keyAtIdx? open dddpRD α β cmp _ t n
@@ -10507,7 +10507,7 @@ Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.maxKey! open dddpdR α β cmp _ _ t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.maxKey? open -> Option
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.maxKey? open dddpR α β cmp _ t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.maxKeyD open dddpRD α β cmp _ t fallback
-Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.mergeWith open dddppDRD α β cmp _ _ mergeFn t₁ t₂
+Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.mergeWith open dddppDRD= α β cmp _ _ mergeFn t₁ t₂
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.minEntry open dddpRP α β cmp _ t h
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.minEntry! open dddpdR α β cmp _ _ t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.minEntry? open -> Option
@@ -10518,7 +10518,7 @@ Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.minKey! open dddpdR α β cmp _ _ t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.minKey? open -> Option
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.minKey? open dddpR α β cmp _ t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.minKeyD open dddpRD α β cmp _ t fallback
-Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.modify open dddppRDD α β cmp _ _ t a f
+Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.modify open dddppRDD= α β cmp _ _ t a f
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.partition open dddpDR α β cmp _ f t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.pliftOn open ddddRDP α β cmp γ t f h
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.size open -> Nat
@@ -10526,21 +10526,21 @@ Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.toArray open -> Array
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.toArray open dddpR α β cmp _ t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.toList open -> List
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.toList open dddpR α β cmp _ t
-Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.union open dddpRD α β cmp _ m₁ m₂
+Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.union open dddpRD= α β cmp _ m₁ m₂
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.values open -> List
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.values open ddpdR α cmp _ β t
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.valuesArray open -> Array
 Std.Data.ExtDTreeMap.Basic Std.ExtDTreeMap.valuesArray open ddpdR α cmp _ β t
 Std.Data.ExtHashMap.Basic Std open names ExtHashMap
 Std.Data.ExtHashMap.Basic Std.ExtHashMap open names alter contains containsThenInsert containsThenInsertIfNew diff emptyWithCapacity erase filter filterMap get get! get? getD getKey getKey! getKey? getKeyD getThenInsertIfNew? inner insert insertIfNew insertMany insertManyIfNewUnit inter isEmpty map mk modify ofList size union unitOfArray unitOfList
-Std.Data.ExtHashMap.Basic Std.ExtHashMap.alter open ddddppRDD α β _ _ _ _ m a f
+Std.Data.ExtHashMap.Basic Std.ExtHashMap.alter open ddddppRDD= α β _ _ _ _ m a f
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.contains open ddddppRD α β _ _ _ _ m a
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.containsThenInsert open ddddppRDD α β _ _ _ _ m a b
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.containsThenInsertIfNew open ddddppRDD α β _ _ _ _ m a b
-Std.Data.ExtHashMap.Basic Std.ExtHashMap.diff open ddddppRD α β _ _ _ _ m₁ m₂
-Std.Data.ExtHashMap.Basic Std.ExtHashMap.erase open ddddppRD α β _ _ _ _ m a
-Std.Data.ExtHashMap.Basic Std.ExtHashMap.filter open ddddppDR α β _ _ _ _ f m
-Std.Data.ExtHashMap.Basic Std.ExtHashMap.filterMap open dddddppDR α β γ _ _ _ _ f m
+Std.Data.ExtHashMap.Basic Std.ExtHashMap.diff open ddddppRD= α β _ _ _ _ m₁ m₂
+Std.Data.ExtHashMap.Basic Std.ExtHashMap.erase open ddddppRD= α β _ _ _ _ m a
+Std.Data.ExtHashMap.Basic Std.ExtHashMap.filter open ddddppDR= α β _ _ _ _ f m
+Std.Data.ExtHashMap.Basic Std.ExtHashMap.filterMap open dddddppDR= α β γ _ _ _ _ f m
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.get open ddddppRDP α β _ _ _ _ m a h
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.get! open access
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.get! open ddddppdRD α β _ _ _ _ _ m a
@@ -10552,52 +10552,52 @@ Std.Data.ExtHashMap.Basic Std.ExtHashMap.getKey? open ddddppRD α β _ _ _ _ m a
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.getKeyD open ddddppRDD α β _ _ _ _ m a fallback
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.getThenInsertIfNew? open ddddppRDD α β _ _ _ _ m a b
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.inner open -> Std.ExtDHashMap
-Std.Data.ExtHashMap.Basic Std.ExtHashMap.insert open ddddppRDD α β _ _ _ _ m a b
-Std.Data.ExtHashMap.Basic Std.ExtHashMap.insertIfNew open ddddppRDD α β _ _ _ _ m a b
-Std.Data.ExtHashMap.Basic Std.ExtHashMap.insertMany open ddddppddRD α β _ _ _ _ ρ _ m l
-Std.Data.ExtHashMap.Basic Std.ExtHashMap.insertManyIfNewUnit open dddppddRD α _ _ _ _ ρ _ m l
-Std.Data.ExtHashMap.Basic Std.ExtHashMap.inter open ddddppRD α β _ _ _ _ m₁ m₂
+Std.Data.ExtHashMap.Basic Std.ExtHashMap.insert open ddddppRDD= α β _ _ _ _ m a b
+Std.Data.ExtHashMap.Basic Std.ExtHashMap.insertIfNew open ddddppRDD= α β _ _ _ _ m a b
+Std.Data.ExtHashMap.Basic Std.ExtHashMap.insertMany open ddddppddRD= α β _ _ _ _ ρ _ m l
+Std.Data.ExtHashMap.Basic Std.ExtHashMap.insertManyIfNewUnit open dddppddRD= α _ _ _ _ ρ _ m l
+Std.Data.ExtHashMap.Basic Std.ExtHashMap.inter open ddddppRD= α β _ _ _ _ m₁ m₂
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.isEmpty open ddddppR α β _ _ _ _ m
-Std.Data.ExtHashMap.Basic Std.ExtHashMap.map open dddddppDR α β γ _ _ _ _ f m
-Std.Data.ExtHashMap.Basic Std.ExtHashMap.modify open ddddppRDD α β _ _ _ _ m a f
+Std.Data.ExtHashMap.Basic Std.ExtHashMap.map open dddddppDR= α β γ _ _ _ _ f m
+Std.Data.ExtHashMap.Basic Std.ExtHashMap.modify open ddddppRDD= α β _ _ _ _ m a f
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.size open -> Nat
 Std.Data.ExtHashMap.Basic Std.ExtHashMap.size open ddddppR α β _ _ _ _ m
-Std.Data.ExtHashMap.Basic Std.ExtHashMap.union open ddddppRD α β _ _ _ _ m₁ m₂
+Std.Data.ExtHashMap.Basic Std.ExtHashMap.union open ddddppRD= α β _ _ _ _ m₁ m₂
 Std.Data.ExtHashSet.Basic Std open names ExtHashSet
 Std.Data.ExtHashSet.Basic Std.ExtHashSet open names contains containsThenInsert diff emptyWithCapacity erase filter get get! get? getD inner insert insertMany inter isEmpty mk ofArray ofList size union
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.contains open dddppRD α _ _ _ _ m a
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.containsThenInsert open dddppRD α _ _ _ _ m a
-Std.Data.ExtHashSet.Basic Std.ExtHashSet.diff open dddppRD α _ _ _ _ m₁ m₂
-Std.Data.ExtHashSet.Basic Std.ExtHashSet.erase open dddppRD α _ _ _ _ m a
-Std.Data.ExtHashSet.Basic Std.ExtHashSet.filter open dddppDR α _ _ _ _ f m
+Std.Data.ExtHashSet.Basic Std.ExtHashSet.diff open dddppRD= α _ _ _ _ m₁ m₂
+Std.Data.ExtHashSet.Basic Std.ExtHashSet.erase open dddppRD= α _ _ _ _ m a
+Std.Data.ExtHashSet.Basic Std.ExtHashSet.filter open dddppDR= α _ _ _ _ f m
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.get open dddppRDP α _ _ _ _ m a h
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.get! open access
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.get! open dddppdRD α _ _ _ _ _ m a
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.get? open dddppRD α _ _ _ _ m a
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.getD open dddppRDD α _ _ _ _ m a fallback
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.inner open -> Std.ExtHashMap
-Std.Data.ExtHashSet.Basic Std.ExtHashSet.insert open dddppRD α _ _ _ _ m a
-Std.Data.ExtHashSet.Basic Std.ExtHashSet.insertMany open dddppddRD α _ _ _ _ ρ _ m l
-Std.Data.ExtHashSet.Basic Std.ExtHashSet.inter open dddppRD α _ _ _ _ m₁ m₂
+Std.Data.ExtHashSet.Basic Std.ExtHashSet.insert open dddppRD= α _ _ _ _ m a
+Std.Data.ExtHashSet.Basic Std.ExtHashSet.insertMany open dddppddRD= α _ _ _ _ ρ _ m l
+Std.Data.ExtHashSet.Basic Std.ExtHashSet.inter open dddppRD= α _ _ _ _ m₁ m₂
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.isEmpty open dddppR α _ _ _ _ m
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.size open -> Nat
 Std.Data.ExtHashSet.Basic Std.ExtHashSet.size open dddppR α _ _ _ _ m
-Std.Data.ExtHashSet.Basic Std.ExtHashSet.union open dddppRD α _ _ _ _ m₁ m₂
+Std.Data.ExtHashSet.Basic Std.ExtHashSet.union open dddppRD= α _ _ _ _ m₁ m₂
 Std.Data.ExtTreeMap.Basic Std open names ExtTreeMap
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap open names all alter any contains containsThenInsert containsThenInsertIfNew diff empty entryAtIdx entryAtIdx! entryAtIdx? entryAtIdxD erase eraseMany filter filterMap foldl foldlM foldr foldrM forIn forM get get! get? getD getEntryGE getEntryGE! getEntryGE? getEntryGED getEntryGT getEntryGT! getEntryGT? getEntryGTD getEntryLE getEntryLE! getEntryLE? getEntryLED getEntryLT getEntryLT! getEntryLT? getEntryLTD getKey getKey! getKey? getKeyD getKeyGE getKeyGE! getKeyGE? getKeyGED getKeyGT getKeyGT! getKeyGT? getKeyGTD getKeyLE getKeyLE! getKeyLE? getKeyLED getKeyLT getKeyLT! getKeyLT? getKeyLTD getThenInsertIfNew? inner insert insertIfNew insertMany insertManyIfNewUnit inter isEmpty keyAtIdx keyAtIdx! keyAtIdx? keyAtIdxD keys keysArray map maxEntry maxEntry! maxEntry? maxEntryD maxKey maxKey! maxKey? maxKeyD mergeWith minEntry minEntry! minEntry? minEntryD minKey minKey! minKey? minKeyD mk modify ofArray ofList partition size toArray toList union unitOfArray unitOfList values valuesArray
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.all open dddpRD α β cmp _ t p
-Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.alter open dddpRDD α β cmp _ t a f
+Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.alter open dddpRDD= α β cmp _ t a f
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.any open dddpRD α β cmp _ t p
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.contains open dddpRD α β cmp _ l a
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.containsThenInsert open dddpRDD α β cmp _ t a b
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.containsThenInsertIfNew open dddpRDD α β cmp _ t a b
-Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.diff open dddpRD α β cmp _ t₁ t₂
+Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.diff open dddpRD= α β cmp _ t₁ t₂
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.entryAtIdx open dddpRDP α β cmp _ t n h
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.entryAtIdx! open dddpdRD α β cmp _ _ t n
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.entryAtIdx? open dddpRD α β cmp _ t n
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.entryAtIdxD open dddpRDD α β cmp _ t n fallback
-Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.erase open dddpRD α β cmp _ t a
-Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.eraseMany open dddpddRD α β cmp _ ρ _ t l
+Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.erase open dddpRD= α β cmp _ t a
+Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.eraseMany open dddpddRD= α β cmp _ ρ _ t l
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.foldl open ddddpDDR α β cmp δ _ f init t
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.foldlM open ddddddppDDR α β cmp δ m _ _ _ f init t
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.foldr open ddddpDDR α β cmp δ _ f init t
@@ -10647,11 +10647,11 @@ Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.getKeyLT? open dddpRD α β cmp _ t k
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.getKeyLTD open dddpRDD α β cmp _ t k fallback
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.getThenInsertIfNew? open dddpRDD α β cmp _ t a b
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.inner open -> Std.ExtDTreeMap
-Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.insert open dddpRDD α β cmp _ l a b
-Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.insertIfNew open dddpRDD α β cmp _ t a b
-Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.insertMany open dddpddRD α β cmp _ ρ _ t l
-Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.insertManyIfNewUnit open ddpddRD α cmp _ ρ _ t l
-Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.inter open dddpRD α β cmp _ t₁ t₂
+Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.insert open dddpRDD= α β cmp _ l a b
+Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.insertIfNew open dddpRDD= α β cmp _ t a b
+Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.insertMany open dddpddRD= α β cmp _ ρ _ t l
+Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.insertManyIfNewUnit open ddpddRD= α cmp _ ρ _ t l
+Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.inter open dddpRD= α β cmp _ t₁ t₂
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.keyAtIdx open dddpRDP α β cmp _ t n h
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.keyAtIdx! open dddpdRD α β cmp _ _ t n
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.keyAtIdx? open dddpRD α β cmp _ t n
@@ -10670,7 +10670,7 @@ Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.maxKey! open dddpdR α β cmp _ _ t
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.maxKey? open -> Option
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.maxKey? open dddpR α β cmp _ t
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.maxKeyD open dddpRD α β cmp _ t fallback
-Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.mergeWith open dddpDRD α β cmp _ mergeFn t₁ t₂
+Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.mergeWith open dddpDRD= α β cmp _ mergeFn t₁ t₂
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.minEntry open dddpRP α β cmp _ t h
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.minEntry! open dddpdR α β cmp _ _ t
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.minEntry? open -> Option
@@ -10681,14 +10681,14 @@ Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.minKey! open dddpdR α β cmp _ _ t
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.minKey? open -> Option
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.minKey? open dddpR α β cmp _ t
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.minKeyD open dddpRD α β cmp _ t fallback
-Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.modify open dddpRDD α β cmp _ t a f
+Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.modify open dddpRDD= α β cmp _ t a f
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.partition open dddpDR α β cmp _ f t
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.size open -> Nat
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.toArray open -> Array
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.toArray open dddpR α β cmp _ t
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.toList open -> List
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.toList open dddpR α β cmp _ t
-Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.union open dddpRD α β cmp _ t₁ t₂
+Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.union open dddpRD= α β cmp _ t₁ t₂
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.values open -> List
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.values open dddpR α β cmp _ t
 Std.Data.ExtTreeMap.Basic Std.ExtTreeMap.valuesArray open -> Array
@@ -10703,9 +10703,9 @@ Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.atIdx? open ddpRD α cmp _ t n
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.atIdxD open ddpRDD α cmp _ t n fallback
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.contains open ddpRD α cmp _ l a
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.containsThenInsert open ddpRD α cmp _ t a
-Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.diff open ddpRD α cmp _ t₁ t₂
-Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.erase open ddpRD α cmp _ t a
-Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.eraseMany open ddpddRD α cmp _ ρ _ t l
+Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.diff open ddpRD= α cmp _ t₁ t₂
+Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.erase open ddpRD= α cmp _ t a
+Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.eraseMany open ddpddRD= α cmp _ ρ _ t l
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.foldl open dddpDDR α cmp δ _ f init t
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.foldlM open dddddppDDR α cmp δ m _ _ _ f init t
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.foldr open dddpDDR α cmp δ _ f init t
@@ -10734,16 +10734,16 @@ Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.getLT! open ddpdRD α cmp _ _ t k
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.getLT? open ddpRD α cmp _ t k
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.getLTD open ddpRDD α cmp _ t k fallback
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.inner open -> Std.ExtTreeMap
-Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.insert open ddpRD α cmp _ l a
-Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.insertMany open ddpddRD α cmp _ ρ _ t l
-Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.inter open ddpRD α cmp _ t₁ t₂
+Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.insert open ddpRD= α cmp _ l a
+Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.insertMany open ddpddRD= α cmp _ ρ _ t l
+Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.inter open ddpRD= α cmp _ t₁ t₂
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.max open ddpRP α cmp _ t h
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.max! open access
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.max! open ddpdR α cmp _ _ t
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.max? open -> Option
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.max? open ddpR α cmp _ t
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.maxD open ddpRD α cmp _ t fallback
-Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.merge open ddpRD α cmp _ t₁ t₂
+Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.merge open ddpRD= α cmp _ t₁ t₂
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.min open ddpRP α cmp _ t h
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.min! open access
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.min! open ddpdR α cmp _ _ t
@@ -10756,7 +10756,7 @@ Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.toArray open -> Array
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.toArray open ddpR α cmp _ t
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.toList open -> List
 Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.toList open ddpR α cmp _ t
-Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.union open ddpRD α cmp _ t₁ t₂
+Std.Data.ExtTreeSet.Basic Std.ExtTreeSet.union open ddpRD= α cmp _ t₁ t₂
 Std.Data.HashMap.AdditionalOperations Std.HashMap open names filterMap map
 Std.Data.HashMap.Basic Array open names groupByKey
 Std.Data.HashMap.Basic List open names groupByKey
@@ -10789,7 +10789,7 @@ Std.Data.HashMap.Raw Std.HashMap.Raw open names Equiv WF all alter any beq conta
 Std.Data.HashMap.Raw Std.HashMap.Raw.Equiv open names mk
 Std.Data.HashMap.Raw Std.HashMap.Raw.Internal open names numBuckets
 Std.Data.HashMap.Raw Std.HashMap.Raw.WF open names mk
-Std.Data.HashMap.Raw Std.HashMap.Raw.alter open dddpdRDD α β _ _ _ m a f
+Std.Data.HashMap.Raw Std.HashMap.Raw.alter open dddpdRDD= α β _ _ _ m a f
 Std.Data.HashMap.Raw Std.HashMap.Raw.get open ddddRDP α β _ _ m a h
 Std.Data.HashMap.Raw Std.HashMap.Raw.get! open access
 Std.Data.HashMap.Raw Std.HashMap.Raw.getKey open ddddRDP α β _ _ m a h
@@ -10797,7 +10797,7 @@ Std.Data.HashMap.Raw Std.HashMap.Raw.inner open -> Std.DHashMap.Raw
 Std.Data.HashMap.Raw Std.HashMap.Raw.keys open -> List
 Std.Data.HashMap.Raw Std.HashMap.Raw.keysArray open -> Array
 Std.Data.HashMap.Raw Std.HashMap.Raw.markLinear open -> Std.HashMap.Raw
-Std.Data.HashMap.Raw Std.HashMap.Raw.modify open dddpdRDD α β _ _ _ m a f
+Std.Data.HashMap.Raw Std.HashMap.Raw.modify open dddpdRDD= α β _ _ _ m a f
 Std.Data.HashMap.Raw Std.HashMap.Raw.size open -> Nat
 Std.Data.HashMap.Raw Std.HashMap.Raw.toArray open -> Array
 Std.Data.HashMap.Raw Std.HashMap.Raw.toList open -> List
@@ -10895,22 +10895,22 @@ Std.Data.Iterators.Combinators.Zip Std.Iter open names zip
 Std.Data.Iterators.Consumers.Monadic.Set Std.IterM open names toExtHashSet toExtTreeSet toHashSet toTreeSet
 Std.Data.Iterators.Consumers.Monadic.Set Std.IterM.Total open names toExtHashSet toExtTreeSet toHashSet toTreeSet
 Std.Data.Iterators.Consumers.Monadic.Set Std.IterM.Total.toExtHashSet open ddddppdddpdR α β _ _ _ _ m _ _ _ _ it
-Std.Data.Iterators.Consumers.Monadic.Set Std.IterM.Total.toExtTreeSet open dddddpdRDp α β m _ _ _ _ it cmp _
+Std.Data.Iterators.Consumers.Monadic.Set Std.IterM.Total.toExtTreeSet open dddddpdRDp/0000000010 α β m _ _ _ _ it cmp _
 Std.Data.Iterators.Consumers.Monadic.Set Std.IterM.Total.toHashSet open dddddddpdR α β _ _ m _ _ _ _ it
 Std.Data.Iterators.Consumers.Monadic.Set Std.IterM.Total.toTreeSet open dddddpdRD α β m _ _ _ _ it cmp
 Std.Data.Iterators.Consumers.Monadic.Set Std.IterM.toExtHashSet open ddddppddddR α β _ _ _ _ m _ _ _ it
-Std.Data.Iterators.Consumers.Monadic.Set Std.IterM.toExtTreeSet open ddddddRDp α β m _ _ _ it cmp _
+Std.Data.Iterators.Consumers.Monadic.Set Std.IterM.toExtTreeSet open ddddddRDp/000000010 α β m _ _ _ it cmp _
 Std.Data.Iterators.Consumers.Set Std.Iter open names toExtHashSet toExtTreeSet toHashSet toTreeSet
 Std.Data.Iterators.Consumers.Set Std.Iter.Total open names toExtHashSet toExtTreeSet toHashSet toTreeSet
 Std.Data.Iterators.Consumers.Set Std.Iter.Total.toExtHashSet open -> Std.ExtHashSet
 Std.Data.Iterators.Consumers.Set Std.Iter.Total.toExtHashSet open ddddppdpdR α β _ _ _ _ _ _ _ it
-Std.Data.Iterators.Consumers.Set Std.Iter.Total.toExtTreeSet open dddpdRDp α β _ _ _ it cmp _
+Std.Data.Iterators.Consumers.Set Std.Iter.Total.toExtTreeSet open dddpdRDp/00000010 α β _ _ _ it cmp _
 Std.Data.Iterators.Consumers.Set Std.Iter.Total.toHashSet open -> Std.HashSet
 Std.Data.Iterators.Consumers.Set Std.Iter.Total.toHashSet open dddddpdR α β _ _ _ _ _ it
-Std.Data.Iterators.Consumers.Set Std.Iter.Total.toTreeSet open dddpdRD α β _ _ _ it cmp
+Std.Data.Iterators.Consumers.Set Std.Iter.Total.toTreeSet open dddpdRD/0000001 α β _ _ _ it cmp
 Std.Data.Iterators.Consumers.Set Std.Iter.toExtHashSet open -> Std.ExtHashSet
 Std.Data.Iterators.Consumers.Set Std.Iter.toExtHashSet open ddddppddR α β _ _ _ _ _ _ it
-Std.Data.Iterators.Consumers.Set Std.Iter.toExtTreeSet open ddddRDp α β _ _ it cmp _
+Std.Data.Iterators.Consumers.Set Std.Iter.toExtTreeSet open ddddRDp/0000010 α β _ _ it cmp _
 Std.Data.Iterators.Consumers.Set Std.Iter.toHashSet open -> Std.HashSet
 Std.Data.Iterators.Lemmas.Combinators.Monadic.Zip Std.IterM.Intermediate open names zip
 Std.Data.Iterators.Lemmas.Combinators.Zip Std.Iter.Intermediate open names zip
@@ -10943,10 +10943,10 @@ Std.Data.Iterators.Lemmas.Equivalence.StepCongr Std.IterM.QuotStep open names bu
 Std.Data.Iterators.Lemmas.Equivalence.StepCongr Std.IterM.QuotStep.bundledQuotient open -> Std.IterStep
 Std.Data.Iterators.Lemmas.Equivalence.StepCongr Std.IterM.QuotStep.bundledQuotient open dddddpdR α m β _ _ _ it _
 Std.Data.Iterators.Lemmas.Equivalence.StepCongr Std.IterM.QuotStep.restrict open dddddpdD α m β _ _ _ it step
-Std.Data.Iterators.Lemmas.Equivalence.StepCongr Std.IterM.QuotStep.transportAlongEquiv open dddddddpddPR α₁ m β α₂ _ _ _ _ ita itb h _
+Std.Data.Iterators.Lemmas.Equivalence.StepCongr Std.IterM.QuotStep.transportAlongEquiv open dddddddpddPR= α₁ m β α₂ _ _ _ _ ita itb h _
 Std.Data.Iterators.Lemmas.Equivalence.StepCongr Std.IterStep open names bundledQuotient
 Std.Data.Iterators.Lemmas.Equivalence.StepCongr Std.IterStep.bundledQuotient open -> Std.IterStep
-Std.Data.Iterators.Lemmas.Equivalence.StepCongr Std.IterStep.bundledQuotient open dddddpR α m β _ _ _ step
+Std.Data.Iterators.Lemmas.Equivalence.StepCongr Std.IterStep.bundledQuotient open dddddpR= α m β _ _ _ step
 Std.Data.Iterators.Lemmas.Producers.Range Std.Rcc open names count_iter
 Std.Data.Iterators.Lemmas.Producers.Range Std.Rci open names count_iter
 Std.Data.Iterators.Lemmas.Producers.Range Std.Rco open names count_iter
@@ -11128,12 +11128,12 @@ Std.Do.SPred.SVal Std.Do.SVal.GetTy open names get mk
 Std.Do.Triple.Basic Std.Do open names Triple triple unexpandTriple
 Std.Do.Triple.SpecLemmas List open names Cursor
 Std.Do.Triple.SpecLemmas List.Cursor open names at begin current end mk pos prefix suffix tail
-Std.Do.Triple.SpecLemmas List.Cursor.current open ddRP α l c h
+Std.Do.Triple.SpecLemmas List.Cursor.current open ddRP/0001 α l c h
 Std.Do.Triple.SpecLemmas List.Cursor.mk open ddDDP α l prefix suffix property
 Std.Do.Triple.SpecLemmas List.Cursor.pos open -> Nat
 Std.Do.Triple.SpecLemmas List.Cursor.prefix open -> List
 Std.Do.Triple.SpecLemmas List.Cursor.suffix open -> List
-Std.Do.Triple.SpecLemmas List.Cursor.tail open ddRP _ l s h
+Std.Do.Triple.SpecLemmas List.Cursor.tail open ddRP/0001= _ l s h
 Std.Do.Triple.SpecLemmas Std.Do open names Invariant StringInvariant StringSliceInvariant WhileInvariant WhileVariant
 Std.Do.Triple.SpecLemmas Std.Do.Invariant open names withEarlyReturn withEarlyReturnNewDo
 Std.Do.Triple.SpecLemmas Std.Do.StringInvariant open names withEarlyReturn withEarlyReturnNewDo
@@ -11200,10 +11200,10 @@ Std.Http.Data.Body.Stream Std.Http.Response.Builder open names stream
 Std.Http.Data.Chunk Std.Http open names Chunk Trailer
 Std.Http.Data.Chunk Std.Http.Chunk open names ExtensionName ExtensionValue IsValidExtensionName IsValidExtensionValue data empty encodeSizeLine extensions insertExtension mk ofByteArray toString?
 Std.Http.Data.Chunk Std.Http.Chunk.ExtensionName open names mk ofString! ofString? value
-Std.Http.Data.Chunk Std.Http.Chunk.ExtensionName.mk open DP value isValidExtensionName
+Std.Http.Data.Chunk Std.Http.Chunk.ExtensionName.mk open DP/01 value isValidExtensionName
 Std.Http.Data.Chunk Std.Http.Chunk.ExtensionName.value open -> String
 Std.Http.Data.Chunk Std.Http.Chunk.ExtensionValue open names mk ofString! ofString? quote value
-Std.Http.Data.Chunk Std.Http.Chunk.ExtensionValue.mk open DP value isValidExtensionValue
+Std.Http.Data.Chunk Std.Http.Chunk.ExtensionValue.mk open DP/01 value isValidExtensionValue
 Std.Http.Data.Chunk Std.Http.Chunk.ExtensionValue.quote open -> String
 Std.Http.Data.Chunk Std.Http.Chunk.ExtensionValue.value open -> String
 Std.Http.Data.Chunk Std.Http.Chunk.data open -> ByteArray
@@ -11259,14 +11259,14 @@ Std.Http.Data.Headers.Bytes Std.Http.Internal.Bytes open names all allBetween al
 Std.Http.Data.Headers.Name Std.Http.Header open names IsValidHeaderName Name
 Std.Http.Data.Headers.Name Std.Http.Header.Name open names accept authorization connection contentEncoding contentLanguage contentLength contentLocation contentType cookie date expect host ifModifiedSince ifNoneMatch instBEq is keepAlive lastModified location mk ofAsciiBytes? ofString! ofString? origin proxyAuthenticate proxyAuthorization referer server setCookie toCanonical transferEncoding userAgent value wwwAuthenticate
 Std.Http.Data.Headers.Name Std.Http.Header.Name.instEncodeV11 open names go
-Std.Http.Data.Headers.Name Std.Http.Header.Name.mk open DPP value isValidHeaderValue isLowerCase
+Std.Http.Data.Headers.Name Std.Http.Header.Name.mk open DPP/011 value isValidHeaderValue isLowerCase
 Std.Http.Data.Headers.Name Std.Http.Header.Name.toCanonical open -> String
 Std.Http.Data.Headers.Name Std.Http.Header.Name.value open -> String
 Std.Http.Data.Headers.Name Std.Http.Header.instDecidableEqName open names decEq
 Std.Http.Data.Headers.Name Std.Http.Header.instReprName open names repr
 Std.Http.Data.Headers.Value Std.Http.Header open names IsValidHeaderValue Value
 Std.Http.Data.Headers.Value Std.Http.Header.Value open names is mk ofAsciiBytes? ofString! ofString? value
-Std.Http.Data.Headers.Value Std.Http.Header.Value.mk open DP value isValidHeaderValue
+Std.Http.Data.Headers.Value Std.Http.Header.Value.mk open DP/01 value isValidHeaderValue
 Std.Http.Data.Headers.Value Std.Http.Header.Value.value open -> String
 Std.Http.Data.Headers.Value Std.Http.Header.instBEqValue open names beq
 Std.Http.Data.Headers.Value Std.Http.Header.instDecidableEqValue open names decEq
@@ -11289,7 +11289,7 @@ Std.Http.Data.Response Std.Http.Response.Head.headers open -> Std.Http.Headers
 Std.Http.Data.Response Std.Http.Response.instReprHead open names repr
 Std.Http.Data.Status Std.Http open names CustomStatus IsValidReasonPhrase Status isKnownStatusCode
 Std.Http.Data.Status Std.Http.CustomStatus open names code mk ofCodeAndPhrase? phrase
-Std.Http.Data.Status Std.Http.CustomStatus.mk open DDPPP code phrase validReasonPhrase validCode validUnknown
+Std.Http.Data.Status Std.Http.CustomStatus.mk open DDPPP/00111 code phrase validReasonPhrase validCode validUnknown
 Std.Http.Data.Status Std.Http.CustomStatus.phrase open -> String
 Std.Http.Data.Status Std.Http.Status open names accepted alreadyReported badGateway badRequest conflict continue created earlyHints expectationFailed failedDependency forbidden found gatewayTimeout gone httpVersionNotSupported imATeapot imUsed insufficientStorage internalServerError isClientError isError isInformational isInterim isRedirection isServerError isSuccess lengthRequired locked loopDetected methodNotAllowed misdirectedRequest movedPermanently multiStatus multipleChoices networkAuthenticationRequired noContent nonAuthoritativeInformation notAcceptable notExtended notFound notImplemented notModified ofCode ok other partialContent payloadTooLarge paymentRequired permanentRedirect preconditionFailed preconditionRequired processing proxyAuthenticationRequired rangeNotSatisfiable reasonPhrase requestHeaderFieldsTooLarge requestTimeout resetContent seeOther serviceUnavailable switchingProtocols temporaryRedirect toCode tooEarly tooManyRequests unauthorized unavailableForLegalReasons unprocessableEntity unsupportedMediaType unused upgradeRequired uriTooLong useProxy variantAlsoNegotiates
 Std.Http.Data.Status Std.Http.Status.reasonPhrase open -> String
@@ -11597,7 +11597,7 @@ Std.Internal.Order.Basic Std.Internal.Order open names instCompleteLatticeProp i
 Std.Internal.Order.FrameClosure Lean.Order open names FrameOp
 Std.Internal.Order.FrameClosure Lean.Order.FrameOp open names ignore mk pointwise prod
 Std.Internal.Order.FrameClosure Lean.Order.PredTrans open names frameClosure
-Std.Internal.Order.FrameClosure Lean.Order.PredTrans.frameClosure open dddddddDpR Pred _ EPosts _ β R opE op _ t
+Std.Internal.Order.FrameClosure Lean.Order.PredTrans.frameClosure open dddddddDpR= Pred _ EPosts _ β R opE op _ t
 Std.Internal.Order.PredTrans Lean.Order open names PredTrans pushExcept pushOption
 Std.Internal.Order.PredTrans Lean.Order.PredTrans open names Conjunctive IsConjunctive IsMonotoneTryCatch Monotone apply bind get instCCPO instMonad liftArg liftExcept mk modifyGet popArg popExcept pure pushArg pushExceptT pushOptionT set throw tryCatch
 Std.Internal.Order.PredTrans Lean.Order.PredTrans.IsConjunctive open names mk
@@ -11628,13 +11628,13 @@ Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.ArbitraryShiftTarget.distance op
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.ArbitraryShiftTarget.n open -> Nat
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.ArbitraryShiftTarget.target open -> Std.Internal.Sat.AIG.RefVec
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.BinaryInput open names cast invert lhs mk rhs
-Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.BinaryInput.cast open dddddRP α _ _ aig1 aig2 input h
+Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.BinaryInput.cast open dddddRP= α _ _ aig1 aig2 input h
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.BinaryInput.lhs open -> Std.Internal.Sat.AIG.Ref
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.BinaryInput.rhs open -> Std.Internal.Sat.AIG.Ref
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Cache open names WF empty get? insert ofAtoms
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Cache.WF open names mk
-Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Cache.empty open ddddP α _ _ decls hatoms
-Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Cache.insert open dddDRDP α _ _ decls cache decl hmiss
+Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Cache.empty open ddddP/00001 α _ _ decls hatoms
+Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Cache.insert open dddDRDP= α _ _ decls cache decl hmiss
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Cache.ofAtoms open dddDP α _ _ decls huniq
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Cache.ofAtoms open names go
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Cache.ofAtoms.go open dddDPDDPP α _ _ decls huniq idx map hsound hcomp
@@ -11652,7 +11652,7 @@ Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Fanin open names flip gate inver
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Fanin.gate open -> Nat
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Fanin.val open -> Nat
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Ref open names cast flip gate invert mk not
-Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Ref.cast open dddddRP α _ _ aig1 aig2 ref h
+Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Ref.cast open dddddRP= α _ _ aig1 aig2 ref h
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Ref.gate open -> Nat
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Ref.mk open ddddDDP α _ _ aig gate invert hgate
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Ref.not open -> Std.Internal.Sat.AIG.Ref
@@ -11666,7 +11666,7 @@ Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.ShiftTarget open names distance 
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.ShiftTarget.distance open -> Nat
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.ShiftTarget.vec open -> Std.Internal.Sat.AIG.RefVec
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.TernaryInput open names cast discr lhs mk rhs
-Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.TernaryInput.cast open dddddRP α _ _ aig1 aig2 input h
+Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.TernaryInput.cast open dddddRP= α _ _ aig1 aig2 input h
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.TernaryInput.discr open -> Std.Internal.Sat.AIG.Ref
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.TernaryInput.lhs open -> Std.Internal.Sat.AIG.Ref
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.TernaryInput.rhs open -> Std.Internal.Sat.AIG.Ref
@@ -11691,7 +11691,7 @@ Std.Internal.Sat.AIG.CNF Std.Internal.Sat.AIG.toCNF.Cache.Inv open dddDDDP α _ 
 Std.Internal.Sat.AIG.CNF Std.Internal.Sat.AIG.toCNF.Cache.marks open -> Array
 Std.Internal.Sat.AIG.CNF Std.Internal.Sat.AIG.toCNF.Cache.mk open dddddDPP α _ _ aig cnf marks hmarks inv
 Std.Internal.Sat.AIG.CNF Std.Internal.Sat.AIG.toCNF.State open names Inv cache cast cnf empty mk
-Std.Internal.Sat.AIG.CNF Std.Internal.Sat.AIG.toCNF.State.cast open dddddRP α _ _ aig1 aig2 state hprefix
+Std.Internal.Sat.AIG.CNF Std.Internal.Sat.AIG.toCNF.State.cast open dddddRP= α _ _ aig1 aig2 state hprefix
 Std.Internal.Sat.AIG.CNF Std.Internal.Sat.AIG.toCNF.State.mk open ddddDDP α _ _ aig cnf cache inv
 Std.Internal.Sat.AIG.Cached Std.Internal.Sat.AIG open names mkAtomCached mkConstCached mkGateCached
 Std.Internal.Sat.AIG.Cached Std.Internal.Sat.AIG.mkGateCached open names go
@@ -11711,12 +11711,12 @@ Std.Internal.Sat.AIG.LawfulVecOperator Std.Internal.Sat.AIG open names LawfulVec
 Std.Internal.Sat.AIG.LawfulVecOperator Std.Internal.Sat.AIG.LawfulVecOperator open names mk
 Std.Internal.Sat.AIG.RefVec Std.Internal.Sat.AIG open names BinaryRefVec
 Std.Internal.Sat.AIG.RefVec Std.Internal.Sat.AIG.BinaryRefVec open names cast lhs mk rhs
-Std.Internal.Sat.AIG.RefVec Std.Internal.Sat.AIG.BinaryRefVec.cast open ddddddRP α _ _ len aig1 aig2 s h
+Std.Internal.Sat.AIG.RefVec Std.Internal.Sat.AIG.BinaryRefVec.cast open ddddddRP= α _ _ len aig1 aig2 s h
 Std.Internal.Sat.AIG.RefVec Std.Internal.Sat.AIG.BinaryRefVec.lhs open -> Std.Internal.Sat.AIG.RefVec
 Std.Internal.Sat.AIG.RefVec Std.Internal.Sat.AIG.BinaryRefVec.rhs open -> Std.Internal.Sat.AIG.RefVec
 Std.Internal.Sat.AIG.RefVec Std.Internal.Sat.AIG.RefVec open names append cast cast' countKnown empty emptyWithCapacity get getD push
-Std.Internal.Sat.AIG.RefVec Std.Internal.Sat.AIG.RefVec.cast open ddddddRP α _ _ len aig1 aig2 s h
-Std.Internal.Sat.AIG.RefVec Std.Internal.Sat.AIG.RefVec.cast' open ddddddRP α _ _ len aig1 aig2 s h
+Std.Internal.Sat.AIG.RefVec Std.Internal.Sat.AIG.RefVec.cast open ddddddRP= α _ _ len aig1 aig2 s h
+Std.Internal.Sat.AIG.RefVec Std.Internal.Sat.AIG.RefVec.cast' open ddddddRP= α _ _ len aig1 aig2 s h
 Std.Internal.Sat.AIG.RefVec Std.Internal.Sat.AIG.RefVec.countKnown open names go
 Std.Internal.Sat.AIG.RefVec Std.Internal.Sat.AIG.RefVec.get open dddddRDP α _ _ aig len s idx hidx
 Std.Internal.Sat.AIG.RefVecOperator.Fold Std.Internal.Sat.AIG.RefVec open names fold
@@ -11738,8 +11738,8 @@ Std.Internal.Sat.AIG.RefVecOperator.Zip Std.Internal.Sat.AIG.RefVec.zip.go open 
 Std.Internal.Sat.AIG.Relabel Std.Internal.Sat.AIG open names relabel
 Std.Internal.Sat.AIG.Relabel Std.Internal.Sat.AIG.Decl open names relabel
 Std.Internal.Sat.AIG.Relabel Std.Internal.Sat.AIG.Entrypoint open names relabel
-Std.Internal.Sat.AIG.Relabel Std.Internal.Sat.AIG.Entrypoint.relabel open ddddddDRP α _ _ β _ _ r entry hinj
-Std.Internal.Sat.AIG.Relabel Std.Internal.Sat.AIG.relabel open ddddddDRP α _ _ β _ _ r aig hinj
+Std.Internal.Sat.AIG.Relabel Std.Internal.Sat.AIG.Entrypoint.relabel open ddddddDRP= α _ _ β _ _ r entry hinj
+Std.Internal.Sat.AIG.Relabel Std.Internal.Sat.AIG.relabel open ddddddDRP= α _ _ β _ _ r aig hinj
 Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG open names relabelNat relabelNat'
 Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG.Entrypoint open names relabelNat relabelNat'
 Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG.Entrypoint.relabelNat open -> Std.Internal.Sat.AIG.Entrypoint
@@ -11747,9 +11747,9 @@ Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG.RelabelNat open names State
 Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG.RelabelNat.State open names Inv1 Inv2 addAtom addFalse addGate empty map max mk ofAIG ofAIGAux
 Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG.RelabelNat.State.Inv1 open names empty insert
 Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG.RelabelNat.State.Inv2 open names empty false gate newAtom oldAtom
-Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG.RelabelNat.State.addAtom open dddddpRDP α _ _ idx decls hidx state a h
-Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG.RelabelNat.State.addFalse open dddddpRP α _ _ idx decls hidx state h
-Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG.RelabelNat.State.addGate open dddddpRDDP α _ _ idx decls hidx state lhs rhs h
+Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG.RelabelNat.State.addAtom open dddddpRDP= α _ _ idx decls hidx state a h
+Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG.RelabelNat.State.addFalse open dddddpRP= α _ _ idx decls hidx state h
+Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG.RelabelNat.State.addGate open dddddpRDDP= α _ _ idx decls hidx state lhs rhs h
 Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG.RelabelNat.State.map open -> Std.HashMap
 Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG.RelabelNat.State.max open -> Nat
 Std.Internal.Sat.AIG.RelabelNat Std.Internal.Sat.AIG.RelabelNat.State.mk open dddddDDPP α _ _ decls idx max map inv1 inv2
@@ -11851,10 +11851,10 @@ Std.Sync.Broadcast Std.Broadcast.Error open names alreadyClosed closed notSubscr
 Std.Sync.Broadcast Std.Broadcast.Receiver open names forAsync recv recvSelector tryRecv unsubscribe
 Std.Sync.Broadcast Std.Broadcast.Sync open names Receiver new send trySend
 Std.Sync.Broadcast Std.Broadcast.Sync.Receiver open names forIn recv tryRecv
-Std.Sync.Broadcast Std.Broadcast.Sync.new open dDP α capacity h
+Std.Sync.Broadcast Std.Broadcast.Sync.new open dDP/011 α capacity h
 Std.Sync.Broadcast Std.Broadcast.instHashableError open names hash
 Std.Sync.Broadcast Std.Broadcast.instReprError open names repr
-Std.Sync.Broadcast Std.Broadcast.new open dDP α capacity h
+Std.Sync.Broadcast Std.Broadcast.new open dDP/011 α capacity h
 Std.Sync.CancellationContext Std open names CancellationContext
 Std.Sync.CancellationContext Std.CancellationContext open names cancel countAliveTokens done doneSelector fork getCancellationReason id isCancelled new token
 Std.Sync.CancellationToken Std open names CancellationReason CancellationToken
@@ -11904,10 +11904,10 @@ Std.Tactic.BVDecide.Bitblast.BVExpr.Basic Std.Tactic.BVDecide.BVExpr.Assignment 
 Std.Tactic.BVDecide.Bitblast.BVExpr.Basic Std.Tactic.BVDecide.BVExpr.PackedBitVec open names bv mk w
 Std.Tactic.BVDecide.Bitblast.BVExpr.Basic Std.Tactic.BVDecide.BVExpr.PackedBitVec.bv open -> BitVec
 Std.Tactic.BVDecide.Bitblast.BVExpr.Basic Std.Tactic.BVDecide.BVExpr.PackedBitVec.w open -> Nat
-Std.Tactic.BVDecide.Bitblast.BVExpr.Basic Std.Tactic.BVDecide.BVExpr.append open dddRDP l r w lhs rhs h
+Std.Tactic.BVDecide.Bitblast.BVExpr.Basic Std.Tactic.BVDecide.BVExpr.append open dddRDP= l r w lhs rhs h
 Std.Tactic.BVDecide.Bitblast.BVExpr.Basic Std.Tactic.BVDecide.BVExpr.instDecidableEqPackedBitVec open names decEq
 Std.Tactic.BVDecide.Bitblast.BVExpr.Basic Std.Tactic.BVDecide.BVExpr.instHashablePackedBitVec open names hash
-Std.Tactic.BVDecide.Bitblast.BVExpr.Basic Std.Tactic.BVDecide.BVExpr.replicate open ddDRP w w' n expr h
+Std.Tactic.BVDecide.Bitblast.BVExpr.Basic Std.Tactic.BVDecide.BVExpr.replicate open ddDRP= w w' n expr h
 Std.Tactic.BVDecide.Bitblast.BVExpr.Basic Std.Tactic.BVDecide.BVExpr.toString open -> String
 Std.Tactic.BVDecide.Bitblast.BVExpr.Basic Std.Tactic.BVDecide.BVLogicalExpr open names Sat Unsat const decEq eval gate ite literal not toString
 Std.Tactic.BVDecide.Bitblast.BVExpr.Basic Std.Tactic.BVDecide.BVLogicalExpr protected names and beq false or true xor
@@ -11947,7 +11947,7 @@ Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Expr Std.Tactic.BVDecide.BVExpr
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Expr Std.Tactic.BVDecide.BVExpr.Cache.Key open names expr mk w
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Expr Std.Tactic.BVDecide.BVExpr.Cache.Key.expr open -> Std.Tactic.BVDecide.BVExpr
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Expr Std.Tactic.BVDecide.BVExpr.Cache.Key.w open -> Nat
-Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Expr Std.Tactic.BVDecide.BVExpr.Cache.cast open ddRP aig1 aig2 cache h
+Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Expr Std.Tactic.BVDecide.BVExpr.Cache.cast open ddRP= aig1 aig2 cache h
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Expr Std.Tactic.BVDecide.BVExpr.Cache.instDecidableEqKey open names decEq
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Expr Std.Tactic.BVDecide.BVExpr.Cache.map open -> Std.DHashMap
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Expr Std.Tactic.BVDecide.BVExpr.Cache.mk open dDP aig map hbound
@@ -11958,7 +11958,7 @@ Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Expr Std.Tactic.BVDecide.BVExpr
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Expr Std.Tactic.BVDecide.BVExpr.bitblast open names go goCache
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Add Std.Tactic.BVDecide.BVExpr.bitblast open names FullAdderInput FullAdderOutput blastAdd mkFullAdder mkFullAdderCarry mkFullAdderOut
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Add Std.Tactic.BVDecide.BVExpr.bitblast.FullAdderInput open names cast cin lhs mk rhs
-Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Add Std.Tactic.BVDecide.BVExpr.bitblast.FullAdderInput.cast open dddddRP α _ _ aig1 aig2 val h
+Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Add Std.Tactic.BVDecide.BVExpr.bitblast.FullAdderInput.cast open dddddRP= α _ _ aig1 aig2 val h
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Add Std.Tactic.BVDecide.BVExpr.bitblast.FullAdderInput.cin open -> Std.Internal.Sat.AIG.Ref
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Add Std.Tactic.BVDecide.BVExpr.bitblast.FullAdderInput.lhs open -> Std.Internal.Sat.AIG.Ref
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Add Std.Tactic.BVDecide.BVExpr.bitblast.FullAdderInput.rhs open -> Std.Internal.Sat.AIG.Ref
@@ -12083,7 +12083,7 @@ Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Pred Std.Tactic.BVDecide.Return
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Pred Std.Tactic.BVDecide.Return.cache open -> Std.Tactic.BVDecide.BVExpr.Cache
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Substructure Std.Tactic.BVDecide.BVLogicalExpr open names Cache Return bitblast bitblastWithCache
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Substructure Std.Tactic.BVDecide.BVLogicalExpr.Cache open names cast empty exprs get? insert map mk
-Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Substructure Std.Tactic.BVDecide.BVLogicalExpr.Cache.cast open ddRP aig1 aig2 cache h
+Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Substructure Std.Tactic.BVDecide.BVLogicalExpr.Cache.cast open ddRP= aig1 aig2 cache h
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Substructure Std.Tactic.BVDecide.BVLogicalExpr.Cache.exprs open -> Std.Tactic.BVDecide.BVExpr.Cache
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Substructure Std.Tactic.BVDecide.BVLogicalExpr.Cache.map open -> Std.HashMap
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Substructure Std.Tactic.BVDecide.BVLogicalExpr.Cache.mk open dDDP aig exprs map hbound
@@ -12184,16 +12184,16 @@ Std.Time.Date.Unit.Day Std.Time.Day.Offset open names ofHours ofInt ofMillisecon
 Std.Time.Date.Unit.Day Std.Time.Day.Offset.toOrdinal open RP off h
 Std.Time.Date.Unit.Day Std.Time.Day.Ordinal open names OfYear ofFin ofInt ofNat toOffset
 Std.Time.Date.Unit.Day Std.Time.Day.Ordinal.OfYear open names ofNat toOffset
-Std.Time.Date.Unit.Day Std.Time.Day.Ordinal.OfYear.ofNat open dDP leap data h
+Std.Time.Date.Unit.Day Std.Time.Day.Ordinal.OfYear.ofNat open dDP/001 leap data h
 Std.Time.Date.Unit.Day Std.Time.Day.Ordinal.OfYear.toOffset open -> Std.Time.Day.Offset
 Std.Time.Date.Unit.Day Std.Time.Day.Ordinal.ofInt open DP data h
-Std.Time.Date.Unit.Day Std.Time.Day.Ordinal.ofNat open DP data h
+Std.Time.Date.Unit.Day Std.Time.Day.Ordinal.ofNat open DP/01 data h
 Std.Time.Date.Unit.Day Std.Time.Day.Ordinal.toOffset open -> Std.Time.Day.Offset
 Std.Time.Date.Unit.Month Std.Time.Month open names Offset Ordinal Quarter
 Std.Time.Date.Unit.Month Std.Time.Month.Offset open names ofInt ofNat
 Std.Time.Date.Unit.Month Std.Time.Month.Ordinal open names Valid april august clipDay cumulativeDays days december february january july june march may november october ofFin ofInt ofNat september toDays toHours toMinutes toNat toOffset toSeconds
 Std.Time.Date.Unit.Month Std.Time.Month.Ordinal.ofInt open DP data h
-Std.Time.Date.Unit.Month Std.Time.Month.Ordinal.ofNat open DP data h
+Std.Time.Date.Unit.Month Std.Time.Month.Ordinal.ofNat open DP/01 data h
 Std.Time.Date.Unit.Month Std.Time.Month.Ordinal.toNat open -> Nat
 Std.Time.Date.Unit.Month Std.Time.Month.Quarter open names ofMonth
 Std.Time.Date.Unit.Week Std.Time.Week open names Offset Ordinal
@@ -12201,7 +12201,7 @@ Std.Time.Date.Unit.Week Std.Time.Week.Aligned open names Ordinal
 Std.Time.Date.Unit.Week Std.Time.Week.OfYear open names Ordinal
 Std.Time.Date.Unit.Week Std.Time.Week.OfYear.Ordinal open names ofFin ofInt ofNat toOffset
 Std.Time.Date.Unit.Week Std.Time.Week.OfYear.Ordinal.ofInt open DP data h
-Std.Time.Date.Unit.Week Std.Time.Week.OfYear.Ordinal.ofNat open DP data h
+Std.Time.Date.Unit.Week Std.Time.Week.OfYear.Ordinal.ofNat open DP/01 data h
 Std.Time.Date.Unit.Week Std.Time.Week.Offset open names ofDays ofHours ofInt ofMilliseconds ofMinutes ofNanoseconds ofNat ofSeconds toDays toHours toMilliseconds toMinutes toNanoseconds toSeconds
 Std.Time.Date.Unit.Week Std.Time.Week.Offset.toDays open -> Std.Time.Day.Offset
 Std.Time.Date.Unit.Weekday Std.Time open names Weekday
@@ -12339,40 +12339,40 @@ Std.Time.Internal.Bounded Std.Time.Internal open names Bounded
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded open names LE LT cast instLE instLT instOrd instRepr mk ofInt?
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE open names abs add addBounds addProven addTop byEmod byMod clip ediv emod eq exact expand expandBottom expandTop max mk mod mul_neg mul_pos neg ofFin ofFin' ofInt ofNat ofNat' ofNat? ofNatWrapping sub subBottom subBounds succ toFin toInt toNat toNat' truncate truncateBottom truncateTop
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.abs open -> Std.Time.Internal.Bounded.LE
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.addProven open dddRPP n m num bounded h₀ h₁
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.addTop open ddRDP n m bounded num h
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.addProven open dddRPP= n m num bounded h₀ h₁
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.addTop open ddRDP= n m bounded num h
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.byEmod open DDP b i hi
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.byMod open DDP b i hi
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.clip open ddDP lo hi val h
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.ediv open ddRDP n m bounded num h
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.emod open ddRDP n num bounded num hi
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.expand open ddddRPP lo hi nhi nlo bounded h h₁
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.expandBottom open dddRP lo hi nlo bounded h
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.expandTop open dddRP lo hi nhi bounded h
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.ediv open ddRDP= n m bounded num h
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.emod open ddRDP= n num bounded num hi
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.expand open ddddRPP= lo hi nhi nlo bounded h h₁
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.expandBottom open dddRP= lo hi nlo bounded h
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.expandTop open dddRP= lo hi nhi bounded h
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.mk open ddDP lo hi val proof
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.mod open ddRDP n num bounded num hi
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.mul_neg open ddRDP n m bounded num h
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.mul_pos open ddRDP n m bounded num h
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.mod open ddRDP= n num bounded num hi
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.mul_neg open ddRDP= n m bounded num h
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.mul_pos open ddRDP= n m bounded num h
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.neg open -> Std.Time.Internal.Bounded.LE
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.ofFin' open ddDP hi lo fin h
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.ofNat open dDP hi val h
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.ofNat' open ddDP lo hi val h
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.ofNatWrapping open ddDP lo hi val h
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.subBottom open ddRDP n m bounded num h
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.succ open ddRP lo hi bounded h
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.subBottom open ddRDP= n m bounded num h
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.succ open ddRP= lo hi bounded h
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.toFin open ddRP lo hi n h₀
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.toInt open -> Int
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.toNat open -> Nat
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.toNat' open ddRP lo hi n h
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.truncate open -> Std.Time.Internal.Bounded.LE
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.truncateBottom open dddRP n m j bounded h
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.truncateTop open dddRP n m j bounded h
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.cast open dddddPPR rel lo₁ lo₂ hi₁ hi₂ h₁ h₂ b
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.truncateBottom open dddRP= n m j bounded h
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.truncateTop open dddRP= n m j bounded h
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.cast open dddddPPR= rel lo₁ lo₂ hi₁ hi₂ h₁ h₂ b
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.mk open dddDP lo hi rel val proof
 Std.Time.Internal.UnitVal Std.Time.Internal open names UnitVal
 Std.Time.Internal.UnitVal Std.Time.Internal.UnitVal open names abs add cast convert div ediv instAdd instLT instNeg instRepr instSub mul ofInt ofNat sub tdiv toInt val
 Std.Time.Internal.UnitVal Std.Time.Internal.UnitVal.abs open -> Std.Time.Internal.UnitVal
-Std.Time.Internal.UnitVal Std.Time.Internal.UnitVal.cast open ddPR a b _ x
+Std.Time.Internal.UnitVal Std.Time.Internal.UnitVal.cast open ddPR= a b _ x
 Std.Time.Internal.UnitVal Std.Time.Internal.UnitVal.convert open -> Std.Time.Internal.UnitVal
 Std.Time.Internal.UnitVal Std.Time.Internal.UnitVal.toInt open -> Int
 Std.Time.Internal.UnitVal Std.Time.Internal.UnitVal.val open -> Int
@@ -12520,7 +12520,7 @@ Std.WP.EStack Std.WP.ToEStack open names mk toEStack
 Std.WP.EStack Std.WP.ToEStack.mk open ddddDP E T _ _ toEStack le_of_toEStack_le
 Std.WP.Frame Std.WP.WP open names Frames withFrameClosure
 Std.WP.Frame Std.WP.WP.Frames open names mk
-Std.WP.Frame Std.WP.WP.withFrameClosure open ddddddddppdDdpR Prog Value Pred EPosts _ _ _ _ _ _ R op opE _ base
+Std.WP.Frame Std.WP.WP.withFrameClosure open ddddddddppdDdpR= Prog Value Pred EPosts _ _ _ _ _ _ R op opE _ base
 Std.WP.Gadget.Assert Std.WP.Gadget open names assertGadget
 Std.WP.Gadget.ForIn Std.WP.Gadget open names forInLoopWithInvariant forInLoopWithInvariantAndVariant forInLoopWithVariant forInPureWithInvariant forInPureWithInvariant'
 Std.WP.Monad.Basic Std.WP open names MonadicWP WPMonad

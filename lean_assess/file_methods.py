@@ -250,12 +250,6 @@ class MethodLinks(Receivers):
             owner = self.table[key]
             if not owner.arity or not owner.arity.accepts(0):
                 return
-        elif (
-            name.removeprefix("_root_.") == "True.intro"
-            and self.n.scope_at(i)._find(name, None) is None
-        ):
-            # The receiver itself is evidence. Its method can still return data.
-            owner = Declaration(False, receiver_type="_root_.True")
         else:
             return
         self._target(i, owner, canonical(self._word(i)))

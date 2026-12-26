@@ -167,10 +167,8 @@ def collection(order, style="let", repair=False, forms=MORE):
         code = f"def account{i} : Nat := " + s
         rows.append(code)
         if not repair:
-            start = (
-                code.index(n) if style != "let" else code.replace(p, "*" * len(p)).index("sorry")
-            )
-            expected.append((len(rows), code.index("sorry", start) + 1))
+            position = code.replace(p, " " * len(p)).index("sorry")
+            expected.append((len(rows), position + 1))
     if repair:
         rows.extend(f"#guard account{i} == 7" for i in range(len(forms)))
     return "\n".join(rows) + "\n", expected

@@ -60,11 +60,13 @@ class Library:
             mask = self.receivers.get(owner, provider)
             # Any Init method makes this type known without further imports.
             self.receivers[owner] = mask | provider if mask and provider else 0
+        same = roles.endswith("=")
+        roles, _, defaults = roles.removesuffix("=").partition("/")
         inputs = tuple(
-            Parameter(label, role.upper() == "P", role.islower(), role == "R")
-            for label, role in zip(labels, roles, strict=True)
+            Parameter(label, role.upper() == "P", role.islower(), role == "R", defaulted=bit == "1")
+            for label, role, bit in zip(labels, roles, defaults or "0" * len(roles), strict=True)
         )
-        self.declarations[name] = replace(prior, inputs=inputs)
+        self.declarations[name] = replace(prior, inputs=inputs, returns_receiver=same)
 
     @classmethod
     def read(cls) -> Library:

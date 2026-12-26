@@ -1,0 +1,111 @@
+"""Find the owner of a method when the receiver itself is a proof."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+
+from .case_terms import alternatives
+from .case_values import introductions, subject
+from .identifiers import canonical, first_component, parent_name
+from .model import Token
+from .names import Declaration, Exports
+from .prop_types import PropNames
+from .records import Projection
+from .signature_terms import annotated
+from .type_terms import local_binding
+
+_PENDING = Declaration(False, witness=True)
+
+
+def _choice(props: PropNames, env: Exports, term: list[Token], depth: int) -> Declaration | None:
+    # A missing branch can inherit the other branch's type. Conflicting
+    # owners or an unknown expression must never select an arbitrary method.
+    owner = None
+    for arm in alternatives(term):
+        inner = env | introductions(arm, props, env)
+        item = _witness(props, inner, arm.result, depth + 1)
+        if not item:
+            return None
+        if item is _PENDING:
+            continue
+        if owner and owner.receiver_type.removeprefix("_root_.") != item.receiver_type.removeprefix(
+            "_root_."
+        ):
+            return None
+        owner = item
+    return owner
+
+
+def _witness(
+    props: PropNames, env: Exports, section: list[Token], depth: int
+) -> Declaration | None:
+    if depth >= 16:
+        return None
+    term, typ = annotated(section)
+    if typ:
+        decl = props.typed_value(typ, env)
+        return decl if decl.witness else None
+    if not term:
+        return None
+    if local := local_binding(term):
+        name, header, domain, rhs, body = local
+        if not name or header:
+            return None
+        value = props.typed_value(domain, env) if domain else _witness(props, env, rhs, depth + 1)
+        return _witness(props, env | {name: value or Declaration(False)}, body, depth + 1)
+    if term[0].value in {"if", "match"}:
+        return _choice(props, env, term, depth)
+    if term[0].value in {"sorry", "admit", "by"}:
+        return _PENDING
+    return _known(props, env, term)
+
+
+def _known(props: PropNames, env: Exports, term: list[Token]) -> Declaration | None:
+    if len(term) == 1:
+        name = canonical(term[0].value)
+        decl = props.core_witness(name, env) or props._head(name, env)
+        if decl.witness and decl.receiver_type and (not decl.arity or decl.arity.accepts(0)):
+            return decl
+    decl = subject(props, env, term)
+    if decl.witness and decl.receiver_type:
+        return decl
+    return None
+
+
+def grouped_owner(n: Projection, a: int, b: int) -> Declaration | None:
+    if not 0 < b - a <= 96:
+        return None
+    section = n.tokens[a:b]
+    owner = _witness(n.scope_at(a), n.visible_types(section, a), section, 0)
+    return owner if owner and owner.receiver_type else None
+
+
+def _inferred(n: Projection, i: int, name: str) -> tuple[str, Declaration] | None:
+    t = n.tokens[i]
+    props = n.scope_at(i)
+    if (binder := n.local_binder(t)) is not None:
+        if n.tokens[binder + 1].value != ":=":
+            return None
+        key = first_component(name)
+        owner = n.visible_types([t], i).get(key)
+        if owner and owner.receiver_type and (not owner.arity or owner.arity.accepts(0)):
+            return name[len(key) + 1 :], owner
+        return None
+    key = parent_name(name)
+    if key and not props._find(name, None) and (owner := props.core_witness(key, n.binders)):
+        return name[len(key) + 1 :], owner
+    return None
+
+
+def inferred_members(n: Projection, start: int) -> Iterator[tuple[int, int, str, Declaration]]:
+    """Include a bare constructor and a method on an inferred local alias."""
+    for i in range(start, len(n.tokens)):
+        t = n.tokens[i]
+        if t.kind != "ident" or "." not in t.value:
+            continue
+        name = canonical(t.value)
+        if first_component(name) == name or not n.scope_at(i).may_have_inputs(name):
+            continue
+        if found := _inferred(n, i, name):
+            label, owner = found
+            yield i, i, label, owner

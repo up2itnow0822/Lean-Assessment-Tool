@@ -9,6 +9,7 @@ from .local_scopes import LocalScopes
 from .model import Token
 from .names import Declaration, Exports
 from .pattern_fields import matched_fields
+from .receiver_values import grouped_owner, inferred_members
 from .records import Projection
 from .syntax import FUN_ARROWS, outer_indices
 from .type_terms import ARROWS, arrow_domains, group_span
@@ -55,18 +56,21 @@ class Receivers(LocalScopes):
             if not typ or any(typ[i].value in ARROWS | {"×", "⊕"} for i in outer_indices(typ)):
                 break
             props = self.n.scope_at(a)
-            return props.binding(typ, self.n.binders)
+            return props.typed_value(typ, self.n.visible_types(typ, a))
         return None
 
     def grouped_receivers(self, start: int) -> Iterator[tuple[int, int, str, Declaration | None]]:
         """In (xs).head the method name and receiver are separate tokens."""
+        yield from inferred_members(self.n, start)
         for i, stop in self.n.pairs.items():
             if i < start or self._word(i) != "(" or self._word(stop + 1) != ".":
                 continue
             if stop + 2 >= len(self.t) or self.t[stop + 2].kind != "ident":
                 continue
             a, b = group_span(self.t, self.n.pairs, i + 1, stop)
-            if a + 1 == b and self.t[a].kind == "ident":
+            if owner := grouped_owner(self.n, a, b):
+                yield i, stop + 2, canonical(self._word(stop + 2)), owner
+            elif a + 1 == b and self.t[a].kind == "ident":
                 label = canonical(self._word(a) + "." + self._word(stop + 2))
                 self.receiver_sites[stop + 2] = self.t[a]
                 yield i, stop + 2, label, None

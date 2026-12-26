@@ -4,7 +4,9 @@ Regenerate only in a clean toolchain directory, without a project LEAN_PATH.
 Module rows list public imports in dependency order. The first three columns
 of a signature are module, declaration and visibility. P marks a proof, R the first parameter
 with the enclosing namespace's type, and D an ordinary value. Lowercase
-marks inferred arguments which @ makes positional. An underscore means
+marks inferred arguments which @ makes positional. An optional bit mask after
+/ records defaulted arguments in the same order. A final = marks a method
+that returns the same type constructor as its receiver. An underscore means
 Lean did not give the parameter a usable source name. A row with an arrow
 is a unary method whose result type has methods requiring proofs. A method
 that takes implicit evidence can have both a signature and a projection row.
@@ -30,6 +32,7 @@ private structure Signature where
 
 private def describe (name : Name) (args : Array Expr) (result : Expr) : MetaM Signature := do
   let mut slots := ""
+  let mut defaults := ""
   let mut names := #[]
   for x in args do
     let slot ← x.fvarId!.getDecl
@@ -38,7 +41,9 @@ private def describe (name : Name) (args : Array Expr) (result : Expr) : MetaM S
           slot.type.cleanupAnnotations.getAppFn.constName? == some name.getPrefix then pure 'R'
       else pure 'D'
     slots := slots.push (if slot.binderInfo.isExplicit then role else role.toLower)
+    defaults := defaults.push (if slot.type.isOptParam || slot.type.isAutoParam then '1' else '0')
     names := names.push (if readable slot.userName then slot.userName.toString else "_")
+  if defaults.contains '1' then slots := slots ++ "/" ++ defaults
   return ⟨slots, names, result.cleanupAnnotations.getAppFn.constName?⟩
 
 private def publicName (n : Name) (info : ConstantInfo) : Bool := Id.run do
@@ -98,7 +103,9 @@ private def collect : MetaM Unit := do
     let visibility := if isProtected env name then "protected" else "open"
     if sig.roles.contains 'P' || sig.roles.contains 'p' then
       let labels := String.intercalate " " sig.labels.toList
-      rows := rows.push s!"{provider} {name} {visibility} {sig.roles} {labels}"
+      let same := sig.roles.contains 'R' && sig.result == some name.getPrefix
+      let roles := if same then sig.roles.push '=' else sig.roles
+      rows := rows.push s!"{provider} {name} {visibility} {roles} {labels}"
       modules := modules.insert provider
       if sig.roles.contains 'R' then owners := owners.insert name.getPrefix
     if sig.roles.contains 'R' && !sig.roles.contains 'D' && !sig.roles.contains 'P' then
