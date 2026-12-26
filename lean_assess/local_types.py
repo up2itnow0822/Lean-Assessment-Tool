@@ -235,6 +235,8 @@ class LocalTypes(Captures):
     def _value(self, i: int, known: dict[int, Declaration]) -> Declaration:
         if i in self.elements:
             return self.elements[i]
+        if self._word(i - 1) in {"if", "match"} and self._word(i + 1) == ":":
+            return Declaration(False, witness=True)
         scope = self.n.scope_at(i)
         if signature := self._binding_signature(i):
             head, typ, assign = signature

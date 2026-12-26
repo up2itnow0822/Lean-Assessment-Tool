@@ -7,7 +7,7 @@ from dataclasses import dataclass, field, replace
 from .application_terms import applied_lambda, piped_lambda, placeholder
 from .collection_elements import callable_elements, collection_alias
 from .collection_types import collection_value
-from .constructor_types import type_abbreviation
+from .constructor_types import data_product, type_abbreviation
 from .cslib_syntax import judgment
 from .domain_names import DOMAIN_LIMIT, shadows_type
 from .identifiers import canonical
@@ -155,6 +155,8 @@ class PropNames(ValueScope):
             term = ungroup(value)
         if self.proposition(domain, local):
             return True
+        if len(term) <= 96 and data_product(self, term, local):
+            return False
         # A type variable introduced by (α : Type) requires a program
         # value. A bare Sort u can still be Prop and must stay unresolved.
         if self._data_application(term, local) or subtype_carrier(term) is not None:

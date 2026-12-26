@@ -1435,3 +1435,45 @@ intermediate candidates, the review findings and the regression studies.
   18 added calculations bring the total to 299, with 320 program inputs.
   Recheck the packaged build against both reviews, the corpus, the full
   gate and independent critics before merging.
+
+- 2026-12-26 — Held `b7b8a38` after six code findings and four
+  security findings. Eight missing numbers passed an error gate, while
+  ten edits confined to proofs failed it. Moving an annotation could
+  hide a loop update. A saved proof or an implicit assumption could
+  change the grade, and a selected billing function could lead to the
+  wrong definition.
+- Followed record types through mutable assignments and through fallback
+  pairs. Lean checked the 230 repaired calculations, including both
+  in-range and out-of-range lookups. On the first combined build, source
+  review matched 255 missing inputs and 255 process references in separate
+  variants and kept the proof markers out of all five exports.
+- Expanded that exercise to 250 calculations with 278 program inputs.
+  Both readers matched the locations and security controls. In the
+  [sensor example](docs/loops.md) only the missing reading affected the
+  error gate. Lean rejected the wrong peak at line 15. Checked 80 exports.
+  Regenerating the CSLib table classified the final pair accepted by
+  `buchiFamily` as data. All 24 interface checks passed.
+- A staged wheel passed 32 source replays from the two independent
+  reviews. It located 856 missing program inputs and 173 process
+  references, checked 1,118 selected methods and retained 1,255
+  executable checks across 160 exports. The compiler replay on the
+  final wheel is still required.
+- Found two more proof-only warnings in braced blocks. After following
+  the final action, source review located the exact program input
+  in all 42 variants. Lean accepted all 42 repairs. The permanent loop
+  suite now covers 258 calculations with 286 program inputs. Additional
+  tests cover a proof passed through two saved functions and local or
+  scoped declarations of `×` and `×'`. A name defined by a condition
+  stays local to its own branches.
+- Checked a further 29 cases with chained helpers in both readers. A
+  saved intermediate proof followed by `assumption` exposed another
+  missed link. Added that combination and separate data controls. The
+  local binding tests now cover 375 calculations and 396 program inputs.
+  Recheck the installed build, all earlier controls and both independent
+  reviews before applying the GitHub merge rules.
+- A broader test caught a proof-only warning in `match match … with … with …`.
+  Shared the reader for branch boundaries and checked both directions.
+  Source review and Lean located all 34 program inputs and 34 process
+  references in 31 charges, including six with nested matches. Proof
+  edits left scores stable and added no findings. Lean confirmed all
+  31 repaired charges and three separate controls.

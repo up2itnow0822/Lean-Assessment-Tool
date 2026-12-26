@@ -59,6 +59,30 @@ STAMPS = (
 )
 
 
+DEPTHS = (1, 2, 3)
+
+
+def nested(stamp, value):
+    """The inner match supplies a subject. Only the last row supplies the charge."""
+    evidence = stamp.replace("exact sorry", "exact show True from sorry")
+    amount = value.replace("exact unitPrice", "exact show Nat from unitPrice")
+    for depth in DEPTHS:
+        for name, term, typ, fallback, result in (
+            ("signed", evidence, "True", "True.intro", f"_ => ({value})"),
+            ("cost", amount, "Nat", "0", "price => (by exact price)"),
+        ):
+            rows = [
+                f"def {name}{depth} (fast : Bool) :=",
+                "  charge (" + "match " * (depth + 1) + "fast, fast with",
+                f"    | true, _ => ({term})",
+                f"    | false, _ => {fallback}",
+            ]
+            for _ in range(depth - 1):
+                rows.extend(["    with", f"    | _ => (({term}) : {typ})"])
+            rows.extend(["    with", f"    | {result}) True.intro"])
+            yield f"{name}{depth}", rows
+
+
 def invoices(stamp, *, fixed=False):
     lines: list[str] = []
     lines.extend(HEADER.splitlines())
@@ -79,6 +103,15 @@ def invoices(stamp, *, fixed=False):
             lines.append(f"#guard {name} true == 11")
         else:
             expected.append((len(lines), start + value.index("sorry")))
+    for name, rows in nested(stamp, value):
+        for line in rows:
+            lines.append(line)
+            if "_charged" in line:
+                sensitive.append((len(lines), line.index("IO.Process.output") + 1))
+                if not fixed:
+                    expected.append((len(lines), line.index("sorry") + 1))
+        if fixed:
+            lines.append(f"#guard {name} true == 11")
     return "\n".join(lines) + "\n", expected, sensitive
 
 
@@ -123,8 +156,11 @@ class ValueInputs(unittest.TestCase):
             links = references(report)
             for i in range(len(AMOUNTS)):
                 self.assertIn("unitPrice", links[f"coût{i}"])
+            for depth in DEPTHS:
+                for name in ("signed", "cost"):
+                    self.assertEqual(links[f"{name}{depth}"], ["charge", "unitPrice"])
             if fixed:
-                self.assertEqual(report["summary"]["checks"], len(AMOUNTS))
+                self.assertEqual(report["summary"]["checks"], len(AMOUNTS) + 2 * len(DEPTHS))
             elif before:
                 self.assertEqual(report["score"], before["score"])
                 self.assertEqual(report["comparison"]["retained"], len(before["findings"]))

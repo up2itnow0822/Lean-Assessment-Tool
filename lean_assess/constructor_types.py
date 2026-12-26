@@ -8,9 +8,12 @@ from typing import Protocol
 from .identifiers import canonical
 from .model import Token
 from .names import Declaration, Exports, FieldType, Shape, Variable
+from .precedence import spells
+from .syntax import QUANTIFIERS
 from .type_terms import (
     ARROWS,
     LOW_PRECEDENCE,
+    OUTER_TYPE_OPERATORS,
     Binding,
     atoms,
     element_type,
@@ -34,6 +37,8 @@ class InputScope(Protocol):
 
     def standard_optional(self, name: str) -> bool: ...
 
+    def operator_override(self, marker: str) -> bool: ...
+
     def role(self, domain: list[Token], local: Exports) -> bool | None: ...
 
     def binding(self, typ: list[Token], binders: Exports) -> Declaration: ...
@@ -56,18 +61,51 @@ def written_carrier(term: list[Token]) -> list[Token] | None:
     return bindings[0][1] if len(bindings) == 1 else None
 
 
+def infix_product(scope: InputScope, typ: list[Token], marker: str = "×") -> list[list[Token]]:
+    """Both × and ×' associate to the right. Only the latter can contain proofs."""
+    if not any(t.value == "×" for t in typ):
+        return []
+    outer = group_indices(typ, matching_pairs(typ), 0, len(typ))
+    if any(
+        typ[i].value in ARROWS | LOW_PRECEDENCE | OUTER_TYPE_OPERATORS | QUANTIFIERS for i in outer
+    ):
+        return []
+    split = next((i for i in outer if typ[i].value == "×"), 0)
+    primed = spells(typ, split, ("×", "'"))
+    right = split + 1 + int(primed)
+    if not split or right >= len(typ) or primed != (marker == "×'") or typ[right].value == "'":
+        return []
+    if scope.operator_override(marker):
+        return []
+    return [typ[:split], typ[right:]]
+
+
 def product_fields(
     scope: InputScope, local: Exports, term: list[Token]
 ) -> tuple[list[Token], list[Token], bool | None, bool | None] | None:
     """Use the domains of Lean's PProd in order, even when only one is a proof."""
-    head = canonical(term[0].value)
-    if not scope._head(head, local, 2).polymorphic_product:
-        return None
-    terms = atoms(term[1:])
+    terms = infix_product(scope, term, "×'")
+    if not terms:
+        head = canonical(term[0].value)
+        if not scope._head(head, local, 2).polymorphic_product:
+            return None
+        terms = atoms(term[1:])
     if len(terms) != 2:
         return None
     a, b = terms
     return a, b, scope.role(a, local), scope.role(b, local)
+
+
+def data_product(scope: InputScope, typ: list[Token], local: Exports) -> bool:
+    """A mixed PProd is data even as a field of a larger product."""
+    if len(typ) < 3:
+        return False
+    if infix_product(scope, typ):
+        return True
+    if typ[0].value.removeprefix("_root_.") != "PProd" and not any(t.value == "'" for t in typ):
+        return False
+    pair = product_fields(scope, local, typ)
+    return bool(pair and (pair[2] is False or pair[3] is False))
 
 
 @dataclass(slots=True)
@@ -118,20 +156,26 @@ class Layout:
                 return None
             body = self.read(term[arrow + 1 :], depth + 1)
             return Shape((), constructor=None, callback=body) if body else None
-        comma = next((i for i in outer if term[i].value == "×"), None)
-        return self._product(term[:comma], term[comma + 1 :], depth) if comma else None
+        if fields := infix_product(self.scope, term):
+            return self._product(fields[0], fields[1], depth)
+        if any(term[i].value == "×" for i in outer):
+            return self._polymorphic(term, depth)
+        return None
+
+    def _polymorphic(self, term: list[Token], depth: int) -> Shape | None:
+        if not (pair := product_fields(self.scope, self.local, term)):
+            return None
+        a, b, x, y = pair
+        return Shape(
+            (("fst", x), ("snd", y)),
+            ("α", "β"),
+            field_types=(self.read(a, depth + 1), self.read(b, depth + 1)),
+            polymorphic_product=True,
+        )
 
     def _named_product(self, head: str, term: list[Token], depth: int) -> FieldType:
-        if head.removeprefix("_root_.") == "PProd" and (
-            pair := product_fields(self.scope, self.local, term)
-        ):
-            a, b, x, y = pair
-            return Shape(
-                (("fst", x), ("snd", y)),
-                ("α", "β"),
-                field_types=(self.read(a, depth + 1), self.read(b, depth + 1)),
-                polymorphic_product=True,
-            )
+        if head.removeprefix("_root_.") == "PProd" and (shape := self._polymorphic(term, depth)):
+            return shape
         if not self._standard(head, "Prod"):
             return self._record(head, term, depth)
         parts = atoms(term[1:])
@@ -142,14 +186,7 @@ class Layout:
     def _product(self, first: list[Token], second: list[Token], depth: int) -> Shape | None:
         left = self.read(first, depth + 1)
         right = self.read(second, depth + 1)
-        if left or right:
-            return Shape(
-                (("fst", False), ("snd", False)),
-                ("α", "β"),
-                field_types=(left, right),
-                product=True,
-            )
-        return None
+        return Shape.pair(left, right) if left or right else None
 
     def _standard(self, head: str, owner: str) -> bool:
         return self.scope._head(head, self.local) is self.scope._head("_root_." + owner, None)

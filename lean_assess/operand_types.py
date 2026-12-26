@@ -10,8 +10,9 @@ from typing import NamedTuple
 from .application_terms import Call
 from .identifiers import canonical
 from .model import Token
-from .names import FieldType, Shape
+from .names import Declaration, FieldType, Shape
 from .type_arguments import partition_arguments
+from .value_scope import DATA_TYPES
 
 
 class Pattern(NamedTuple):
@@ -50,6 +51,30 @@ def layouts() -> dict[str, Signature]:
     }
 
 
+def component_role(value: Declaration) -> bool | None:
+    """The type of a value alone need not tell us whether it is evidence."""
+    if value.witness:
+        return True
+    if value.data_result or value.receiver_type.removeprefix("_root_.") in DATA_TYPES:
+        return False
+    return None
+
+
+def pair_layout(pair: Declaration, left: FieldType, right: FieldType) -> Shape | None:
+    """A PProd may carry a proof on either side. A Prod always holds two values."""
+    if pair.receiver_type.removeprefix("_root_.") == "Prod":
+        return Shape.pair(left, right) if left or right else None
+    a, b = map(component_role, pair.components)
+    if a is None and b is None and not (left or right):
+        return None
+    return Shape(
+        (("fst", a), ("snd", b)),
+        ("α", "β"),
+        field_types=(left, right),
+        polymorphic_product=True,
+    )
+
+
 def _children(owner: str, layout: Shape) -> tuple[FieldType, ...]:
     if layout.product and owner == "Prod":
         return layout.field_types
@@ -79,7 +104,7 @@ def substitute(template: Template, known: dict[int, FieldType]) -> FieldType:
     if not any(values):
         return ""
     if template.owner == "Prod":
-        return Shape((("fst", False), ("snd", False)), ("α", "β"), field_types=values, product=True)
+        return Shape.pair(*values)
     if template.owner == "fun":
         return Shape((), constructor=None, callback=values[0])
     return Shape((), constructor=None, sequence=(template.owner, values[0]))

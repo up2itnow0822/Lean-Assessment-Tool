@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from .lexer import CLOSE
-from .model import Token
+from .model import Span, Token
 from .recursive_layout import CHOICES, term_break
 from .syntax import LOCAL_BINDINGS
 
@@ -146,12 +146,17 @@ class Sequence:
 
 
 def statements(
-    tokens: list[Token], pairs: dict[int, int], first: int, stop: int | None = None
+    tokens: list[Token],
+    pairs: dict[int, int],
+    first: int,
+    stop: int | None = None,
+    *,
+    braced: bool = False,
 ) -> Iterator[tuple[int, Sequence, bool]]:
     """A sequence's final stop is known after this traversal completes."""
     blocks: list[Sequence] = []
     depth = 0
-    opens = False
+    opens = braced
     limit = len(tokens) if stop is None else stop
     for i in range(first, limit):
         t = tokens[i]
@@ -169,3 +174,18 @@ def statements(
             start, opens = block.observe(tokens, i, new, newline)
             yield i, block, start
         depth += int(i in pairs)
+
+
+def last_action(tokens: list[Token], pairs: dict[int, int], first: int, end: int) -> Span | None:
+    """Find the final action at this level, skipping any inner do blocks."""
+    braced = first + 1 < end and tokens[first + 1].value == "{" and pairs.get(first + 1) == end - 1
+    if braced:
+        first, end = first + 2, end - 1
+    outer = None
+    last = None
+    for i, block, start in statements(tokens, pairs, first, end, braced=braced):
+        if outer is None:
+            outer = block
+        if start and block is outer:
+            last = i
+    return (last, end) if last is not None else None

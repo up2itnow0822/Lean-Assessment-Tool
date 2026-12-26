@@ -29,6 +29,14 @@ class Form(NamedTuple):
         return "" if fixed in PUNCTUATION else fixed
 
 
+def product_override(forms: list[Form], marker: str) -> bool:
+    """× and ×' share a leading token. An override of one leaves the other intact."""
+    if len(forms) > MAX_FORMS:
+        return True
+    primed = marker == "×'"
+    return any((form.operator.symbol == ("×", "'")) == primed for form in forms)
+
+
 def literal_marker(t: Token) -> str:
     if t.value.startswith('literal:"') and t.value.endswith('"'):
         return t.value.removeprefix('literal:"')[:-1].strip()

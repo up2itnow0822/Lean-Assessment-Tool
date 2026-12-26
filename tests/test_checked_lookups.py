@@ -44,6 +44,17 @@ def Large.freight (f : Large) (_ : True) (fee : Nat) := f fee True.intro
 abbrev DoubleRate := True → Nat → Nat
 def DoubleRate.freight (f : DoubleRate) (_ : True) (fee : Nat) := 2 * f True.intro fee
 def tariffs : Small × DoubleRate := (add, add)
+def reversedRates : DoubleRate × Small := (add, add)
+abbrev Retail := Small × DoubleRate
+abbrev Wholesale := DoubleRate × Small
+def priceList (x : Small × DoubleRate) : Small × DoubleRate := x
+def bulkList (x : DoubleRate × Small) : DoubleRate × Small := x
+def priceAlias := priceList
+def Prod.prices (x : Small × DoubleRate) : Small × DoubleRate := x
+def marked {α : Type} (_ : α) (x : Small × DoubleRate) : Small × DoubleRate := x
+def printed : Nat → Retail := fun _ => tariffs
+def combined (x : Small × DoubleRate) (y : DoubleRate × Small) :
+    (Small × DoubleRate) × DoubleRate × Small := (x,y)
 def selectRate := @Prod.snd Small DoubleRate
 def localRates : List Small := [add]
 def remoteRates : Vector Large 1 := #v[multiply]
@@ -166,6 +177,57 @@ def named_fields():
         yield term + ".freight", "DoubleRate.freight", 24, True
 
 
+def returned_products():
+    """An annotation checks a fixed return type but can constrain a choice or identity."""
+    for producer, item, other, alias, direct, opposite in (
+        ("priceList", "tariffs", "reversedRates", "Wholesale", "Small", "DoubleRate"),
+        ("bulkList", "reversedRates", "tariffs", "Retail", "DoubleRate", "Small"),
+    ):
+        checked = f"{opposite} × {direct}"
+        call = f"{producer} {other}"
+        pick = f"if false then {item} else {other}"
+        for term in (
+            f"({call} : {checked}).fst",
+            f"(@{call} : {alias}).1",
+            f"({producer} (x := {other}) : {alias}).fst",
+            f"let (f,_) : {checked} := {call}; f",
+            f"let ⟨f,_⟩ : {alias} := {other} |> {producer}; f",
+            f"let table := {call}; table.fst",
+            f"match ({call} : {checked}) with | (f, _) => f",
+            f"({pick}).fst",
+            f"let (f,_) := {pick}; f",
+            f"(match false with | true => {call} | false => {other}).1",
+            f"(if false then (by exact {other}) else {item}).fst",
+            f"let table := if false then {item} else (by exact {other}); table.fst",
+            f"(match false with | true => (by exact {other}) | false => {item}).1",
+        ):
+            yield term, direct
+        for term in (
+            f"(show {checked} from {call}).fst",
+            f"let table : {checked} := {call}; table.fst",
+            f"(id {item} : {checked}).fst",
+            f"(({pick}) : {alias}).fst",
+        ):
+            yield term, opposite
+    for term in (
+        "(priceAlias reversedRates : Wholesale).fst",
+        "(tariffs.prices : Wholesale).fst",
+        "(@marked Nat 1 reversedRates : Wholesale).fst",
+        "(marked 1 tariffs : Wholesale).fst",
+        "(printed 0 : Wholesale).fst",
+        "(let price (p : Retail) : Retail := p; price tariffs : Wholesale).fst",
+        "((combined tariffs reversedRates).1 |> Prod.fst)",
+        "(combined tariffs reversedRates : Wholesale × Retail).fst.fst",
+    ):
+        yield term, "Small"
+    for term in (
+        "let f := combined tariffs; (f reversedRates : Wholesale × Retail).2.fst",
+        "let (_,f,_) : Wholesale × Retail := combined tariffs reversedRates; f",
+        "match combined tariffs reversedRates with | (_,⟨f,_⟩) => f",
+    ):
+        yield term, "DoubleRate"
+
+
 def invoices(value, proof, bound):
     rows = HEADER.replace("BOUND", bound).splitlines()
     expected = {}
@@ -175,6 +237,9 @@ def invoices(value, proof, bound):
         rows.append(f"def chosen{i} := " + term.replace("BOUND", bound))
         first = owner == "Piece"
         calls.append((f"chosen{i}.freight", owner + ".freight", 12 if first else 35, first))
+    for term, owner in returned_products():
+        first = owner == "DoubleRate"
+        calls.append((term + ".freight", owner + ".freight", 24 if first else 12, first))
     for i, (term, method, answer, first) in enumerate([*calls, *callbacks(), *named_fields()]):
         key = f"invoice{i}"
         args = f"{proof} {value}" if first else f"{value} {proof}"

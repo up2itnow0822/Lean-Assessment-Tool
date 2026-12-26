@@ -2,6 +2,7 @@
 
 A delivery stores a parcel count before its proof. A receipt stores the
 proof first. The order matters when both blanks look identical.
+For a mutable value, try [tracking the highest reading in a loop](loops.md).
 
 Save the following program as `Shift.lean` in an empty directory.
 
@@ -136,7 +137,8 @@ the rate doubles the amount. You can see which rate applies by following
 
 Save this example as `Signed.lean`. A `PProd` can hold a proof on
 either side. Here `line.fst` certifies the receipt and `line.snd`
-supplies the amount.
+supplies the amount. Lean also spells this type `True ×' Nat`.
+The apostrophe matters. Both fields of an ordinary `×` are data.
 
 ```lean
 theorem signReceipt (w : True) : True := w

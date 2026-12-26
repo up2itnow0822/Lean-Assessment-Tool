@@ -2,73 +2,166 @@
 
 from collections.abc import Callable, Iterator
 
+from .application_terms import Call, application
 from .collection_context import surrounding
 from .collection_operands import LayoutReader
 from .constructor_types import input_shape
 from .identifiers import canonical, components
 from .input_roles import lambda_binders
-from .local_scopes import LocalScopes
-from .local_terms import binding_separator
-from .mapped_wrappers import unwrapped
+from .local_scopes import ASSIGNMENTS, LocalScopes
+from .mapped_wrappers import standard, unwrapped
 from .model import Token
 from .names import FieldType, Parameter, Shape
+from .record_lambdas import returned_body
 from .record_origins import Initializers
 from .records import Projection
 from .sequence_literals import opener
 from .signature_terms import annotated
+from .statements import last_action, statements
 from .syntax import outer_indices
-from .type_terms import group_indices, lambda_arrow
+from .type_terms import group_indices, group_span, lambda_arrow
 from .value_scope import literal_type
 
 
 def _statement(t: list[Token], i: int) -> bool:
-    if i == 0 or i + 2 >= len(t) or t[i + 1].value != ":=" or t[i].kind != "ident":
+    if i == 0 or i + 2 >= len(t) or t[i + 1].value not in ASSIGNMENTS or t[i].kind != "ident":
         return False
     previous = t[i - 1]
-    if previous.value in {"let", "have", "mut", "(", "{", "where", "with", ",", "."}:
+    if previous.value == "{":
+        return i >= 2 and t[i - 2].value == "do"
+    if previous.value in {"let", "have", "mut", "(", "where", "with", ",", "."}:
         return False
     return previous.line < t[i].line or previous.value in {";", "do", "then", "else", "=>", "⇒"}
 
 
+def _separator(t: list[Token], binder: int) -> int | None:
+    """Read a single mutable name, its optional type and the start of its value."""
+    head = t[binder + 1 : binder + 97]
+    if not head:
+        return None
+    if head[0].value in ASSIGNMENTS:
+        return binder + 1
+    if head[0].value == ":":
+        for j in outer_indices(head):
+            if head[j].value in ASSIGNMENTS:
+                return binder + 1 + j
+            if head[j].value in {";", "let", "return"}:
+                break
+    return None
+
+
+def _payload(n: Projection, separator: int, stop: int) -> tuple[int, int] | None:
+    """For `x ← pure v` the record is v. A local pure can change its type."""
+    t = n.tokens
+    i = separator + 1
+    if i >= stop:
+        return None
+    original = i, stop
+    i, stop = group_span(t, n.pairs, i, stop)
+    if t[separator].value == ":=":
+        if i >= stop or t[i].value not in {"←", "<-"}:
+            return original
+        i, stop = group_span(t, n.pairs, i + 1, stop)
+    if i + 1 < stop and t[i].value == "do":
+        # A return can exit the enclosing action. Only the final pure
+        # expression of a nested block gives the new value of this local.
+        if stop - i > 512 or not (last := last_action(t, n.pairs, i, stop)):
+            return None
+        i, stop = group_span(t, n.pairs, *last)
+    return _pure_operand(n, i, stop)
+
+
+def _pure_operand(n: Projection, i: int, stop: int) -> tuple[int, int] | None:
+    if i + 1 >= stop:
+        return None
+    t = n.tokens
+    scope = n.scope_at(i)
+    head = t[i]
+    if not standard(scope, n.visible_types([head], i), canonical(head.value), ""):
+        return None
+    i += 1
+    if t[i].value in {"<|", "$"} and i + 1 < stop and not scope.operator_override(t[i].value):
+        return i + 1, stop
+    return (i, stop) if n.pairs.get(i, i) + 1 == stop else None
+
+
+def _initial(
+    scopes: LocalScopes, binder: int, close: int
+) -> tuple[Shape, tuple[int, int] | None] | None:
+    n, t = scopes.n, scopes.t
+    sep = _separator(t, binder)
+    if sep is None or sep + 1 >= close:
+        return None
+    end = scopes.body_end(binder - 2, sep)
+    if end is None:
+        return None
+    part = _payload(n, sep, min(close, end))
+    if sep > binder + 2:
+        typ = t[binder + 2 : sep]
+        shape = input_shape(n.scope_at(binder), typ, n.visible_types(typ, binder))
+        # An annotation belongs to the bound value, not the enclosing action.
+        if shape:
+            ordinary = t[sep].value == ":=" and part == (sep + 1, min(close, end))
+            return shape, None if ordinary else part
+        return None
+    if part and 0 < part[1] - part[0] <= 512:
+        start, stop = part
+        term = t[start:stop]
+        reader = LayoutReader(n.scope_at(start), n.visible_types(term, start))
+        if shape := reader.result(term):
+            return shape, None
+    return None
+
+
 def _origin(
-    scopes: LocalScopes, i: int, close: int, known: dict[int, tuple[int, int]]
-) -> int | None:
+    scopes: LocalScopes, i: int, close: int, known: dict[int, tuple[int, Shape]]
+) -> Shape | None:
     binder = scopes.n.local_binder(scopes.t[i])
     if binder is None or binder not in known:
         return None
     if canonical(scopes.t[i].value) != canonical(scopes.t[binder].value):
         return None
-    boundary, origin = known[binder]
-    return origin if boundary == close else None
+    boundary, shape = known[binder]
+    return shape if boundary == close else None
 
 
-def assignments(scopes: LocalScopes) -> Iterator[tuple[int, int, int]]:
-    """A mutable local keeps the same declared type on a later assignment.
+def _bounds(scopes: LocalScopes) -> Iterator[tuple[int, int]]:
+    """Stay out of named call operands and record literals, even in braced loops."""
+    bounds = [len(scopes.t)]
+    for i in range(scopes.n.body, len(scopes.t)):
+        while i >= bounds[-1]:
+            bounds.pop()
+        if i in scopes.n.pairs and not (scopes.t[i].value == "{" and scopes._word(i - 1) == "do"):
+            bounds.append(scopes.n.pairs[i])
+        yield i, bounds[-1]
 
-    Match the actual lexical binder, and stay inside the same delimiter
-    context. An equally named record field or named call operand is not
-    another assignment to that local.
-    """
+
+def _action_ends(n: Projection) -> dict[int, int]:
+    # Complete this traversal first. A later match arm or else terminates
+    # the preceding action even if both share one physical line.
+    actions = {i: b for i, b, start in statements(n.tokens, n.pairs, n.body) if start}
+    return {i: block.stop for i, block in actions.items()}
+
+
+def assignments(scopes: LocalScopes) -> Iterator[tuple[int, int, Shape]]:
+    """Preserve a mutable value's layout at later assignments to its lexical binder."""
     t = scopes.t
     if not any(token.value == "mut" for token in t):
         return
-    known: dict[int, tuple[int, int]] = {}
-    bounds = [len(t)]
-    for i in range(scopes.n.body, len(t)):
-        while i >= bounds[-1]:
-            bounds.pop()
-        if i in scopes.n.pairs:
-            bounds.append(scopes.n.pairs[i])
+    known: dict[int, tuple[int, Shape]] = {}
+    ends = _action_ends(scopes.n)
+    for i, close in _bounds(scopes):
         if (scopes._word(i - 1), t[i].value) == ("let", "mut"):
-            if (assign := binding_separator(t, i - 1)) is not None:
-                known[i + 1] = bounds[-1], assign + 1
-        elif (
-            _statement(t, i)
-            and (origin := _origin(scopes, i, bounds[-1], known))
-            and (end := scopes.body_end(i, i + 1))
-            and end > i + 2
-        ):
-            yield i + 2, min(end, bounds[-1]), origin
+            if result := _initial(scopes, i + 1, close):
+                shape, action = result
+                known[i + 1] = close, shape
+                if action:
+                    yield action[0], action[1], shape
+        elif _statement(t, i) and (shape := _origin(scopes, i, close, known)):
+            limit = min(close, ends.get(i, close))
+            end = scopes.body_end(i, i + 1)
+            if end and (part := _payload(scopes.n, i + 1, min(end, limit))):
+                yield part[0], part[1], shape
 
 
 def update_start(t: list[Token], first: int, end: int) -> int:
@@ -228,6 +321,41 @@ def body_type(n: Projection, shape: Shape | None, head: list[Token]) -> Shape | 
             return None
         shape = resolve_type(n, shape.callback)
     return shape
+
+
+def _local_call(n: Projection, first: int, end: int) -> tuple[int, Call] | None:
+    term = n.tokens[first:end]
+    if not (call := application(term)) or not call.args:
+        return None
+    head = next((t for t in term if t.kind == "ident" and canonical(t.value) == call.name), None)
+    binder = n.local_binder(head) if head else None
+    if binder is None or canonical(n.tokens[binder].value) != call.name:
+        return None
+    return binder, call
+
+
+def project_local(origins: Initializers, first: int, end: int, shape: Shape) -> None:
+    """A later, fully applied call can settle an anonymous result of a local helper."""
+    n = origins.n
+    if not origins.enabled or not 1 < end - first <= 96 or not shape.fields:
+        return
+    target = _local_call(n, first, end)
+    if not target:
+        return
+    binder, call = target
+    header: list[Token] = []
+    if binder in origins.functions:
+        header, (start, stop) = origins.functions[binder]
+        if binder + len(header) + 2 != start:
+            return  # A written return type has priority over the caller's expectation.
+    elif binder in origins.sources:
+        start, stop = origins.sources[binder]
+    else:
+        return
+    if stop <= first and stop - start <= 96:
+        body = returned_body(n.tokens[start:stop], header, call)
+        if body:
+            n.argument(*origins.products.span(body), False, shape)
 
 
 def project_elements(n: Projection, i: int, end: int, shape: Shape) -> None:

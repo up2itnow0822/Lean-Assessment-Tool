@@ -36,6 +36,13 @@ class Shape:
     # Pre-projection types of fields in scope when a structure is extended.
     domains: tuple[tuple[str, Declaration], ...] = ()
 
+    @staticmethod
+    def pair(left: FieldType, right: FieldType) -> Shape:
+        """A Prod holds two values even when their record layouts are incomplete."""
+        return Shape(
+            (("fst", False), ("snd", False)), ("α", "β"), field_types=(left, right), product=True
+        )
+
 
 FieldType = str | Shape
 

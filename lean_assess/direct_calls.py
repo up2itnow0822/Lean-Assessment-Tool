@@ -16,7 +16,7 @@ from .receivers import Receivers
 from .records import Projection
 from .recursion import RecursiveGroups
 from .resolution import DATA
-from .selected_receivers import product_bindings
+from .selected_receivers import choice_inputs, product_bindings
 from .signature_containers import method_signature
 from .type_terms import arrow_domains, typed_binders
 
@@ -144,6 +144,8 @@ class DirectCalls(FunctionValues):
         """Let methods and ordinary applications share the same pattern bindings."""
         items: dict[int, Declaration] = {}
         for i in range(start, len(self.t) - 1):
+            if self.t[i].value == "(" and i in self.n.pairs:
+                choice_inputs(self.n, i + 1, self.n.pairs[i])
             if self.t[i].value in {"let", "have"} and self.t[i + 1].value in {"(", "⟨"}:
                 end = self._after_initializer(i, i, len(self.t))
                 if end > i:
@@ -181,6 +183,8 @@ class DirectCalls(FunctionValues):
 
     def local(self, start: int, assign: int, helpers: dict[str, Signature]) -> None:
         """Record the call signatures supplied by this local name."""
+        if self._word(assign) == ":=":
+            choice_inputs(self.n, assign + 1, self.initializers[start])
         key = start + 1 + int(self._word(start + 1) == "mut")
         if self._word(key + 1) == ":" and key + 2 < assign:
             shapes = self._receiver(self._word(key), self.t[key + 2 : assign], start)

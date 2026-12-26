@@ -12,10 +12,10 @@ from .pair_steps import PairSteps
 from .record_origins import Initializers
 from .records import Projection
 from .recursion import RecursiveGroups
-from .recursive_layout import RESULT_TAIL, Scope
+from .recursive_layout import RESULT_TAIL, match_rows, match_separator
 from .resolution import DATA
 from .result_helpers import ResultHelpers
-from .statements import statements
+from .statements import last_action
 from .syntax import LOCAL_BINDINGS, outer_indices
 from .type_terms import codomain, lambda_arrow
 
@@ -66,38 +66,14 @@ class ResultBodies:
                     first = i + 1
         yield first, end
 
-    def _alternatives(self, first: int, end: int) -> Iterator[int]:
-        """Skip the entire discriminant, even in `match match ... with ... with ...`."""
-        pending = int(self.t[first].value == "match")
-        for i in self._outer(first + 1, end):
-            if not pending:
-                yield i
-            elif self.t[i].value in {"match", "match?", "match_expr"}:
-                pending += 1
-            elif self.t[i].value == "with":
-                pending -= 1
-
     def arms(self, first: int, end: int) -> Iterator[tuple[int, int, int]]:
         """Return each body with the number of patterns before its arrow."""
-        start = None
-        count = int(self.t[first].value == "|")
-        scope = Scope(0, block=True)
-        for i in self._alternatives(first, end):
-            t = self.t[i]
-            if start is not None:
-                if not scope.ended(t, self.t[i - 1].value) or t.value != "|":
-                    continue
-                yield start, i, count
-                start = None
-            if t.value == "|":
-                count = 1
-            elif count and t.value == ",":
-                count += 1
-            elif count and t.value == "=>":
-                start = i + 1
-                scope = Scope(0, block=True)
-        if start is not None:
-            yield start, end, count
+        outer = self._outer(first, end)
+        if self.t[first].value != "|" and match_separator(self.t, outer) is None:
+            return
+        for row in match_rows(self.t, outer, end):
+            if row.arrow < row.end:
+                yield row.arrow + 1, row.end, row.arity
 
     def _after(self, start: int, end: int) -> int:
         stop = self.resume(start)
@@ -165,14 +141,7 @@ class ResultBodies:
         self.remaining -= end - first
         if self.remaining <= 0:
             return None
-        outer = None
-        last = None
-        for i, block, start in statements(self.t, self.pairs, first, end):
-            if outer is None:
-                outer = block
-            if start and block is outer:
-                last = i
-        return (last, end) if last else None
+        return last_action(self.t, self.pairs, first, end)
 
     def direct(self, first: int, end: int, *, stop_at_lambda: bool = False) -> Iterator[Span]:
         """Only direct results inherit a constructor layout, never call operands."""

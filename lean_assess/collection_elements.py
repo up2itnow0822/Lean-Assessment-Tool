@@ -5,20 +5,17 @@ from __future__ import annotations
 from dataclasses import replace
 
 from .case_values import declared
+from .constructor_types import infix_product
 from .identifiers import canonical
-from .input_roles import InputScope, explicit_inputs, function_inputs, input_shape
+from .input_roles import InputScope, arrow_groups, explicit_inputs, function_inputs, input_shape
 from .model import Token
 from .names import Declaration, Exports, Parameters
 from .syntax import QUANTIFIERS
 from .type_terms import (
     ARROWS,
     CONTAINERS,
-    LOW_PRECEDENCE,
-    OUTER_TYPE_OPERATORS,
     atoms,
     element_type,
-    group_indices,
-    matching_pairs,
     result_forms,
     ungroup,
 )
@@ -78,25 +75,10 @@ def _named_collection(scope: ValueScope, local: Exports, decl: Declaration) -> D
     return decl
 
 
-def _infix_product(scope: ValueScope, typ: list[Token]) -> list[list[Token]]:
-    """Split a product at its first outer ×. A → B × C is a function."""
-    if not any(t.value == "×" for t in typ) or scope.operator_override("×"):
-        return []
-    outer = group_indices(typ, matching_pairs(typ), 0, len(typ))
-    if any(
-        typ[i].value in ARROWS | LOW_PRECEDENCE | OUTER_TYPE_OPERATORS | QUANTIFIERS for i in outer
-    ):
-        return []
-    split = next((i for i in outer if typ[i].value == "×"), 0)
-    if not split or split + 1 >= len(typ) or typ[split + 1].value == "'":
-        return []
-    return [typ[:split], typ[split + 1 :]]
-
-
 def _product_parts(scope: ValueScope, typ: list[Token], local: Exports) -> list[list[Token]]:
     if len(typ) < 3:
         return []
-    if parts := _infix_product(scope, typ):
+    if parts := infix_product(scope, typ):
         return parts
     name = canonical(typ[0].value)
     if name not in {"Prod", "_root_.Prod"}:
@@ -145,14 +127,28 @@ def callable_elements(
     if product := _product(scope, typ, local, decl):
         return product
     if decl.receiver_type.removeprefix("_root_.") not in CONTAINERS:
-        if len(typ) == 1 and typ[0].kind == "ident" and canonical(typ[0].value) not in local:
-            return _named_collection(scope, local, decl)
-        return decl
+        return _named_result(scope, typ, local, decl)
     if len(typ) > 1 and typ[0].value.removeprefix("_root_.") in CONTAINERS:
         layout = input_shape(scope, typ, local)
         if layout and layout.sequence:
             decl = replace(decl, value_shape=layout)
     return _typed_collection(scope, typ, local, decl, header)
+
+
+def _named_result(
+    scope: ValueScope, typ: list[Token], local: Exports, decl: Declaration
+) -> Declaration:
+    """A result abbreviation after an arrow carries the same fields as after a binder."""
+    if len(typ) > 1 and decl.receiver_type and scope._head(decl.receiver_type, local).alias_of:
+        forms = list(result_forms(typ))
+        if len(forms) == 1 and len(forms[0][0]) == 1:
+            name = canonical(forms[0][0][0].value)
+            if any(canonical(k) == name for fields, _ in arrow_groups(typ) for k, _ in fields):
+                return decl
+            typ = forms[0][0]
+    if len(typ) == 1 and typ[0].kind == "ident" and canonical(typ[0].value) not in local:
+        return _named_collection(scope, local, decl)
+    return decl
 
 
 def _result_element(typ: list[Token], owner: str) -> list[Token]:

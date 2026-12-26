@@ -132,13 +132,13 @@ def inferred_member(n: Projection, i: int, name: str) -> tuple[str, Declaration]
     t = n.tokens[i]
     props = n.scope_at(i)
     if (binder := n.local_binder(t)) is not None:
-        if binder not in n.local_types.elements and n.tokens[binder + 1].value != ":=":
-            return None
         key = first_component(name)
-        # A saved expression can return a function, and applying that
-        # function changes which namespace owns the following member.
+        # A match arm can bind a projected value without an assignment.
+        # Prefer the type captured at this use inside the arm.
         owner = n.receiver_bindings.get(t.start)
         if not _settled(owner):
+            if binder not in n.local_types.elements and n.tokens[binder + 1].value != ":=":
+                return None
             owner = n.visible_types([t], i).get(key)
         if owner and _settled(owner):
             return name[len(key) + 1 :], owner

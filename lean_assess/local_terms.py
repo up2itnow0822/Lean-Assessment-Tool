@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+from .application_terms import split_at
 from .declaration_header import LOCAL_BINDINGS, typed_assignment
 from .identifiers import canonical
 from .lexer import CLOSE, OPEN
+from .mapped_wrappers import piped_method
 from .model import Token
 from .names import Exports
 from .open_scope import ARITHMETIC
 from .resolution import DATA
 from .scoped import operand_start
 from .syntax import outer_indices
-from .type_terms import matching_pairs
+from .type_terms import group_indices, matching_pairs
 from .value_scope import ValueScope
 
 PROOF_VALUES = {"rfl", "trivial", "True.intro", "Eq.refl", "And.intro", "Or.inl", "Or.inr"}
@@ -162,3 +164,29 @@ def grouped_value(tokens: list[Token], pairs: dict[int, int], i: int, scope: Val
             break
         start -= 1
     return False
+
+
+def arithmetic_operands(scope: ValueScope, term: list[Token]) -> list[list[Token]]:
+    """In n + price t, the domain of price still constrains t independently."""
+    if not 3 <= len(term) <= 96:
+        return []
+    outer = group_indices(term, matching_pairs(term), 0, len(term))
+    if any(term[i].value in {"fun", "λ", "let", "have", "by", "if", "match", "do"} for i in outer):
+        return []
+    cuts = [i for i in outer if standard_arithmetic(term, i, scope)]
+    return list(split_at(term, cuts)) if cuts else []
+
+
+def grouped_receiver(scope: ValueScope, term: list[Token]) -> list[Token]:
+    """A field can consume a grouped call whose arguments have their own types."""
+    if not any(t.value == "." for t in term):
+        return []
+    pairs = matching_pairs(term)
+    if pipe := piped_method(scope, term, pairs):
+        return term[:pipe]
+    if term[0].value != "(":
+        return []
+    end = pairs.get(0, len(term)) + 1
+    if end + 1 < len(term) and term[end].value == "." and term[end - 1].end == term[end].start:
+        return term[:end]
+    return []

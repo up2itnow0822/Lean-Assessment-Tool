@@ -17,6 +17,7 @@ from .identifiers import canonical, first_component
 from .local_terms import proof_value
 from .model import Span, Token
 from .names import Declaration, Exports, TypeArguments
+from .operand_types import component_role
 from .prop_types import PropNames
 from .signature_functions import typed_callback, with_inputs
 from .signature_terms import Call, Equation, annotated, application, pieces, tactic_result
@@ -102,11 +103,7 @@ class _Shared:
     def _known(self, term: list[Token]) -> bool | None:
         """Look up an operand in its original scope before considering core names."""
         if field := projected(self.scope, self.local, term):
-            if field.witness:
-                return True
-            if field.data_result or field.receiver_type.removeprefix("_root_.") in DATA_TYPES:
-                return False
-            return None
+            return component_role(field)
         if self.scope.proof_alias(term, self.local) or proof_value(term, self.scope, self.local):
             return True
         if data_result(term):

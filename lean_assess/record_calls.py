@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from typing import NamedTuple
 
 from .application_terms import (
     Call,
+    actuals,
     application,
     application_groups,
     atomic_arguments,
@@ -13,21 +15,24 @@ from .application_terms import (
     operands,
     outer_pipes,
     placeholder,
+    read_binders,
     spine,
-    split_at,
 )
 from .case_values import subject
 from .constructor_types import input_shape
 from .identifiers import canonical
-from .local_terms import standard_arithmetic
-from .mapped_wrappers import available, piped_method
-from .model import Token
-from .names import Declaration, Exports, Shape
+from .input_roles import explicit_inputs
+from .lambda_applications import invoke
+from .mapped_wrappers import available
+from .model import Span, Token
+from .names import Declaration, Exports, Parameter, Parameters, Shape
 from .operand_types import layouts, match_layout
+from .pair_fields import LocalSources
 from .prop_types import PropNames
 from .sequence_literals import index_at, receiver_end
+from .signature_terms import annotated, tactic_result
 from .type_arguments import matched_operands, partition_arguments
-from .type_terms import group_indices, matching_pairs, ungroup
+from .type_terms import group_indices, lambda_arrow, local_binding, matching_pairs, ungroup
 from .value_scope import complete_application
 
 CallParts = tuple[list[Token], list[list[Token]]]
@@ -68,32 +73,6 @@ def bare_value(scope: PropNames, env: Exports, term: list[Token]) -> list[Token]
     while len(term) > 1 and (inner := identity_operand(scope, env, term)) and not inner[1]:
         term = ungroup(inner[0])
     return term
-
-
-def arithmetic_operands(scope: PropNames, term: list[Token]) -> list[list[Token]]:
-    """In n + price t, the domain of price still constrains t independently."""
-    if not 3 <= len(term) <= 96:
-        return []
-    outer = group_indices(term, matching_pairs(term), 0, len(term))
-    if any(term[i].value in {"fun", "λ", "let", "have", "by", "if", "match", "do"} for i in outer):
-        return []
-    cuts = [i for i in outer if standard_arithmetic(term, i, scope)]
-    return list(split_at(term, cuts)) if cuts else []
-
-
-def grouped_receiver(scope: PropNames, term: list[Token]) -> list[Token]:
-    """A field can consume a grouped call whose arguments have their own types."""
-    if not any(t.value == "." for t in term):
-        return []
-    pairs = matching_pairs(term)
-    if pipe := piped_method(scope, term, pairs):
-        return term[:pipe]
-    if term[0].value != "(":
-        return []
-    end = pairs.get(0, len(term)) + 1
-    if end + 1 < len(term) and term[end].value == "." and term[end - 1].end == term[end].start:
-        return term[:end]
-    return []
 
 
 def is_product_projection(name: str) -> bool:
@@ -234,3 +213,227 @@ def staged_inputs(scope: PropNames, env: Exports, stage: CallParts) -> Iterator[
     if not partition_arguments(args)[0]:
         prefix = head + [t for part in args[:-1] for t in part]
         yield from _inputs(subject(scope, env, prefix), args[-1:])
+
+
+class _Applied(NamedTuple):
+    token: Token
+    call: Call
+    header: list[Token]
+    body: list[Token]
+    origins: tuple[Span, ...] = ()
+
+
+class WitnessCall(NamedTuple):
+    proofs: list[list[Token]]
+    pending: Parameters
+
+
+Bindings = tuple[tuple[int, Span], ...]
+Returned = tuple[list[list[Token]], Bindings]
+
+
+class ReturnedLocals:
+    """Follow the result of a small, completely applied helper in the current scope."""
+
+    def __init__(self, sources: LocalSources):
+        self.sources = sources
+        self.n = sources.n
+        self.index = sources.products.index
+        self.closures: dict[Span, set[Span]] = {}
+        self.remaining = 16 * len(self.n.tokens) + 192
+
+    def _returned(
+        self, start: Token, body: list[Token], inputs: list[tuple[str, list[Token]]]
+    ) -> Returned:
+        """Remember arguments by formal binder, even across calls made by this body."""
+        if not body:
+            return [], ()
+        first, end = self.index[start.start], self.index[body[0].start]
+        actual = dict(inputs)
+        bindings = {}
+        for token in body:
+            if token.kind != "ident" or not (arg := actual.get(canonical(token.value))):
+                continue
+            binder = self.sources.binder(token)
+            if binder is not None and first <= binder < end:
+                bindings[binder] = self.sources.products.span(arg)
+        return [body], tuple(bindings.items())
+
+    def _apply(self, site: _Applied, proof: bool) -> Returned:
+        names, _ = read_binders(site.header)
+        bound = list(actuals(names, site.call.args))
+        if len(names) != len(site.call.args) or len(names) != len(bound):
+            return [], ()
+        if proof:
+            self._closure(site)
+        return self._returned(site.header[0], site.body, bound)
+
+    def _closure(self, site: _Applied) -> None:
+        """A function into a proposition is itself a proof, including its saved aliases."""
+        body, _ = annotated(site.body)
+        if body and site.origins:
+            key = self.sources.products.span(body)
+            self.closures.setdefault(key, set()).update(site.origins)
+
+    def _call(self, term: list[Token], extra: list[list[Token]]) -> tuple[Token, Call] | None:
+        """The head of a forward pipe follows the argument even if names repeat."""
+        parts = spine(term)
+        explicit = bool(parts and parts[0][0].value == "@")
+        if explicit:
+            parts = parts[1:]
+        if not parts or len(parts[0]) != 1 or parts[0][0].kind != "ident":
+            return None
+        if not atomic_arguments(parts[1:]):
+            return None
+        token = parts[0][0]
+        scope = self.n.scope_at(self.index[token.start])
+        if any(t.value in {"|>", "<|", "$"} and scope.operator_override(t.value) for t in term):
+            return None
+        return token, Call(canonical(token.value), parts[1:] + extra, explicit)
+
+    def _unwrapped(self, term: list[Token]) -> list[Token]:
+        while 0 < len(term) <= 96:
+            self.remaining -= len(term)
+            if self.remaining < 0:
+                break
+            term, _ = annotated(term)
+            if not term or not (child := self.sources.products.identity(term)):
+                return term
+            term = child
+        return []
+
+    def _lambda(
+        self, term: list[Token], args: list[list[Token]], origins: list[Span]
+    ) -> _Applied | None:
+        if not (cut := lambda_arrow(term[1:])):
+            return None
+        return _Applied(
+            term[0], Call("", args, False), term[1 : cut + 1], term[cut + 2 :], tuple(origins)
+        )
+
+    def _resolve(self, term: list[Token]) -> _Applied | None:
+        """Resolve each saved name where it was bound, keeping operands at their own sites."""
+        args: list[list[Token]] = []
+        origins: list[Span] = []
+        for _ in range(32):
+            if not (term := self._unwrapped(term)):
+                break
+            if term[0].value in {"fun", "λ"}:
+                return self._lambda(term, args, origins)
+            if not (parsed := self._call(term, args)):
+                break
+            token, call = parsed
+            binder = self.sources.binder(token)
+            if binder is None:
+                return _Applied(token, call, [], [])
+            if call.explicit or canonical(self.n.tokens[binder].value) != call.name:
+                break
+            if entry := self.sources.functions.get(binder):
+                header, (a, b) = entry
+                return _Applied(token, call, header, self.n.tokens[a:b], (*origins, (a, b)))
+            src = self.sources.sources.get(binder) or self.sources.products.typed.get(binder)
+            if not src or src[1] > self.index[token.start]:
+                break
+            origins.append(src)
+            term, args = self.n.tokens[slice(*src)], call.args
+        return None
+
+    def _premise(self, term: list[Token], depth: int) -> list[Token]:
+        if step := tactic_result(term):
+            return step[1]
+        if binding := local_binding(term):
+            return binding[-1]
+        if child := self.sources.products.identity(term):
+            return child
+        if depth and (called := self._resolve(term)):
+            result = self._witness(called, depth - 1)
+            if result and len(result.proofs) == 1:
+                return result.proofs[0]
+        return []
+
+    def _forwarded(self, site: _Applied, depth: int) -> Parameters:
+        """An untyped argument must itself supply the proof or a known premise."""
+        names, fixed = read_binders(site.header)
+        if len(names) != 1 or fixed:
+            return ()
+        term, _ = annotated(site.body)
+        for _ in range(12):
+            term = ungroup(term)
+            if not term:
+                break
+            if len(term) == 1 and canonical(term[0].value) == names[0]:
+                binder = self.sources.binder(term[0])
+                if binder is not None and self.n.tokens[binder] in site.header:
+                    return (Parameter(names[0], True),)
+                break
+            term = self._premise(term, depth)
+        return ()
+
+    def _slots(self, applied: _Applied, depth: int) -> Parameters:
+        token, call, header = applied.token, applied.call, applied.header
+        index = self.index[token.start]
+        scope = self.n.scope_at(index)
+        if header:
+            local = self.n.visible_types(header, self.index[header[0].start])
+            result = explicit_inputs(scope, header, local)
+            return result[0] if result else self._forwarded(applied, depth)
+        local = self.n.visible_types([token], index)
+        return scope._head(call.name, local).witness_inputs
+
+    def _witness(self, applied: _Applied, depth: int = 12) -> WitnessCall | None:
+        slots = self._slots(applied, depth)
+        if not slots:
+            return None
+        call = applied.call
+        pairs = list(matched_operands(slots, call.args, call.explicit))
+        if len(pairs) != len(call.args):
+            return None
+        supplied = {id(p) for p, _ in pairs}
+        rest = tuple(p for p in slots if id(p) not in supplied)
+        return WitnessCall([arg for p, arg in pairs if p.proof], rest)
+
+    def applied(self, term: list[Token]) -> WitnessCall | None:
+        """An apply tactic can leave a goal even when the theorem is a saved alias."""
+        if not (site := self._resolve(term)) or not (result := self._witness(site)):
+            return None
+        if site.header:
+            self._closure(site)
+            result.proofs.append(site.body)
+        return result
+
+    def unary(self, term: list[Token]) -> list[Token]:
+        """Only a theorem or a forwarding helper can relate two postponed premises."""
+        if not (site := self._resolve(term)) or len(site.call.args) != 1:
+            return []
+        if site.header:
+            return site.call.args[0] if self._forwarded(site, 12) else []
+        result = self._witness(site)
+        if result and not result.pending and len(result.proofs) == 1:
+            return result.proofs[0]
+        return []
+
+    def uses(self, term: list[Token], proof: bool) -> Returned:
+        if not 1 < len(term) <= 96:
+            return [], ()
+        scope = self.n.scope_at(self.index[term[0].start])
+        if grouped := invoke(scope, term):
+            params, body, rest = grouped
+            if rest:
+                return [], ()
+            return self._returned(term[0], body, [(k, a) for k, _, a in params])
+        if not (site := self._resolve(term)) or not site.call.args:
+            return [], ()
+        if site.header:
+            return self._apply(site, proof)
+        return self._known(site, proof), ()
+
+    def _known(self, site: _Applied, proof: bool) -> list[list[Token]]:
+        token, call = site.token, site.call
+        if call.name in {"id", "_root_.id"} and len(call.args) == 1 and not call.explicit:
+            index = self.index[token.start]
+            local = self.n.visible_types([token], index)
+            if self.n.scope_at(index).operation(call.name, local) == "id":
+                return [call.args[0]]
+        if proof and (result := self._witness(site)):
+            return result.proofs
+        return []

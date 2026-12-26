@@ -84,6 +84,8 @@
 - REQ-068 When a user follows the programming review guide, the examples shall distinguish a wrong output detected by a trusted check from a style preference or a contextual disclosure decision. Retain the installed command, schema and existing machine identifiers under the project name.
 - REQ-069 When a result is a product or sum, use the outer type to resolve a method. After selection, use the chosen field's type. Keep missing program inputs visible when values pass through a local getter, identity or field selection. Exclude proof-only names from references, gates and exports. Exercise both readers and the bundled CSLib signatures.
 
+- REQ-070 When a mutable record receives a value, the scanner shall use the visible type of the accumulator through ordinary and standard pure assignments in the same scope. A record field or a named operand with that spelling shall retain its own type. Check updates, repairs and proof-only edits in both readers and every export.
+
 ## Architecture and acceptance
 
 Parse first, project to program regions, apply declaration and graph rules, aggregate once

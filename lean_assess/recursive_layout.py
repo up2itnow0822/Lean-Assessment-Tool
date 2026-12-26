@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from .model import CLOSE, Token
 from .syntax import LOCAL_BINDINGS, QUANTIFIERS
@@ -284,3 +286,53 @@ class Scope:
             self.next_arm = True
         elif v in {":=", "←", "<-"}:
             self.next_arm = False
+
+
+MATCH_HEADS = {"match", "match?", "match_expr"}
+
+
+def match_separator(tokens: list[Token], outer: Iterator[int]) -> int | None:
+    """Consume through the outer `with`. A discriminant may itself start a match."""
+    pending = 0
+    for i in outer:
+        word = tokens[i].value
+        if word in MATCH_HEADS:
+            pending += 1
+        elif word == "with":
+            pending -= 1
+            if not pending:
+                return i
+    return None
+
+
+class MatchRow(NamedTuple):
+    bar: int
+    arrow: int
+    end: int
+    arity: int
+
+
+def match_rows(tokens: list[Token], outer: Iterator[int], end: int) -> Iterator[MatchRow]:
+    """Read aligned rows after `with` or in equations, including shared results.
+
+    A row with arrow == end shares the next result. Bars inside a returned
+    match, tactic or pattern lambda belong to that expression.
+    """
+    bar = arrow = None
+    count = 0
+    scope = Scope(0, block=True)
+    for i in outer:
+        t = tokens[i]
+        if arrow is not None and (not scope.ended(t, tokens[i - 1].value) or t.value != "|"):
+            continue
+        if t.value == "|":
+            if bar is not None:
+                yield MatchRow(bar, i if arrow is None else arrow, i, count)
+            bar, arrow, count = i, None, 1
+        elif t.value == ",":
+            count += 1
+        elif t.value == "=>":
+            arrow = i
+            scope = Scope(0, block=True)
+    if bar is not None and arrow is not None:
+        yield MatchRow(bar, arrow, end, count)

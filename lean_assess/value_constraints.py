@@ -167,6 +167,14 @@ def _matching_items(scope: ValueScope, field: Declaration, target: Declaration) 
     return related(scope, field.receiver_type, target.receiver_type)
 
 
+def product_type(scope: ValueScope, value: Declaration) -> bool:
+    """A declared abbreviation can carry both product fields under its own name."""
+    return len(value.components) == 2 and any(
+        owner.removeprefix("_root_.") == "Prod"
+        for owner in member_owners(scope._find, value.receiver_type)
+    )
+
+
 def _matching_product(scope: ValueScope, actual: Declaration, written: Declaration) -> bool:
     """A check on a known pair preserves both fields when all the leaf types agree."""
     pending = [(actual, written)]
@@ -203,11 +211,7 @@ def _compatible(scope: ValueScope, actual: Declaration, written: Declaration) ->
     if not actual.receiver_type or actual.arity and actual.arity.total or actual.witness:
         return False
     if actual.components and written.components:
-        if (
-            actual.receiver_type.removeprefix("_root_.")
-            == written.receiver_type.removeprefix("_root_.")
-            == "Prod"
-        ):
+        if product_type(scope, written):
             return _matching_product(scope, actual, written)
         if actual.receiver_type == written.receiver_type:
             return _matching_items(scope, actual.components[0], written.components[0])
@@ -251,7 +255,7 @@ def checked_value(
 def branch_value(tokens: list[Token], value: Declaration) -> Declaration:
     """A tactic producing an arm is elaborated after the expected result is known."""
     term = ungroup(tokens)
-    if term and term[0].value == "by" and value.receiver_type and not value.witness:
+    if term and term[0].value == "by" and not value.witness and not value.predicate:
         return replace(value, deferred_projection="method")
     return value
 
@@ -263,12 +267,30 @@ def _chosen(values: list[Declaration]) -> Declaration:
     )
 
 
+def _product_arm(scope: ValueScope, first: Declaration, value: Declaration) -> bool:
+    """An untyped tactic can wait for a concrete pair from another arm."""
+    if value.witness or value.predicate or value.arity and value.arity.total:
+        return False
+    if value.deferred_projection == "method" and not value.receiver_type:
+        return not value.inputs and not value.components
+    return _matching_product(scope, first, value)
+
+
+def _data_choice(scope: ValueScope, values: list[Declaration]) -> Declaration | None:
+    # With no expected type the first concrete arm fixes even nested
+    # aliases. Check all fields before carrying that choice across arms.
+    first = _chosen(values)
+    if product_type(scope, first) and all(_product_arm(scope, first, v) for v in values):
+        return first
+    return _abbreviations(scope, values)
+
+
 def branch_type(scope: ValueScope, values: list[Declaration]) -> Declaration | None:
     """The first resolved function type constrains the remaining arms of a choice."""
     if len(values) < 2:
         return None
     if not values[0].inputs:
-        return _abbreviations(scope, values)
+        return _data_choice(scope, values)
     for item in values:
         if not item.receiver_type or item.witness or item.arity and item.arity.total:
             return None

@@ -240,6 +240,11 @@ the branches. It can also use an explicit type or a named record update.
 For `{h : True // True}` both fields are proofs. For `{n : Nat // True}`
 the first field is a number.
 
+In a [loop that keeps the highest reading](loops.md), the initial
+value determines the record type of later assignments to the same
+mutable name. A field label or a named argument with the same spelling
+belongs to its own record or call.
+
 Inside a list, optional value or pair, the expected type of each member
 can identify the fields of an anonymous constructor. For example, in
 `[4, 7].get ⟨0, by decide⟩` the index stores a number and a proof of

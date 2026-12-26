@@ -38,6 +38,19 @@ def _container(name: str, fields: list[Declaration]) -> Declaration:
     return Declaration(False, receiver_type=name, data_result=True, components=tuple(fields))
 
 
+def _product_items(value: Declaration, tag: str, size: int) -> tuple[Declaration, ...]:
+    """A flat pattern (x,y,z) selects x from the pair and y,z from its second field."""
+    if tag not in {",", "⟨"} or not 2 <= size <= 24:
+        return ()
+    fields = []
+    for _ in range(size - 1):
+        if value.receiver_type.removeprefix("_root_.") != "Prod" or not value.components:
+            return ()
+        fields.append(_field(value, "fst"))
+        value = _field(value, "snd")
+    return (*fields, value)
+
+
 def _items(value: Declaration, tag: str, size: int) -> tuple[Declaration, ...]:
     if tag == "@":
         return (value,) * size
@@ -51,7 +64,9 @@ def _items(value: Declaration, tag: str, size: int) -> tuple[Declaration, ...]:
         return (item, value) if tag in {"::", "List.cons", "cons"} else (item,) * size
     if len(fields) == size:
         return fields
-    if owner in {"Prod", "Option", "ULift"}:
+    if owner == "Prod":
+        return _product_items(value, tag, size) or (_DATA,) * size
+    if owner in {"Option", "ULift"}:
         return (_DATA,) * size
     if owner == "Subtype":
         return _DATA, _PROOF

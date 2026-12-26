@@ -3,21 +3,22 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from functools import cached_property
 
-from .application_terms import Call, actuals, atomic_arguments, read_binders
 from .case_terms import arms
 from .collection_operands import LayoutReader
+from .domain_names import label
 from .free_names import Captures
 from .identifiers import canonical
-from .lambda_applications import invoke
 from .model import Token
 from .names import Shape
 from .pair_fields import LocalProducts, selects_component
+from .pair_steps import LocalSteps
+from .record_calls import Bindings, Returned, ReturnedLocals
 from .records import Projection
-from .signature_terms import annotated, application, tactic_result
+from .signature_terms import annotated, tactic_result
 from .syntax import outer_indices
-from .type_arguments import matched_operands
-from .type_terms import lambda_arrow, local_binding, ungroup
+from .type_terms import local_binding, ungroup
 
 Span = tuple[int, int]
 
@@ -30,12 +31,12 @@ class Initializers:
         self.sources: dict[int, Span] = {}
         self.functions: dict[int, tuple[list[Token], Span]] = {}
         self.products = LocalProducts(n)
-        self.has_tactics = any(t.value in {"by", "sorry", "admit"} for t in n.tokens[n.body :])
+        self.trace_results = any(t.value in {"by", "sorry", "admit"} for t in n.tokens[n.body :])
         self.enabled = any(t.value in {"⟨", "{", "mk"} for t in n.tokens[n.body :])
 
     def add(self, binder: int, assign: int, end: int) -> None:
         """Only a bare, untyped local value can borrow a type from its use."""
-        if not (self.enabled or self.has_tactics):
+        if not (self.enabled or self.trace_results):
             return
         if assign != binder + 1:
             self.products.bind(binder, assign, end)
@@ -47,7 +48,7 @@ class Initializers:
             self.sources[binder] = (assign + 1, end)
 
     def _helper(self, binder: int, assign: int, end: int) -> None:
-        if not self.has_tactics or not 2 <= assign - binder < end - binder <= 96:
+        if not 2 <= assign - binder < end - binder <= 96:
             return
         if self.n.tokens[binder].kind != "ident":
             return
@@ -58,7 +59,7 @@ class Initializers:
 
     def include(self, ends: dict[Span, int]) -> Initializers:
         """Use a known binding boundary even if there was no record to index."""
-        if self.has_tactics or self.enabled:
+        if self.trace_results or self.enabled:
             for (start, assign), end in ends.items():
                 if (
                     self.n.tokens[start].value in {"let", "have"}
@@ -101,19 +102,38 @@ class Initializers:
                 self.n.argument(start, stop, False, agreed)
 
     def roles(self, proofs: set[Span], values: set[Span], ends: dict[Span, int]) -> None:
-        if self.has_tactics and (
-            self.sources
-            or self.functions
-            or self.products.typed
-            or any(t.value in {"fun", "λ"} for t in self.n.tokens)
-        ):
+        if not self.trace_results and not (proofs and ends):
+            return
+        has_lambda = any(t.value in {"fun", "λ"} for t in self.n.tokens)
+        if not self.trace_results:
+            # A saved function can supply evidence without any tactic syntax.
+            self.trace_results = True
+            if not self.enabled:
+                self.include(ends)
+            if not self.functions and not has_lambda:
+                return
+        if any((self.sources, self.functions, self.products.typed, has_lambda)):
             LocalResults(self).project(proofs, values, ends)
+
+    def binder(self, token: Token) -> int | None:
+        """In 'case h => exact h' the goal tag does not introduce a new h."""
+        i = self.n.local_binder(token)
+        t = self.n.tokens
+        if (
+            i
+            and i + 1 < len(t)
+            and t[i - 1].value in {"case", "case'"}
+            and t[i + 1].value == "=>"
+            and label(t, i)
+        ):
+            return self.n.local_binder(t[i])
+        return i
 
     def _source(self, i: int) -> Span | None:
         t = self.n.tokens[i]
         if not self.sources or t.kind != "ident":
             return None
-        binder = self.n.local_binder(t)
+        binder = self.binder(t)
         if binder is None or binder not in self.sources:
             return None
         # A projection such as x.fee has its own type, distinct from x.
@@ -124,7 +144,7 @@ class Initializers:
 
     def scalar(self, first: int, end: int) -> Span | None:
         """Never give the type of a projection or function result to its receiver."""
-        if not self.has_tactics or end <= first:
+        if not self.trace_results or end <= first:
             return None
         if first + 1 == end:
             if target := self._source(first):
@@ -144,116 +164,13 @@ class Initializers:
 
     def follow(self, first: int, end: int, shape: Shape) -> None:
         """Queue an earlier definition on the same worklist used for record fields."""
-        if not (self.enabled or self.has_tactics):
+        if not (self.enabled or self.trace_results):
             return
         target = self._source(first) if first + 1 == end else None
         if target is None:
             target = self.products.select(first, end, self.sources)
         if target:
             self.n.argument(*target, False, shape)
-
-
-class ReturnedLocals:
-    """Follow the result of a small, completely applied helper in the current scope."""
-
-    def __init__(self, sources: Initializers):
-        self.sources = sources
-        self.n = sources.n
-        self.index = sources.products.index
-
-    def _forwarded(self, term: list[Token]) -> str:
-        """An unshadowed identity or direct tactic result can still name the parameter."""
-        for _ in range(12):
-            term, _ = annotated(term)
-            if not term:
-                break
-            if len(term) == 1 and term[0].kind == "ident":
-                return canonical(term[0].value)
-            if term[0].value == "by":
-                step = tactic_result(term)
-                if not step or step[0]:
-                    break
-                term = step[1]
-            elif child := self.sources.products.identity(term):
-                term = child
-            else:
-                break
-        return ""
-
-    def _returned(
-        self, body: list[Token], inputs: list[tuple[str, list[Token]]]
-    ) -> list[list[Token]]:
-        # The result can have a tactic of its own as well as forwarding an
-        # actual argument. Resolve each, keeping the formal's lexical scope.
-        if key := self._forwarded(body):
-            for name, arg in reversed(inputs):
-                if canonical(name) == key:
-                    return [body, arg]
-        return [body]
-
-    def _apply(self, head: list[Token], body: list[Token], call: Call) -> list[list[Token]]:
-        names, _ = read_binders(head)
-        bound = list(actuals(names, call.args))
-        if len(names) == len(call.args) == len(bound):
-            return self._returned(body, bound)
-        return []
-
-    def _local(self, binder: int, call: Call) -> list[list[Token]]:
-        if canonical(self.n.tokens[binder].value) != call.name:
-            return []
-        if call.explicit or not atomic_arguments(call.args):
-            return []
-        if entry := self.sources.functions.get(binder):
-            head, (a, b) = entry
-            return self._apply(head, self.n.tokens[a:b], call)
-        src = self.sources.sources.get(binder) or self.sources.products.typed.get(binder)
-        return self._stored(src, call) if src else []
-
-    def _stored(self, src: Span, call: Call) -> list[list[Token]]:
-        first, end = src
-        if not 0 < end - first <= 96:
-            return []
-        term, _ = annotated(self.n.tokens[first:end])
-        if not term:
-            return []
-        head = canonical(term[0].value)
-        if head in {"fun", "λ"} and (cut := lambda_arrow(term[1:])):
-            return self._apply(term[1 : cut + 1], term[cut + 2 :], call)
-        if len(term) == len(call.args) == 1 and head in {"id", "_root_.id"}:
-            pos = self.index[term[0].start]
-            if (
-                self.n.local_binder(term[0]) is None
-                and self.n.scope_at(pos).operation(head, self.n.visible_types(term, pos)) == "id"
-            ):
-                return [call.args[0]]
-        return []
-
-    def uses(self, term: list[Token], proof: bool) -> list[list[Token]]:
-        if not 1 < len(term) <= 96:
-            return []
-        scope = self.n.scope_at(self.index[term[0].start])
-        if grouped := invoke(scope, term):
-            params, body, rest = grouped
-            if rest:
-                return []
-            return self._returned(body, [(k, a) for k, _, a in params])
-        if not (call := application(term)) or not call.args:
-            return []
-        return self._named(term, call, proof)
-
-    def _named(self, term: list[Token], call: Call, proof: bool) -> list[list[Token]]:
-        token = next((t for t in term if canonical(t.value) == call.name), None)
-        if token is None:
-            return []
-        if (binder := self.n.local_binder(token)) is not None:
-            return self._local(binder, call)
-        if not proof:
-            return []
-        index = self.index[token.start]
-        local = self.n.visible_types([token], index)
-        decl = self.n.scope_at(index)._head(call.name, local)
-        operands = matched_operands(decl.witness_inputs, call.args, call.explicit)
-        return [arg for p, arg in operands if p.proof]
 
 
 class LocalResults:
@@ -269,6 +186,8 @@ class LocalResults:
         self.n = sources.n
         self.index = sources.products.index
         self.calls = ReturnedLocals(sources)
+        self.tactics = LocalSteps(self.calls)
+        self.aliases: dict[Span, list[int]] = {}
         self.remaining = 16 * len(self.n.tokens) + 192
 
     def _role(self, i: int, typ: list[Token]) -> bool | None:
@@ -289,39 +208,34 @@ class LocalResults:
             role = self._role(start, t[start + 3 : assign])
             if role is not None:
                 (proofs if role else values).add((assign + 1, end))
+        for start, end in self.sources.sources.values():
+            if end - start <= 96 and t[start].value in {"(", "show"}:
+                _, typ = annotated(t[start:end])
+                role = self._role(start, typ)
+                if role is not None:
+                    (proofs if role else values).add((start, end))
 
-    @staticmethod
-    def _tactic(term: list[Token]) -> list[list[Token]]:
-        if body := tactic_result(term):
-            return [body[1]]
-        # A single apply step can close the goal with this local itself.
-        # Do not extend its role into arguments or subsequent tactics.
-        step = term[1:]
-        if len(step) == 4 and step[0].value == "{" and step[-1].value == "}":
-            step = step[1:-1]
-        if len(step) == 2 and step[0].value == "apply" and step[1].kind == "ident":
-            return [step[1:]]
-        return []
-
-    def _children(self, term: list[Token], proof: bool) -> list[list[Token]]:
+    def _children(self, term: list[Token], proof: bool) -> Returned:
         head = term[0].value
         if head in {"let", "have"} and (binding := local_binding(term)):
-            return [binding[-1]]
+            return [binding[-1]], ()
         if head == "by":
-            return self._tactic(term)
+            return self.tactics.results(term, proof), ()
         if head in {"if", "bif", "match"}:
-            return [arm.result for arm in arms(term)]
+            return [arm.result for arm in arms(term)], ()
         if value := self.sources.products.identity(term):
-            return [value]
+            return [value], ()
         return self.calls.uses(term, proof)
 
-    def _terms(self, span: Span, proof: bool) -> Iterator[list[Token]]:
+    def _terms(
+        self, span: Span, proof: bool, data: set[Span], bindings: Bindings
+    ) -> Iterator[tuple[Span, Span | None, Bindings]]:
         first, end = span
         if not 0 < end - first <= 512:
             return
-        pending = [self.n.tokens[first:end]]
+        pending = [(self.n.tokens[first:end], bindings)]
         while pending:
-            raw = pending.pop()
+            raw, bound = pending.pop()
             self.remaining -= len(raw)
             if self.remaining < 0:
                 return
@@ -330,8 +244,17 @@ class LocalResults:
                 continue
             if typ and self._role(self.index[term[0].start], typ) is not proof:
                 continue
-            yield term
-            pending.extend(self._children(term, proof))
+            result = self.sources.products.span(term)
+            if result[0] < first or result[1] > end:
+                # A saved closure's body can have private bindings of its own.
+                # Link that complete expression just like any other initializer.
+                yield result, result, bound
+                continue
+            target, caller = self._target(result, proof, data, bound)
+            yield result, target, caller
+            children, extra = self._children(term, proof)
+            if len(bound) + len(extra) <= 96:
+                pending.extend((child, bound + extra) for child in children)
 
     def _postponed(self, span: Span) -> bool:
         """A numeral, an annotated value and an arbitrary tactic cannot supply evidence."""
@@ -344,23 +267,73 @@ class LocalResults:
             return True
         return bool(body) and self.n.proof_term(*self.sources.products.span(body))
 
-    def _assumption(self, term: list[Token], data: set[Span]) -> Span | None:
-        """Only one in-scope postponed proof can fill a bare `assumption`."""
-        if len(term) not in {2, 4} or term[0].value != "by":
-            return None
-        if [t.value for t in term[1:]] not in (["assumption"], ["{", "assumption", "}"]):
-            return None
+    def _alias(self, span: Span) -> Token | None:
+        """Only plain forwarding leaves the type of a delayed premise unconstrained."""
+        term = self.n.tokens[slice(*span)]
+        for _ in range(12):
+            term = ungroup(term)
+            if not term or len(term) > 96:
+                break
+            if len(term) == 1 and term[0].kind == "ident":
+                return term[0]
+            if step := tactic_result(term):
+                term = step[1]
+            elif term[0].value == "by":
+                term = self.tactics.forwarded(term)
+            elif binding := local_binding(term):
+                term = binding[-1]
+            elif any(t.value in {"@", ":=", ":"} for t in term):
+                break
+            else:
+                term = self.sources.products.identity(term) or self.calls.unary(term)
+        return None
+
+    def _forwarders(self, ignored: set[int]) -> dict[int, int]:
+        """Rebinding a name does not count as reading the earlier value."""
+        t = self.n.tokens
+        sources = self.sources.sources
+        aliases: dict[int, int] = {}
+        for binder in sorted(sources):
+            if not (token := self._alias(sources[binder])):
+                continue
+            target = self.sources.binder(token)
+            if (
+                target is not None
+                and target in sources
+                and canonical(t[target].value) == canonical(token.value)
+            ):
+                root = aliases.get(target, target)
+                aliases[binder] = root
+                self.aliases.setdefault(sources[root], []).append(binder)
+                ignored.add(self.index[token.start])
+        return aliases
+
+    @cached_property
+    def _uses(self) -> dict[int, set[int]]:
+        """Follow aliases so a written use in a list, operator or call stays visible."""
+        t = self.n.tokens
+        sources = self.sources.sources
+        ignored = (
+            sources.keys() | self.sources.functions.keys() | self.sources.products.typed.keys()
+        )
+        aliases = self._forwarders(ignored)
+        uses: dict[int, set[int]] = {alias: set() for alias in aliases}
+        for i in range(self.n.body, len(t)):
+            if t[i].kind != "ident" or i in ignored:
+                continue
+            binder = self.sources.binder(t[i])
+            if binder is not None and binder in sources and not label(t, i):
+                uses.setdefault(aliases.get(binder, binder), set()).add(i)
+        return uses
+
+    def _premise(self, index: int, data: set[Span]) -> Span | None:
         self.remaining -= len(self.n.tokens)
         if self.remaining < 0:
             return None
-        index = self.index[term[0].start]
-        return self._premise(index, data)
-
-    def _premise(self, index: int, data: set[Span]) -> Span | None:
         scopes = Captures(self.n)
         match = None
         for binder, span in self.sources.sources.items():
-            if span[1] > index or span in data:
+            if span[1] > index or span in data or binder in self._uses:
                 continue
             self.remaining -= span[1] - span[0]
             if self.remaining < 0:
@@ -371,37 +344,70 @@ class LocalResults:
             if bounds and bounds[0] <= index < bounds[1]:
                 if match:
                     return None
-                match = span
+                match = self._latest(span, index, scopes)
         return match
 
-    def _target(self, term: list[Token], span: Span, proof: bool, data: set[Span]) -> Span | None:
-        if proof and (target := self._assumption(term, data)):
-            return target
-        return self.sources.scalar(*span)
+    def _latest(self, span: Span, index: int, scopes: Captures) -> Span:
+        """Start at the last visible alias so its proof work is included as well."""
+        for binder in reversed(self.aliases.get(span, [])):
+            bounds = scopes._local(binder)
+            if bounds and bounds[0] <= index < bounds[1]:
+                return self.sources.sources[binder]
+        return span
+
+    def _actual(self, span: Span, bound: Bindings) -> tuple[Span, Bindings] | None:
+        if bound and span[0] + 1 == span[1]:
+            token = self.n.tokens[span[0]]
+            binder = self.sources.binder(token)
+            for i in range(len(bound) - 1, -1, -1):
+                formal, actual = bound[i]
+                if formal == binder and canonical(token.value) == canonical(
+                    self.n.tokens[formal].value
+                ):
+                    return actual, bound[:i]
+        return None
+
+    def _target(
+        self, span: Span, proof: bool, data: set[Span], bound: Bindings
+    ) -> tuple[Span | None, Bindings]:
+        if proof and span[0] in self.tactics.assumptions:
+            return self._premise(span[0], data), bound
+        if actual := self._actual(span, bound):
+            return actual
+        source = self.sources.scalar(*span)
+        if proof and source and span[0] in self.tactics.trials:
+            binder = self.sources.binder(self.n.tokens[span[0]])
+            if binder is None or self._uses.get(binder) != {span[0]} or not self._postponed(source):
+                return None, bound
+        return source, bound
+
+    def _delayed(self, span: Span, proof: bool) -> bool:
+        # A direct proof use gives the whole saved closure its role.
+        return (proof and span in self.calls.closures) or self.n.tokens[span[0]].value in {
+            "by",
+            "sorry",
+            "admit",
+        }
 
     def _linked(self, roots: set[Span], proof: bool, data: set[Span]) -> set[Span]:
-        pending = sorted(roots, reverse=True)
+        pending: list[tuple[Span, Bindings]] = [(r, ()) for r in sorted(roots, reverse=True)]
         visited = set()
         sources = set()
         parents: dict[Span, set[Span]] = {}
         delayed = set()
         while pending and self.remaining > 0:
-            span = pending.pop()
-            if span in visited or span in data:
+            span, bound = pending.pop()
+            if (span, bound) in visited or span in data:
                 continue
-            visited.add(span)
-            for term in self._terms(span, proof):
-                result = self.sources.products.span(term)
-                if term[0].value in {"by", "sorry", "admit"} and result not in data:
-                    # The result of a closure is outside its call site. Give a
-                    # postponed tactic there the same role as the returned value.
+            visited.add((span, bound))
+            for result, target, caller in self._terms(span, proof, data, bound):
+                if result not in data and self._delayed(result, proof):
                     delayed.update((span, result))
                     sources.add(result)
-                target = self._target(term, result, proof, data)
                 if target and target not in data:
                     parents.setdefault(target, set()).add(span)
                     sources.add(target)
-                    pending.append(target)
+                    pending.append((target, caller))
         if not proof:
             return sources
         return sources.intersection(_ancestors(parents, delayed))
@@ -410,7 +416,11 @@ class LocalResults:
         self._annotated_locals(proofs, values, ends)
         data = self._linked(values, False, set())
         values.update(data)
-        for a, b in self._linked(proofs, True, data):
+        linked = self._linked(proofs, True, data)
+        for body, initializers in self.calls.closures.items():
+            if body in linked:
+                linked.update(initializers - data)
+        for a, b in linked:
             self.n.hide(a, b)
 
 

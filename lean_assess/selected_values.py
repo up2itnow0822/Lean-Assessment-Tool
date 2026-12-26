@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from itertools import islice
 
-from .application_terms import Call, atomic_arguments, operands, outer_pipes
+from .application_terms import Call, application, atomic_arguments, operands, outer_pipes
 from .case_fields import _FIELDS, _UNKNOWN, _container, _element, _field, _sequence
 from .case_terms import separate
 from .collection_types import pending_getter, pending_projection, transformed
@@ -163,13 +163,13 @@ def _partial(
 
 
 def _complete(decl: Declaration, call: Call) -> bool:
-    """A local where helper can have a known result layout and only an argument count."""
+    """A known result can have component types but no record layout or input roles."""
     if decl.inputs:
         return complete_application(decl.inputs, call.args, call.explicit)
     return bool(
         decl.arity
         and decl.arity.total
-        and decl.value_shape
+        and (decl.value_shape or decl.components)
         and not call.explicit
         and decl.arity.accepts(len(call.args))
         and atomic_arguments(call.args)
@@ -434,7 +434,10 @@ def piped_getter(
         return None
     if scope.notation.defines(term[index].value) or scope.notation.defines("|"):
         return None
+    # A selector on the left belongs to the operand in pair.1 |> Prod.fst.
+    if (call := application(term)) and (item := accessor(scope, env, call, resolve)):
+        return item
     getter = resolve(target)
-    if not getter.data_result or not getter.inputs or not getter.arity:
+    if not all((getter.data_result, getter.inputs, getter.arity)):
         return None
     return apply_value(scope, env, Call("", [arg], False), getter, resolve)

@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from .case_fields import _introduce
-from .case_values import pattern_value
+from .case_terms import arms
+from .case_values import introductions, pattern_value, subject
 from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical, first_component
 from .model import Token
@@ -14,6 +15,43 @@ from .receiver_values import grouped_owner
 from .records import Projection
 from .selected_values import core_value
 from .sequence_literals import prefix
+from .signature_terms import annotated
+from .value_constraints import product_type
+from .value_scope import ValueScope
+
+
+def _settles_role(scope: ValueScope, value: Declaration, body: list[Token]) -> bool:
+    """A proposition is a value of type Prop. Its witness is evidence."""
+    if value.arity and value.arity.total:
+        return False
+    if value.witness:
+        return len(body) == 1 and body[0].kind == "ident"
+    return value.predicate or value.data_result or product_type(scope, value)
+
+
+def choice_inputs(n: Projection, first: int, end: int) -> None:
+    """A concrete arm can settle an untyped tactic's goal before a projection."""
+    if not 0 < end - first <= 96 or n.tokens[first].value not in {"if", "bif", "match"}:
+        return
+    term = n.tokens[first:end]
+    if not any(t.value == "by" for t in term):
+        return
+    scope = n.scope_at(first)
+    env = n.visible_types(term, first)
+    delayed = False
+    roles: set[bool] = set()
+    for arm in arms(term):
+        body, typ = annotated(arm.result)
+        if not typ and body and body[0].value == "by":
+            delayed = True
+            continue
+        local = env | introductions(arm, scope, env)
+        value = subject(scope, local, arm.result)
+        if not _settles_role(scope, value, body):
+            return
+        roles.add(value.witness)
+    if delayed and len(roles) == 1:
+        n.argument(first, end, roles.pop())
 
 
 def _assignment(n: Projection, first: int, end: int) -> tuple[int, int] | None:

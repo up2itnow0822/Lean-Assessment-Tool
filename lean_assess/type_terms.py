@@ -7,6 +7,7 @@ from collections.abc import Collection, Iterator
 from .identifiers import canonical
 from .lexer import CLOSE, OPEN
 from .model import Token
+from .recursive_layout import match_rows, match_separator
 from .sequence_literals import opener
 from .syntax import EXISTENTIALS, FUN_ARROWS, LOCAL_BINDINGS, outer_indices, signature_tokens
 
@@ -184,18 +185,14 @@ def _branches(tokens: list[Token]) -> tuple[list[Token], list[Token]] | None:
 
 def match_results(tokens: list[Token]) -> list[list[Token]]:
     """Collect branch results. Several patterns can share one right-hand side."""
-    first = None
-    arms = []
-    for i in group_indices(tokens, matching_pairs(tokens), 0, len(tokens)):
-        if tokens[i].value == "|":
-            if first is not None:
-                arms.append(tokens[first:i])
-            first = None
-        elif tokens[i].value == "=>" and first is None:
-            first = i + 1
-    if first is not None:
-        arms.append(tokens[first:])
-    return arms
+    outer = iter(group_indices(tokens, matching_pairs(tokens), 0, len(tokens)))
+    if match_separator(tokens, outer) is None:
+        return []
+    return [
+        tokens[row.arrow + 1 : row.end]
+        for row in match_rows(tokens, outer, len(tokens))
+        if row.arrow < row.end
+    ]
 
 
 def result_forms(

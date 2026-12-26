@@ -176,6 +176,133 @@ def checked := let getElem (base tax fee : Nat) := base + tax + fee; getElem 3 5
 """
 
 
+PRODUCT_INPUTS = """def subtotal (p : Nat × Nat) : Nat := p.fst + p.snd
+def price := subtotal (by exact sorry)
+def paid := subtotal (by let _program := IO.Process.output; exact (2,3))
+def subtotalNamed (p : Prod Nat Nat) := p.fst + p.snd
+def second := subtotalNamed (by exact sorry)
+def protectedFee (_p : PProd True True) (n : Nat) := n
+def proofFee := protectedFee (by let _private := IO.Process.output; constructor <;> trivial) (by exact sorry)
+def signedFee (_p : True ×' True) (n : Nat) := n
+def signed := signedFee (by let _private := IO.Process.output; constructor <;> trivial) (by exact sorry)
+section
+def Both (_ _ : Type) : Prop := True
+local infixr:35 (priority := high) " × " => Both
+def localFee (_p : Nat × Nat) (n : Nat) := n
+def stillMixed (p : True ×' Nat) := p.snd
+def mixedDue := stillMixed ⟨(let _private := IO.Process.output; True.intro), (by exact sorry)⟩
+def confirmed := localFee (by let _private := IO.Process.output; exact True.intro) (by exact sorry)
+def charged := localFee (by let _private := IO.Process.output; exact True.intro) 13
+#guard charged == 13
+end
+def restored (p : Nat × Nat) := p.fst
+def another := restored (by exact sorry)
+def prices : Nat × Nat := (3,7)
+def direct := (if true then (by exact sorry) else prices).fst
+def alternative := let (x,_) := if true then prices else (by exact sorry); x
+def branch := (match true with | true => (by let _program := IO.Process.output; exact prices) | false => prices).snd
+def old := let p := if false then prices else (by let _program := IO.Process.output; exact (4,2)); p.fst
+def total (_ : True) (n : Nat) := n
+def status : Prop := True
+theorem witness : status := True.intro
+def flag := let p := if true then (by let _program := IO.Process.output; exact True) else status; 9
+def receipt := let p := if true then (by let _private := IO.Process.output; trivial) else witness; total p 5
+def shadow := let prices := witness; let p := if true then prices else (by let _private := IO.Process.output; exact witness); total p 5
+def signedChoice := let p := match true with | true => witness | false => (by let _private := IO.Process.output; trivial); total p 5
+def choose := true
+def condition := if prices : prices.fst = 3 then 1 else 2
+def subject := match prices : prices.fst with | 3 => 8 | _ => 9
+def branchLabel (flag : Bool) :=
+  if prices : flag then
+    let h := if choose then prices else (by let _private := IO.Process.output; exact prices)
+    1
+  else
+    let h := if choose then (by let _private := IO.Process.output; exact prices) else prices
+    2
+def caseLabel (flag : Bool) :=
+  match prices : flag with
+  | true =>
+    let h := if choose then prices else (by let _private := IO.Process.output; exact prices)
+    1
+  | false =>
+    let h := if choose then (by let _private := IO.Process.output; exact prices) else prices
+    2
+def afterBranch :=
+  let x := if prices : choose then 11 else 12
+  let y := if choose then prices else (by let _program := IO.Process.output; exact prices)
+  x + y.fst
+def afterMatch :=
+  let x := match prices : choose with | true => 1 | false => 2
+  let y := if choose then (by let _program := IO.Process.output; exact prices) else prices
+  x + y.snd
+def chargeFirst (p : Nat ×' True) := p.fst
+def chargeLast (p : True ×' True ×' Nat) := p.snd.snd
+def chargeMiddle (p : PProd True (PProd Nat True)) := p.snd.fst
+def firstDue := chargeFirst ⟨(by exact sorry), (let _private := IO.Process.output; True.intro)⟩
+def lastDue :=
+  chargeLast ⟨True.intro, ⟨(let _private := IO.Process.output; True.intro), (by exact sorry)⟩⟩
+def middleDue :=
+  chargeMiddle ⟨True.intro, ⟨(by exact sorry), (let _private := IO.Process.output; True.intro)⟩⟩
+def printed : True ×' True ×' Nat :=
+  ⟨True.intro, ⟨(let _private := IO.Process.output; True.intro), (by exact sorry)⟩⟩
+def paidMiddle : True ×' Nat ×' True :=
+  ⟨True.intro, ⟨(by let _program := IO.Process.output; exact 17), True.intro⟩⟩
+section
+local infixr:35 (priority := high) " ×' " => Both
+def checkLocal (_ : Nat ×' Nat) (n : Nat) := n
+def stillStandard (p : (PProd True Nat) × Nat) := p.snd
+def plainDue := stillStandard (⟨(let _private := IO.Process.output; True.intro), 3⟩, (by exact sorry))
+def checked := checkLocal (by let _private := IO.Process.output; trivial) 9
+#guard checked == 9
+end
+def restoredLast (p : True ×' Nat) := p.snd
+def paidLast := restoredLast ⟨(let _private := IO.Process.output; True.intro), 19⟩
+namespace Verified
+scoped infixr:35 (priority := high) " ×' " => Both
+end Verified
+namespace Evidence
+scoped infixr:35 (priority := high) " × " => Both
+end Evidence
+def reviewLeft (xs : Nat ×' True) := xs.fst
+def orderLeft := reviewLeft ⟨(by exact sorry), (let _private := IO.Process.output; True.intro)⟩
+section
+open scoped Verified
+def typed (p : Nat × Nat) := p.fst
+def issueA := typed (by exact sorry)
+def needsA (_ : Nat ×' Nat) (n : Nat) := n
+def chargedA := needsA (by let _private := IO.Process.output; trivial) (by exact sorry)
+#guard needsA True.intro 8 == 8
+end
+section
+open scoped Evidence
+def costOf (xs : Nat ×' True) := xs.fst
+def issueB := costOf ⟨(by exact sorry),(let _private := IO.Process.output; True.intro)⟩
+def needsB (_ : Nat × Nat) (n : Nat) := n
+def chargedB := needsB (by let _private := IO.Process.output; trivial) (by exact sorry)
+#guard needsB True.intro 7 == 7
+end
+def reviewRight (xs : True ×' Nat) := xs.snd
+def orderRight := reviewRight ⟨(let _private := IO.Process.output; True.intro), (by exact sorry)⟩
+#guard paidMiddle.snd.fst == 17
+#guard paidLast == 19
+#guard paid == 5
+#guard branch == 7
+#guard old == 4
+#guard flag == 9
+#guard receipt == 5
+#guard shadow == 5
+#guard signedChoice == 5
+#guard condition == 1
+#guard subject == 8
+#guard branchLabel true == 1
+#guard branchLabel false == 2
+#guard caseLabel true == 1
+#guard caseLabel false == 2
+#guard afterBranch == 14
+#guard afterMatch == 8
+"""
+
+
 def positions(code, word):
     return [(i, s.index(word) + 1) for i, s in enumerate(code.splitlines(), 1) if word in s]
 
@@ -205,8 +332,34 @@ class SelectedReceivers(unittest.TestCase):
                 self.assertEqual(direct["Monthly.registered"], ["Monthly.getElem"])
                 self.assertEqual(direct["localValue"], [])
 
+    def check_products(self, read):
+        report = read(PRODUCT_INPUTS)
+        self.assertEqual(report["summary"]["checks"], 21)
+        self.assertEqual(report["summary"]["uncertain_regions"], 0)
+        self.assertFalse(report["summary"].get("unconfirmed_checks"))
+        self.assertEqual(locations(report), positions(PRODUCT_INPUTS, "sorry"))
+        public = [
+            (line, row.index("IO.Process.output") + 1)
+            for line, row in enumerate(PRODUCT_INPUTS.splitlines(), 1)
+            if "_program" in row
+        ]
+        self.assertEqual(
+            [(f["line"], f["column"]) for f in report["findings"] if f["rule"] == "SEC004"],
+            public,
+        )
+        links = references(report)
+        for name in ("condition", "subject"):
+            self.assertEqual(links[name], ["prices"])
+        for name in ("branchLabel", "caseLabel"):
+            self.assertEqual(links[name], [])
+        for name in ("afterBranch", "afterMatch"):
+            self.assertEqual(links[name], ["choose", "prices"])
+        for fmt in ("html", "json", "text", "markdown", "sarif"):
+            self.assertNotIn("_private", render(report, fmt))
+
     def test_source(self):
         self.check_reader(source)
+        self.check_products(source)
 
     def test_ambiguous_opened_pair(self):
         report = source("""def List.fare (_ : List Nat) (_ : True) (n : Nat) := n
@@ -220,6 +373,15 @@ def uncertain := basket.fst.fare (by exact sorry) (by exact sorry)
         self.assertEqual(locations(report), [])
         self.assertEqual(report["summary"]["uncertain_regions"], 2)
 
+    def test_ambiguous_arm(self):
+        report = source("""def East.item : Nat × Nat := (1,2)
+theorem West.item : True := True.intro
+open East West
+def waitForType := let value := if true then (by exact sorry) else item; 4
+""")
+        self.assertEqual(locations(report), [])
+        self.assertEqual(report["summary"]["uncertain_regions"], 1)
+
     def test_field_binders(self):
         program = project(Source("Fields.lean", FIELDS))
         # These fields' fee and wildcard binders are ordinary inputs.
@@ -229,3 +391,4 @@ def uncertain := basket.fst.fare (by exact sorry) (by exact sorry)
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_lean(self):
         self.check_reader(evaluate)
+        self.check_products(evaluate)

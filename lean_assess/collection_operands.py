@@ -29,6 +29,7 @@ from .operand_types import (
     layouts,
     match_layout,
     operands,
+    pair_layout,
     substitute,
 )
 from .prop_types import PropNames
@@ -287,14 +288,8 @@ class LayoutReader:
     def _declared(self, value: Declaration, depth: int = 0) -> FieldType:
         if value.value_shape:
             return value.value_shape
-        family = value.receiver_type.removeprefix("_root_.")
-        if (
-            depth < 12
-            and family in {"List", "Array", "Vector", "Option"}
-            and len(value.components) == 1
-            and (field := self._declared(value.components[0], depth + 1))
-        ):
-            return Shape((), constructor=None, sequence=(family, field))
+        if value.components and depth < 12 and (layout := self._components(value, depth)):
+            return layout
         if not value.receiver_type or value.witness or value.data_family:
             return ""
         typ = self.scope._head(value.receiver_type, None)
@@ -303,6 +298,22 @@ class LayoutReader:
         if typ.shape.sequence:
             return typ.shape
         return value.receiver_type if typ.shape.fields else ""
+
+    def _components(self, value: Declaration, depth: int) -> Shape | None:
+        family = value.receiver_type.removeprefix("_root_.")
+        if family in {"Prod", "PProd"} and len(value.components) == 2 and self.budget > 0:
+            # A fallback such as (emptyClaim, 42) types the corresponding
+            # record in some (x, 42), even before a later field selection.
+            self.budget -= 1
+            left, right = (self._declared(item, depth + 1) for item in value.components)
+            return pair_layout(value, left, right)
+        if (
+            family in {"List", "Array", "Vector", "Option"}
+            and len(value.components) == 1
+            and (field := self._declared(value.components[0], depth + 1))
+        ):
+            return Shape((), constructor=None, sequence=(family, field))
+        return None
 
     def _read(self, tokens: list[Token], depth: int) -> FieldType:
         if self.budget <= 0 or depth >= 12:

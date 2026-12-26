@@ -18,7 +18,6 @@ from .lambda_values import lambda_value
 from .local_scopes import LocalScopes
 from .local_terms import (
     binding_separator,
-    grouped_value,
     hint_end,
     proof_head,
     term_end,
@@ -34,7 +33,7 @@ from .recursive_layout import RECURSION_HINTS
 from .references import record_operations
 from .resolution import DATA
 from .result_bodies import ResultBodies, local_value
-from .show_terms import explicit_results, shown_proof
+from .show_terms import explicit_results, grouped_role, shown_proof
 from .syntax import LOCAL_BINDINGS, outer_indices
 from .term_opens import TermOpens, opened_span
 from .type_terms import codomain, group_span, matching_pairs, value_range
@@ -320,11 +319,10 @@ class Nested:
         elif t.value == "by" and i != self.body and i not in self.data:
             if t.start in self.semantic.data_tactics or contains(self.native, t.start):
                 return i + 1
-            if not self.semantic.version and grouped_value(
-                self.tokens, self.pairs, i, self.scope_at(i)
-            ):
+            role = None if self.semantic.version else grouped_role(self, self.local_types, i)
+            if role is False:
                 return i + 1
-            self.program.uncertain += 1
+            self.program.uncertain += int(role is None)
             return term_end(self.tokens, i)
         return i + 1
 

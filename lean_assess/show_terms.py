@@ -5,11 +5,13 @@ from __future__ import annotations
 from typing import Protocol
 
 from .input_roles import input_shape
+from .local_terms import grouped_value, term_end
 from .model import Token
 from .names import Exports, Shape
 from .prop_types import PropNames
 from .records import Projection
 from .recursive_layout import RESULT_TAIL, Scope
+from .signature_terms import annotated, tactic_result
 from .type_ascriptions import ascribed_domain, ascription, show_separator, shown_domain, standalone
 from .type_terms import group_span, returned_binding, ungroup
 
@@ -31,6 +33,27 @@ def shown_proof(
         return False
     domain = shown_domain(ungroup(rhs))
     return bool(domain) and scope.proposition(domain, types.context(domain) if types else binders)
+
+
+def grouped_role(n: Projection, types: TermContext, i: int) -> bool | None:
+    """A parenthesized tactic can give its own result an explicit type.
+
+    The final exact term of `(by let ...; exact show Nat from ...)`
+    determines this result even in a match subject. Never take the type
+    of a local binding or an intermediate goal for that of the tactic.
+    """
+    if grouped_value(n.tokens, n.pairs, i, n.scope_at(i)):
+        return False
+    end = n.pairs.get(i - 1)
+    if end is None or n.tokens[i - 1].value != "(" or end - i > 96:
+        return None
+    if term_end(n.tokens, i) != end:
+        return None
+    if result := tactic_result(n.tokens[i:end]):
+        _, domain = annotated(result[1])
+        if domain:
+            return types.role(i, domain)
+    return None
 
 
 def _exact_value(n: Projection, first: int, end: int) -> tuple[int, int]:

@@ -12,6 +12,7 @@ from .constructor_types import input_shape
 from .identifiers import canonical, first_component
 from .input_roles import function_inputs, lambda_binders
 from .lambda_applications import invoke
+from .local_terms import arithmetic_operands, grouped_receiver
 from .mapped_wrappers import unwrapped
 from .model import Token
 from .names import Declaration, Exports, Parameter, Shape
@@ -19,10 +20,8 @@ from .operand_types import layouts, match_layout
 from .prop_types import PropNames
 from .record_calls import (
     Input,
-    arithmetic_operands,
     bare_value,
     callee_position,
-    grouped_receiver,
     identity_operand,
     supplied_to,
 )

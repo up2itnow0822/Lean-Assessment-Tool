@@ -24,6 +24,8 @@ def Prod.addFee (_ : List Nat × List Nat) (n : Nat) (_h : True) := n
 def List.addFee (_ : List Nat) (_h : True) (n : Nat) := n
 def List.adjust (_ : List Nat × List Nat) (_h : True) (_ : List Nat) (n : Nat) := n
 def Sum.addFee (_ : List Nat × List Nat ⊕ Nat) (_h : True) (n : Nat) := n
+theorem signBill (w : True) : True := w
+theorem signFirst (w : True) (n : Nat) : True := w
 theorem signInvoice (n : Nat) (w : True) : True := w
 abbrev Trip.Pass := List Nat × List Nat
 def bills := [3, 4]
@@ -144,18 +146,12 @@ def proof_locals():
     yield "let x := let k := 9; by { exact V }; let y := x; let x := Q; price y x"
 
 
-def proof_tactic(proof):
-    if proof == OK:
-        return "by { let k := 9; exact True.intro }"
+def proof_tactic(proof, delayed=False):
     source, answer = ("accountID", "sorry") if proof == PROOF else (OP, OK)
-    return f"by {{ let _privateEntry := {source}; exact {answer} }}"
-
-
-def delayed_proof(proof):
-    if proof == OK:
-        return "let k := 1; by { exact True.intro }"
-    source, answer = ("accountID", "sorry") if proof == PROOF else (OP, OK)
-    return f"let _privateEntry := {source}; by {{ exact {answer} }}"
+    binding = "let k := 9" if proof == OK else f"let _privateEntry := {source}"
+    if delayed:
+        return f"{binding}; by {{ exact {answer} }}"
+    return f"by {{ {binding}; exact {answer} }}"
 
 
 def late_results():
@@ -242,6 +238,50 @@ def forwarded():
     yield "let q := fun (_n : Nat) => id (by exact V); price (q 0) P"
     yield "let q := fun n => id n; price (q V) P"
     yield "let q := fun (n : Nat) => (by exact n); price (q V) P"
+
+
+def saved_proofs():
+    for helper in ("signBill", "fun z => z", "fun z => id z", "fun z => (by exact z)"):
+        for call in ("f h", "h |> f", "f <| h", "by exact f h", "by apply f; exact h"):
+            yield f"let h := (B); let g := {helper}; let f := g; price V ({call})"
+    for tail in (
+        "let y := id h; price V (by assumption)",
+        "let y := (by exact h); price V (by assumption)",
+        "let y := (id h : True); price V (by assumption)",
+        "let f := signBill; let y := f h; price V (by assumption)",
+        "let f := fun z => z; let y := (by apply f; exact h); price V (by assumption)",
+        "let f := fun z => (by exact z); let y := f h; price V (by assumption)",
+        f"let y := (by let _privateEntry := {OP}; exact h); price V (by assumption)",
+        f"let y := (let _privateEntry := {OP}; h); price V (by assumption)",
+        "let f := signBill; let signBill := 0; item (f h) (signBill + V)",
+        "let f := signInvoice; price V (f (w := h) (n := 1))",
+        "let f := signInvoice 1; price V (f h)",
+        "let f := signFirst; let n := V; price (0 + n) (by apply f; exact h; exact n)",
+        "let g (_ : Nat) := h; let f := g; item (f 1) V",
+        "let g (_ : Nat) := h; let q n := g n; let f := q; price V (f 2)",
+        "price V (by first | exact h | trivial)",
+        "price V (by apply signBill; exact h)",
+        "price V (by apply signBill; first | exact h | trivial)",
+        "let f := fun y => y; let g := fun v => f v; price V (by apply g; exact h)",
+        "let f := fun y => y; let g := fun v => f v; price V (by apply g; assumption)",
+        "let n := V; price (n + 0) (by { apply signInvoice; exact n; assumption })",
+        "let f := signBill; price V (by apply f; apply signBill; exact h)",
+        "price V (by\n  apply signBill\n  assumption)",
+    ):
+        yield f"let h := (B); {tail}"
+    for body in ("f v", "by exact f v", "signBill (f v)", "let w := f v; w"):
+        yield f"let h := (B); let f := fun y => y; let g := fun v => ({body}); price V (g h)"
+    for expr in ("x + 0", "0 + x", "x * 1", "[x, 0].sum", "List.sum [0, x]", "(some x).getD 3"):
+        for call in (f"price ({expr}) (by assumption)", f"item (by assumption) ({expr})"):
+            yield f"let ok := True.intro; let x := V; {call}"
+        yield f"let x := V; let h := (B); price ({expr}) (by apply signBill; assumption)"
+        yield f"let x := V; price ({expr}) (by first | exact x | trivial)"
+    for head in ("f h :=", "f := fun h =>"):
+        yield f"let {head} (let _privateEntry := {OP}; h); price V (f True.intro)"
+    yield "let x := V; let v := x; let x := (B); price (v + 0) (by assumption)"
+    yield "let x := (B); let x := V; price (0 + x) (by assumption)"
+    yield "let x := V; price (x + 0) (by apply signInvoice (w := P); exact x)"
+    yield "let signBill := fun (_ : Nat) => P; let f := signBill; let x := V; price x (f x)"
 
 
 def local_functions():
@@ -372,6 +412,7 @@ def cases():
     yield from product_locals()
     yield from late_results()
     yield from forwarded()
+    yield from saved_proofs()
     yield from local_functions()
     yield from written_updates()
     yield from proof_locals()
@@ -384,7 +425,7 @@ def cases():
 def build(value, proof, checks):
     lines: list[str] = [*PREAMBLE.splitlines()]
     slots = {
-        "Q": delayed_proof(proof),
+        "Q": proof_tactic(proof, delayed=True),
         "B": proof_tactic(proof),
         "V": value,
         "P": proof,
@@ -401,12 +442,9 @@ def build(value, proof, checks):
 
 
 class LocalRecordUses(unittest.TestCase):
-    def verify(self, read):
-        verify_examples(self, read, build, len(list(cases())))
-
     def test_source(self):
-        self.verify(source)
+        verify_examples(self, source, build, len(list(cases())))
 
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_lean(self):
-        self.verify(evaluate)
+        verify_examples(self, evaluate, build, len(list(cases())))

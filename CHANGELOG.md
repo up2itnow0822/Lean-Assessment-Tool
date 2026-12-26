@@ -31,7 +31,16 @@
   through a named field or a saved projection. Keep the fee visible
   when an approval passes through a theorem or a local helper. Preserve
   the selected method when a qualified type appears inside a sum.
-  Check a mutable record's program fields again when a loop updates it.
+  [Find a missing measurement in a loop](docs/loops.md), including
+  updates that use `← pure`. Keep field order through an optional lookup
+  even when both fields contain records.
+- Keep a nested `match` separate from the calculation that uses its
+  result. A branch returning a number through `exact show Nat` can
+  have a missing program value. A branch proving `True` stays private.
+- Follow a proof through a saved function without dropping a separate
+  amount used in an expression. Use the return type of a completed
+  call to select a method on a pair. Limit a branch's proof name to
+  that branch so a later use still points to the original definition.
 - Distinguish [a split bill from its first part](docs/record-inputs.md#which-charge-is-missing-from-a-split-bill).
   Resolve methods on products, sums and selected fields. Follow local
   amounts through saved getters and delayed calculations. Keep proof

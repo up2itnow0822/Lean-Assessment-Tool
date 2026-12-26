@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from .atoms import atom_end, vector_suffix
@@ -23,6 +23,7 @@ from .record_values import (
     body_type,
     inferred_operands,
     project_elements,
+    project_local,
     resolve_path,
     resolve_type,
     update_start,
@@ -140,9 +141,8 @@ class ResultScopes(LocalScopes):
                 self.local(i, binding_separator(self.t, i))
             elif word in {"finally", "refine", "refine'"}:
                 self.subgoals(i)
-        for start, stop, original in assignments(self):
-            if (result := self.inner.get(original)) and result.shape:
-                self.inner[start] = replace(result, end=stop)
+        for start, stop, layout in assignments(self):
+            self.inner[start] = Result(stop, layout)
 
     def subgoals(self, start: int) -> None:
         """An exact term for a field need not have the type of the whole record."""
@@ -234,6 +234,7 @@ class Arguments:
                     self.n.argument(i, j, False, resolve_type(self.n, shape.sequence[1]))
                     continue
                 self.scopes.record_origins.follow(i, j, shape)
+                project_local(self.scopes.record_origins, i, j, shape)
                 project_elements(self.n, i, j, shape)
                 self.scopes.record_origins.products.applied(i, j, shape)
                 if self._word(i) in {"⟨", "{"} and self.pairs.get(i) != j - 1:

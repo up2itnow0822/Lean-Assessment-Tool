@@ -19,6 +19,7 @@ from .choice_values import common, cons_value, empty_owner, factory
 from .collection_types import transformed
 from .identifiers import canonical, components, first_component
 from .input_links import as_value
+from .input_roles import explicit_inputs
 from .lambda_applications import defaults_first, inferred_input, invoke, lambda_result
 from .local_terms import proof_value
 from .mapped_calls import returned_call
@@ -47,6 +48,7 @@ from .value_constraints import (
     checked_value,
     given_type,
     identity_type,
+    product_type,
 )
 from .value_scope import ValueScope
 
@@ -98,7 +100,7 @@ def _constructor(
     name = call.name
     shadowed = first_component(name) in env
     sig = decl.type_arguments if shadowed else signature_of(name, decl)
-    if not sig:
+    if not sig or decl.components and not sig.direct_result:
         return _called_value(scope, env, call, decl, depth)
     if sig.direct_result:
         if not (pair := returned_call(sig, call)):
@@ -194,10 +196,11 @@ def _bound_result(
 ) -> Declaration | None:
     if binding := local_binding(term):
         name, head, typ, rhs, body = binding
-        if not name or head:
+        if not name or head and (not typ or placeholder(typ)):
             return _UNKNOWN
         if typ and not placeholder(typ):
-            bound = declared(scope, typ, env)
+            context = explicit_inputs(scope, head, env) if head else ((), env)
+            bound = declared(scope, typ, context[1], head) if context else _UNKNOWN
         else:
             fn = lambda_result(
                 scope, env, rhs, _UNKNOWN, lambda local, t: subject(scope, local, t, depth)
@@ -325,8 +328,6 @@ def _applied_value(scope: ValueScope, env: Exports, call: Call, depth: int) -> D
 
 def _prefix(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> Declaration | None:
     """In prefix syntax, require both a core accessor and its matching receiver."""
-    if any(t.value in {"|>", "<|", "$"} for t in term) and (pipe := application(term)):
-        return accessor(scope, env, pipe, lambda t: subject(scope, env, t, depth + 1))
     offset = int(term[0].value == "@")
     if len(term) <= offset + 1 or term[offset].kind != "ident":
         return None
@@ -414,7 +415,7 @@ def pattern_value(
     if not typ or placeholder(typ):
         return subject(scope, env, item, depth)
     written = declared(scope, typ, env)
-    if written.receiver_type != "_root_.Prod":
+    if not product_type(scope, written):
         return written
     return checked_value(scope, env, item, written, lambda t: subject(scope, env, t, depth))
 

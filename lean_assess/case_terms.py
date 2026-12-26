@@ -8,7 +8,7 @@ from typing import NamedTuple
 from .declaration_header import LOCAL_BINDINGS, signature_tokens
 from .identifiers import canonical, first_component
 from .model import CLOSE, Token
-from .recursive_layout import BinderCommas
+from .recursive_layout import MATCH_HEADS, BinderCommas, match_rows, match_separator
 from .type_terms import (
     atoms,
     conditional_arms,
@@ -151,23 +151,12 @@ def _conditional(term: list[Token], outer: list[int]) -> Iterator[Arm]:
     yield Arm([], [], names, term[last + 1 :])
 
 
-def _bars(term: list[Token], outer: list[int], sep: int) -> Iterator[int]:
-    """An ungrouped nested match owns its bars until the next aligned outer row."""
-    first = None
-    nested = False
-    for i in outer:
-        if i <= sep:
-            continue
-        token = term[i]
-        if token.value == "|":
-            if first is None:
-                first = token
-            if token.line > first.line and token.column <= first.column:
-                nested = False
-            if not nested:
-                yield i
-        elif token.value in {"match", "match?"}:
-            nested = True
+def _discriminants(term: list[Token], outer: list[int], sep: int) -> list[list[Token]]:
+    """Commas in the subjects and patterns of an inner match are its own."""
+    nested = next((i for i in outer if 0 < i < sep and term[i].value in MATCH_HEADS), sep)
+    parts = separate(term[1:nested])
+    parts[-1].extend(term[nested:sep])
+    return parts
 
 
 def arms(term: list[Token]) -> Iterator[Arm]:
@@ -178,22 +167,17 @@ def arms(term: list[Token]) -> Iterator[Arm]:
     if term[0].value in {"if", "bif"}:
         yield from _conditional(term, outer)
         return
-    sep = next((i for i in outer if term[i].value == "with"), None)
+    cursor = iter(outer)
+    sep = match_separator(term, cursor)
     if sep is None:
         return
-    yield from _rows(term, outer, sep)
-
-
-def _rows(term: list[Token], outer: list[int], sep: int) -> Iterator[Arm]:
     names: list[Token] = []
-    subjects = [_named(v, names) for v in separate(term[1:sep])]
-    bars = list(_bars(term, outer, sep))
+    subjects = [_named(v, names) for v in _discriminants(term, outer, sep)]
     alternatives = []
-    for first, end in zip(bars, [*bars[1:], len(term)], strict=False):
-        arrow = next((i for i in outer if first < i < end and term[i].value == "=>"), end)
-        alternatives.append(separate(term[first + 1 : arrow]))
-        if arrow < end:
-            yield Arm(subjects, alternatives, names, term[arrow + 1 : end])
+    for row in match_rows(term, cursor, len(term)):
+        alternatives.append(separate(term[row.bar + 1 : row.arrow]))
+        if row.arrow < row.end:
+            yield Arm(subjects, alternatives, names, term[row.arrow + 1 : row.end])
             alternatives = []
 
 

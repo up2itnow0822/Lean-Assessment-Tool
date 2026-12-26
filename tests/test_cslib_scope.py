@@ -40,7 +40,7 @@ class CSLibScope(unittest.TestCase):
     def test_packaged_interface(self):
         self.assertEqual(
             hashlib.sha256(SCOPE.read_bytes()).hexdigest(),
-            "9dc05281b421abc2c13aed41749bfafc3f591717b81044cbcc4d858b71b12a9a",
+            "e42cfa9e36d4d69fe6a081ad8ee0a4f310afe937df83e907ba7a34882dbf73c9",
         )
         header, *rows = map(json.loads, SCOPE.read_text(encoding="utf-8").splitlines())
         self.assertEqual(header[::2], ["cslib-4.38.0-rc2", 351])

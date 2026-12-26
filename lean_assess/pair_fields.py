@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+from typing import Protocol
 
 from .case_terms import pattern_parts, separate
-from .constructor_types import product_fields, written_carrier
+from .constructor_types import infix_product, product_fields, written_carrier
 from .identifiers import canonical, components
 from .library import BUILTINS
 from .model import Span, Token
@@ -45,11 +46,12 @@ def _pair(t: list[Token], props: PropNames, local: Exports, depth: int) -> Pair 
     outer = group_indices(t, pairs, 0, len(t))
     if any(t[i].value in ARROWS | LOW_PRECEDENCE | {"⊕", "⟶"} for i in outer):
         return None
-    for i in outer:
-        if t[i].value == "×":
-            return Pair(
-                _pair(t[:i], props, local, depth + 1), _pair(t[i + 1 :], props, local, depth + 1)
-            )
+    if parts := infix_product(props, t):
+        return Pair(
+            _pair(parts[0], props, local, depth + 1), _pair(parts[1], props, local, depth + 1)
+        )
+    if any(t[i].value == "×" for i in outer):
+        return _polymorphic(t, props, local, depth)
     return _bounded(t, props, local, depth)
 
 
@@ -364,3 +366,14 @@ class LocalProducts:
                 return a, b
             first, end = a, b
         return None
+
+
+class LocalSources(Protocol):
+    """Only lexical bindings and written products are needed to follow a return."""
+
+    n: Projection
+    products: LocalProducts
+    sources: dict[int, Span]
+    functions: dict[int, tuple[list[Token], Span]]
+
+    def binder(self, token: Token) -> int | None: ...

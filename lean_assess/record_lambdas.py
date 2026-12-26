@@ -144,6 +144,19 @@ def _parameters(
     return params, term
 
 
+def returned_body(source: list[Token], header: list[Token], call: Call) -> list[Token]:
+    """Only the complete call has the type of the final body."""
+    if not atomic_arguments(call.args):
+        return []
+    params, body = _parameters(ungroup(source), header)
+    if not params or len(params) != len(call.args):
+        return []
+    names = [canonical(key) for key, _ in params]
+    if len(list(actuals(names, call.args))) != len(params):
+        return []
+    return body
+
+
 def referenced(term: list[Token]) -> set[str]:
     """Include a selector's receiver in the names that an expression depends on."""
     return {first_component(canonical(t.value)) for t in term if t.kind == "ident"}

@@ -22,6 +22,7 @@ from .notation_forms import (
     collection_syntax,
     covered_operators,
     literal_marker,
+    product_override,
 )
 from .precedence import LEVELS, Binding, Operator, Product, binding, classify_chain, level, spells
 from .syntax import EXISTENTIALS, QUANTIFIERS, Command, Scope
@@ -29,8 +30,6 @@ from .type_terms import existential, group_indices, matching_pairs
 
 LAYOUT_SYMBOLS = QUANTIFIERS | {":"}
 ATOMS = {"num", "ident", "str", "char"}
-
-
 SCALAR_TYPES = {"ℝ≥0": "NNReal.", "ℝ≥0∞": "ENNReal.", "ℚ≥0": "NNRat."}
 
 
@@ -386,6 +385,8 @@ class Judgments:
         return list(islice(self._visible(words), MAX_FORMS + 1))
 
     def defines(self, symbol: str) -> bool:
+        if symbol in {"×", "×'"}:
+            return product_override(self._candidates(["×"]), symbol)
         return bool(self._candidates([symbol]))
 
     def argument(self, tokens: list[Token]) -> bool:

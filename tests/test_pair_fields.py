@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import unittest
 
 from lean_assess.engine import assess
 
 from .test_assertions import evaluate
+from .test_collection_calls import source
+from .test_record_binders import DEFINITIONS, expected_sites, verify_examples
 from .test_signature_order import locations, references
 
 NESTED = """/-- Two values with independent bounds. -/
@@ -245,3 +248,197 @@ class PairFields(unittest.TestCase):
     @unittest.skipUnless(shutil.which("lean"), "needs Lean")
     def test_lean(self):
         self.check(evaluate)
+
+
+def beginnings(typ, seed, empty):
+    """The type of the accumulator can be visible on either side of the separator."""
+    yield f": {typ} := {empty}"
+    yield f":= {empty}"
+    yield f":= ({empty} : {typ})"
+    yield f":= (⟨{seed}⟩ : {typ})"
+    yield f":= {typ}.mk {seed.replace(', ', ' ')}"
+    yield f":= id {empty}"
+    yield f":= if true then {empty} else {empty}"
+    yield f": {typ} ← pure {empty}"
+    yield f"← pure {empty}"
+    yield f"<- pure ({empty} : {typ})"
+
+
+def updates(record):
+    yield f"entry := {record}"
+    yield f"for _ in [0] do\n    entry := {record}"
+    yield f"for _ in [1] do {{ entry := {record} }}"
+    yield f"if true then do {{ entry := {record} }}"
+    arg = f"({record})" if record.startswith(".") else record
+    yield f"entry ← pure {arg}"
+    yield f"for _ in [0] do\n    entry <- pure ({record})"
+    yield f"entry ← pure <| {record}"
+    yield f"match true with\n  | true => entry := id {arg}\n  | false => pure ()"
+
+
+def selected_values():
+    """The fallback's pair can contain records in either field, including both."""
+    for first, second, visible in (
+        ("x, 42", "emptyBill, 42", "fst.amount"),
+        ("42, x", "42, emptyBill", "snd.amount"),
+        ("x, y", "emptyBill, emptyReceipt", "1.amount"),
+        ("y, x", "emptyReceipt, emptyBill", "1.count"),
+        ("y, x", "emptyReceipt, emptyBill", "2.amount"),
+        ("0, (x, y)", "0, (emptyBill, emptyReceipt)", "2.2.count"),
+    ):
+        data = "let x := ⟨V, P⟩; "
+        if "y" in first:
+            data += "let y := ⟨P, V⟩; "
+        for items, call, result in (
+            ("some (A)", "item.getD (B)", 6),
+            ("some (A)", "Option.getD item (B)", 6),
+            ("[(A)]", "item.headD (B)", 6),
+            ("#[(A)]", "item.getD 0 (B)", 6),
+            ("[(A)]", "item[0]?.getD (B)", 6),
+            ("[(A)]", "item[1]?.getD (B)", 0),
+        ):
+            entry = items.replace("A", first)
+            selected = call.replace("B", second)
+            yield f"{data}let item := {entry}; ({selected}).{visible}", result
+
+
+def stored_updates(typ, field, empty, values):
+    start = f"  let mut entry : {typ} := {empty}\n  "
+    done = f"\n  return entry.{field}"
+    record = f"⟨{values}⟩"
+    for step in (
+        f"entry := (← pure {record})",
+        f"entry := (← pure ({record}))",
+        f"entry := (← (pure {record}))",
+        f"entry ← (do let x := {record}; pure x)",
+        f"entry ← (do {{ let _n := 1; pure {record} }})",
+        f"entry := (← (do {{ let _n := 1; pure {record} }}))",
+        f"let replace := fun (_ : Nat) => {record}\n  entry := replace 0",
+        f"let replace (_ : Nat) := {record}\n  entry := replace 0",
+        f"let replace (_n : Nat) := {record}\n  entry := replace (_n := 0)",
+        f"let replace (_ : Nat) : {typ} := {record}\n  entry := replace 0",
+        f"let fresh := {record}\n  entry := fresh",
+        f"let fresh := {record}\n  entry ← pure fresh",
+    ):
+        yield start + step + done
+
+
+def scope_updates():
+    """Shadowed pure can exchange field positions. Only its own parameter applies."""
+    yield """  let mut entry := emptyBill
+  let pure (x : Receipt) : Id Charge := ⟨x.count, x.valid⟩
+  entry ← pure ⟨P, V⟩
+  return entry.amount"""
+    yield """  let mut entry := emptyReceipt
+  let pure := fun (x : Charge) => (⟨x.signed, x.amount⟩ : Receipt)
+  entry ← pure ⟨V, P⟩
+  return entry.count"""
+    yield """  let mut entry : Charge ← pure ⟨V, P⟩
+  return entry.amount"""
+    yield """  let mut entry : Receipt := (← pure ⟨P, V⟩)
+  return entry.count"""
+    yield """  let mut entry := (← pure emptyReceipt)
+  entry := ⟨P, V⟩
+  return entry.count"""
+    yield """  let mut entry := emptyBill
+  if true then entry := id ⟨V, P⟩ else entry := ⟨V, P⟩
+  return entry.amount"""
+    yield """  let mut entry := emptyBill
+  for n in [0,1] do
+    if n = 0 then
+      entry := id ⟨V, P⟩
+    else
+      entry := ⟨V, P⟩
+  return entry.amount"""
+    yield """  let mut entry := emptyBill
+  let build := fun (_ : Nat) => ⟨V, P⟩
+  for _ in [0] do
+    entry ← pure (build 3)
+  return entry.amount"""
+    yield """  let mut entry := emptyBill
+  entry ← pure (if true then ⟨V, P⟩ else ⟨V, P⟩)
+  return entry.amount"""
+    yield """  let mut entry := emptyBill
+  let x := ⟨V, P⟩
+  entry := id x
+  return entry.amount"""
+
+
+def pair_updates():
+    for seed, replacement, field in (
+        ("(⟨1, True.intro⟩ : PProd Nat True)", "⟨V, P⟩", "fst"),
+        ("(⟨True.intro, 1⟩ : PProd True Nat)", "⟨P, V⟩", "snd"),
+        ("PProd.mk 1 True.intro", "⟨V, P⟩", "fst"),
+        ("PProd.mk True.intro 1", "⟨P, V⟩", "snd"),
+        ("(emptyBill, 0)", "(⟨V, P⟩, 1)", "1.amount"),
+        ("(0, emptyReceipt)", "(0, ⟨P, V⟩)", "2.count"),
+        ("[emptyReceipt]", "[⟨P, V⟩]", "headD emptyReceipt |>.count"),
+        ("[emptyBill]", "[⟨V, P⟩]", "headD emptyBill |>.amount"),
+        ("some emptyReceipt", "some ⟨P, V⟩", "getD emptyReceipt |>.count"),
+        ("some emptyBill", "some ⟨V, P⟩", "getD emptyBill |>.amount"),
+    ):
+        yield f"  let mut entry := {seed}\n  entry := {replacement}\n  return entry.{field}"
+
+
+def calculations():
+    yield from scope_updates()
+    yield from pair_updates()
+    for typ, field, empty, seed, values in (
+        ("Charge", "amount", "emptyBill", "0, True.intro", "V, P"),
+        ("Receipt", "count", "emptyReceipt", "True.intro, 0", "P, V"),
+    ):
+        yield from stored_updates(typ, field, empty, values)
+        for start in beginnings(typ, seed, empty):
+            for update in updates(f"⟨{values}⟩"):
+                yield f"  let mut entry {start}\n  {update}\n  return entry.{field}"
+        for update in updates(f".mk {values.replace(', ', ' ')}"):
+            yield f"  let mut entry := {empty}\n  {update}\n  return entry.{field}"
+    yield """  let mut entry := emptyBill
+  let packet : Manifest := { entry := ⟨P, V⟩ }
+  let _ := chargeFor (entry := ⟨P, V⟩)
+  entry := ⟨packet.entry.count, P⟩
+  return entry.amount"""
+    yield """  let entry := emptyBill
+  let mut entry := entry
+  if true then
+    let mut receipt := emptyReceipt
+    receipt := ⟨P, V⟩
+    entry := ⟨receipt.count, P⟩
+  return entry.amount"""
+
+
+def mutable_examples(value, proof, checks):
+    def fill(term):
+        return re.sub(r"\b[VP]\b", lambda m: value if m[0] == "V" else proof, term)
+
+    parts = [
+        DEFINITIONS,
+        "structure Manifest where\n  entry : Receipt",
+        "def chargeFor (entry : Receipt) := entry.count",
+    ]
+    for i, term in enumerate(calculations()):
+        body = fill(term)
+        parts.append(f"def total{i} : Nat := Id.run do\n{body}")
+        if checks:
+            parts.append(f"#guard total{i} == 6")
+    for i, (term, result) in enumerate(selected_values()):
+        body = fill(term)
+        parts.append(f"def selected{i} : Nat := {body}")
+        if checks:
+            parts.append(f"#guard selected{i} == {result}")
+    text = "\n".join(parts) + "\n"
+    return text, expected_sites(text.splitlines(), value), {}
+
+
+class MutableFields(unittest.TestCase):
+    def verify(self, read):
+        verify_examples(
+            self, read, mutable_examples, len(list(calculations())) + len(list(selected_values()))
+        )
+
+    def test_source(self):
+        self.verify(source)
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_lean(self):
+        self.verify(evaluate)

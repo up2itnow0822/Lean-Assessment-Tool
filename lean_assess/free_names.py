@@ -59,17 +59,31 @@ class Captures(LocalScopes):
         return (comma + 1 if comma is not None else i), j
 
     def _hypothesis(self, i: int) -> tuple[int, int]:
-        """In 'if h : p then … else …', h is still free in p."""
-        delimiter = "then" if self._word(i - 1) == "if" else "with"
+        """Only the arms see the new proof. The subject still sees an outer name."""
+        conditional = self._word(i - 1) == "if"
+        delimiter = "then" if conditional else "with"
+        nested = {"if", "bif"} if conditional else {"match", "match?"}
         end = len(self.t)
-        first = i + 2
-        while first < end and self._word(first) != delimiter:
+        depth, first = 1, i + 2
+        while first < end and depth:
             self.remaining -= 1
             if self.remaining < 0:
                 return i, i
+            word = self._word(first)
+            depth += int(word in nested) - int(word == delimiter)
             first = self.n.pairs.get(first, first) + 1
-        scope = Scope(self._indent(i - 1) + 1)
-        return first + 1, self._scope_end(i - 1, i, end, scope)
+        # An aligned else or bar starts another arm. Other dedented terms
+        # belong to the enclosing expression, where the outer name resumes.
+        indent = self._indent(i - 1) + 1
+        if conditional:
+            stop = self._scope_end(first, first - 1, end, Scope(indent))
+            if self._word(stop) == "else":
+                stop = self._scope_end(stop + 1, stop, end, Scope(indent))
+        else:
+            stop = first
+            while self._word(stop) == "|" and self.t[stop].column >= self.t[first].column:
+                stop = self._scope_end(stop + 1, stop, end, Scope(indent, pattern=True))
+        return first, stop
 
     def _local(self, i: int) -> tuple[int, int] | None:
         if self._word(i - 1) in {"if", "match"} and self._word(i + 1) == ":":
