@@ -7,7 +7,14 @@ from dataclasses import dataclass, field, replace
 from itertools import chain, pairwise
 from typing import Protocol
 
-from .domain_names import Earlier, automatic_names, default_names, mentioned
+from .domain_names import (
+    DOMAIN_LIMIT,
+    Earlier,
+    automatic_names,
+    default_names,
+    mentioned,
+    supported_signature,
+)
 from .identifiers import canonical, parent_name
 from .input_roles import (
     Group,
@@ -92,7 +99,7 @@ def _instance_starts(head: list[Token]) -> set[int]:
 
 def class_slots(head: list[Token]) -> tuple[tuple[str, int], ...]:
     """For structure Table (α β : Type) [BEq β], record the second type argument."""
-    if len(head) > 192 or not any(t.value == "[" for t in head):
+    if not supported_signature(head, []) or not any(t.value == "[" for t in head):
         return ()
     positions: dict[str, int] = {}
     required = []
@@ -143,7 +150,7 @@ def with_type_arguments(
     slots: Parameters,
 ) -> Declaration:
     """Record how an application of this function might elaborate in a future domain."""
-    if len(head) + len(typ) > 192 or (slots and not any(p.implicit for p in slots)):
+    if not supported_signature(head, typ) or (slots and not any(p.implicit for p in slots)):
         return decl
     if head and head[-1].value in {":=", "|", "where"}:
         head = head[:-1]
@@ -200,7 +207,7 @@ def _visibility(props: ParameterScope, key: str, depth: int, implicit: bool) -> 
 
 def _generalize(props: ParameterScope, domain: list[Token], depth: int) -> None:
     """'variable [Monad m]' also introduces the otherwise unbound m."""
-    if len(domain) > 192:
+    if len(domain) > DOMAIN_LIMIT:
         return
     for key in automatic_names(domain):
         if key not in props.variables and props.auto_type(key):
@@ -325,7 +332,7 @@ def type_section(
     props: ParameterScope, cmd: Command, head: list[Token], typ: list[Token], record: Record
 ) -> Parameters:
     """Generalize section variables in predicate types, even when the body is excluded."""
-    if not props.variables or len(head) + len(typ) > 192 or len(record.labels) > 256:
+    if not props.variables or not supported_signature(head, typ) or len(record.labels) > 256:
         return ()
     labels = sorted(record.labels)
     captured: set[str] = set()
@@ -410,7 +417,7 @@ def parameters(
     captured: set[str],
 ) -> Parameters:
     """Keep only positions whose order follows from the written declaration."""
-    if len(head) + len(typ) > 192:
+    if not supported_signature(head, typ):
         return ()
     if head and head[-1].value in {":=", "|", "where"}:
         head = head[:-1]

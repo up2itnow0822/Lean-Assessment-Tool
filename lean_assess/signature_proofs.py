@@ -12,6 +12,7 @@ from dataclasses import dataclass, field, replace
 from .application_terms import Inputs, applied_lambda
 from .case_terms import Arm, alternatives
 from .case_values import declared, introductions, projected
+from .domain_names import supported_signature
 from .identifiers import canonical
 from .input_roles import binder_fields, input_domain
 from .local_terms import proof_value
@@ -247,7 +248,7 @@ class _Operands:
 def signature_proofs(n: Nested, result: list[Token]) -> None:
     """Resolve each binder in the scope before its own name is introduced."""
     head = n.tokens[n.parameters_start : n.parameters_end]
-    if len(head) + len(result) > 192:
+    if not supported_signature(head, result):
         return
     if not any(t.value in COMPARISONS | RELATIONS for t in head + result):
         return

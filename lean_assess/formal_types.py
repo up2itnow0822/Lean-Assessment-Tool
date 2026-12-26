@@ -168,7 +168,8 @@ class _Formal:
     def _alias_comparison(self, local: Binding) -> Input | None:
         name, params, typ, value, result = local
         if name and not params and (not typ or placeholder(typ)) and self._bare(value):
-            return self._alias(name).comparison(result)
+            use = self._alias(name).comparison(result)
+            return _both(use.saved) if use else None
         return None
 
     def _bare(self, term: list[Token]) -> bool:

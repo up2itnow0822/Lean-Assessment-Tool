@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from .application_terms import applied_lambda, data_result
+from .application_terms import applied_lambda, data_result, piped_lambda
 from .call_groups import partial_inputs
 from .cslib_syntax import judgment
-from .domain_names import shadows_type
+from .domain_names import DOMAIN_LIMIT, shadows_type
 from .identifiers import canonical
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters, Registration, Shape
 from .notation import SCALAR_TYPES, scalar_types
+from .open_scope import standard_bool
 from .parameters import (
     complete_binders,
     declared_inputs,
@@ -21,13 +22,12 @@ from .parameters import (
     with_type_arguments,
 )
 from .precedence import Product, relations_in
-from .resolution import DATA, Resolution
+from .resolution import DATA
 from .section_vars import SectionSlots
 from .specialization import arity, declared_result, lambda_parts, specialized, type_argument
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, TYPES, VALUES, Command, Scope, outer_indices
 from .type_terms import (
     Binding,
-    codomain,
     hoare_triple,
     is_predicate_type,
     known_result,
@@ -42,32 +42,9 @@ from .value_scope import ValueScope
 DATA_TYPES = DATA.union(SCALAR_TYPES)
 
 
-def _receiver(decl: Declaration, typ: list[Token], scope: Resolution) -> Declaration:
-    """Remember a nominal return type for a later field or method lookup."""
-    if typ and not decl.predicate and (result := codomain(typ)):
-        # The borrow annotation on a parameter changes its calling convention.
-        if result[:2] == ["@", "&"] and len(result) > 2:
-            result = result[2:]
-        return replace(decl, receiver_type=scope.nominal(canonical(result[0])))
-    return decl
-
-
-def _standard_bool(cmd: Command, name: str, body: int) -> bool:
-    """Do not let the definition of Bool itself suppress the built-in coercion."""
-    if name != "Bool" or cmd.kind != "inductive":
-        return False
-    constructors = ["|", "false", ":", "Bool", "|", "true", ":", "Bool"]
-    return [t.value for t in cmd.tokens[body:]] == constructors
-
-
 @dataclass
 class PropNames(ValueScope):
     section_slots: SectionSlots = field(default_factory=SectionSlots)
-
-    def bool_visible(self, binders: Exports | None = None) -> bool:
-        if binders and "Bool" in binders:
-            return False
-        return self._resolve("Bool").builtin_bool
 
     def _declared(
         self,
@@ -93,7 +70,12 @@ class PropNames(ValueScope):
         decl = self._declared(typ, header, binders=binders)
         if decl.predicate and not decl.arity and len(typ) > 1:
             decl = replace(decl, arity=arity([], typ))
-        return _receiver(self._collection(typ, decl, binders), typ, self)
+        result = self._receiver(self._collection(typ, decl, binders), typ)
+        # A supplied family such as (Payload : Prop → Type) returns a
+        # data type after its last argument, whatever its local name.
+        if result.receiver_type == "_root_.Type" and len(typ) > 1:
+            return replace(result, data_family=True, arity=arity(header or [], typ))
+        return result
 
     def typed_value(
         self, typ: list[Token], local: Exports, header: list[Token] | None = None
@@ -150,11 +132,15 @@ class PropNames(ValueScope):
 
     def role(self, domain: list[Token], local: Exports) -> bool | None:
         """True for evidence, False for known data, None for an unresolved type."""
+        term = ungroup(domain)
+        while term and (value := self._identity(term, local)):
+            domain = value
+            term = ungroup(value)
         if self.proposition(domain, local):
             return True
         # A type variable introduced by (α : Type) requires a program
         # value. A bare Sort u can still be Prop and must stay unresolved.
-        if self._data_application(ungroup(domain), local):
+        if self._data_application(term, local):
             return False
         return False if known_result(scalar_types(domain, self._scope_active), DATA_TYPES) else None
 
@@ -254,8 +240,8 @@ class PropNames(ValueScope):
         if sig.inputs:
             decl = replace(decl, inputs=sig.inputs)
         if cmd.kind in VALUES:
-            decl = _receiver(decl, typ, self)
-        if _standard_bool(cmd, name, body):
+            decl = self._receiver(decl, typ)
+        if standard_bool(cmd, name, body):
             decl = replace(decl, builtin_bool=True)
         if record.shape:
             decl = replace(decl, shape=record.shape)
@@ -352,8 +338,20 @@ class PropNames(ValueScope):
             scope, value = self.opened_value(section)
             return scope is not self and scope.proposition(value, binders, depth + 1)
         if section[0].value == "(":
-            if not (invocation := applied_lambda(section, self.notation.argument)):
-                return False
+            return self._applied_type(section, binders, depth)
+        if not (parts := let_parts(section)):
+            return False
+        body, scope_types = self.binding_result(parts, binders, depth)
+        return self.proposition(body, scope_types, depth + 1)
+
+    def _applied_type(self, section: list[Token], binders: Exports | None, depth: int) -> bool:
+        """Read consecutive lambda applications in a bounded signature iteratively.
+
+        Actual arguments belong to the caller. A parameter annotation
+        sees only the preceding binders, even when a name is reused.
+        """
+        term = section
+        while invocation := applied_lambda(term, self.notation.argument):
             arguments, body = invocation
             inner = dict(binders or {})
             for name, typ, value in arguments:
@@ -362,11 +360,11 @@ class PropNames(ValueScope):
                     if typ
                     else self.inferred(value, binders, depth=depth + 1)
                 )
-            return self.proposition(body, inner, depth + 1)
-        if not (parts := let_parts(section)):
-            return False
-        body, scope_types = self.binding_result(parts, binders, depth)
-        return self.proposition(body, scope_types, depth + 1)
+            binders = inner
+            term = ungroup(body)
+            if len(section) > DOMAIN_LIMIT:
+                break
+        return term is not section and self.proposition(term, binders, depth + 1)
 
     def _proposition_result(
         self, section: list[Token], tail: list[str], binders: Exports | None, depth: int
@@ -392,25 +390,26 @@ class PropNames(ValueScope):
     def _result_call(
         self, section: list[Token], tail: list[str], binders: Exports | None, depth: int
     ) -> bool:
-        pipeline = self._pipeline(section, tail, binders)
-        if pipeline is not None:
-            return pipeline
+        if tail[-2:] in ([":", "_root_.Bool"], [":", "Prop"]):
+            return True
+        if tail[-2:] == [":", "Bool"]:
+            return self.bool_visible(binders)
+        if forwarded := self._identity(section, binders):
+            return self.proposition(forwarded, binders, depth + 1)
+        if (
+            {"|>", "<|", "$"}.intersection(tail)
+            and not self.notation.defines("|")
+            and (projected := piped_lambda(section))
+        ):
+            return self.proposition(projected, binders, depth + 1)
+        predicate = self._pipeline(section, tail, binders)
+        if predicate is not None:
+            return predicate
         if tail[0] == "(":
             if tail[1:2] == ["."]:
                 return self._method_result(section, binders)
             return self._local(section, binders, depth)
         return self._application(section, tail, binders, depth)
-
-    def _standard_relation(self, tail: list[str]) -> bool:
-        """Recognize standard order and assertion notation only in their scopes."""
-        if "⊑" in tail:
-            return self._scope_active("Lean.Order.")
-        if "⊢" not in tail or not self._scope_active("Std.Do."):
-            return False
-        return any(a == "⊢" and b == "ₛ" for a, b in zip(tail, tail[1:], strict=False))
-
-    def _scope_active(self, prefix: str) -> bool:
-        return canonical(self.namespace).startswith(prefix) or prefix in self.opened.scopes()
 
     def _target_relation(self, arg: list[Token], binders: Exports | None, depth: int) -> bool:
         if not arg:
@@ -433,10 +432,6 @@ class PropNames(ValueScope):
     def _application(
         self, section: list[Token], tail: list[str], binders: Exports | None, depth: int
     ) -> bool:
-        if tail[-2:] in ([":", "_root_.Bool"], [":", "Prop"]):
-            return True
-        if tail[-2:] == [":", "Bool"]:
-            return self.bool_visible(binders)
         decl = self._call_head(section, tail, binders)
         if decl.polymorphic_product:
             return self._product(self.notation.product_domains(section), binders, depth)

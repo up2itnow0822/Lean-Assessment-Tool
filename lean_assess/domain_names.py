@@ -23,7 +23,26 @@ from .type_terms import (
 QUANTIFIED = QUANTIFIERS | {"Σ", "Σ'"}
 DEPENDENT = ARROWS | {"×", "×'"}
 SEPARATORS = set(CLOSE) | FUN_ARROWS | {":=", ";", "←", "<-"}
-LIMIT = 192
+# A local binding, one parameter group and the result type each have
+# their own limit. Leave room for the rest of the declaration as well.
+DOMAIN_LIMIT = 256
+
+
+def supported_signature(head: list[Token], result: list[Token]) -> bool:
+    """Use the same bounds when computing inputs and excluding evidence."""
+    size = len(head) + len(result)
+    if size <= DOMAIN_LIMIT:
+        return True
+    if size > 2 * DOMAIN_LIMIT or len(result) > DOMAIN_LIMIT:
+        return False
+    pairs = matching_pairs(head)
+    first = 0
+    while first < len(head):
+        end = pairs.get(first, first) + 1
+        if end - first > DOMAIN_LIMIT:
+            return False
+        first = end
+    return True
 
 
 def label(tokens: list[Token], i: int) -> bool:
@@ -98,7 +117,7 @@ def parameter_ranges(
 def _separator(
     t: list[Token], pairs: dict[int, int], start: int, delimiters: frozenset[str]
 ) -> int | None:
-    end = min(len(t), start + LIMIT)
+    end = min(len(t), start + DOMAIN_LIMIT)
     i = start
     while i < end:
         if t[i].value in delimiters:
@@ -128,7 +147,7 @@ def _dependent(t: list[Token], pairs: dict[int, int], i: int) -> Iterator[tuple[
             for k in names:
                 yield k, end + 2
     if t[i].value == "{" and end > i + 3:
-        for j in range(i + 2, min(i + LIMIT, end - 1)):
+        for j in range(i + 2, min(i + DOMAIN_LIMIT, end - 1)):
             if t[j].value == t[j + 1].value == "/":
                 for k in _names(t, i + 1, j):
                     yield k, j + 2
@@ -148,7 +167,7 @@ def _type_lets(t: list[Token], start: int, fields: dict[int, int]) -> dict[int, 
             typed_end = fields[i]
         if t[i].value not in LOCAL_BINDINGS:
             continue
-        end = min(i + LIMIT, typed_end) if i < typed_end else i + LIMIT
+        end = min(i + DOMAIN_LIMIT, typed_end) if i < typed_end else i + DOMAIN_LIMIT
         section = t[i:end]
         if start and i >= typed_end:
             if t[i - 1].value not in ARROWS | {":"}:
@@ -202,7 +221,7 @@ def _condition(t: list[Token], pairs: dict[int, int], i: int) -> Iterator[tuple[
     """The proof name in if h : condition is in scope in the arms only."""
     if i + 2 >= len(t) or t[i + 2].value != ":" or t[i + 1].kind != "ident":
         return
-    outer = group_indices(t, pairs, i, min(len(t), i + LIMIT))
+    outer = group_indices(t, pairs, i, min(len(t), i + DOMAIN_LIMIT))
     if arms := conditional_arms(t, outer):
         yield i + 1, arms[0] + 1
 
@@ -228,7 +247,7 @@ def _case_indices(t: list[Token]) -> set[int]:
         if token.value in LOCAL_BINDINGS | {"match", "fun", "λ"} or (
             token.value == "if" and i + 1 < len(t) and t[i + 1].value == "let"
         ):
-            positions.update(local_positions(t[i : i + LIMIT]))
+            positions.update(local_positions(t[i : i + DOMAIN_LIMIT]))
     return {i for i, token in enumerate(t) if token.start in positions} if positions else set()
 
 

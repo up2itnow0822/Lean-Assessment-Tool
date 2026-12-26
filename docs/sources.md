@@ -283,6 +283,12 @@ the second argument to `Eq`. This can leave the input type open until a
 call supplies `x`. In a [saved call](programs.md#can-a-type-annotation-change-the-missing-input)
 that difference can determine whether a price is still needed.
 
+The source reader tracks signatures up to 512 tokens, with at most 256
+in any parameter group or in the result type. For larger signatures it
+may leave an argument's role unresolved. When a call uses `id`, a
+local definition or parameter with that name takes precedence over the
+built-in identity function.
+
 The [fifth study](../tools/branch_cases.py) varies the order of the
 operands, local type annotations, `match` patterns, field and collection
 access and `do` blocks. Run it from a trusted checkout with Lean 4.38.0-rc2.

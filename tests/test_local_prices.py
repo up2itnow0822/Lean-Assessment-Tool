@@ -95,6 +95,13 @@ def functions():
     # that binder is still present in a saved function.
     cases.append(("(let f := fun x => x.succ = 8; f rate)", True))
     cases.append(("((fun x => x.succ = 8) rate)", False))
+    cases.append(("(rate |> (fun x => x.succ = 8) : Prop)", False))
+    cases.append(("(id ((fun x => x.succ = 8) rate))", True))
+    # Only the outermost application reduces. With a third application
+    # the type of an unused parameter survives inside the expression.
+    for depth in (2, 3, 31, 38):
+        nested = "(fun x => " * depth + "x = (7:Nat)" + ") rate" * depth
+        cases.append((nested, depth >= 3))
     return cases
 
 

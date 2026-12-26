@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 
+from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical
 from .model import Token
 from .type_arguments import partition_arguments
@@ -54,6 +55,22 @@ def pipeline(term: list[Token], outer: list[int]) -> list[list[Token]]:
     if 0 < left < len(term) - 1:
         return [*spine(term[:left]), term[left + 1 :]]
     return []
+
+
+def piped_lambda(term: list[Token]) -> list[Token]:
+    """Read a predicate lambda with a single pipe as an ordinary application."""
+    if len(term) > DOMAIN_LIMIT:
+        return []
+    outer = group_indices(term, matching_pairs(term), 0, len(term))
+    if sum(term[i].value in {"|>", "<|", "$"} for i in outer) != 1:
+        return []
+    args = pipeline(term, outer)
+    if len(args) < 2:
+        return []
+    head = ungroup(args[0])
+    if not head or head[0].value not in {"fun", "λ"}:
+        return []
+    return [token for part in args for token in part]
 
 
 def actuals(names: list[str], args: list[list[Token]]) -> Iterator[tuple[str, list[Token]]]:

@@ -7,12 +7,21 @@ from typing import Self
 
 from .identifiers import canonical, parent_name
 from .model import Token
+from .names import Exports
 from .notation import Judgments, literal_marker
 from .resolution import Resolution
 from .syntax import META, Command, Scope
 from .type_terms import group_span, matching_pairs
 
 ARITHMETIC = frozenset({"+", "-", "*", "/", "%", "^"})
+
+
+def standard_bool(cmd: Command, name: str, body: int) -> bool:
+    """Do not let the definition of Bool itself suppress the built-in coercion."""
+    if name != "Bool" or cmd.kind != "inductive":
+        return False
+    constructors = ["|", "false", ":", "Bool", "|", "true", ":", "Bool"]
+    return [t.value for t in cmd.tokens[body:]] == constructors
 
 
 def _operators(cmd: Command) -> set[str]:
@@ -63,6 +72,22 @@ class OpenScope(Resolution):
     """An expression can make names and syntax visible together."""
 
     notation: Judgments = field(default_factory=Judgments)
+
+    def bool_visible(self, binders: Exports | None = None) -> bool:
+        if binders and "Bool" in binders:
+            return False
+        return self._resolve("Bool").builtin_bool
+
+    def _standard_relation(self, tail: list[str]) -> bool:
+        """Recognize standard order and assertion notation only in their scopes."""
+        if "⊑" in tail:
+            return self._scope_active("Lean.Order.")
+        if "⊢" not in tail or not self._scope_active("Std.Do."):
+            return False
+        return any(a == "⊢" and b == "ₛ" for a, b in zip(tail, tail[1:], strict=False))
+
+    def _scope_active(self, prefix: str) -> bool:
+        return canonical(self.namespace).startswith(prefix) or prefix in self.opened.scopes()
 
     def note_alternative(self, target: str, depth: int) -> None:
         blocked = self.notation.alternatives

@@ -13,11 +13,11 @@ from dataclasses import dataclass, field
 
 from .application_terms import actuals, pipeline, placeholder, read_binders, spine, split_at
 from .default_choices import ascribed, if_terms, items, match_terms, shared
-from .domain_names import free_references
+from .domain_names import DOMAIN_LIMIT, free_references
 from .formal_types import COMPARISONS as _COMPARE
 from .formal_types import Input, comparison_input
 from .identifiers import canonical
-from .model import Token
+from .model import Span, Token
 from .names import Declaration, TypeArguments
 from .number_types import NumberTypes
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, QUANTIFIERS
@@ -210,6 +210,7 @@ class _Operands:
     formals: frozenset[str] = frozenset()
     numbers: NumberTypes = field(init=False)
     level: int = 0
+    root: Span | None = None
 
     def __post_init__(self) -> None:
         self.numbers = NumberTypes(self.resolve, formals=self.formals)
@@ -263,7 +264,7 @@ class _Operands:
                 self.numbers.bindings[body[i].start] = result
 
     def _arguments(
-        self, args: list[list[Token]], context: Context
+        self, args: list[list[Token]], context: Context, whole: Span
     ) -> Iterator[tuple[list[Token], Context]]:
         """Use the binder order of the callee for both named and positional inputs."""
         if not args:
@@ -274,7 +275,10 @@ class _Operands:
                 body = head[arrow + 1 :]
                 yield body, context
                 function = self._function(head[1:arrow], body)
-                yield from function.arguments(args[1:], context, self.numbers, False)
+                # Lean reduces an applied lambda at the head of a domain.
+                # Inside a larger term the binder can survive even when its
+                # value is unused. Its inferred type can reference a default.
+                yield from function.arguments(args[1:], context, self.numbers, whole != self.root)
             return
         explicit = args[0][0].value == "@"
         if explicit:
@@ -318,14 +322,15 @@ class _Operands:
         self, term: list[Token], outer: list[int], context: Context
     ) -> Iterator[tuple[list[Token], Context]]:
         words = [term[i].value for i in outer]
+        whole = term[0].start, term[-1].end
         if "." in words:
             yield term[: outer[words.index(".")]], Context.OPEN
         elif {"|>", "<|", "$"}.intersection(words):
-            yield from self._arguments(pipeline(term, outer), context)
+            yield from self._arguments(pipeline(term, outer), context, whole)
         elif term[0].value == "#" and term[1].value == "[":
             yield term[1:], context
         else:
-            yield from self._arguments(spine(term), context)
+            yield from self._arguments(spine(term), context, whole)
 
     def compound(
         self, term: list[Token], context: Context
@@ -352,13 +357,35 @@ class _Operands:
             yield from self._pieces(term, context)
 
 
+def _head_expression(domain: list[Token]) -> list[Token]:
+    """A type ascription preserves the head application, including a piped call."""
+    term = ungroup(domain)
+    while term and term[0].value not in LOCAL_BINDINGS | QUANTIFIERS | {
+        "λ",
+        "fun",
+        "match",
+        "if",
+        "show",
+    }:
+        outer = group_indices(term, matching_pairs(term), 0, len(term))
+        colon = next((i for i in outer if term[i].value == ":"), None)
+        if not colon:
+            break
+        term = ungroup(term[:colon])
+    return term
+
+
 def retained_types(
     domain: list[Token], defaults: set[str], resolve: Callable[[str], Declaration] | None = None
 ) -> set[str]:
     """Inspect only free occurrences of a parameter carrying an initializer."""
-    if len(domain) < 2 or len(domain) > 256:
+    if len(domain) < 2 or len(domain) > DOMAIN_LIMIT:
         return set()
-    return _collect(domain, defaults, _Operands(resolve), Context.OPEN)
+    term = _head_expression(domain)
+    if not term:
+        return set()
+    root = term[0].start, term[-1].end
+    return _collect(domain, defaults, _Operands(resolve, root=root), Context.OPEN)
 
 
 def _collect(

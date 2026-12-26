@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical, first_component, parent_name
 from .model import Token
 from .names import Arity, Declaration, Exports
 from .open_scope import OpenScope
 from .syntax import outer_indices
-from .type_terms import group_indices, matching_pairs, projection_name, ungroup
+from .type_arguments import result_operands, signature_of
+from .type_terms import atoms, codomain, group_indices, matching_pairs, projection_name, ungroup
 
 
 def _arguments(tokens: list[Token]) -> int | None:
@@ -48,6 +50,30 @@ def _matching_family(alias: Declaration, target: Declaration) -> bool:
 
 
 class ValueScope(OpenScope):
+    def _receiver(self, decl: Declaration, typ: list[Token]) -> Declaration:
+        """Remember a nominal return type for a later field or method lookup."""
+        if typ and not decl.predicate and (result := codomain(typ)):
+            # The borrow annotation on a parameter changes its calling convention.
+            if result[:2] == ["@", "&"] and len(result) > 2:
+                result = result[2:]
+            return replace(decl, receiver_type=self.nominal(canonical(result[0])))
+        return decl
+
+    def _identity(self, section: list[Token], binders: Exports | None) -> list[Token]:
+        """Only a complete core identity preserves the sort of its argument."""
+        explicit = section[0].value == "@"
+        if len(section) < 2 + int(explicit) or len(section) > DOMAIN_LIMIT:
+            return []
+        name = canonical(section[int(explicit)].value)
+        if name not in {"id", "_root_.id"}:
+            return []
+        if name == "id" and ((binders and name in binders) or self.section_variable(name)):
+            return []
+        if self.operation(name, binders) != "id" or not (signature := signature_of(name, None)):
+            return []
+        args = atoms(section[1 + int(explicit) :])
+        return next(result_operands(signature, args, explicit), [])
+
     def _family_alias(self, rhs: list[Token], decl: Declaration) -> Declaration:
         if len(rhs) > 96 or not (decl.data_family or decl.predicate):
             return decl
