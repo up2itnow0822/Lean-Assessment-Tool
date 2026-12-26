@@ -12,7 +12,8 @@ from .names import Declaration, Exports
 from .prop_types import PropNames
 from .records import Projection
 from .signature_terms import annotated
-from .type_terms import local_binding, matching_pairs, ungroup
+from .type_terms import local_binding
+from .value_scope import literal_receiver
 
 _PENDING = Declaration(False, witness=True)
 
@@ -72,30 +73,19 @@ def _known(props: PropNames, env: Exports, term: list[Token]) -> Declaration | N
     return None
 
 
-def literal_type(scope: PropNames, array: bool) -> Declaration | None:
-    if scope.notation.defines("#[]" if array else "[]"):
-        return None
-    return Declaration(False, receiver_type="_root_.Array" if array else "_root_.List")
-
-
-def literal_receiver(scope: PropNames, tokens: list[Token]) -> Declaration | None:
-    """Only complete list and array literals fix the receiver without a type."""
-    term = ungroup(tokens)
-    start = int(bool(term) and term[0].value == "#")
-    if len(term) <= start or term[start].value != "[":
-        return None
-    if matching_pairs(term).get(start) != len(term) - 1:
-        return None
-    return literal_type(scope, bool(start))
-
-
 def grouped_owner(n: Projection, a: int, b: int) -> Declaration | None:
     if not 0 < b - a <= 96:
         return None
     section = n.tokens[a:b]
     if literal := literal_receiver(n.scope_at(a), section):
         return literal
-    owner = _witness(n.scope_at(a), n.visible_types(section, a), section, 0)
+    scope = n.scope_at(a)
+    env = n.visible_types(section, a)
+    if section[0].value.removeprefix("_root_.") in {"some", "Option.some"}:
+        option = subject(scope, env, section)
+        if option.receiver_type.removeprefix("_root_.") == "Option":
+            return option
+    owner = _witness(scope, env, section, 0)
     return owner if owner and owner.receiver_type else None
 
 

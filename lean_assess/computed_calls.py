@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from bisect import bisect_left
 
-from .application_terms import application_groups, placeholder
+from .application_terms import Call, application_groups, atoms, placeholder
 from .applications import Signature
 from .call_values import UNKNOWN, Value, callback_signature, choice, component, remaining
 from .case_terms import alternatives, separate
@@ -19,6 +19,9 @@ from .forwarded_inputs import Forwarded, section
 from .identifiers import canonical, components
 from .input_roles import lambda_binders, local_inputs
 from .model import Token
+from .names import Parameters
+from .recursor_inputs import recursor_signature, recursor_slots
+from .signature_containers import lookup_slots, selected_inputs
 from .signature_functions import saved_call
 from .signature_terms import annotated
 from .type_arguments import partition_arguments
@@ -202,8 +205,25 @@ class ComputedCalls:
             value = self._value(self.t[after + 1 : end])
             self._store(self.t[start + 1 : after], value)
 
+    def _recursor(self, i: int) -> Value:
+        scope = self.n.scope_at(i)
+        name = canonical(self.t[i].value)
+        local = self.n.visible_types([self.t[i]], i)
+        slots = recursor_slots(scope, local, name)
+        if not slots:
+            return UNKNOWN
+        _, end = self.calls._collect(
+            i + 1, len(self.t), self.t[i].line, self.calls._indent(i), len(slots)
+        )
+        if end - i > DOMAIN_LIMIT:
+            return UNKNOWN
+        call = Call(name, atoms(self.t[i + 1 : end]), self.calls._word(i - 1) == "@")
+        return Value(recursor_signature(scope, self.n.visible_types(self.t[i:end], i), call))
+
     def _first(self, i: int) -> tuple[Value, int]:
         t = self.t
+        if t[i].value.endswith((".rec", ".recOn", ".casesOn")):
+            return self._recursor(i), i + 1
         if t[i].value == "(" and i in self.n.pairs:
             stop = self.n.pairs[i] + 1
             if stop - i > DOMAIN_LIMIT or stop >= len(t) or stop <= i + 3:
@@ -229,9 +249,38 @@ class ComputedCalls:
             stop += 2
         return value, stop
 
+    def _lookups(self, base: int) -> None:
+        """An application can continue beyond the fallback of a lookup."""
+        for i, sig in self.calls.resolved.items():
+            if not lookup_slots(sig.inputs) or not self.calls._head(base, i):
+                continue
+            explicit = i > base and self.calls._word(i - 1) == "@"
+            head = self.t[i]
+            start = self.calls._head_end(i)
+            args, end = self.calls._collect(
+                start, len(self.t), head.line, self.calls._indent(i), len(sig.inputs)
+            )
+            supplied, _ = args._positions(sig.inputs, explicit)
+            stop = start - 2 if start > i + 2 else start
+            if self.calls._word(stop - 1) == "|>":
+                stop -= 1
+            matched = [(slot, self.t[a:b]) for slot, (a, b) in supplied]
+            receiver = self.t[i:stop]
+            env = self.n.visible_types(self.t[i:end], i)
+            target = selected_inputs(
+                self.n.scope_at(i), env, sig.inputs, matched, receiver, self._callback
+            )
+            if target:
+                self.calls._direct(base, i, len(self.t), sig.inputs + target)
+
+    def _callback(self, term: list[Token]) -> Parameters:
+        sig = self._value(term).signature
+        return sig.inputs if sig else ()
+
     def project(self) -> None:
         self._saved()
         base = self.n.body
+        self._lookups(base)
         for i in range(base, len(self.t)):
             if self.fuel < 0 or self.calls.remaining <= 0:
                 break

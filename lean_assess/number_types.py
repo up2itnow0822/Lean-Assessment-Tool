@@ -13,6 +13,7 @@ from dataclasses import dataclass, field, replace
 
 from .application_terms import actuals, atoms, pipeline, placeholder, read_binders, spine
 from .identifiers import canonical
+from .library import LIBRARY
 from .model import Token
 from .names import Declaration, TypeArguments
 from .number_blocks import pattern_result
@@ -159,6 +160,10 @@ class _Reader:
         if not resolve:
             return True
         decl = resolve(name)
+        # Recording the arguments of a built-in lookup does not shadow it.
+        # A project method of the same name still has its own declaration.
+        if decl is LIBRARY.declarations.get(name.removeprefix("_root_.")):
+            return True
         return not (decl.arity or decl.inputs or decl.type_arguments)
 
     def _core(

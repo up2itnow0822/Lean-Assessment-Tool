@@ -131,10 +131,24 @@ class MethodLinks(Receivers):
             if expected and expected[0].kind == "ident":
                 self._target(i, self.n.scope_at(i).binding(expected, self.n.binders), name)
 
+    def _grouped_signature(self, names: dict[int, str]) -> None:
+        """Resolve grouped values and retain bare parameter names for ordinary lookup."""
+        if any(self._word(i - 1) == "." for i in names):
+            for _, i, label, receiver in self.grouped_receivers(self.n.parameters_start):
+                if i not in names or i >= self.n.body or self._word(i - 1) != ".":
+                    continue
+                if receiver:
+                    self._target(i, receiver, label)
+                else:
+                    names[i] = label
+
     def signature(self, names: dict[int, str]) -> None:
         """Only an earlier parameter can supply the type of a signature receiver."""
         ends = {canonical(k): t[-1].end for k, t in typed_binders(self.t[: self.n.body]) if t}
+        self._grouped_signature(names)
         for i, path in names.items():
+            if "." not in path:
+                continue
             key = first_component(path)
             owner = self.n.binders.get(key)
             if owner and key in ends and ends[key] <= self.t[i].start:

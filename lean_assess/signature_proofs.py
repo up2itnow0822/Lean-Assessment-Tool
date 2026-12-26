@@ -15,7 +15,7 @@ from .case_values import introductions, projected
 from .declaration_header import signature_tokens
 from .domain_names import supported_signature
 from .identifiers import canonical, first_component
-from .input_roles import binder_fields, input_domain
+from .input_roles import binder_fields, input_domain, lambda_binders, local_inputs
 from .local_terms import proof_value
 from .model import Span, Token
 from .names import Declaration, Exports, Parameter, Parameters, Record, TypeArguments
@@ -24,9 +24,11 @@ from .recursor_inputs import elimination
 from .resolution import PRIMITIVES
 from .signature_containers import container_call
 from .signature_functions import (
+    access_inputs,
     grouped,
     identity_value,
     parameters,
+    returned_inputs,
     saved_call,
     typed_callback,
 )
@@ -38,11 +40,13 @@ from .signature_terms import (
     annotated,
     application,
     comparison,
+    conditions,
     equations,
     inspected,
     pieces,
     tactic_result,
 )
+from .specialization import lambda_parts
 from .type_arguments import matched_operands, partition_arguments, result_operands, signature_of
 from .type_terms import Binding, local_binding, typed_binders
 
@@ -180,7 +184,8 @@ class _Operands:
     def _parameters(self, call: Call, decl: Declaration) -> Parameters:
         # In (s.slice a b h).Pos the receiver is already supplied. Counting
         # it again would hide the dot and keep h in a program signature.
-        return parameters(self.n.props, self.local, call.name, decl) or _inputs(call, decl)
+        slots = parameters(self.n.props, self.local, call.name, decl) or _inputs(call, decl)
+        return returned_inputs(self.n.props, self.local, slots, call)
 
     def _indirect(
         self,
@@ -275,6 +280,16 @@ class _Operands:
             return self._alternatives(cases, required, depth)
         if local := local_binding(term):
             return self._binding(local, depth).read(local[-1], required, depth)
+        if (
+            term
+            and term[0].value in {"fun", "λ"}
+            and (parts := lambda_parts(term))
+            and (fields := lambda_binders(parts[0]))
+        ):
+            # A function expected to produce data, such as the step in a fold,
+            # returns data after all its parameters. Read that result in scope.
+            _, env = local_inputs(self.n.props, fields, self.local)
+            return replace(self, local=env).read(parts[1], required, depth)
         if applied := applied_lambda(term, self.n.props.notation.argument):
             params, body = applied
             return self._lambda(params, depth).read(body, required, depth)
@@ -297,17 +312,23 @@ class _Operands:
     def _expression(self, term: list[Token], required: bool | None, depth: int) -> bool:
         if (field := projected(self.n.props, self.local, term)) and field.witness:
             return True
+        if parts := list(conditions(term)):
+            for condition in parts:
+                self.read(condition, False, depth)
+            return False
         if eq := comparison(term):
             self._relation_terms(eq, depth)
             return False
-        if access := container_call(self.n.props, self.local, term):
-            self.read(access.receiver, False, depth)
-            for slot, arg in matched_operands(access.slots, access.args, False):
-                self.read(arg, slot.proof, depth)
-            return False
+        # A method on the left of an operator only owns that operand.
         if units := list(pieces(term)):
             for value, role in units:
                 self.read(value, role, depth)
+            return False
+        if access := container_call(self.n.props, self.local, term):
+            self.read(access.receiver, False, depth)
+            slots = access_inputs(self.n.props, self.local, access)
+            for slot, arg in matched_operands(slots, access.args, False):
+                self.read(arg, slot.proof, depth)
             return False
         if self._grouped(term, depth):
             return False

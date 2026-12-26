@@ -140,6 +140,7 @@ class Notation:
 # never from an untrusted parser or macro expansion.
 Resolve = Callable[[str, int], Declaration]
 OPERATORS = {"infix", "infixl", "infixr", "notation", "prefix", "postfix"}
+TERM_SYNTAX = {"syntax", "macro", "elab", "notation"}
 
 
 class Shape(NamedTuple):
@@ -299,7 +300,7 @@ class Judgments:
         depth = len(scope.stack)
         if cmd.kind == "end":
             self._close(depth)
-        if cmd.kind in OPERATORS | {"syntax", "macro"}:
+        if cmd.kind in OPERATORS | TERM_SYNTAX:
             self._register(cmd, scope, known)
         if self.scoped:
             self.active = opened.scopes()
@@ -309,7 +310,7 @@ class Judgments:
                 namespace = parent_name(namespace)
 
     def _register(self, cmd: Command, scope: Scope, known: Resolve) -> None:
-        if cmd.kind in {"syntax", "macro", "notation"} and (literal := collection_syntax(cmd)):
+        if cmd.kind in TERM_SYNTAX and (literal := collection_syntax(cmd)):
             self._publish(cmd, scope, literal)
         if cmd.kind not in OPERATORS or len(cmd.tokens) > 64:
             return

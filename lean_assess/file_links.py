@@ -132,6 +132,11 @@ def _signature_locals(n: Projection) -> tuple[set[int], dict[str, int]]:
     return labels, visible
 
 
+def _candidate(n: Projection, selected: set[str], key: str, name: str) -> bool:
+    leaves = n.props.names.leaves
+    return name in selected or key in leaves or name.rpartition(".")[2] in leaves
+
+
 def _signature(body: ResultTerms, program: Program) -> None:
     n = body.source
     if not n.parameters_start:
@@ -143,15 +148,16 @@ def _signature(body: ResultTerms, program: Program) -> None:
         key = first_component(name)
         if i in labels:
             program.local_tokens.add(n.tokens[i].start)
+        elif i and n.tokens[i - 1].value == ".":
+            # Store only members on surviving signature tokens. A projection
+            # in an excluded proof must not recreate a dependency.
+            signature[i] = name
+            program.targets.setdefault(n.tokens[i].start, ())
         elif visible.get(key, n.body) <= i or n.props.section_variable(key):
             program.local_tokens.add(n.tokens[i].start)
             if "." in name:
                 signature[i] = name
-        elif (
-            name in selected
-            or key in n.props.names.leaves
-            or name.rpartition(".")[2] in n.props.names.leaves
-        ):
+        elif _candidate(n, selected, key, name):
             _selection(n, i, name, program)
     if signature:
         MethodLinks(body, program).signature(signature)

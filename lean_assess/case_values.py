@@ -39,8 +39,14 @@ def declared(
         typ = inner
         term = ungroup(inner)
     decl = scope.typed_value(typ, env, header)
-    if not typ or header or decl.witness:
+    if not typ or header or decl.witness or decl.components:
         return decl
+    return _fields_of_type(scope, env, term, decl)
+
+
+def _fields_of_type(
+    scope: PropNames, env: Exports, term: list[Token], decl: Declaration
+) -> Declaration:
     if len(parts := separate(term, "×")) > 1:
         return _container("Prod", [declared(scope, t, env) for t in parts])
     fields = atoms(term)

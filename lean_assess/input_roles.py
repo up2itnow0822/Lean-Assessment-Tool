@@ -295,3 +295,21 @@ def function_inputs(
             return (), outer
         slots.extend(_resolve(scope, fields, local))
     return tuple(slots), local
+
+
+def callable_elements(
+    scope: InputScope, typ: list[Token], local: Exports, decl: Declaration
+) -> Declaration:
+    """Retain the domain of an element function when the receiver is a typed binder."""
+    if not 5 <= len(typ) <= 96 or typ[1].value != "(":
+        return decl
+    name = typ[0].value.removeprefix("_root_.")
+    if name not in {"List", "Array", "Option"} or decl.receiver_type != "_root_." + name:
+        return decl
+    item = ungroup(typ[1:])
+    if not item or not any(t.value in {"→", "->"} for t in item):
+        return decl
+    inputs, _ = function_inputs(scope, item, local)
+    if not inputs:
+        return decl
+    return replace(decl, element_type="", components=(Declaration(False, inputs=inputs),))

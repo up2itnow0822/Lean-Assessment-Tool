@@ -15,6 +15,23 @@ from .type_arguments import matched_operands, result_operands, signature_of
 from .type_terms import atoms, codomain, group_indices, matching_pairs, projection_name, ungroup
 
 
+def literal_type(scope: OpenScope, array: bool) -> Declaration | None:
+    if scope.notation.defines("#[]" if array else "[]"):
+        return None
+    return Declaration(False, receiver_type="_root_.Array" if array else "_root_.List")
+
+
+def literal_receiver(scope: OpenScope, tokens: list[Token]) -> Declaration | None:
+    """Only complete list and array literals fix the receiver without a type."""
+    term = ungroup(tokens)
+    start = int(bool(term) and term[0].value == "#")
+    if len(term) <= start or term[start].value != "[":
+        return None
+    if matching_pairs(term).get(start) != len(term) - 1:
+        return None
+    return literal_type(scope, bool(start))
+
+
 def _arguments(tokens: list[Token]) -> int | None:
     """Count atomic arguments without mistaking infix notation for a call."""
     pairs = matching_pairs(tokens)
@@ -157,13 +174,35 @@ class ValueScope(OpenScope):
             prefix = parent_name(prefix)
         return Declaration(False)
 
-    def _method_result(self, section: list[Token], binders: Exports | None) -> bool:
-        """Recognize (f x).test when both the result type and the method are known."""
-        end = matching_pairs(section).get(0, len(section))
-        if end < 2 or end + 2 >= len(section) or section[1].kind != "ident":
+    def _group_owner(self, group: list[Token], binders: Exports | None) -> Declaration | None:
+        """A list literal and a written ascription both identify the owner."""
+        if receiver := literal_receiver(self, group):
+            return receiver
+        if group[0].value != "(":
+            return None
+        term = ungroup(group)
+        if colon := next((i for i in outer_indices(term) if term[i].value == ":"), None):
+            return self._receiver(Declaration(False), term[colon + 1 :])
+        if term and term[0].kind == "ident":
+            return self._head(projection_name(term), binders)
+        return None
+
+    def _method_result(self, section: list[Token], binders: Exports | None) -> bool | None:
+        """Recognize a test on a complete grouped receiver in a type."""
+        if section[0].value not in {"(", "[", "#"}:
+            return None
+        start = int(section[0].value == "#")
+        end = matching_pairs(section).get(start, len(section)) + 1
+        if end >= len(section):
+            return None
+        pipe = section[end].value == "|>" and not self.notation.defines("|")
+        dot = end + int(pipe)
+        if dot + 1 >= len(section) or section[dot].value != ".":
+            return None
+        receiver = self._group_owner(section[:end], binders)
+        if not receiver:
             return False
-        receiver = self._head(projection_name(section[1:end]), binders)
-        field = projection_name(section[end + 2 :])
+        field = projection_name(section[dot + 1 :])
         return self._project(receiver, field).predicate
 
     def proof_alias(self, rhs: list[Token], local: Exports) -> bool:

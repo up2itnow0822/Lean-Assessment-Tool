@@ -22,7 +22,7 @@ from .type_terms import (
     ungroup,
 )
 
-_ORDER = {"<", ">", "≤", "≥", "<=", ">=", "∣", "⊆", "⊂", "⊇", "⊃", "∈", "∉"}
+_ORDER = {"==", "!=", "<", ">", "≤", "≥", "<=", ">=", "∣", "⊆", "⊂", "⊇", "⊃", "∈", "∉"}
 COMPARISONS = {"=", "≠", "≍"}
 RELATIONS = {"Eq", "Ne", "HEq"}
 _LOGIC = {"∧", "∨", "↔", "<->", "→", "->"}
@@ -89,6 +89,18 @@ def _explicit(app: Call) -> Equation | None:
     if len(operands) != 2:
         return None
     return Equation(operands, name != "HEq", domain or [])
+
+
+def conditions(term: list[Token]) -> Iterator[list[Token]]:
+    """Split a compound test before looking for comparisons on either side."""
+    if len(term) < 2:
+        return
+    outer = group_indices(term, matching_pairs(term), 0, len(term))
+    cuts = [i for i in outer if term[i].value in {"&&", "||", "∧", "∨", "↔", "<->"}]
+    if cuts:
+        yield from split_at(term, cuts)
+    elif term[0].value in {"!", "¬"}:
+        yield term[1:]
 
 
 def comparison(term: list[Token]) -> Equation | None:
@@ -219,14 +231,12 @@ def pieces(term: list[Token]) -> Iterator[tuple[list[Token], bool | None]]:
     if len(term) < 2:
         return
     pairs = matching_pairs(term)
-    first = term[0].value
-    if first in {"[", "⟨"} and pairs.get(0) == len(term) - 1:
+    start = int(term[0].value == "#" and term[1].value == "[")
+    first = term[start].value
+    if first in {"[", "⟨"} and pairs.get(start) == len(term) - 1:
         role = False if first == "[" else None
-        for item in _fields(term[1:-1]):
+        for item in _fields(term[start + 1 : -1]):
             yield item, role
-        return
-    if first == "#" and term[1].value == "[":
-        yield term[1:], False
         return
     cuts = [i for i in group_indices(term, pairs, 0, len(term)) if term[i].value in DATA_OPERATORS]
     if cuts:

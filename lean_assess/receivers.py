@@ -9,10 +9,11 @@ from .local_scopes import LocalScopes
 from .model import Token
 from .names import Declaration, Exports
 from .pattern_fields import matched_fields
-from .receiver_values import grouped_owner, inferred_members, literal_type
+from .receiver_values import grouped_owner, inferred_members
 from .records import Projection
 from .syntax import FUN_ARROWS, outer_indices
 from .type_terms import ARROWS, arrow_domains, group_span
+from .value_scope import literal_type
 
 
 def _tactic_ascription(section: list[Token]) -> int:
@@ -68,6 +69,7 @@ class Receivers(LocalScopes):
     def _literals(self, start: int) -> Iterator[tuple[int, int, str, Declaration]]:
         """Distinguish a list like [x].head from an indexed item like rows[x].head."""
         for i, stop in self.n.pairs.items():
+            stop += int(self._word(stop + 1) == "|>")
             if i < start or self._word(i) != "[" or self._word(stop + 1) != ".":
                 continue
             if stop + 2 >= len(self.t) or self.t[stop + 2].kind != "ident":
@@ -83,19 +85,20 @@ class Receivers(LocalScopes):
         yield from inferred_members(self.n, start)
         yield from self._literals(start)
         for i, stop in self.n.pairs.items():
-            if i < start or self._word(i) != "(" or self._word(stop + 1) != ".":
+            dot = stop + 1 + int(self._word(stop + 1) == "|>")
+            if i < start or self._word(i) != "(" or self._word(dot) != ".":
                 continue
-            if stop + 2 >= len(self.t) or self.t[stop + 2].kind != "ident":
+            if dot + 1 >= len(self.t) or self.t[dot + 1].kind != "ident":
                 continue
             a, b = group_span(self.t, self.n.pairs, i + 1, stop)
             if owner := grouped_owner(self.n, a, b):
-                yield i, stop + 2, canonical(self._word(stop + 2)), owner
+                yield i, dot + 1, canonical(self._word(dot + 1)), owner
             elif a + 1 == b and self.t[a].kind == "ident":
-                label = canonical(self._word(a) + "." + self._word(stop + 2))
-                self.receiver_sites[stop + 2] = self.t[a]
-                yield i, stop + 2, label, None
+                label = canonical(self._word(a) + "." + self._word(dot + 1))
+                self.receiver_sites[dot + 1] = self.t[a]
+                yield i, dot + 1, label, None
             elif receiver := self._ascribed(a, b):
-                yield i, stop + 2, canonical(self._word(stop + 2)), receiver
+                yield i, dot + 1, canonical(self._word(dot + 1)), receiver
 
     def _type(self, binder: int, i: int, input_type: list[Token]) -> Declaration:
         """Use the type of the specific input in an equation or direct match."""

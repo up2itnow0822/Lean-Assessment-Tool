@@ -25,10 +25,17 @@ from .input_roles import explicit_inputs, lambda_binders, local_inputs
 from .model import Token
 from .names import Declaration, Exports, Parameters
 from .prop_types import PropNames
-from .signature_containers import Access, container_call, container_parameters
+from .recursor_inputs import recursor_signature
+from .signature_containers import (
+    Access,
+    container_call,
+    container_parameters,
+    lookup_slots,
+    selected_inputs,
+)
 from .signature_terms import annotated
 from .specialization import lambda_parts
-from .type_arguments import partition_arguments
+from .type_arguments import matched_operands, partition_arguments
 from .type_terms import Binding, group_indices, local_binding, matching_pairs, ungroup
 
 
@@ -213,16 +220,35 @@ def _saved_term(scope: PropNames, env: Exports, term: list[Token], depth: int) -
     return _plain_value(scope, env, term, depth)
 
 
-def _access_value(scope: PropNames, env: Exports, access: Access) -> Value:
-    """A partial method still expects its remaining inputs before returning an element."""
-    residual = remaining(Signature(access.slots), access.args, False)
-    if residual.signature or not access.element:
-        return residual
-    receiver = subject(scope, env, access.receiver)
-    if receiver.components and receiver.components[0].inputs:
-        field = receiver.components[0]
-        return remaining(Signature(field.inputs, field.witness), [], False)
-    return Value()
+def returned_inputs(
+    scope: PropNames,
+    env: Exports,
+    slots: Parameters,
+    call: Call,
+    depth: int = 0,
+    receiver: list[Token] | None = None,
+) -> Parameters:
+    """The result of a lookup can consume its own arguments immediately."""
+    if not lookup_slots(slots):
+        return slots
+
+    def resolve(value: list[Token]) -> Parameters:
+        sig = saved_call(scope, env, value, depth + 1).signature
+        return sig.inputs if sig else ()
+
+    matched = matched_operands(slots, call.args, call.explicit)
+    target = selected_inputs(scope, env, slots, matched, receiver or [], resolve)
+    if not target and receiver is None and "." in call.name:
+        owner = env.get(first_component(call.name))
+        if owner and owner.components:
+            target = owner.components[0].inputs
+    return slots + target
+
+
+def access_inputs(scope: PropNames, env: Exports, access: Access, depth: int = 0) -> Parameters:
+    return returned_inputs(
+        scope, env, access.slots, Call("", access.args, False), depth, access.receiver
+    )
 
 
 def _plain_value(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Value:
@@ -231,7 +257,8 @@ def _plain_value(scope: PropNames, env: Exports, term: list[Token], depth: int) 
     if len(items := separate(term)) > 1:
         return Value(fields=tuple(saved_call(scope, env, item, depth + 1) for item in items))
     if access := container_call(scope, env, term):
-        return _access_value(scope, env, access)
+        slots = access_inputs(scope, env, access, depth)
+        return remaining(Signature(slots), access.args, False)
     if (field := projected(scope, env, term)) and field.inputs:
         return remaining(Signature(field.inputs, field.witness), [], False)
     if not (call := application(term)):
@@ -243,10 +270,13 @@ def _callee(scope: PropNames, env: Exports, call: Call, depth: int) -> Value:
     if pair := identity_value(scope, env, call):
         native = saved_call(scope, env, pair[0], depth + 1)
         return remaining(native.signature, pair[1], False) if native.signature else Value()
+    if recursor := recursor_signature(scope, env, call):
+        return remaining(recursor, call.args, call.explicit)
     decl = scope._head(call.name, env)
     slots = parameters(scope, env, call.name, decl)
     if not slots:
         return Value()
+    slots = returned_inputs(scope, env, slots, call, depth)
     return remaining(Signature(slots, decl.witness), call.args, call.explicit)
 
 

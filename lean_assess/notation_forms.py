@@ -35,22 +35,56 @@ def literal_marker(t: Token) -> str:
     return ""
 
 
+def _parser_start(rest: list[Token], pairs: dict[int, int]) -> int:
+    """Skip precedence, name and priority in a syntax declaration."""
+    i = 0
+    if rest and rest[0].value == ":":
+        i = pairs.get(1, 1) + 1
+    for label in ("name", "priority"):
+        if i in pairs and [t.value for t in rest[i : i + 3]] == ["(", label, ":="]:
+            i = pairs[i] + 1
+    return i
+
+
+def _term_parser(rest: list[Token], pairs: dict[int, int], start: int) -> bool:
+    stop = next(
+        (j for j in group_indices(rest, pairs, start, len(rest)) if rest[j].value in {"=>", "<="}),
+        len(rest),
+    )
+    return stop >= 2 and [t.value for t in rest[stop - 2 : stop]] == [":", "term"]
+
+
+def _syntax_head(cmd: Command, rest: list[Token]) -> str:
+    """Only a leading token in term syntax can change a literal receiver."""
+    pairs = matching_pairs(rest)
+    i = _parser_start(rest, pairs)
+    if (
+        cmd.kind in {"macro", "elab"}
+        and i + 1 < len(rest)
+        and rest[i].kind == "ident"
+        and rest[i + 1].value == ":"
+    ):
+        i += 2
+    if cmd.kind != "notation":
+        if not _term_parser(rest, pairs, i):
+            return ""
+        while i in pairs and rest[i].value == "(":
+            i += 1
+    return literal_marker(rest[i]) if i < len(rest) else ""
+
+
 def collection_syntax(cmd: Command) -> Form | None:
-    """Record an overloaded literal without trying to evaluate its expansion.
+    """Record a literal opener without trying to evaluate the expansion.
 
     A whole delimiter pair is a visibility key. The lexer emits each bracket
     separately, so this entry cannot act as a term or operator in an expression.
+    An operand before the bracket, as in `xs "[" i "]"`, rules out a literal.
     """
-    rest = cmd.rest
-    for i in group_indices(rest, matching_pairs(rest), 0, len(rest)):
-        if rest[i].value in {"term", "ident", "=>", ":="}:
-            break
-        if symbol := literal_marker(rest[i]):
-            if symbol not in {"[", "[]", "#[", "#[]"}:
-                break
-            key = "#[]" if symbol.startswith("#") else "[]"
-            return Form((key,), Operator((key,), None, False), frozenset())
-    return None
+    symbol = _syntax_head(cmd, cmd.rest)
+    if symbol not in {"[", "[]", "#[", "#[]"}:
+        return None
+    key = "#[]" if symbol.startswith("#") else "[]"
+    return Form((key,), Operator((key,), None, False), frozenset())
 
 
 def _slot_end(tokens: list[Token], pairs: dict[int, int], index: int, stop: str | None) -> int:

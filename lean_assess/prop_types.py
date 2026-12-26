@@ -9,6 +9,7 @@ from .call_groups import partial_inputs
 from .cslib_syntax import judgment
 from .domain_names import DOMAIN_LIMIT, shadows_type
 from .identifiers import canonical
+from .input_roles import callable_elements
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters, Registration, Shape
 from .notation import SCALAR_TYPES, scalar_types
@@ -71,6 +72,8 @@ class PropNames(ValueScope):
         if decl.predicate and not decl.arity and len(typ) > 1:
             decl = replace(decl, arity=arity([], typ))
         result = self._receiver(self._collection(typ, decl, binders), typ)
+        if not header:
+            result = callable_elements(self, typ, binders, result)
         # A supplied family such as (Payload : Prop → Type) returns a
         # data type after its last argument, whatever its local name.
         if result.receiver_type == "_root_.Type" and len(typ) > 1:
@@ -402,12 +405,12 @@ class PropNames(ValueScope):
             and (projected := piped_lambda(section))
         ):
             return self.proposition(projected, binders, depth + 1)
-        predicate = self._pipeline(section, tail, binders)
+        predicate = self._method_result(section, binders)
+        if predicate is None:
+            predicate = self._pipeline(section, tail, binders)
         if predicate is not None:
             return predicate
         if tail[0] == "(":
-            if tail[1:2] == ["."]:
-                return self._method_result(section, binders)
             return self._local(section, binders, depth)
         return self._application(section, tail, binders, depth)
 

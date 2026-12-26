@@ -112,6 +112,16 @@ def bill := #[1, 2].cost
         scoped = f"namespace Depot\nscoped {rule}\nend Depot"
         forms = [
             ("local " + rule, True, True),
+            ('notation xs "[" step "]" ys => step xs ys', True, True),
+            ('notation:68 x:69 "#[" i "]" => x i', True, True),
+            ('notation:68 (name := batch) "[" a "," b "]" => Prod.mk a b', False, True),
+            ('syntax:arg (name := next) (priority := high) "#[" term,* "]" : term', True, False),
+            ('syntax "[" term,* "]" : tactic', True, True),
+            ('syntax term:arg "[" term "]" : term', True, True),
+            ('syntax ("[" term,* "]") : term', False, True),
+            ('macro tag:"[" xs:term,* "]" : term => `(true)', False, True),
+            ('macro "[" xs:term,* "]" : tactic => `(tactic| skip)', True, True),
+            ('elab "#[" xs:term,* "]" : term => pure (Lean.mkNatLit 1)', True, False),
             (rule, False, True),
             (rule.replace('"["', '"#["'), True, False),
             ('macro "[" xs:term,* "]" : term => `(true)', False, True),

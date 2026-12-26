@@ -104,6 +104,28 @@ STEPS = {
 }
 
 
+# Prefixes which take a tactic sequence. When the same word occurs
+# after a term-taking tactic (for example `exact (focus n)`), it is a name.
+_WRAPPERS = {
+    "all_goals",
+    "any_goals",
+    "focus",
+    "fail_if_success",
+    "with_reducible",
+    "with_reducible_and_instances",
+    "with_implicit",
+    "with_unfolding_all",
+    "with_unfolding_none",
+    "try",
+    "repeat",
+    "repeat'",
+    "repeat1'",
+    "show_term",
+}
+STEPS.update(_WRAPPERS)
+_PREFIXES = _WRAPPERS | {"("}
+
+
 def _continuation(tokens: list[Token], i: int, starters: set[str]) -> bool:
     """Look for a tactic's branch marker, stopping at an ordinary match or lambda."""
     for j in _enclosing(tokens, i):
@@ -119,11 +141,18 @@ def tactic_command(tokens: list[Token], i: int) -> bool:
     """Distinguish a tactic invocation from a reference to a program of the same name."""
     if not i or tokens[i].kind != "ident":
         return False
+    start = i
+    while start > max(0, i - 96) and tokens[start - 1].value in _PREFIXES:
+        start -= 1
+    if start and (start < i or tokens[i].value in STEPS):
+        return _at_boundary(tokens, start)
+    return tokens[i - 1].value in {"by", "<;>", "decreasing_by"} or tactic_head(tokens, i)
+
+
+def _at_boundary(tokens: list[Token], i: int) -> bool:
     prev = tokens[i - 1]
     if prev.value in {"by", "<;>", "decreasing_by"}:
         return True
-    if tokens[i].value not in STEPS:
-        return tactic_head(tokens, i)
     if prev.value == "=>":
         return _continuation(tokens, i, GOAL_CASES)
     if prev.value == "|":

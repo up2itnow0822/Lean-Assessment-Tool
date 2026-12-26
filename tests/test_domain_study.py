@@ -13,6 +13,7 @@ from tools.domain_study import (
     cases,
     check,
     declarations,
+    differences,
     emit,
     fingerprint,
 )
@@ -50,6 +51,20 @@ class DomainStudy(unittest.TestCase):
             fingerprint(declarations(forms)),
             fingerprint(declarations(forms, HELPERS + application_cases.HELPERS)),
         )
+
+    def test_core_methods_still_propagate_element_types(self):
+        # Checked against Lean. An untyped index does not leave the
+        # element type open when the collection already fixes it.
+        pairs = (
+            "(if True then (List.getD (fallback := 7) (i := 0) (as := [X])) else k) = 7",
+            "(if True then (@Array.getD _ #[X] 0 7) else k) = 7",
+            "(if True then (@Option.getD _ (some X) 0) else k) = 7",
+            "(if True then (List.headD [X] 0) else k) = 7",
+            "(if True then (List.getLastD [X] 0) else k) = 7",
+        )
+        forms = [p.replace("X", value) for p in pairs for value in ("7", "(7:Nat)")]
+        expected = {i: i % 2 == 0 for i in range(len(forms))}
+        self.assertEqual(list(differences(declarations(forms), expected)), [])
 
     def test_numeric_comparison(self):
         values = list(number_cases.cases())
