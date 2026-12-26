@@ -18,6 +18,7 @@ from .local_terms import proof_value
 from .model import Span, Token
 from .names import Declaration, Exports, TypeArguments
 from .prop_types import DATA_TYPES, PropNames
+from .signature_functions import typed_callback, with_inputs
 from .signature_terms import Call, Equation, annotated, application, pieces, tactic_result
 from .type_arguments import matched_operands, result_operands, signature_of
 from .type_terms import Binding, local_binding, ungroup
@@ -29,10 +30,10 @@ def bound_value(binding: Binding, scope: PropNames, inner: Exports) -> Declarati
     """Preserve an alias's input and output types in its defining environment."""
     _, header, typ, value, _ = binding
     if typ and not placeholder(typ):
-        return declared(scope, typ, inner, header)
-    if header:
-        return scope.inferred(value, inner)
-    return _alias(scope, inner, value)
+        decl = typed_callback(scope, typ, inner, header)
+        return with_inputs(scope, decl, inner, header, []) if header else decl
+    decl = scope.inferred(value, inner) if header else _alias(scope, inner, value)
+    return with_inputs(scope, decl, inner, header, value)
 
 
 def _alias(scope: PropNames, inner: Exports, value: list[Token]) -> Declaration:

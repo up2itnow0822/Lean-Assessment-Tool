@@ -15,7 +15,7 @@ from .call_values import UNKNOWN, Value, callback_signature, choice, component, 
 from .case_terms import alternatives, separate
 from .direct_calls import DirectCalls
 from .domain_names import DOMAIN_LIMIT
-from .forwarded_inputs import Forwarded
+from .forwarded_inputs import Forwarded, section
 from .identifiers import canonical, components
 from .input_roles import lambda_binders, local_inputs
 from .model import Token
@@ -156,13 +156,18 @@ class ComputedCalls:
             i = self._index(typ[0])
             return Value(callback_signature(typ, self.n.scope_at(i), self.n.visible_types(typ, i)))
         if len(term) == 1:
-            value = self._name(term[0])
-            # An evaluated function has filled its ordinary defaults.
-            # Keep all positions when @ explicitly requested the full function.
-            if value.signature and self.calls._word(self._index(term[0]) - 1) != "@":
-                return remaining(value.signature, [], False)
-            return value
+            return self._evaluated(term[0])
+        if tokens[0].value == "(" and (sig := section(term, self._callee, depth)):
+            return Value(sig)
         return self._base(term, depth) if term else UNKNOWN
+
+    def _evaluated(self, token: Token) -> Value:
+        value = self._name(token)
+        # An evaluated function has filled its ordinary defaults.
+        # Keep all positions when @ explicitly requested the full function.
+        if value.signature and self.calls._word(self._index(token) - 1) != "@":
+            return remaining(value.signature, [], False)
+        return value
 
     def _store(self, pattern: list[Token], value: Value, depth: int = 0) -> None:
         if value is UNKNOWN or not pattern or depth >= 24:

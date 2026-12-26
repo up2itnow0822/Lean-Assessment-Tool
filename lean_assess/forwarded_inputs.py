@@ -6,11 +6,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
 from .application_terms import application_groups
+from .applications import Signature
 from .call_values import Value, choice, remaining
 from .case_terms import alternatives
 from .identifiers import canonical
 from .model import Token
-from .names import Parameters
+from .names import Parameter, Parameters
 from .signature_terms import annotated, pieces
 from .type_arguments import matched_operands, partition_arguments
 from .type_terms import group_indices, local_binding, matching_pairs
@@ -37,7 +38,7 @@ class Forwarded:
 
     def _use(self, term: list[Token], role: bool | None) -> None:
         if len(term) == 1 and role is not None and self.bound(term[0]):
-            self.seen.setdefault(canonical(term[0].value), set()).add(role)
+            self.seen.setdefault(_label(term[0]), set()).add(role)
 
     def _read(self, section: list[Token], role: bool | None, depth: int) -> Value:
         if not section or depth >= 24:
@@ -88,3 +89,31 @@ class Forwarded:
         if named or next(positional, None):
             return Value()
         return self._read(value, role, depth)
+
+
+def _label(t: Token) -> str:
+    return f"·{t.start}" if t.value == "·" else canonical(t.value)
+
+
+def section(
+    term: list[Token], callee: Callable[[list[list[Token]], int], Value], depth: int
+) -> Signature | None:
+    """Each dot in a parenthesized term binds a separate unnamed argument.
+
+    Ignore dots in subgroups (they introduce their own functions) and tactic
+    bullets. As for ordinary lambdas, a use must determine the input role.
+    """
+    if not any(t.value == "·" for t in term):
+        return None
+    outer = group_indices(term, matching_pairs(term), 0, len(term))
+    if any(term[i].value in {"by", "do", "fun", "λ"} for i in outer):
+        return None
+    slots = tuple(Parameter(_label(term[i]), None) for i in outer if term[i].value == "·")
+    if not slots:
+        return None
+    results = Forwarded(lambda t: t.value == "·", lambda t: False, callee)
+    inferred = results.infer(slots, term, depth)
+    if not any(item.proof is not None for item in inferred):
+        return None
+    inputs = tuple(replace(p, name="_") for p in inferred[: len(slots)])
+    return Signature(inputs + inferred[len(slots) :])

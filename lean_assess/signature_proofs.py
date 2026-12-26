@@ -9,17 +9,26 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from .application_terms import Inputs, applied_lambda
+from .application_terms import Inputs, applied_lambda, atoms
 from .case_terms import Arm, alternatives
-from .case_values import declared, introductions, projected
+from .case_values import introductions, projected
+from .declaration_header import signature_tokens
 from .domain_names import supported_signature
 from .identifiers import canonical, first_component
 from .input_roles import binder_fields, input_domain
 from .local_terms import proof_value
 from .model import Span, Token
-from .names import Declaration, Exports, Parameter, Parameters, TypeArguments
+from .names import Declaration, Exports, Parameter, Parameters, Record, TypeArguments
 from .nested import Nested
-from .resolution import LIBRARY, PRIMITIVES
+from .resolution import PRIMITIVES
+from .signature_functions import (
+    container_call,
+    identity_value,
+    parameters,
+    saved_call,
+    section_signature,
+    typed_callback,
+)
 from .signature_roles import bound_value, shared_roles
 from .signature_terms import (
     Binders,
@@ -32,7 +41,7 @@ from .signature_terms import (
     tactic_result,
 )
 from .type_arguments import matched_operands, partition_arguments, result_operands, signature_of
-from .type_terms import Binding, local_binding, typed_binders
+from .type_terms import Binding, local_binding, typed_binders, ungroup
 
 # The Lean classes for order and membership take values in Type, not
 # arbitrary Sorts. A proof may still occur inside one of those values.
@@ -58,9 +67,7 @@ def _inputs(call: Call, decl: Declaration) -> Parameters:
             return (Parameter("n", False),)
         if name == "Vector":
             return Parameter("α", False), Parameter("n", False)
-    if name == "Nat.succ" and decl is LIBRARY.declarations.get(name):
-        return (Parameter("n", False),)
-    return decl.inputs
+    return ()
 
 
 def _hole(arg: list[Token], n: Nested) -> None:
@@ -170,9 +177,7 @@ class _Operands:
     def _parameters(self, call: Call, decl: Declaration) -> Parameters:
         # In (s.slice a b h).Pos the receiver is already supplied. Counting
         # it again would hide the dot and keep h in a program signature.
-        if "." in call.name and any(p.receiver for p in decl.inputs):
-            return self.n.props.call(call.name, self.local)
-        return _inputs(call, decl)
+        return parameters(self.n.props, self.local, call.name, decl) or _inputs(call, decl)
 
     def _indirect(
         self,
@@ -200,11 +205,27 @@ class _Operands:
             if _key(arg) not in forwarded and (len(arg) > 1 or _key(arg) in roles or sig):
                 self.read(arg, roles.get(_key(arg)), depth)
 
+    def _identity(self, call: Call, depth: int) -> bool:
+        """For id f arg the type of f determines whether arg is a proof."""
+        scope = self.n.props
+        pair = identity_value(scope, self.local, call)
+        if not pair or not pair[1]:
+            return False
+        target = saved_call(scope, self.local, pair[0]).signature
+        if not target:
+            return False
+        self.read(pair[0], None, depth + 1)
+        for slot, arg in matched_operands(target.inputs, pair[1], False):
+            self.read(arg, slot.proof, depth + 1)
+        return True
+
     def _call(self, term: list[Token], call: Call, required: bool | None, depth: int) -> bool:
         scope = self.n.props
         if scope.proof_alias(term, self.local) or proof_value(term, scope, self.local):
             return True
         if not call.args:
+            return False
+        if self._identity(call, depth):
             return False
         decl = scope._head(call.name, self.local)
         sig = signature_of(call.name, decl) if call.name not in self.local else decl.type_arguments
@@ -224,7 +245,7 @@ class _Operands:
             proof = self.read(value, role, depth)
             if not name:
                 continue
-            decl = declared(scope, typ, env) if typ else scope.inferred(value, self.local)
+            decl = typed_callback(scope, typ, env) if typ else scope.inferred(value, self.local)
             if role is None:
                 decl = self._remember(decl, value)
             env[name] = replace(decl, witness=True) if proof else decl
@@ -253,8 +274,29 @@ class _Operands:
             for binding in tactic[0]:
                 child = child._binding(binding, depth)
             return child.read(tactic[1], required, depth)
+        return self._expression(term, required, depth)
+
+    def _section(self, term: list[Token], depth: int) -> bool:
+        if term[0].value != "(" or not any(t.value == "·" for t in term):
+            return False
+        groups = atoms(term)
+        if len(groups) < 2:
+            return False
+        sig = section_signature(self.n.props, self.local, ungroup(groups[0]))
+        if not sig:
+            return False
+        self.read(groups[0], None, depth + 1)
+        for slot, arg in matched_operands(sig.inputs, groups[1:], False):
+            self.read(arg, slot.proof, depth + 1)
+        return True
+
+    def _expression(self, term: list[Token], required: bool | None, depth: int) -> bool:
         if (field := projected(self.n.props, self.local, term)) and field.witness:
             return True
+        if term and self._section(term, depth):
+            return False
+        if access := container_call(self.n.props, self.local, term):
+            return self._call(term, access, required, depth)
         if units := list(pieces(term)):
             for value, role in units:
                 self.read(value, role, depth)
@@ -291,7 +333,7 @@ class _Operands:
                 visible = visible._binding(local, 1)
                 continue
             for name, typ in typed_binders(binder, bare=True):
-                visible.local[canonical(name)] = declared(self.n.props, typ, visible.local)
+                visible.local[canonical(name)] = typed_callback(self.n.props, typ, visible.local)
         return visible
 
     def _relation(self, call: Call) -> bool:
@@ -345,7 +387,26 @@ def signature_proofs(n: Nested, result: list[Token]) -> None:
         domain, _ = input_domain(n.props, fields[0][1], local)
         if domain:
             _Operands(n, local).domain(domain)
-        value = declared(n.props, domain, local) if domain else Declaration(False)
+        value = typed_callback(n.props, domain, local) if domain else Declaration(False)
         for label, _ in fields:
             local[canonical(label)] = value
     _Operands(n, local).domain(result)
+
+
+def record_arguments(n: Nested, record: Record, name: str) -> None:
+    """A function field is in scope only in later fields of the same record."""
+    if not record.field_types or n.semantic.version:
+        return
+    visible = dict(n.binders)
+    callbacks: set[str] = set()
+    for start, end in record.field_types.items():
+        label = canonical(n.tokens[start].value)
+        signature = n.tokens[start + 1 : end]
+        if any(canonical(t.value) in callbacks for t in signature if t.kind == "ident"):
+            colon = next((i for i, w in signature_tokens(signature, 0) if w == ":"), len(signature))
+            inner = n.props.helper_binders(signature[:colon], visible)
+            _Operands(n, inner).domain(signature[colon + 1 :])
+        decl = record.projections.get(name + "." + label, Declaration(False))
+        visible[label] = decl
+        if decl.field_inputs:
+            callbacks.add(label)

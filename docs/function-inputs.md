@@ -57,6 +57,21 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   When `f : True → Nat`, the call `id f True.intro` applies the
   returned function to a proof. A local `id` may return a different
   function. The scanner checks for that shadowing.
+* If `cash (_paid : True) (amount : Nat)` and `credit (_ok : True)
+  (price : Nat)` both return a number, `let f := if flag then cash else credit`
+  preserves the order of the inputs. In `f sorry sorry` the second term
+  needs a number. Lean uses the first branch's parameter names for named
+  calls. The scanner follows a short selection through a pair as well.
+  It stops following different pairs after 32 levels or 4,096 distinct
+  group comparisons. It also recognizes simple sections such as
+  `(cash · ·)`, where the two dots denote separate arguments.
+* A value can be missing inside a type. In `def seat (i : Fin (n :=
+  Nat.add 1 sorry)) := i.val + sorry`, the first placeholder sets a
+  numeric bound. A report taken before the first placeholder appeared
+  can distinguish the new issue from the one in the body. The same
+  distinction applies when a typed callback computes the bound. For
+  `f : True → Nat` the input of `f sorry` is evidence. For `f : Nat → Nat`
+  it is a missing value. Inspect the input types when reviewing a repair.
 * Each arm of `dite` takes a hypothesis before it can return a
   function. For an arm written as `fun _ f g ↦ f n + g h`, the
   first input of the result describes `f`. It still describes `f`

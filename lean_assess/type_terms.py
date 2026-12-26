@@ -276,8 +276,21 @@ def typed_binders(tokens: list[Token], *, bare: bool = False) -> Iterator[tuple[
 
 
 def atoms(term: list[Token]) -> list[list[Token]]:
+    """Keep an adjacent array prefix with its literal. An index follows a value."""
     pairs = matching_pairs(term)
-    return [term[i : pairs.get(i, i) + 1] for i in group_indices(term, pairs, 0, len(term))]
+    result: list[list[Token]] = []
+    for i in group_indices(term, pairs, 0, len(term)):
+        start = i
+        if (
+            i
+            and term[i].value == "["
+            and term[i - 1].value == "#"
+            and term[i - 1].end == term[i].start
+        ):
+            result.pop()
+            start -= 1
+        result.append(term[start : pairs.get(i, i) + 1])
+    return result
 
 
 def let_end(tokens: list[Token], pairs: dict[int, int], start: int) -> tuple[int, int]:
