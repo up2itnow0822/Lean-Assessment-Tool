@@ -1243,3 +1243,19 @@ intermediate candidates, the review findings and the regression studies.
   all five and added examples where a method with a default proof
   receives a missing number through a pipe. Installed checks and
   independent review of the revised code remain open.
+- 2026-12-26 — Held `cbb8200` after independent reviews found that
+  optional records, collection transformations and lookups could
+  reverse proof and program positions. A local `some` could hide a
+  missing amount. An ordinary `.some` could let proof edits change
+  all six dimensions. One installed replay also exposed a proof name
+  when a function returned by `List.head` took another argument.
+- Checked both readers on 53 nested records and 106 method calls.
+  Verified which argument Lean treats as data, including two function
+  types with identical arrows and different methods. Changed the proof
+  alone and compared scores. The corrected security replay opened
+  36 saved reports without exposing the embedded proof name.
+- Checked five previously unknown positions against CSLib source.
+  `State.proc`, `Adapter.read`, `Adapter.action` and the two configuration
+  maps in `Follows` return structures. Regenerated the CSLib index.
+  Retained direct constructor types from Lean for 876 library signatures.
+  Independent reviews and checks on the next revision remain open.

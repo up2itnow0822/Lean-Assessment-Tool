@@ -4,47 +4,26 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import replace
-from typing import Protocol
 
+from .constructor_types import InputScope as InputScope
+from .constructor_types import input_shape as input_shape
+from .constructor_types import parameter_type
 from .default_types import retained_types
 from .domain_names import mentioned, parameter_group
 from .identifiers import canonical, first_component
 from .model import Token
-from .names import Declaration, Exports, Parameter, Parameters, Shape, Uses, Variable
+from .names import Declaration, Exports, Parameter, Parameters, Uses
 from .specialization import optional_parts
 from .syntax import LOCAL_BINDINGS, signature_tokens
 from .type_terms import (
     ARROWS,
-    Binding,
     arrow_domains,
     codomain,
-    element_type,
-    group_indices,
-    lambda_arrow,
     local_binding,
     matching_pairs,
-    subtype_carrier,
     typed_binders,
     ungroup,
 )
-
-
-class InputScope(Protocol):
-    def _head(
-        self, name: str, binders: Exports | None, supplied: int | None = None
-    ) -> Declaration: ...
-
-    def section_variable(self, name: str) -> Variable | None: ...
-
-    def standard_optional(self, name: str) -> bool: ...
-
-    def role(self, domain: list[Token], local: Exports) -> bool | None: ...
-
-    def binding(self, typ: list[Token], binders: Exports) -> Declaration: ...
-
-    def binding_result(
-        self, parts: Binding, binders: Exports | None, depth: int
-    ) -> tuple[list[Token], Exports | None]: ...
 
 
 def function_type(
@@ -118,68 +97,6 @@ def domain_dependencies(
     return Uses(tuple(bound), tuple(sorted(retained)))
 
 
-def written_carrier(term: list[Token]) -> list[Token] | None:
-    """A subtype predicate can explicitly bind its carrier, including a proposition."""
-    if not term or term[0].value.removeprefix("_root_.") != "Subtype":
-        return subtype_carrier(term)
-    body = ungroup(term[1:])
-    if not body or body[0].value not in {"fun", "λ"}:
-        return None
-    if not (arrow := lambda_arrow(body[1:])):
-        return None
-    bindings = list(typed_binders(body[1 : arrow + 1], bare=True))
-    return bindings[0][1] if len(bindings) == 1 else None
-
-
-def _subtype_shape(scope: InputScope, local: Exports, carrier: list[Token]) -> Shape | None:
-    shape = scope._head("_root_.Subtype", None).shape
-    if shape and carrier and scope.role(carrier, local) is True:
-        return replace(shape, fields=(("val", True), ("property", True)))
-    return shape
-
-
-def input_shape(scope: InputScope, typ: list[Token], local: Exports) -> Shape | None:
-    """Use an element type only for the corresponding standard sequence."""
-    if not 1 <= len(typ) <= 96:
-        return None
-    term = ungroup(typ)
-    shape = _direct_shape(scope, term, local)
-    if len(term) < 2:
-        return shape
-    spelling = canonical(term[0].value)
-    name = spelling.removeprefix("_root_.")
-    if name not in {"Array", "List", "Vector", "Option"}:
-        return shape
-    if scope._head(spelling, local) is not scope._head("_root_." + name, None):
-        return shape
-    item = element_type(term, "_root_." + name)
-    inner = _direct_shape(scope, item, local)
-    if not inner:
-        return shape
-    return replace(shape or Shape((), constructor=None), sequence=(name, inner))
-
-
-def _direct_shape(scope: InputScope, typ: list[Token], local: Exports) -> Shape | None:
-    """Retain the constructor of a direct data parameter, never its arrow result."""
-    if not 1 <= len(typ) <= 96:
-        return None
-    term = ungroup(typ)
-    if not term:
-        return None
-    if (carrier := written_carrier(term)) is not None:
-        builtin = scope._head("_root_.Subtype", None)
-        if term[0].value == "{" or scope._head(canonical(term[0].value), local) is builtin:
-            return _subtype_shape(scope, local, carrier)
-    if term[0].kind != "ident":
-        return None
-    shape = scope._head(canonical(term[0].value), local).shape
-    if shape and len(term) > 1:
-        for i in group_indices(term, matching_pairs(term), 1, len(term)):
-            if term[i].kind == "symbol" and term[i].value not in {"(", "{"}:
-                return None
-    return shape
-
-
 def local_inputs(
     scope: InputScope, fields: list[tuple[str, list[Token]]], outer: Exports
 ) -> tuple[Parameters, Exports]:
@@ -206,8 +123,7 @@ def _resolve(
             previous = domain
             typ, optional = input_domain(scope, domain, local)
             default = assigned or optional
-            role = scope.role(typ, local)
-            shape = input_shape(scope, typ, local) if role is False else None
+            role, shape = parameter_type(scope, typ, local)
             value = with_default(scope, scope.binding(typ, local), default, local)
             deps = domain_dependencies(scope, typ, local, section=False) if local else Uses()
         name = canonical(name)
@@ -336,6 +252,8 @@ def arrow_groups(
 
 def lambda_binders(head: list[Token]) -> list[tuple[str, list[Token]]]:
     """Keep the declared positions of direct lambda parameters, including wildcards."""
+    if len(head) > 2 and head[0].kind == "ident" and head[1].value == ":":
+        return [(head[0].value, head[2:])]
     result = []
     for fields, implicit in binder_fields(head):
         if implicit or not fields:

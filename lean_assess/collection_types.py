@@ -11,6 +11,7 @@ from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical, first_component, parent_name
 from .input_links import as_value
 from .input_roles import InputScope, explicit_inputs, function_inputs
+from .mapped_aliases import mapped_alias, named_result
 from .mapped_calls import apply_inputs
 from .mapped_types import TRANSFORMS, Mapping, mapped_inputs, receiver_mapper
 from .model import Token
@@ -95,9 +96,29 @@ def _typed_collection(
     inputs, _ = function_inputs(scope, item, local)
     if not inputs:
         return decl
+    # A method may belong to the function alias itself, and another with
+    # the same name to its result. Retain the defining namespace with the
+    # inputs until projection or application decides between the two.
+    owner = _callable_name(scope, item, local)
     if decl.inputs or not direct or header:
-        return replace(decl, inputs=decl.inputs or prefix + rest, result_element_inputs=inputs)
-    return replace(decl, element_type="", components=(Declaration(False, inputs=inputs),))
+        return replace(
+            decl,
+            inputs=decl.inputs or prefix + rest,
+            result_element_inputs=inputs,
+            element_type=owner,
+        )
+    component = Declaration(False, inputs=inputs, receiver_type=owner)
+    return replace(decl, element_type="", components=(component,))
+
+
+def _callable_name(scope: InputScope, term: list[Token], local: Exports) -> str:
+    if len(term) != 1 or term[0].kind != "ident":
+        return ""
+    key = canonical(term[0].value)
+    if key in local or not scope._head(key, local).function_domain:
+        return ""
+    name = scope.nominal(key)
+    return name if name.startswith("_root_.") else ""
 
 
 def _with_element(
@@ -108,6 +129,8 @@ def _with_element(
         explicit = len(head) == 2 and head[0].value == "@"
         if len(head) == 1 + int(explicit) and head[-1].kind == "ident":
             element = scope._head(canonical(head[-1].value), local)
+            if not explicit and (stored := named_result(scope, element, 0)):
+                return replace(owner, data_result=True, components=(stored,))
             inputs = as_value(element.inputs, explicit)
         else:
             inputs = Mapping(scope, local, None).read(entry)
@@ -200,7 +223,13 @@ def _source_collection(
         return None
     if call := application(term):
         decl = scope._head(call.name, local)
-        if item := transformed(scope, local, call, decl, depth=depth + 1):
+        if item := transformed(
+            scope,
+            local,
+            call,
+            decl,
+            resolve=lambda value: _source_collection(scope, local, value, depth + 1),
+        ):
             return item
     return _untyped(scope, term, local)
 
@@ -236,7 +265,9 @@ def _produced(
     if not slots or complete_application(slots, call.args, call.explicit):
         if not slots and call.args:
             return None
-        element = Declaration(False, inputs=method.result_element_inputs)
+        element = Declaration(
+            False, inputs=method.result_element_inputs, receiver_type=method.element_type
+        )
         target = method.receiver_type
         if target.removeprefix("_root_.") not in CONTAINERS:
             target = scope._head(target, None).function_result or target
@@ -255,13 +286,42 @@ def method_owner(scope: ValueScope, base: Declaration, path: str) -> Declaration
     return scope._project(base, prefix) if prefix else base
 
 
+def _identity(scope: ValueScope, local: Exports, mapper: list[Token]) -> bool:
+    return len(mapper) == 1 and scope.operation(canonical(mapper[0].value), local) == "id"
+
+
+def _pending(
+    scope: ValueScope, local: Exports, call: Call, method: Declaration
+) -> Declaration | None:
+    """A saved `List.map f` needs its receiver before yielding a collection."""
+    transform = TRANSFORMS.get(id(method))
+    if not transform or call.explicit or len(call.args) != 1:
+        return None
+    plain = [p for p in scope.call(call.name, local) if not p.implicit]
+    if len(plain) != 2 or not plain[-1].receiver:
+        return None
+    result, wrapper = transform
+    mapper = ungroup(call.args[0])
+    slots = mapped_inputs(scope, local, mapper, (), wrapper)
+    if not slots and (wrapper or not _identity(scope, local, mapper)):
+        return None
+    return Declaration(
+        False,
+        receiver_type=result,
+        inputs=(replace(plain[-1], receiver=False),),
+        arity=Arity(1, 1),
+        result_element_inputs=slots,
+        element_result="" if slots else result,
+    )
+
+
 def transformed(
     scope: ValueScope,
     local: Exports,
     call: Call,
     method: Declaration,
     owner: Declaration | None = None,
-    depth: int = 0,
+    resolve: Callable[[list[Token]], Declaration | None] | None = None,
 ) -> Declaration | None:
     """Read the element type produced by a fully applied library method."""
     if method.result_element_inputs and not method.data_family:
@@ -274,12 +334,25 @@ def transformed(
             False, data_result=True, receiver_type=result, components=method.components
         )
     if not (parts := receiver_mapper(scope, local, call, method, owner)):
-        return None
+        return _pending(scope, local, call, method) if owner is None else None
     value, mapper = parts
     if value:
-        owner = _source_collection(scope, local, value, depth)
+        owner = resolve(value) if resolve else _source_collection(scope, local, value, 0)
     elif owner is None:
         owner = scope._head(parent_name(call.name), local)
+    return _mapped_value(scope, local, owner, mapper, result, wrapper)
+
+
+def _mapped_value(
+    scope: ValueScope,
+    local: Exports,
+    owner: Declaration | None,
+    mapper: list[Token],
+    result: str,
+    wrapper: str,
+) -> Declaration:
+    if not wrapper and (alias := mapped_alias(scope, local, mapper, owner)) and alias.inputs:
+        return Declaration(False, data_result=True, receiver_type=result, components=(alias,))
     inputs = _inputs(owner)
     if mapper:
         inputs = mapped_inputs(scope, local, mapper, inputs, wrapper)

@@ -78,7 +78,7 @@ def _group_value(scope: PropNames, env: Exports, section: list[Token]) -> Declar
         return literal_receiver(scope, inner) or subject(scope, env, inner)
     # A complete call to a file-level function is as informative as a
     # local binding. A bare name has separate shadow and namespace rules.
-    if len(section) > 1:
+    if len(section) > 1 or "." in section[0].value:
         value = subject(scope, env, section)
         if value.receiver_type and (not value.arity or value.arity.accepts(0)):
             return value

@@ -9,7 +9,7 @@ from .library import LIBRARY
 from .model import Token
 from .names import Declaration, Exports
 from .type_arguments import partition_arguments
-from .type_terms import ungroup
+from .type_terms import group_indices, ungroup
 from .value_scope import ValueScope, literal_receiver
 
 _CONSTRUCTORS = {
@@ -138,3 +138,13 @@ def matched_item(scope: ValueScope, local: Exports, arm: Arm) -> tuple[str, list
         return None
     items = unwrapped(scope, local, ungroup(arm.subjects[0]), "Option")
     return (canonical(name.value), items[0]) if len(items) == 1 else None
+
+
+def piped_method(scope: ValueScope, term: list[Token], pairs: dict[int, int]) -> int:
+    """In xs.map f |>.map g the whole application is the second receiver."""
+    if not any(t.value == "|>" for t in term) or scope.notation.defines("|"):
+        return 0
+    for i in reversed(group_indices(term, pairs, 0, len(term))):
+        if term[i].value == "|>":
+            return i if i + 2 < len(term) and term[i + 1].value == "." else 0
+    return 0

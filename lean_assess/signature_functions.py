@@ -124,6 +124,18 @@ class Grouped(NamedTuple):
     explicit: bool
 
 
+def _group_head(scope: PropNames, env: Exports, head: list[Token]) -> bool:
+    bare = ungroup(head)
+    if len(bare) != 1:
+        return bool(bare)
+    t = bare[0]
+    if t.kind != "ident" or "." not in t.value:
+        return False
+    key = canonical(t.value)
+    method = scope._head(key, env)
+    return any(p.receiver for p in method.inputs) and scope._find(key, None) is not method
+
+
 def grouped(scope: PropNames, env: Exports, term: list[Token], depth: int = 0) -> Grouped | None:
     """Keep the function expression whole until the caller supplies its arguments."""
     if not 2 <= len(term) <= DOMAIN_LIMIT or depth >= 16:
@@ -136,7 +148,7 @@ def grouped(scope: PropNames, env: Exports, term: list[Token], depth: int = 0) -
     if len(parts) < 2 or parts[0][0].value not in {"(", "⟨"}:
         return None
     head = parts.pop(0)
-    if len(ungroup(head)) <= 1:
+    if not _group_head(scope, env, head):
         return None
     fields = projections(head, parts)
     if fields is None:

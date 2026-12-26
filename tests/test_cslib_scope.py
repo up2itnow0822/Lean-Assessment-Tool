@@ -34,7 +34,7 @@ class CSLibScope(unittest.TestCase):
         path = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"
         self.assertEqual(
             hashlib.sha256(path.read_bytes()).hexdigest(),
-            "7d32f28813fafcf94e56f613e0a7f2de0fd4024bcdd6a7638d24a490803a7bb8",
+            "112ce950cf7680d41b709e28a36759790c4e8631d1d033686c9f2935b97baa6a",
         )
         header, *rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
         self.assertEqual(header[::2], ["cslib-4.38.0-rc2", 351])
@@ -57,6 +57,27 @@ class CSLibScope(unittest.TestCase):
             self.fail("Missing fields of MultiTapeTM")
         self.assertIs(dict(layout.fields)["deterministic"], True)
         self.assertIs(dict(layout.fields)["Tr"], False)
+
+    def test_functions_returning_data(self):
+        # Only the terminating result determines whether a function is a proof.
+        algorithm = packaged("Cslib/Computability/Distributed/FLP/Algorithm")
+        module = packaged("Cslib/Computability/Machines/Turing/MultiTape/Nondeterministic")
+        if algorithm is None or module is None:
+            self.fail("Missing algorithm interfaces")
+        for item, label, keys in (
+            (algorithm, "Cslib.FLP.State", ["proc"]),
+            (module, "Turing.MultiTapeNTM.Adapter", ["read", "action"]),
+        ):
+            shape = item.names.public[label].shape
+            if shape is None:
+                self.fail("Missing fields of " + label)
+            for key in keys:
+                self.assertIs(dict(shape.fields)[key], False)
+        for operation in ("stepHom", "runningStepHom"):
+            sig = module.names.public["Turing.MultiTapeNTM.Follows." + operation]
+            args = {p.name: p.proof for p in sig.inputs}
+            self.assertIs(args["f"], False)
+            self.assertIs(args["hread"], True)
 
     def test_bundled_dependencies(self):
         path = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"

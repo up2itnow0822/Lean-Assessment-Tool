@@ -2027,7 +2027,7 @@ Init Array.binInsert open dDRD= α lt as k
 Init Array.binInsert open elements Array
 Init Array.binSearch open dRDDDD/000011 α as k lt lo hi
 Init Array.binSearch open elements Option
-Init Array.binSearchAux open ddDDRDDDP α β lt found as k lo hi _
+Init Array.binSearchAux open ddDDRDDDP@-,-,-,-,-,-,Fin,Fin,- α β lt found as k lo hi _
 Init Array.compareLex open names go
 Init Array.drop open dRD= α xs i
 Init Array.drop open elements Array
@@ -2117,7 +2117,7 @@ Init Array.popWhile open dDR= α p as
 Init Array.popWhile open elements Array
 Init Array.push open dRD= α a v
 Init Array.push open elements Array
-Init Array.qpartition open ddDDDDPPP/000000111 α n as lt lo hi w hlo hhi
+Init Array.qpartition open ddDDDDPPP/000000111@-,-,Vector,-,-,-,-,-,- α n as lt lo hi w hlo hhi
 Init Array.qsort open dRDDD/00111= α as lt lo hi
 Init Array.qsort open elements Array
 Init Array.qsortOrd open -> Array
@@ -2166,9 +2166,9 @@ Init Array.toSubarray open dRDD/0011 α as start stop
 Init Array.toSubarray open elements Subarray
 Init Array.toVector open -> Vector
 Init Array.toVector open elements Vector
-Init Array.uget open dRDP α xs i h
+Init Array.uget open dRDP@-,-,USize,- α xs i h
 Init Array.unattach open -> Array
-Init Array.uset open dRDDP= α xs i v h
+Init Array.uset open dRDDP@-,-,USize,-,-= α xs i v h
 Init Array.uset open elements Array
 Init Array.usize open -> USize
 Init BEq open names beq mk ofOrd
@@ -2179,83 +2179,83 @@ Init BitVec protected names abs add and cast flattenList msb mul neg not ofInt o
 Init BitVec.Bitblast open names DivModArgs DivModState aandRec adc adcb clzAuxRec cpopLayer cpopRec cpopTree divRec divSubtractShift extractAndExtend extractAndExtendAux extractAndExtendBit mulRec resRec shiftLeftRec sshiftRightRec uppcRec ushiftRightRec
 Init BitVec.Bitblast.DivModArgs open names d mk n
 Init BitVec.Bitblast.DivModArgs.d open -> BitVec
-Init BitVec.Bitblast.DivModArgs.mk open dDD w n d
+Init BitVec.Bitblast.DivModArgs.mk open dDD@-,BitVec,BitVec w n d
 Init BitVec.Bitblast.DivModArgs.n open -> BitVec
 Init BitVec.Bitblast.DivModState open names Lawful Poised init mk q r wn wr
 Init BitVec.Bitblast.DivModState.Lawful open names mk
 Init BitVec.Bitblast.DivModState.Poised open names mk
 Init BitVec.Bitblast.DivModState.init open D w
-Init BitVec.Bitblast.DivModState.mk open dDDDD w wn wr q r
+Init BitVec.Bitblast.DivModState.mk open dDDDD@-,-,-,BitVec,BitVec w wn wr q r
 Init BitVec.Bitblast.DivModState.q open -> BitVec
 Init BitVec.Bitblast.DivModState.r open -> BitVec
 Init BitVec.Bitblast.DivModState.wn open -> Nat
 Init BitVec.Bitblast.DivModState.wr open -> Nat
-Init BitVec.Bitblast.aandRec open dDDDP w x y s hs
-Init BitVec.Bitblast.adc open dDDD w x y _
+Init BitVec.Bitblast.aandRec open dDDDP@-,BitVec,BitVec,-,- w x y s hs
+Init BitVec.Bitblast.adc open dDDD@-,BitVec,BitVec,- w x y _
 Init BitVec.Bitblast.adcb open DDD x y c
-Init BitVec.Bitblast.clzAuxRec open dDD w x n
-Init BitVec.Bitblast.cpopLayer open dddDDP len w iterNum oldLayer newLayer hold
-Init BitVec.Bitblast.cpopRec open dD w x
-Init BitVec.Bitblast.cpopTree open ddD len w l
-Init BitVec.Bitblast.extractAndExtend open dDD w len x
-Init BitVec.Bitblast.extractAndExtendAux open dDDDDP w k len x acc hle
-Init BitVec.Bitblast.extractAndExtendBit open dDDD w idx len x
-Init BitVec.Bitblast.mulRec open dDDD w x y s
-Init BitVec.Bitblast.resRec open dDDDPP w x y s hs hslt
-Init BitVec.Bitblast.shiftLeftRec open ddDDD w₁ w₂ x y n
-Init BitVec.Bitblast.sshiftRightRec open ddDDD w₁ w₂ x y n
-Init BitVec.Bitblast.uppcRec open dDDP w x s hs
-Init BitVec.Bitblast.ushiftRightRec open ddDDD w₁ w₂ x y n
+Init BitVec.Bitblast.clzAuxRec open dDD@-,BitVec,- w x n
+Init BitVec.Bitblast.cpopLayer open dddDDP@-,-,-,BitVec,BitVec,- len w iterNum oldLayer newLayer hold
+Init BitVec.Bitblast.cpopRec open dD@-,BitVec w x
+Init BitVec.Bitblast.cpopTree open ddD@-,-,BitVec len w l
+Init BitVec.Bitblast.extractAndExtend open dDD@-,-,BitVec w len x
+Init BitVec.Bitblast.extractAndExtendAux open dDDDDP@-,-,-,BitVec,BitVec,- w k len x acc hle
+Init BitVec.Bitblast.extractAndExtendBit open dDDD@-,-,-,BitVec w idx len x
+Init BitVec.Bitblast.mulRec open dDDD@-,BitVec,BitVec,- w x y s
+Init BitVec.Bitblast.resRec open dDDDPP@-,BitVec,BitVec,-,-,- w x y s hs hslt
+Init BitVec.Bitblast.shiftLeftRec open ddDDD@-,-,BitVec,BitVec,- w₁ w₂ x y n
+Init BitVec.Bitblast.sshiftRightRec open ddDDD@-,-,BitVec,BitVec,- w₁ w₂ x y n
+Init BitVec.Bitblast.uppcRec open dDDP@-,BitVec,-,- w x s hs
+Init BitVec.Bitblast.ushiftRightRec open ddDDD@-,-,BitVec,BitVec,- w₁ w₂ x y n
 Init BitVec.DivModArgs open D w
 Init BitVec.DivModState open D w
 Init BitVec.DivModState open names Lawful Poised init lawful_init toNat_shiftRight_sub_one_eq udiv_eq_of_lawful umod_eq_of_lawful wr_lt_w
 Init BitVec.DivModState.Lawful open names hw
 Init BitVec.DivModState.init open D w
-Init BitVec.aandRec open dRDDP w x y s hs
+Init BitVec.aandRec open dRDDP@-,BitVec,BitVec,-,- w x y s hs
 Init BitVec.abs protected -> BitVec
-Init BitVec.abs protected dR= n x
-Init BitVec.adc open dRDD w x y _
+Init BitVec.abs protected dR@-,BitVec= n x
+Init BitVec.adc open dRDD@-,BitVec,BitVec,- w x y _
 Init BitVec.adcb open DDD x y c
-Init BitVec.add protected dRD= n x y
+Init BitVec.add protected dRD@-,BitVec,BitVec= n x y
 Init BitVec.allOnes open D n
-Init BitVec.and protected dRD= n x y
-Init BitVec.append open ddRD= n m msbs lsbs
-Init BitVec.carry open dDRDD w i x y c
-Init BitVec.cast protected ddPR= n m eq x
+Init BitVec.and protected dRD@-,BitVec,BitVec= n x y
+Init BitVec.append open ddRD@-,-,BitVec,BitVec= n m msbs lsbs
+Init BitVec.carry open dDRDD@-,-,BitVec,BitVec,- w i x y c
+Init BitVec.cast protected ddPR@-,-,-,BitVec= n m eq x
 Init BitVec.clz open -> BitVec
-Init BitVec.clz open dR= w x
+Init BitVec.clz open dR@-,BitVec= w x
 Init BitVec.clz open names log2Aux
 Init BitVec.clz.log2Aux open DDDD _ _ _ _
-Init BitVec.clzAuxRec open dRD= w x n
+Init BitVec.clzAuxRec open dRD@-,BitVec,-= w x n
 Init BitVec.clzFast open -> BitVec
-Init BitVec.clzFast open dR= w x
-Init BitVec.concat open dRD= n msbs lsb
-Init BitVec.cons open dDR= n msb lsbs
+Init BitVec.clzFast open dR@-,BitVec= w x
+Init BitVec.concat open dRD@-,BitVec,-= n msbs lsb
+Init BitVec.cons open dDR@-,-,BitVec= n msb lsbs
 Init BitVec.cpop open -> BitVec
-Init BitVec.cpop open dR= w x
-Init BitVec.cpopLayer open dddRDP= len w iterNum oldLayer newLayer hold
-Init BitVec.cpopNatRec open dRDD w x pos acc
+Init BitVec.cpop open dR@-,BitVec= w x
+Init BitVec.cpopLayer open dddRDP@-,-,-,BitVec,BitVec,-= len w iterNum oldLayer newLayer hold
+Init BitVec.cpopNatRec open dRDD@-,BitVec,-,- w x pos acc
 Init BitVec.cpopRec open -> BitVec
-Init BitVec.cpopRec open dR= w x
+Init BitVec.cpopRec open dR@-,BitVec= w x
 Init BitVec.cpopTree open -> BitVec
-Init BitVec.cpopTree open ddR= len w l
+Init BitVec.cpopTree open ddR@-,-,BitVec= len w l
 Init BitVec.ctz open -> BitVec
-Init BitVec.ctz open dR= w x
-Init BitVec.decEq open dRD w x y
-Init BitVec.extractAndExtend open dDR= w len x
-Init BitVec.extractAndExtendAux open dDDRDP= w k len x acc hle
-Init BitVec.extractAndExtendBit open dDDR= w idx len x
-Init BitVec.extractLsb open dDDR= n hi lo x
-Init BitVec.extractLsb' open dDDR= n start len x
+Init BitVec.ctz open dR@-,BitVec= w x
+Init BitVec.decEq open dRD@-,BitVec,BitVec w x y
+Init BitVec.extractAndExtend open dDR@-,-,BitVec= w len x
+Init BitVec.extractAndExtendAux open dDDRDP@-,-,-,BitVec,BitVec,-= w k len x acc hle
+Init BitVec.extractAndExtendBit open dDDR@-,-,-,BitVec= w idx len x
+Init BitVec.extractLsb open dDDR@-,-,-,BitVec= n hi lo x
+Init BitVec.extractLsb' open dDDR@-,-,-,BitVec= n start len x
 Init BitVec.fill open DD w b
 Init BitVec.flattenList open names toNatAux
-Init BitVec.getLsb open dRD w x i
-Init BitVec.getLsb? open dRD w x i
-Init BitVec.getLsbD open dRD w x i
-Init BitVec.getMsb open dRD w x i
-Init BitVec.getMsb? open dRD w x i
-Init BitVec.getMsbD open dRD w x i
-Init BitVec.hash open dR n bv
+Init BitVec.getLsb open dRD@-,BitVec,Fin w x i
+Init BitVec.getLsb? open dRD@-,BitVec,- w x i
+Init BitVec.getLsbD open dRD@-,BitVec,- w x i
+Init BitVec.getMsb open dRD@-,BitVec,Fin w x i
+Init BitVec.getMsb? open dRD@-,BitVec,- w x i
+Init BitVec.getMsbD open dRD@-,BitVec,- w x i
+Init BitVec.hash open dR@-,BitVec n bv
 Init BitVec.instAdd open d n
 Init BitVec.instDiv open d n
 Init BitVec.instMax open d w
@@ -2273,76 +2273,76 @@ Init BitVec.instRxoHasSize open d n
 Init BitVec.instSub open d n
 Init BitVec.intMax open D w
 Init BitVec.intMin open D w
-Init BitVec.msb protected dR n x
-Init BitVec.mul protected dRD= n x y
-Init BitVec.mulRec open dRDD= w x y s
+Init BitVec.msb protected dR@-,BitVec n x
+Init BitVec.mul protected dRD@-,BitVec,BitVec= n x y
+Init BitVec.mulRec open dRDD@-,BitVec,BitVec,-= w x y s
 Init BitVec.neg protected -> BitVec
-Init BitVec.neg protected dR= n x
-Init BitVec.negOverflow open dR w x
+Init BitVec.neg protected dR@-,BitVec= n x
+Init BitVec.negOverflow open dR@-,BitVec w x
 Init BitVec.not protected -> BitVec
-Init BitVec.not protected dR= n x
+Init BitVec.not protected dR@-,BitVec= n x
 Init BitVec.ofBool open D b
-Init BitVec.ofFin open dD w toFin
+Init BitVec.ofFin open dD@-,Fin w toFin
 Init BitVec.ofInt protected DD n i
 Init BitVec.ofNat protected DD n i
 Init BitVec.ofNatClamp open DD w n
 Init BitVec.ofNatLT protected dDP w i p
-Init BitVec.or protected dRD= n x y
-Init BitVec.pow protected dRD= n x y
-Init BitVec.replicate open dDR= w i _
-Init BitVec.repr protected dR n a
-Init BitVec.resRec open dRDDPP w x y s hs hslt
+Init BitVec.or protected dRD@-,BitVec,BitVec= n x y
+Init BitVec.pow protected dRD@-,BitVec,-= n x y
+Init BitVec.replicate open dDR@-,-,BitVec= w i _
+Init BitVec.repr protected dR@-,BitVec n a
+Init BitVec.resRec open dRDDPP@-,BitVec,BitVec,-,-,- w x y s hs hslt
 Init BitVec.reverse open -> BitVec
-Init BitVec.reverse open dR= w _
-Init BitVec.rotateLeft open dRD= w x n
-Init BitVec.rotateLeftAux open dRD= w x n
-Init BitVec.rotateRight open dRD= w x n
-Init BitVec.rotateRightAux open dRD= w x n
-Init BitVec.saddOverflow open dRD w x y
-Init BitVec.sdiv open dRD= n x y
-Init BitVec.sdivOverflow open dRD w x y
-Init BitVec.setWidth open dDR= w v x
-Init BitVec.setWidth' open ddPR= n w le x
-Init BitVec.shiftConcat open dRD= n x b
-Init BitVec.shiftLeft protected dRD= n x s
-Init BitVec.shiftLeftRec open ddRDD= w₁ w₂ x y n
-Init BitVec.shiftLeftZeroExtend open dRD= w msbs m
-Init BitVec.signExtend open dDR= w v x
-Init BitVec.sle protected dRD n x y
-Init BitVec.slt protected dRD n x y
-Init BitVec.smod open dRD= m x y
-Init BitVec.smtSDiv open dRD= n x y
-Init BitVec.smtUDiv open dRD= n x y
-Init BitVec.smulOverflow open dRD w x y
-Init BitVec.srem open dRD= n x y
-Init BitVec.sshiftRight open dRD= n x s
-Init BitVec.sshiftRight' open ddRD= n m a s
-Init BitVec.sshiftRightRec open ddRDD= w₁ w₂ x y n
-Init BitVec.ssubOverflow open dRD w x y
-Init BitVec.sub protected dRD= n x y
+Init BitVec.reverse open dR@-,BitVec= w _
+Init BitVec.rotateLeft open dRD@-,BitVec,-= w x n
+Init BitVec.rotateLeftAux open dRD@-,BitVec,-= w x n
+Init BitVec.rotateRight open dRD@-,BitVec,-= w x n
+Init BitVec.rotateRightAux open dRD@-,BitVec,-= w x n
+Init BitVec.saddOverflow open dRD@-,BitVec,BitVec w x y
+Init BitVec.sdiv open dRD@-,BitVec,BitVec= n x y
+Init BitVec.sdivOverflow open dRD@-,BitVec,BitVec w x y
+Init BitVec.setWidth open dDR@-,-,BitVec= w v x
+Init BitVec.setWidth' open ddPR@-,-,-,BitVec= n w le x
+Init BitVec.shiftConcat open dRD@-,BitVec,-= n x b
+Init BitVec.shiftLeft protected dRD@-,BitVec,-= n x s
+Init BitVec.shiftLeftRec open ddRDD@-,-,BitVec,BitVec,-= w₁ w₂ x y n
+Init BitVec.shiftLeftZeroExtend open dRD@-,BitVec,-= w msbs m
+Init BitVec.signExtend open dDR@-,-,BitVec= w v x
+Init BitVec.sle protected dRD@-,BitVec,BitVec n x y
+Init BitVec.slt protected dRD@-,BitVec,BitVec n x y
+Init BitVec.smod open dRD@-,BitVec,BitVec= m x y
+Init BitVec.smtSDiv open dRD@-,BitVec,BitVec= n x y
+Init BitVec.smtUDiv open dRD@-,BitVec,BitVec= n x y
+Init BitVec.smulOverflow open dRD@-,BitVec,BitVec w x y
+Init BitVec.srem open dRD@-,BitVec,BitVec= n x y
+Init BitVec.sshiftRight open dRD@-,BitVec,-= n x s
+Init BitVec.sshiftRight' open ddRD@-,-,BitVec,BitVec= n m a s
+Init BitVec.sshiftRightRec open ddRDD@-,-,BitVec,BitVec,-= w₁ w₂ x y n
+Init BitVec.ssubOverflow open dRD@-,BitVec,BitVec w x y
+Init BitVec.sub protected dRD@-,BitVec,BitVec= n x y
 Init BitVec.toFin open -> Fin
-Init BitVec.toFin open dR w self
+Init BitVec.toFin open dR@-,BitVec w self
 Init BitVec.toHex protected -> String
-Init BitVec.toHex protected dR n x
+Init BitVec.toHex protected dR@-,BitVec n x
 Init BitVec.toInt protected -> Int
-Init BitVec.toInt protected dR n x
+Init BitVec.toInt protected dR@-,BitVec n x
 Init BitVec.toNat protected -> Nat
-Init BitVec.toNat protected dR w x
-Init BitVec.truncate open dDR= w v x
+Init BitVec.toNat protected dR@-,BitVec w x
+Init BitVec.truncate open dDR@-,-,BitVec= w v x
 Init BitVec.twoPow open DD w i
-Init BitVec.uaddOverflow open dRD w x y
-Init BitVec.udiv open dRD= n x y
-Init BitVec.ule protected dRD n x y
-Init BitVec.ult protected dRD n x y
-Init BitVec.umod open dRD= n x y
-Init BitVec.umulOverflow open dRD w x y
-Init BitVec.uppcRec open dRDP w x s hs
-Init BitVec.ushiftRight open dRD= n x s
-Init BitVec.ushiftRightRec open ddRDD= w₁ w₂ x y n
-Init BitVec.usubOverflow open dRD w x y
-Init BitVec.xor protected dRD= n x y
+Init BitVec.uaddOverflow open dRD@-,BitVec,BitVec w x y
+Init BitVec.udiv open dRD@-,BitVec,BitVec= n x y
+Init BitVec.ule protected dRD@-,BitVec,BitVec n x y
+Init BitVec.ult protected dRD@-,BitVec,BitVec n x y
+Init BitVec.umod open dRD@-,BitVec,BitVec= n x y
+Init BitVec.umulOverflow open dRD@-,BitVec,BitVec w x y
+Init BitVec.uppcRec open dRDP@-,BitVec,-,- w x s hs
+Init BitVec.ushiftRight open dRD@-,BitVec,-= n x s
+Init BitVec.ushiftRightRec open ddRDD@-,-,BitVec,BitVec,-= w₁ w₂ x y n
+Init BitVec.usubOverflow open dRD@-,BitVec,BitVec w x y
+Init BitVec.xor protected dRD@-,BitVec,BitVec= n x y
 Init BitVec.zero protected D n
-Init BitVec.zeroExtend open dDR= w v x
+Init BitVec.zeroExtend open dDR@-,-,BitVec= w v x
 Init Bool open names Reflects and and' atLeastTwo beq dand decEq false instLE instLT instMax instMin not not' or or' toISize toInt toInt16 toInt32 toInt64 toInt8 toNat toUInt16 toUInt32 toUInt64 toUInt8 toUSize true xor
 Init Bool protected names dcond repr
 Init Bool.Internal open names and not or
@@ -2383,18 +2383,18 @@ Init ByteArray open names IsValidUTF8 Iterator beq copySlice data decEq empty em
 Init ByteArray protected names append compare decidableLT fastAppend forIn hash
 Init ByteArray.Internal open names FirstByte assemble₁ assemble₂ assemble₂Unchecked assemble₃ assemble₃Unchecked assemble₄ assemble₄Unchecked parseFirstByte verify₁ verify₂ verify₃ verify₄
 Init ByteArray.Internal.FirstByte open names done invalid oneMore threeMore twoMore
-Init ByteArray.Internal.assemble₁ open DP w h
-Init ByteArray.Internal.assemble₂ open DD w x
-Init ByteArray.Internal.assemble₂Unchecked open DD w x
-Init ByteArray.Internal.assemble₃ open DDD w x y
-Init ByteArray.Internal.assemble₃Unchecked open DDD w x y
-Init ByteArray.Internal.assemble₄ open DDDD w x y z
-Init ByteArray.Internal.assemble₄Unchecked open DDDD w x y z
-Init ByteArray.Internal.parseFirstByte open D b
-Init ByteArray.Internal.verify₁ open dDP w _ _
-Init ByteArray.Internal.verify₂ open DD w x
-Init ByteArray.Internal.verify₃ open DDD w x y
-Init ByteArray.Internal.verify₄ open DDDD w x y z
+Init ByteArray.Internal.assemble₁ open DP@UInt8,- w h
+Init ByteArray.Internal.assemble₂ open DD@UInt8,UInt8 w x
+Init ByteArray.Internal.assemble₂Unchecked open DD@UInt8,UInt8 w x
+Init ByteArray.Internal.assemble₃ open DDD@UInt8,UInt8,UInt8 w x y
+Init ByteArray.Internal.assemble₃Unchecked open DDD@UInt8,UInt8,UInt8 w x y
+Init ByteArray.Internal.assemble₄ open DDDD@UInt8,UInt8,UInt8,UInt8 w x y z
+Init ByteArray.Internal.assemble₄Unchecked open DDDD@UInt8,UInt8,UInt8,UInt8 w x y z
+Init ByteArray.Internal.parseFirstByte open D@UInt8 b
+Init ByteArray.Internal.verify₁ open dDP@UInt8,UInt8,- w _ _
+Init ByteArray.Internal.verify₂ open DD@UInt8,UInt8 w x
+Init ByteArray.Internal.verify₃ open DDD@UInt8,UInt8,UInt8 w x y
+Init ByteArray.Internal.verify₄ open DDDD@UInt8,UInt8,UInt8,UInt8 w x y z
 Init ByteArray.IsValidUTF8 open names intro
 Init ByteArray.Iterator open names array atEnd curr curr' forward hasNext hasPrev idx mk next next' nextn pos prev prevn remainingBytes toEnd
 Init ByteArray.Iterator.array open -> ByteArray
@@ -2425,19 +2425,19 @@ Init ByteArray.iter open -> ByteArray.Iterator
 Init ByteArray.markLinear open -> ByteArray
 Init ByteArray.mkIterator open -> ByteArray.Iterator
 Init ByteArray.quote open -> String
-Init ByteArray.replicate open DD n v
-Init ByteArray.set open RDDP/0001= a i _ h
+Init ByteArray.replicate open DD@-,UInt8 n v
+Init ByteArray.set open RDDP/0001@-,-,UInt8,-= a i _ h
 Init ByteArray.size open -> Nat
 Init ByteArray.toList open -> List
 Init ByteArray.toList open names loop
-Init ByteArray.uget open RDP/001 a i h
-Init ByteArray.ugetUInt16LE open RDP/001 a i h
-Init ByteArray.ugetUInt32LE open RDP/001 a i h
-Init ByteArray.ugetUInt64LE open RDP/001 a i h
-Init ByteArray.uset open RDDP/0001= a i _ h
-Init ByteArray.usetUInt16LE open RDDP/0001= a i v _
-Init ByteArray.usetUInt32LE open RDDP/0001= a i v _
-Init ByteArray.usetUInt64LE open RDDP/0001= a i v _
+Init ByteArray.uget open RDP/001@-,USize,- a i h
+Init ByteArray.ugetUInt16LE open RDP/001@-,USize,- a i h
+Init ByteArray.ugetUInt32LE open RDP/001@-,USize,- a i h
+Init ByteArray.ugetUInt64LE open RDP/001@-,USize,- a i h
+Init ByteArray.uset open RDDP/0001@-,USize,UInt8,-= a i _ h
+Init ByteArray.usetUInt16LE open RDDP/0001@-,USize,UInt16,-= a i v _
+Init ByteArray.usetUInt32LE open RDDP/0001@-,USize,UInt32,-= a i v _
+Init ByteArray.usetUInt64LE open RDDP/0001@-,USize,UInt64,-= a i v _
 Init ByteArray.usize open -> USize
 Init ByteArray.utf8Decode? open -> Option
 Init ByteArray.utf8Decode? open names go
@@ -2447,42 +2447,42 @@ Init ByteArray.validateUTF8 open names go
 Init ByteArray.validateUTF8.go open DDP b i hi
 Init Char open names instLE instLT isAlpha isAlphanum isDigit isHexDigit isLower isUpper isValidCharNat isWhitespace mk numCodePoints numSurrogates ofNat ofNatAux ofOrdinal ofUInt8 ordinal quote quoteCore succ? succMany? toLower toNat toUInt8 toUpper utf8Size val
 Init Char protected names le lt repr toString
-Init Char.isAlpha open R c
-Init Char.isAlphanum open R c
-Init Char.isDigit open R c
-Init Char.isHexDigit open R c
-Init Char.isLower open R c
-Init Char.isUpper open R c
+Init Char.isAlpha open R@Char c
+Init Char.isAlphanum open R@Char c
+Init Char.isDigit open R@Char c
+Init Char.isHexDigit open R@Char c
+Init Char.isLower open R@Char c
+Init Char.isUpper open R@Char c
 Init Char.isValidCharNat open D n
-Init Char.isWhitespace open R c
-Init Char.le protected RD a b
-Init Char.lt protected RD a b
-Init Char.mk open DP val isValidChar_val
+Init Char.isWhitespace open R@Char c
+Init Char.le protected RD@Char,Char a b
+Init Char.lt protected RD@Char,Char a b
+Init Char.mk open DP@UInt32,- val isValidChar_val
 Init Char.ofNat open D n
 Init Char.ofNatAux open DP n h
-Init Char.ofOrdinal open D f
-Init Char.ofUInt8 open D n
+Init Char.ofOrdinal open D@Fin f
+Init Char.ofUInt8 open D@UInt8 n
 Init Char.ordinal open -> Fin
-Init Char.ordinal open R c
+Init Char.ordinal open R@Char c
 Init Char.quote open -> String
-Init Char.quote open R c
-Init Char.quoteCore open RD/01 c inString
+Init Char.quote open R@Char c
+Init Char.quoteCore open RD/01@Char,- c inString
 Init Char.repr protected -> String
-Init Char.repr protected R c
+Init Char.repr protected R@Char c
 Init Char.succ? open -> Option
-Init Char.succ? open R c
-Init Char.succMany? open DR m c
-Init Char.toLower open R= c
+Init Char.succ? open R@Char c
+Init Char.succMany? open DR@-,Char m c
+Init Char.toLower open R@Char= c
 Init Char.toNat open -> Nat
-Init Char.toNat open R c
+Init Char.toNat open R@Char c
 Init Char.toString protected -> String
-Init Char.toString protected R c
+Init Char.toString protected R@Char c
 Init Char.toUInt8 open -> UInt8
-Init Char.toUInt8 open R c
-Init Char.toUpper open R= c
+Init Char.toUInt8 open R@Char c
+Init Char.toUpper open R@Char= c
 Init Char.utf8Size open -> Nat
-Init Char.utf8Size open R c
-Init Char.val open R self
+Init Char.utf8Size open R@Char c
+Init Char.val open R@Char self
 Init Classical open names choice choose decidableInhabited decidable_of_decidable_not epsilon indefiniteDescription inhabited_of_exists inhabited_of_nonempty ofNonempty propDecidable strongIndefiniteDescription typeDecidable typeDecidableEq
 Init Classical.Order open names instBEq instLT instMax instMin instOrd
 Init Classical.choose open ddP α p h
@@ -2565,19 +2565,19 @@ Init Fin.Internal protected names ofNat
 Init Fin.Internal.ofNat protected DPD n hn a
 Init Fin.NatCast open names instNatCast
 Init Fin.NatCast.instNatCast open Dp n _
-Init Fin.add protected dRD= n _ _
-Init Fin.addNat open dRD= n i m
-Init Fin.addNat? protected dRD n i m
-Init Fin.cast protected ddPR= n m eq i
-Init Fin.castAdd open dDR= n m _
-Init Fin.castLE open ddPR= n m h i
-Init Fin.castLT open ddRP= n m i h
+Init Fin.add protected dRD@-,Fin,Fin= n _ _
+Init Fin.addNat open dRD@-,Fin,-= n i m
+Init Fin.addNat? protected dRD@-,Fin,- n i m
+Init Fin.cast protected ddPR@-,-,-,Fin= n m eq i
+Init Fin.castAdd open dDR@-,-,Fin= n m _
+Init Fin.castLE open ddPR@-,-,-,Fin= n m h i
+Init Fin.castLT open ddRP@-,-,Fin,-= n m i h
 Init Fin.castSucc open -> Fin
-Init Fin.castSucc open dR= n _
+Init Fin.castSucc open dR@-,Fin= n _
 Init Fin.coeToNat open d n
-Init Fin.decLe open dRD n a b
-Init Fin.decLt open dRD n a b
-Init Fin.div protected dRD= n _ _
+Init Fin.decLe open dRD@-,Fin,Fin n a b
+Init Fin.decLt open dRD@-,Fin,Fin n a b
+Init Fin.div protected dRD@-,Fin,Fin= n _ _
 Init Fin.foldl open names loop
 Init Fin.foldr open names loop
 Init Fin.foldr.loop open dDDDPD α n f i _ _
@@ -2595,35 +2595,35 @@ Init Fin.instOfNat open dpd n _ i
 Init Fin.instOrOp open d n
 Init Fin.instSub open d n
 Init Fin.intCast open dpD n _ a
-Init Fin.land open dRD= n _ _
+Init Fin.land open dRD@-,Fin,Fin= n _ _
 Init Fin.last open D n
 Init Fin.log2 open -> Fin
-Init Fin.log2 open dR= m n
-Init Fin.lor open dRD= n _ _
+Init Fin.log2 open dR@-,Fin= m n
+Init Fin.lor open dRD@-,Fin,Fin= n _ _
 Init Fin.mk open dDP n val isLt
-Init Fin.mod protected dRD= n _ _
-Init Fin.modn open dRD= n _ _
-Init Fin.mul protected dRD= n _ _
-Init Fin.natAdd open dDR= m n i
+Init Fin.mod protected dRD@-,Fin,Fin= n _ _
+Init Fin.modn open dRD@-,Fin,-= n _ _
+Init Fin.mul protected dRD@-,Fin,Fin= n _ _
+Init Fin.natAdd open dDR@-,-,Fin= m n i
 Init Fin.neg open D n
-Init Fin.npow open dRD= n x y
+Init Fin.npow open dRD@-,Fin,-= n x y
 Init Fin.ofNat protected DpD n _ a
-Init Fin.pred open dRP= n i h
+Init Fin.pred open dRP@-,Fin,-= n i h
 Init Fin.rev open -> Fin
-Init Fin.rev open dR= n i
+Init Fin.rev open dR@-,Fin= n i
 Init Fin.reverseInduction open names go
-Init Fin.reverseInduction.go open ddDDDPPD n motive cast i j h h2 x
-Init Fin.shiftLeft open dRD= n _ _
-Init Fin.shiftRight open dRD= n _ _
-Init Fin.sub protected dRD= n _ _
-Init Fin.subNat open dDRP= n m i h
+Init Fin.reverseInduction.go open ddDDDPPD@-,-,-,Fin,-,-,-,- n motive cast i j h h2 x
+Init Fin.shiftLeft open dRD@-,Fin,Fin= n _ _
+Init Fin.shiftRight open dRD@-,Fin,Fin= n _ _
+Init Fin.sub protected dRD@-,Fin,Fin= n _ _
+Init Fin.subNat open dDRP@-,-,Fin,-= n m i h
 Init Fin.succ open -> Fin
-Init Fin.succ open dR= n _
+Init Fin.succ open dR@-,Fin= n _
 Init Fin.toNat protected -> Nat
-Init Fin.toNat protected dR n i
+Init Fin.toNat protected dR@-,Fin n i
 Init Fin.val open -> Nat
-Init Fin.val open dR n self
-Init Fin.xor open dRD= n _ _
+Init Fin.val open dR@-,Fin n self
+Init Fin.xor open dRD@-,Fin,Fin= n _ _
 Init Float open names Model abs acos acosh add asin asinh atan atan2 atanh beq cbrt ceil cos cosh decLe decLt div exactlyRepresentablePowersOfTen exp exp2 floor fma frExp inf isFinite isInf isNaN le log log10 log1p log2 lt maximum maximumNumber minimum minimumNumber mul nan neg ofBits ofModel pow round scaleB sin sinh sqrt sub tan tanh toBits toFloat32 toISize toInt16 toInt32 toInt64 toInt8 toModel toString toUInt16 toUInt32 toUInt64 toUInt8 toUSize
 Init Float protected names ofInt ofNat ofScientific repr
 Init Float.Model open names Format UnpackedFloat abs add div fma inf instAdd instBEq instDiv instLE instLT instMax instMin instMul instNeg instSub isFinite isInf isNaN maximum maximumNumber minimum minimumNumber mk mul nan neg ofBits ofISize ofInt ofInt16 ofInt32 ofInt64 ofInt8 ofNat ofScientific ofUInt16 ofUInt32 ofUInt64 ofUInt8 ofUSize pack sqrt sub toBits toISize toInt16 toInt32 toInt64 toInt8 toUInt16 toUInt32 toUInt64 toUInt8 toUSize totalExponent unpack
@@ -2645,7 +2645,7 @@ Init Float.Model.UnpackedFloat.ExtendedMantissa.mantissa open -> Nat
 Init Float.Model.UnpackedFloat.ExtendedMantissa.mk open DDD mantissa roundBit stickyBit
 Init Float.Model.UnpackedFloat.ExtendedMantissa.roundedMantissa open -> Nat
 Init Float.Model.UnpackedFloat.Sign open names apply instDiv instMul instNeg instOrd negative ofBitVec positive toBitVec
-Init Float.Model.UnpackedFloat.Sign.ofBitVec open D b
+Init Float.Model.UnpackedFloat.Sign.ofBitVec open D@BitVec b
 Init Float.Model.UnpackedFloat.Sign.toBitVec open -> BitVec
 Init Float.Model.UnpackedFloat.accuracyOfFraction open DD num den
 Init Float.Model.UnpackedFloat.decreaseExponent open DDD mantissa exponent targetExponent
@@ -2656,21 +2656,21 @@ Init Float.Model.UnpackedFloat.toUInt8 open -> UInt8
 Init Float.Model.UnpackedFloat.toUSize open -> USize
 Init Float.Model.instBEqUnpackedFloat open names beq
 Init Float.Model.instReprUnpackedFloat open names repr
-Init Float.Model.mk open DP toBits valid
-Init Float.Model.ofBits open D a
-Init Float.Model.ofISize open D n
+Init Float.Model.mk open DP@UInt64,- toBits valid
+Init Float.Model.ofBits open D@UInt64 a
+Init Float.Model.ofISize open D@ISize n
 Init Float.Model.ofInt open D n
-Init Float.Model.ofInt16 open D n
-Init Float.Model.ofInt32 open D n
-Init Float.Model.ofInt64 open D n
-Init Float.Model.ofInt8 open D n
+Init Float.Model.ofInt16 open D@Int16 n
+Init Float.Model.ofInt32 open D@Int32 n
+Init Float.Model.ofInt64 open D@Int64 n
+Init Float.Model.ofInt8 open D@Int8 n
 Init Float.Model.ofNat open D n
 Init Float.Model.ofScientific open DD m e
-Init Float.Model.ofUInt16 open D n
-Init Float.Model.ofUInt32 open D n
-Init Float.Model.ofUInt64 open D n
-Init Float.Model.ofUInt8 open D n
-Init Float.Model.ofUSize open D n
+Init Float.Model.ofUInt16 open D@UInt16 n
+Init Float.Model.ofUInt32 open D@UInt32 n
+Init Float.Model.ofUInt64 open D@UInt64 n
+Init Float.Model.ofUInt8 open D@UInt8 n
+Init Float.Model.ofUSize open D@USize n
 Init Float.Model.toISize open -> ISize
 Init Float.Model.toUInt8 open -> UInt8
 Init Float.Model.toUSize open -> USize
@@ -2694,7 +2694,7 @@ Init Float.minimum open RD= _ _
 Init Float.minimumNumber open RD= _ _
 Init Float.mul open RD= _ _
 Init Float.neg open R= _
-Init Float.ofBits open D _
+Init Float.ofBits open D@UInt64 _
 Init Float.ofInt protected D _
 Init Float.ofNat protected D n
 Init Float.ofScientific protected DDD m s e
@@ -2720,21 +2720,21 @@ Init Float32 open names Model abs acos acosh add asin asinh atan atan2 atanh beq
 Init Float32 protected names ofInt ofNat ofScientific repr
 Init Float32.Model open names abs add div fma inf instAdd instBEq instDiv instLE instLT instMax instMin instMul instNeg instSub isFinite isInf isNaN maximum maximumNumber minimum minimumNumber mk mul nan neg ofBits ofISize ofInt ofInt16 ofInt32 ofInt64 ofInt8 ofNat ofScientific ofUInt16 ofUInt32 ofUInt64 ofUInt8 ofUSize pack sqrt sub toBits toISize toInt16 toInt32 toInt64 toInt8 toUInt16 toUInt32 toUInt64 toUInt8 toUSize unpack
 Init Float32.Model protected names beq compare le lt
-Init Float32.Model.mk open DP toBits valid
-Init Float32.Model.ofBits open D a
-Init Float32.Model.ofISize open D n
+Init Float32.Model.mk open DP@UInt32,- toBits valid
+Init Float32.Model.ofBits open D@UInt32 a
+Init Float32.Model.ofISize open D@ISize n
 Init Float32.Model.ofInt open D n
-Init Float32.Model.ofInt16 open D n
-Init Float32.Model.ofInt32 open D n
-Init Float32.Model.ofInt64 open D n
-Init Float32.Model.ofInt8 open D n
+Init Float32.Model.ofInt16 open D@Int16 n
+Init Float32.Model.ofInt32 open D@Int32 n
+Init Float32.Model.ofInt64 open D@Int64 n
+Init Float32.Model.ofInt8 open D@Int8 n
 Init Float32.Model.ofNat open D n
 Init Float32.Model.ofScientific open DD m e
-Init Float32.Model.ofUInt16 open D n
-Init Float32.Model.ofUInt32 open D n
-Init Float32.Model.ofUInt64 open D n
-Init Float32.Model.ofUInt8 open D n
-Init Float32.Model.ofUSize open D n
+Init Float32.Model.ofUInt16 open D@UInt16 n
+Init Float32.Model.ofUInt32 open D@UInt32 n
+Init Float32.Model.ofUInt64 open D@UInt64 n
+Init Float32.Model.ofUInt8 open D@UInt8 n
+Init Float32.Model.ofUSize open D@USize n
 Init Float32.Model.toISize open -> ISize
 Init Float32.Model.toUInt8 open -> UInt8
 Init Float32.Model.toUSize open -> USize
@@ -2757,7 +2757,7 @@ Init Float32.minimum open RD= _ _
 Init Float32.minimumNumber open RD= _ _
 Init Float32.mul open RD= _ _
 Init Float32.neg open R= _
-Init Float32.ofBits open D _
+Init Float32.ofBits open D@UInt32 _
 Init Float32.ofInt protected D _
 Init Float32.ofNat protected D n
 Init Float32.ofScientific protected DDD m s e
@@ -2791,8 +2791,8 @@ Init FloatArray.markLinear open -> FloatArray
 Init FloatArray.set open RDDP/0001= ds i _ h
 Init FloatArray.size open -> Nat
 Init FloatArray.toList open -> List
-Init FloatArray.uget open RDP a i _
-Init FloatArray.uset open RDDP/0001= a i _ h
+Init FloatArray.uget open RDP@-,USize,- a i _
+Init FloatArray.uset open RDDP/0001@-,USize,-,-= a i _ h
 Init FloatArray.usize open -> USize
 Init ForIn open names forIn mk toArray toList
 Init ForIn' open names forIn' mk
@@ -2840,42 +2840,42 @@ Init IO.AccessRight open names execution flags mk read write
 Init IO.AccessRight.mk open DDD read write execution
 Init IO.CancelToken open names isSet new onSet set
 Init IO.Error open names alreadyExists fopenErrorToString hardwareFault illegalOperation inappropriateType interrupted invalidArgument isCanceled mkAlreadyExists mkAlreadyExistsFile mkEofError mkHardwareFault mkIllegalOperation mkInappropriateType mkInappropriateTypeFile mkInterrupted mkInvalidArgument mkInvalidArgumentFile mkNoFileOrDirectory mkNoSuchThing mkNoSuchThingFile mkOtherError mkPermissionDenied mkPermissionDeniedFile mkProtocolError mkResourceBusy mkResourceExhausted mkResourceExhaustedFile mkResourceVanished mkTimeExpired mkUnsatisfiedConstraints mkUnsupportedOperation noFileOrDirectory noSuchThing otherError otherErrorToString permissionDenied protocolError resourceBusy resourceExhausted resourceVanished timeExpired toString unexpectedEof unsatisfiedConstraints unsupportedOperation userError
-Init IO.Error.hardwareFault open DD osCode details
-Init IO.Error.illegalOperation open DD osCode details
-Init IO.Error.interrupted open DDD filename osCode details
-Init IO.Error.mkAlreadyExists open DD _ _
-Init IO.Error.mkAlreadyExistsFile open DDD _ _ _
-Init IO.Error.mkHardwareFault open DD _ _
-Init IO.Error.mkIllegalOperation open DD _ _
-Init IO.Error.mkInappropriateType open DD _ _
-Init IO.Error.mkInappropriateTypeFile open DDD _ _ _
-Init IO.Error.mkInterrupted open DDD _ _ _
-Init IO.Error.mkInvalidArgument open DD _ _
-Init IO.Error.mkInvalidArgumentFile open DDD _ _ _
-Init IO.Error.mkNoFileOrDirectory open DDD _ _ _
-Init IO.Error.mkNoSuchThing open DD _ _
-Init IO.Error.mkNoSuchThingFile open DDD _ _ _
-Init IO.Error.mkOtherError open DD _ _
-Init IO.Error.mkPermissionDenied open DD _ _
-Init IO.Error.mkPermissionDeniedFile open DDD _ _ _
-Init IO.Error.mkProtocolError open DD _ _
-Init IO.Error.mkResourceBusy open DD _ _
-Init IO.Error.mkResourceExhausted open DD _ _
-Init IO.Error.mkResourceExhaustedFile open DDD _ _ _
-Init IO.Error.mkResourceVanished open DD _ _
-Init IO.Error.mkTimeExpired open DD _ _
-Init IO.Error.mkUnsatisfiedConstraints open DD _ _
-Init IO.Error.mkUnsupportedOperation open DD _ _
-Init IO.Error.noFileOrDirectory open DDD filename osCode details
-Init IO.Error.otherError open DD osCode details
-Init IO.Error.protocolError open DD osCode details
-Init IO.Error.resourceBusy open DD osCode details
-Init IO.Error.resourceVanished open DD osCode details
-Init IO.Error.timeExpired open DD osCode details
+Init IO.Error.hardwareFault open DD@UInt32,String osCode details
+Init IO.Error.illegalOperation open DD@UInt32,String osCode details
+Init IO.Error.interrupted open DDD@String,UInt32,String filename osCode details
+Init IO.Error.mkAlreadyExists open DD@UInt32,String _ _
+Init IO.Error.mkAlreadyExistsFile open DDD@String,UInt32,String _ _ _
+Init IO.Error.mkHardwareFault open DD@UInt32,String _ _
+Init IO.Error.mkIllegalOperation open DD@UInt32,String _ _
+Init IO.Error.mkInappropriateType open DD@UInt32,String _ _
+Init IO.Error.mkInappropriateTypeFile open DDD@String,UInt32,String _ _ _
+Init IO.Error.mkInterrupted open DDD@String,UInt32,String _ _ _
+Init IO.Error.mkInvalidArgument open DD@UInt32,String _ _
+Init IO.Error.mkInvalidArgumentFile open DDD@String,UInt32,String _ _ _
+Init IO.Error.mkNoFileOrDirectory open DDD@String,UInt32,String _ _ _
+Init IO.Error.mkNoSuchThing open DD@UInt32,String _ _
+Init IO.Error.mkNoSuchThingFile open DDD@String,UInt32,String _ _ _
+Init IO.Error.mkOtherError open DD@UInt32,String _ _
+Init IO.Error.mkPermissionDenied open DD@UInt32,String _ _
+Init IO.Error.mkPermissionDeniedFile open DDD@String,UInt32,String _ _ _
+Init IO.Error.mkProtocolError open DD@UInt32,String _ _
+Init IO.Error.mkResourceBusy open DD@UInt32,String _ _
+Init IO.Error.mkResourceExhausted open DD@UInt32,String _ _
+Init IO.Error.mkResourceExhaustedFile open DDD@String,UInt32,String _ _ _
+Init IO.Error.mkResourceVanished open DD@UInt32,String _ _
+Init IO.Error.mkTimeExpired open DD@UInt32,String _ _
+Init IO.Error.mkUnsatisfiedConstraints open DD@UInt32,String _ _
+Init IO.Error.mkUnsupportedOperation open DD@UInt32,String _ _
+Init IO.Error.noFileOrDirectory open DDD@String,UInt32,String filename osCode details
+Init IO.Error.otherError open DD@UInt32,String osCode details
+Init IO.Error.protocolError open DD@UInt32,String osCode details
+Init IO.Error.resourceBusy open DD@UInt32,String osCode details
+Init IO.Error.resourceVanished open DD@UInt32,String osCode details
+Init IO.Error.timeExpired open DD@UInt32,String osCode details
 Init IO.Error.toString open -> String
-Init IO.Error.unsatisfiedConstraints open DD osCode details
-Init IO.Error.unsupportedOperation open DD osCode details
-Init IO.Error.userError open D msg
+Init IO.Error.unsatisfiedConstraints open DD@UInt32,String osCode details
+Init IO.Error.unsupportedOperation open DD@UInt32,String osCode details
+Init IO.Error.userError open D@String msg
 Init IO.FS open names DirEntry FileType Handle Metadata Mode Stream SystemTime createDir createDirAll createTempDir createTempFile hardLink lines readBinFile readFile realPath removeDir removeDirAll removeFile rename renameIfNew withFile withIsolatedStreams withTempDir withTempFile writeBinFile writeFile
 Init IO.FS.DirEntry open names fileName mk path root
 Init IO.FS.DirEntry.fileName open -> String
@@ -2888,7 +2888,7 @@ Init IO.FS.Stream.Buffer open names data mk pos
 Init IO.FS.Stream.Buffer.data open -> ByteArray
 Init IO.FS.Stream.Buffer.pos open -> Nat
 Init IO.FS.SystemTime open names mk nsec sec
-Init IO.FS.SystemTime.mk open DD sec nsec
+Init IO.FS.SystemTime.mk open DD@-,UInt32 sec nsec
 Init IO.FS.SystemTime.sec open -> Int
 Init IO.FS.instBEqFileType open names beq
 Init IO.FS.instBEqSystemTime open names beq
@@ -2905,7 +2905,7 @@ Init IO.Process.BinOutput.stderr open -> ByteArray
 Init IO.Process.BinOutput.stdout open -> ByteArray
 Init IO.Process.Child open names kill pid stderr stdin stdout takeStdin tryWait wait
 Init IO.Process.Output open names exitCode mk stderr stdout
-Init IO.Process.Output.mk open DDD exitCode stdout stderr
+Init IO.Process.Output.mk open DDD@UInt32,String,String exitCode stdout stderr
 Init IO.Process.Output.stderr open -> String
 Init IO.Process.Output.stdout open -> String
 Init IO.Process.SpawnArgs open names args cmd cwd env inheritEnv mk setsid
@@ -2925,56 +2925,56 @@ Init IO.instOrdTaskState open names ord
 Init IO.instReprTaskState open names repr
 Init IO.rand open DD lo hi
 Init IO.setRandSeed open D n
-Init IO.userError open D s
+Init IO.userError open D@String s
 Init IO.waitAny' open dDP/001 α tasks h
 Init ISize open names decEq decLe decLt instNeg instOfNat instOrd instRxcHasSize instRxiHasSize instRxoHasSize maxValue minValue ofBitVec ofInt ofIntClamp ofIntLE ofIntTruncate ofNat ofUSize size toBitVec toBitVec32 toBitVec64 toFloat toFloat32 toInt toInt16 toInt32 toInt64 toInt8 toNatClampNeg toUSize
 Init ISize protected names abs add complement div land le lor lt mod mul neg pow shiftLeft shiftRight sub xor
 Init ISize.abs protected -> ISize
-Init ISize.abs protected R= a
-Init ISize.add protected RD= a b
+Init ISize.abs protected R@ISize= a
+Init ISize.add protected RD@ISize,ISize= a b
 Init ISize.complement protected -> ISize
-Init ISize.complement protected R= a
-Init ISize.decEq open RD a b
-Init ISize.decLe open RD a b
-Init ISize.decLt open RD a b
-Init ISize.div protected RD= a b
+Init ISize.complement protected R@ISize= a
+Init ISize.decEq open RD@ISize,ISize a b
+Init ISize.decLe open RD@ISize,ISize a b
+Init ISize.decLt open RD@ISize,ISize a b
+Init ISize.div protected RD@ISize,ISize= a b
 Init ISize.instOfNat open d n
-Init ISize.land protected RD= a b
-Init ISize.le protected RD a b
-Init ISize.lor protected RD= a b
-Init ISize.lt protected RD a b
-Init ISize.mod protected RD= a b
-Init ISize.mul protected RD= a b
+Init ISize.land protected RD@ISize,ISize= a b
+Init ISize.le protected RD@ISize,ISize a b
+Init ISize.lor protected RD@ISize,ISize= a b
+Init ISize.lt protected RD@ISize,ISize a b
+Init ISize.mod protected RD@ISize,ISize= a b
+Init ISize.mul protected RD@ISize,ISize= a b
 Init ISize.neg protected -> ISize
-Init ISize.neg protected R= i
-Init ISize.ofBitVec open D b
+Init ISize.neg protected R@ISize= i
+Init ISize.ofBitVec open D@BitVec b
 Init ISize.ofInt open D i
 Init ISize.ofIntClamp open D i
 Init ISize.ofIntLE open DPP i _ _
 Init ISize.ofIntTruncate open D i
 Init ISize.ofNat open D n
-Init ISize.ofUSize open D toUSize
-Init ISize.pow protected RD= x n
-Init ISize.shiftLeft protected RD= a b
-Init ISize.shiftRight protected RD= a b
-Init ISize.sub protected RD= a b
+Init ISize.ofUSize open D@USize toUSize
+Init ISize.pow protected RD@ISize,-= x n
+Init ISize.shiftLeft protected RD@ISize,ISize= a b
+Init ISize.shiftRight protected RD@ISize,ISize= a b
+Init ISize.sub protected RD@ISize,ISize= a b
 Init ISize.toBitVec open -> BitVec
-Init ISize.toBitVec open R x
-Init ISize.toBitVec32 open RP a h
-Init ISize.toBitVec64 open RP a h
-Init ISize.toFloat open R n
-Init ISize.toFloat32 open R n
+Init ISize.toBitVec open R@ISize x
+Init ISize.toBitVec32 open RP@ISize,- a h
+Init ISize.toBitVec64 open RP@ISize,- a h
+Init ISize.toFloat open R@ISize n
+Init ISize.toFloat32 open R@ISize n
 Init ISize.toInt open -> Int
-Init ISize.toInt open R i
-Init ISize.toInt16 open R a
-Init ISize.toInt32 open R a
-Init ISize.toInt64 open R a
-Init ISize.toInt8 open R a
+Init ISize.toInt open R@ISize i
+Init ISize.toInt16 open R@ISize a
+Init ISize.toInt32 open R@ISize a
+Init ISize.toInt64 open R@ISize a
+Init ISize.toInt8 open R@ISize a
 Init ISize.toNatClampNeg open -> Nat
-Init ISize.toNatClampNeg open R i
+Init ISize.toNatClampNeg open R@ISize i
 Init ISize.toUSize open -> USize
-Init ISize.toUSize open R self
-Init ISize.xor protected RD= a b
+Init ISize.toUSize open R@ISize self
+Init ISize.xor protected RD@ISize,ISize= a b
 Init Id open names finally hasBind
 Init Id protected names run
 Init Iff open names elim intro
@@ -3090,177 +3090,177 @@ Init Int.trailingZeros open -> Nat
 Init Int.trailingZeros open R i
 Init Int16 open names decEq decLe decLt instDecidableExists instDecidableForall instNeg instOfNat instOrd instRxcHasSize instRxiHasSize instRxoHasSize maxValue minValue neg ofBitVec ofInt ofIntClamp ofIntLE ofIntTruncate ofNat ofUInt16 size toBitVec toFloat toFloat32 toISize toInt toInt32 toInt64 toInt8 toNatClampNeg toUInt16
 Init Int16 protected names abs add complement div land le lor lt mod mul pow shiftLeft shiftRight sub xor
-Init Int16.abs protected R= a
-Init Int16.add protected RD= a b
-Init Int16.complement protected R= a
-Init Int16.decEq open RD a b
-Init Int16.decLe open RD a b
-Init Int16.decLt open RD a b
-Init Int16.div protected RD= a b
+Init Int16.abs protected R@Int16= a
+Init Int16.add protected RD@Int16,Int16= a b
+Init Int16.complement protected R@Int16= a
+Init Int16.decEq open RD@Int16,Int16 a b
+Init Int16.decLe open RD@Int16,Int16 a b
+Init Int16.decLt open RD@Int16,Int16 a b
+Init Int16.div protected RD@Int16,Int16= a b
 Init Int16.instOfNat open d n
-Init Int16.land protected RD= a b
-Init Int16.le protected RD a b
-Init Int16.lor protected RD= a b
-Init Int16.lt protected RD a b
-Init Int16.mod protected RD= a b
-Init Int16.mul protected RD= a b
-Init Int16.neg open R= i
-Init Int16.ofBitVec open D b
+Init Int16.land protected RD@Int16,Int16= a b
+Init Int16.le protected RD@Int16,Int16 a b
+Init Int16.lor protected RD@Int16,Int16= a b
+Init Int16.lt protected RD@Int16,Int16 a b
+Init Int16.mod protected RD@Int16,Int16= a b
+Init Int16.mul protected RD@Int16,Int16= a b
+Init Int16.neg open R@Int16= i
+Init Int16.ofBitVec open D@BitVec b
 Init Int16.ofInt open D i
 Init Int16.ofIntClamp open D i
 Init Int16.ofIntLE open DPP i _ _
 Init Int16.ofIntTruncate open D i
 Init Int16.ofNat open D n
-Init Int16.ofUInt16 open D toUInt16
-Init Int16.pow protected RD= x n
-Init Int16.shiftLeft protected RD= a b
-Init Int16.shiftRight protected RD= a b
-Init Int16.sub protected RD= a b
+Init Int16.ofUInt16 open D@UInt16 toUInt16
+Init Int16.pow protected RD@Int16,-= x n
+Init Int16.shiftLeft protected RD@Int16,Int16= a b
+Init Int16.shiftRight protected RD@Int16,Int16= a b
+Init Int16.sub protected RD@Int16,Int16= a b
 Init Int16.toBitVec open -> BitVec
-Init Int16.toBitVec open R x
-Init Int16.toFloat open R n
-Init Int16.toFloat32 open R n
+Init Int16.toBitVec open R@Int16 x
+Init Int16.toFloat open R@Int16 n
+Init Int16.toFloat32 open R@Int16 n
 Init Int16.toISize open -> ISize
-Init Int16.toISize open R a
+Init Int16.toISize open R@Int16 a
 Init Int16.toInt open -> Int
-Init Int16.toInt open R i
-Init Int16.toInt32 open R a
-Init Int16.toInt64 open R a
-Init Int16.toInt8 open R a
+Init Int16.toInt open R@Int16 i
+Init Int16.toInt32 open R@Int16 a
+Init Int16.toInt64 open R@Int16 a
+Init Int16.toInt8 open R@Int16 a
 Init Int16.toNatClampNeg open -> Nat
-Init Int16.toNatClampNeg open R i
-Init Int16.toUInt16 open R self
-Init Int16.xor protected RD= a b
+Init Int16.toNatClampNeg open R@Int16 i
+Init Int16.toUInt16 open R@Int16 self
+Init Int16.xor protected RD@Int16,Int16= a b
 Init Int32 open names decEq decLe decLt instDecidableExists instDecidableForall instNeg instOfNat instOrd instRxcHasSize instRxiHasSize instRxoHasSize maxValue minValue neg ofBitVec ofInt ofIntClamp ofIntLE ofIntTruncate ofNat ofUInt32 size toBitVec toFloat toFloat32 toISize toInt toInt16 toInt64 toInt8 toNatClampNeg toUInt32
 Init Int32 protected names abs add complement div land le lor lt mod mul pow shiftLeft shiftRight sub xor
-Init Int32.abs protected R= a
-Init Int32.add protected RD= a b
-Init Int32.complement protected R= a
-Init Int32.decEq open RD a b
-Init Int32.decLe open RD a b
-Init Int32.decLt open RD a b
-Init Int32.div protected RD= a b
+Init Int32.abs protected R@Int32= a
+Init Int32.add protected RD@Int32,Int32= a b
+Init Int32.complement protected R@Int32= a
+Init Int32.decEq open RD@Int32,Int32 a b
+Init Int32.decLe open RD@Int32,Int32 a b
+Init Int32.decLt open RD@Int32,Int32 a b
+Init Int32.div protected RD@Int32,Int32= a b
 Init Int32.instOfNat open d n
-Init Int32.land protected RD= a b
-Init Int32.le protected RD a b
-Init Int32.lor protected RD= a b
-Init Int32.lt protected RD a b
-Init Int32.mod protected RD= a b
-Init Int32.mul protected RD= a b
-Init Int32.neg open R= i
-Init Int32.ofBitVec open D b
+Init Int32.land protected RD@Int32,Int32= a b
+Init Int32.le protected RD@Int32,Int32 a b
+Init Int32.lor protected RD@Int32,Int32= a b
+Init Int32.lt protected RD@Int32,Int32 a b
+Init Int32.mod protected RD@Int32,Int32= a b
+Init Int32.mul protected RD@Int32,Int32= a b
+Init Int32.neg open R@Int32= i
+Init Int32.ofBitVec open D@BitVec b
 Init Int32.ofInt open D i
 Init Int32.ofIntClamp open D i
 Init Int32.ofIntLE open DPP i _ _
 Init Int32.ofIntTruncate open D i
 Init Int32.ofNat open D n
-Init Int32.ofUInt32 open D toUInt32
-Init Int32.pow protected RD= x n
-Init Int32.shiftLeft protected RD= a b
-Init Int32.shiftRight protected RD= a b
-Init Int32.sub protected RD= a b
+Init Int32.ofUInt32 open D@UInt32 toUInt32
+Init Int32.pow protected RD@Int32,-= x n
+Init Int32.shiftLeft protected RD@Int32,Int32= a b
+Init Int32.shiftRight protected RD@Int32,Int32= a b
+Init Int32.sub protected RD@Int32,Int32= a b
 Init Int32.toBitVec open -> BitVec
-Init Int32.toBitVec open R x
-Init Int32.toFloat open R n
-Init Int32.toFloat32 open R n
+Init Int32.toBitVec open R@Int32 x
+Init Int32.toFloat open R@Int32 n
+Init Int32.toFloat32 open R@Int32 n
 Init Int32.toISize open -> ISize
-Init Int32.toISize open R a
+Init Int32.toISize open R@Int32 a
 Init Int32.toInt open -> Int
-Init Int32.toInt open R i
-Init Int32.toInt16 open R a
-Init Int32.toInt64 open R a
-Init Int32.toInt8 open R a
+Init Int32.toInt open R@Int32 i
+Init Int32.toInt16 open R@Int32 a
+Init Int32.toInt64 open R@Int32 a
+Init Int32.toInt8 open R@Int32 a
 Init Int32.toNatClampNeg open -> Nat
-Init Int32.toNatClampNeg open R i
-Init Int32.toUInt32 open R self
-Init Int32.xor protected RD= a b
+Init Int32.toNatClampNeg open R@Int32 i
+Init Int32.toUInt32 open R@Int32 self
+Init Int32.xor protected RD@Int32,Int32= a b
 Init Int64 open names decEq decLe decLt instDecidableExists instDecidableForall instNeg instOfNat instOrd instRxcHasSize instRxiHasSize instRxoHasSize maxValue minValue neg ofBitVec ofInt ofIntClamp ofIntLE ofIntTruncate ofNat ofUInt64 size toBitVec toFloat toFloat32 toISize toInt toInt16 toInt32 toInt8 toNatClampNeg toUInt64
 Init Int64 protected names abs add complement div land le lor lt mod mul pow shiftLeft shiftRight sub xor
-Init Int64.abs protected R= a
-Init Int64.add protected RD= a b
-Init Int64.complement protected R= a
-Init Int64.decEq open RD a b
-Init Int64.decLe open RD a b
-Init Int64.decLt open RD a b
-Init Int64.div protected RD= a b
+Init Int64.abs protected R@Int64= a
+Init Int64.add protected RD@Int64,Int64= a b
+Init Int64.complement protected R@Int64= a
+Init Int64.decEq open RD@Int64,Int64 a b
+Init Int64.decLe open RD@Int64,Int64 a b
+Init Int64.decLt open RD@Int64,Int64 a b
+Init Int64.div protected RD@Int64,Int64= a b
 Init Int64.instOfNat open d n
-Init Int64.land protected RD= a b
-Init Int64.le protected RD a b
-Init Int64.lor protected RD= a b
-Init Int64.lt protected RD a b
-Init Int64.mod protected RD= a b
-Init Int64.mul protected RD= a b
-Init Int64.neg open R= i
-Init Int64.ofBitVec open D b
+Init Int64.land protected RD@Int64,Int64= a b
+Init Int64.le protected RD@Int64,Int64 a b
+Init Int64.lor protected RD@Int64,Int64= a b
+Init Int64.lt protected RD@Int64,Int64 a b
+Init Int64.mod protected RD@Int64,Int64= a b
+Init Int64.mul protected RD@Int64,Int64= a b
+Init Int64.neg open R@Int64= i
+Init Int64.ofBitVec open D@BitVec b
 Init Int64.ofInt open D i
 Init Int64.ofIntClamp open D i
 Init Int64.ofIntLE open DPP i _ _
 Init Int64.ofIntTruncate open D i
 Init Int64.ofNat open D n
-Init Int64.ofUInt64 open D toUInt64
-Init Int64.pow protected RD= x n
-Init Int64.shiftLeft protected RD= a b
-Init Int64.shiftRight protected RD= a b
-Init Int64.sub protected RD= a b
+Init Int64.ofUInt64 open D@UInt64 toUInt64
+Init Int64.pow protected RD@Int64,-= x n
+Init Int64.shiftLeft protected RD@Int64,Int64= a b
+Init Int64.shiftRight protected RD@Int64,Int64= a b
+Init Int64.sub protected RD@Int64,Int64= a b
 Init Int64.toBitVec open -> BitVec
-Init Int64.toBitVec open R x
-Init Int64.toFloat open R n
-Init Int64.toFloat32 open R n
+Init Int64.toBitVec open R@Int64 x
+Init Int64.toFloat open R@Int64 n
+Init Int64.toFloat32 open R@Int64 n
 Init Int64.toISize open -> ISize
-Init Int64.toISize open R a
+Init Int64.toISize open R@Int64 a
 Init Int64.toInt open -> Int
-Init Int64.toInt open R i
-Init Int64.toInt16 open R a
-Init Int64.toInt32 open R a
-Init Int64.toInt8 open R a
+Init Int64.toInt open R@Int64 i
+Init Int64.toInt16 open R@Int64 a
+Init Int64.toInt32 open R@Int64 a
+Init Int64.toInt8 open R@Int64 a
 Init Int64.toNatClampNeg open -> Nat
-Init Int64.toNatClampNeg open R i
-Init Int64.toUInt64 open R self
-Init Int64.xor protected RD= a b
+Init Int64.toNatClampNeg open R@Int64 i
+Init Int64.toUInt64 open R@Int64 self
+Init Int64.xor protected RD@Int64,Int64= a b
 Init Int8 open names decEq decLe decLt instDecidableExists instDecidableForall instNeg instOfNat instOrd instRxcHasSize instRxiHasSize instRxoHasSize maxValue minValue neg ofBitVec ofInt ofIntClamp ofIntLE ofIntTruncate ofNat ofUInt8 size toBitVec toFloat toFloat32 toISize toInt toInt16 toInt32 toInt64 toNatClampNeg toUInt8
 Init Int8 protected names abs add complement div land le lor lt mod mul pow shiftLeft shiftRight sub xor
-Init Int8.abs protected R= a
-Init Int8.add protected RD= a b
-Init Int8.complement protected R= a
-Init Int8.decEq open RD a b
-Init Int8.decLe open RD a b
-Init Int8.decLt open RD a b
-Init Int8.div protected RD= a b
+Init Int8.abs protected R@Int8= a
+Init Int8.add protected RD@Int8,Int8= a b
+Init Int8.complement protected R@Int8= a
+Init Int8.decEq open RD@Int8,Int8 a b
+Init Int8.decLe open RD@Int8,Int8 a b
+Init Int8.decLt open RD@Int8,Int8 a b
+Init Int8.div protected RD@Int8,Int8= a b
 Init Int8.instOfNat open d n
-Init Int8.land protected RD= a b
-Init Int8.le protected RD a b
-Init Int8.lor protected RD= a b
-Init Int8.lt protected RD a b
-Init Int8.mod protected RD= a b
-Init Int8.mul protected RD= a b
-Init Int8.neg open R= i
-Init Int8.ofBitVec open D b
+Init Int8.land protected RD@Int8,Int8= a b
+Init Int8.le protected RD@Int8,Int8 a b
+Init Int8.lor protected RD@Int8,Int8= a b
+Init Int8.lt protected RD@Int8,Int8 a b
+Init Int8.mod protected RD@Int8,Int8= a b
+Init Int8.mul protected RD@Int8,Int8= a b
+Init Int8.neg open R@Int8= i
+Init Int8.ofBitVec open D@BitVec b
 Init Int8.ofInt open D i
 Init Int8.ofIntClamp open D i
 Init Int8.ofIntLE open DPP i _ _
 Init Int8.ofIntTruncate open D i
 Init Int8.ofNat open D n
-Init Int8.ofUInt8 open D toUInt8
-Init Int8.pow protected RD= x n
-Init Int8.shiftLeft protected RD= a b
-Init Int8.shiftRight protected RD= a b
-Init Int8.sub protected RD= a b
+Init Int8.ofUInt8 open D@UInt8 toUInt8
+Init Int8.pow protected RD@Int8,-= x n
+Init Int8.shiftLeft protected RD@Int8,Int8= a b
+Init Int8.shiftRight protected RD@Int8,Int8= a b
+Init Int8.sub protected RD@Int8,Int8= a b
 Init Int8.toBitVec open -> BitVec
-Init Int8.toBitVec open R x
-Init Int8.toFloat open R n
-Init Int8.toFloat32 open R n
+Init Int8.toBitVec open R@Int8 x
+Init Int8.toFloat open R@Int8 n
+Init Int8.toFloat32 open R@Int8 n
 Init Int8.toISize open -> ISize
-Init Int8.toISize open R a
+Init Int8.toISize open R@Int8 a
 Init Int8.toInt open -> Int
-Init Int8.toInt open R i
-Init Int8.toInt16 open R a
-Init Int8.toInt32 open R a
-Init Int8.toInt64 open R a
+Init Int8.toInt open R@Int8 i
+Init Int8.toInt16 open R@Int8 a
+Init Int8.toInt32 open R@Int8 a
+Init Int8.toInt64 open R@Int8 a
 Init Int8.toNatClampNeg open -> Nat
-Init Int8.toNatClampNeg open R i
+Init Int8.toNatClampNeg open R@Int8 i
 Init Int8.toUInt8 open -> UInt8
-Init Int8.toUInt8 open R self
-Init Int8.xor protected RD= a b
+Init Int8.toUInt8 open R@Int8 self
+Init Int8.xor protected RD@Int8,Int8= a b
 Init IntCast open names mk
 Init IntCast protected names intCast
 Init Inter open names inter mk
@@ -3560,16 +3560,16 @@ Init Lean.MonadQuotation open names addMacroScope getContext getCurrMacroScope g
 Init Lean.MonadRef open names getRef mk mkInfoFromRefPos withRef
 Init Lean.Name open names anonymous append appendAfter appendBefore appendCore appendIndexAfter capitalize eraseMacroScopes eraseSuffix? escapePart getRoot hasMacroScopes hasNum instBEq instRepr isInaccessibleUserName mkNum mkSimple mkStr mkStr1 mkStr2 mkStr3 mkStr4 mkStr5 mkStr6 mkStr7 mkStr8 modifyBase num replacePrefix simpMacroScopes str toStringWithSep toStringWithToken
 Init Lean.Name protected names beq reprPrec sizeOf toString
-Init Lean.Name.escapePart open DD/01 s force
-Init Lean.Name.mkSimple open D s
-Init Lean.Name.mkStr1 open D s₁
-Init Lean.Name.mkStr2 open DD s₁ s₂
-Init Lean.Name.mkStr3 open DDD s₁ s₂ s₃
-Init Lean.Name.mkStr4 open DDDD s₁ s₂ s₃ s₄
-Init Lean.Name.mkStr5 open DDDDD s₁ s₂ s₃ s₄ s₅
-Init Lean.Name.mkStr6 open DDDDDD s₁ s₂ s₃ s₄ s₅ s₆
-Init Lean.Name.mkStr7 open DDDDDDD s₁ s₂ s₃ s₄ s₅ s₆ s₇
-Init Lean.Name.mkStr8 open DDDDDDDD s₁ s₂ s₃ s₄ s₅ s₆ s₇ s₈
+Init Lean.Name.escapePart open DD/01@String,- s force
+Init Lean.Name.mkSimple open D@String s
+Init Lean.Name.mkStr1 open D@String s₁
+Init Lean.Name.mkStr2 open DD@String,String s₁ s₂
+Init Lean.Name.mkStr3 open DDD@String,String,String s₁ s₂ s₃
+Init Lean.Name.mkStr4 open DDDD@String,String,String,String s₁ s₂ s₃ s₄
+Init Lean.Name.mkStr5 open DDDDD@String,String,String,String,String s₁ s₂ s₃ s₄ s₅
+Init Lean.Name.mkStr6 open DDDDDD@String,String,String,String,String,String s₁ s₂ s₃ s₄ s₅ s₆
+Init Lean.Name.mkStr7 open DDDDDDD@String,String,String,String,String,String,String s₁ s₂ s₃ s₄ s₅ s₆ s₇
+Init Lean.Name.mkStr8 open DDDDDDDD@String,String,String,String,String,String,String,String s₁ s₂ s₃ s₄ s₅ s₆ s₇ s₈
 Init Lean.Name.sizeOf protected -> Nat
 Init Lean.NameGenerator open names curr idx mk mkChild namePrefix next
 Init Lean.NameGenerator.idx open -> Nat
@@ -3653,9 +3653,9 @@ Init Lean.Parser.Tactic.LibrarySearchConfig open names all grind mk star try?
 Init Lean.Parser.Tactic.LibrarySearchConfig.mk open DDDD grind try? star all
 Init Lean.Parser.Tactic.SolveByElim open names arg args erase star using_
 Init Lean.ParserDescr open names binary cat const node nodeWithAntiquot nonReservedSymbol parser sepBy sepBy1 symbol trailingNode unary unicodeSymbol
-Init Lean.ParserDescr.nonReservedSymbol open DD val includeIdent
-Init Lean.ParserDescr.symbol open D val
-Init Lean.ParserDescr.unicodeSymbol open DDD val asciiVal preserveForPP
+Init Lean.ParserDescr.nonReservedSymbol open DD@String,- val includeIdent
+Init Lean.ParserDescr.symbol open D@String val
+Init Lean.ParserDescr.unicodeSymbol open DDD@String,String,- val asciiVal preserveForPP
 Init Lean.PrettyPrinter open names UnexpandM Unexpander
 Init Lean.Quote open names mk quote
 Init Lean.RArray open names branch get getImpl leaf size
@@ -3666,66 +3666,66 @@ Init Lean.Runtime.Big.BigInt open names add cmp ediv emod isNeg low64 mag mk mul
 Init Lean.Runtime.Big.BigInt.mag open -> Lean.Runtime.Big.BigNat
 Init Lean.Runtime.Big.BigNat open names bytes empty get mk n normalize outOfMemory set take topNonzero usize zeros
 Init Lean.Runtime.Big.BigNat.bytes open -> ByteArray
-Init Lean.Runtime.Big.BigNat.get open RDP a i h
+Init Lean.Runtime.Big.BigNat.get open RDP@-,USize,- a i h
 Init Lean.Runtime.Big.BigNat.mk open DPP bytes size_mod size_le
 Init Lean.Runtime.Big.BigNat.n open -> Nat
 Init Lean.Runtime.Big.BigNat.normalize open -> Lean.Runtime.Big.BigNat
-Init Lean.Runtime.Big.BigNat.set open RDPD= a i h v
-Init Lean.Runtime.Big.BigNat.take open RDP= a k hk
-Init Lean.Runtime.Big.BigNat.topNonzero open RDP a k hk
+Init Lean.Runtime.Big.BigNat.set open RDPD@-,USize,-,UInt64= a i h v
+Init Lean.Runtime.Big.BigNat.take open RDP@-,USize,-= a k hk
+Init Lean.Runtime.Big.BigNat.topNonzero open RDP@-,USize,- a k hk
 Init Lean.Runtime.Big.BigNat.usize open -> USize
-Init Lean.Runtime.Big.BigNat.zeros open DP k h
+Init Lean.Runtime.Big.BigNat.zeros open DP@USize,- k h
 Init Lean.Runtime.Big.DecimalState open names acc chunk mk ndig
 Init Lean.Runtime.Big.DecimalState.acc open -> Lean.Runtime.Big.BigNat
 Init Lean.Runtime.Big.Res open names attach bind get map mk ok oom pure
 Init Lean.Runtime.Big.addCore open DDPP a b hab h
-Init Lean.Runtime.Big.addInPlace open DDDDDDPP v len off i k u hu _
-Init Lean.Runtime.Big.addLoop open DDDDDPPPDDPP a b la lb i hla hlb hab k c hc hi
-Init Lean.Runtime.Big.addTail open DDDPDDPP a la i hla k c hc hi
-Init Lean.Runtime.Big.addc open DDD a b k
-Init Lean.Runtime.Big.cmpLoop open DDDPP a b i ha hb
-Init Lean.Runtime.Big.copyDown open DDDPDDPP a q n hqn i c hc _
-Init Lean.Runtime.Big.copyLoop open DDDDPDPP a la q i hla c hc _
-Init Lean.Runtime.Big.ctz64 open DDP x i hi
-Init Lean.Runtime.Big.div1Loop open DDDPDDP a d j hj r q hq
-Init Lean.Runtime.Big.divNLoop open DDPPDDDDDDPPP v n hn2 hnv vtop vsec j1 q u ms hq hu hms
-Init Lean.Runtime.Big.divStep open DDD r a d
-Init Lean.Runtime.Big.extractDigits open DDDPP a lo hi h1 h2
+Init Lean.Runtime.Big.addInPlace open DDDDDDPP@-,USize,USize,USize,UInt64,-,-,- v len off i k u hu _
+Init Lean.Runtime.Big.addLoop open DDDDDPPPDDPP@-,-,USize,USize,USize,-,-,-,UInt64,-,-,- a b la lb i hla hlb hab k c hc hi
+Init Lean.Runtime.Big.addTail open DDDPDDPP@-,USize,USize,-,UInt64,-,-,- a la i hla k c hc hi
+Init Lean.Runtime.Big.addc open DDD@UInt64,UInt64,UInt64 a b k
+Init Lean.Runtime.Big.cmpLoop open DDDPP@-,-,USize,-,- a b i ha hb
+Init Lean.Runtime.Big.copyDown open DDDPDDPP@-,USize,USize,-,USize,-,-,- a q n hqn i c hc _
+Init Lean.Runtime.Big.copyLoop open DDDDPDPP@-,USize,USize,USize,-,-,-,- a la q i hla c hc _
+Init Lean.Runtime.Big.ctz64 open DDP@UInt64,USize,- x i hi
+Init Lean.Runtime.Big.div1Loop open DDDPDDP@-,UInt64,USize,-,UInt64,-,- a d j hj r q hq
+Init Lean.Runtime.Big.divNLoop open DDPPDDDDDDPPP@-,USize,-,-,UInt64,UInt64,USize,-,-,-,-,-,- v n hn2 hnv vtop vsec j1 q u ms hq hu hms
+Init Lean.Runtime.Big.divStep open DDD@UInt64,UInt64,UInt64 r a d
+Init Lean.Runtime.Big.extractDigits open DDDPP@-,USize,USize,-,- a lo hi h1 h2
 Init Lean.Runtime.Big.knuth open DDP a b h
-Init Lean.Runtime.Big.knuthCore open DDPDDD a b h s v u
-Init Lean.Runtime.Big.knuthRem open DDPDP u lb hlb s h
-Init Lean.Runtime.Big.mul1Loop open DDDPDDDPP q v n hn i k ms hms _
-Init Lean.Runtime.Big.mulAdd open DDDD a b c k
-Init Lean.Runtime.Big.mulAddSmallLoop open DDPDDDDPP a la hla m i k c hc _
+Init Lean.Runtime.Big.knuthCore open DDPDDD@-,-,-,UInt64,-,- a b h s v u
+Init Lean.Runtime.Big.knuthRem open DDPDP@-,USize,-,UInt64,- u lb hlb s h
+Init Lean.Runtime.Big.mul1Loop open DDDPDDDPP@UInt64,-,USize,-,USize,UInt64,-,-,- q v n hn i k ms hms _
+Init Lean.Runtime.Big.mulAdd open DDDD@UInt64,UInt64,UInt64,UInt64 a b c k
+Init Lean.Runtime.Big.mulAddSmallLoop open DDPDDDDPP@-,USize,-,UInt64,USize,UInt64,-,-,- a la hla m i k c hc _
 Init Lean.Runtime.Big.mulCore open DDP a b h
-Init Lean.Runtime.Big.mulInner open DDDPDDDDPP a la j hla v i k c hc _
-Init Lean.Runtime.Big.mulOuter open DDDDDPPDPP a b la lb j hla hlb c hc _
-Init Lean.Runtime.Big.ofUInt64 open D x
-Init Lean.Runtime.Big.pow10 open DD n acc
-Init Lean.Runtime.Big.pow2 open D k
-Init Lean.Runtime.Big.recheck open DDDDD qh rh vtop vsec unext
-Init Lean.Runtime.Big.shiftDividend open DDPDP a la hla s h
-Init Lean.Runtime.Big.shiftDivisor open DDPDP b lb hlb s h
-Init Lean.Runtime.Big.shlLoop open DDDDDPDDPP a la q s i hla prev c hc _
-Init Lean.Runtime.Big.shrLoop open DDDDPDDPP a q n s hqn i c hc _
+Init Lean.Runtime.Big.mulInner open DDDPDDDDPP@-,USize,USize,-,UInt64,USize,UInt64,-,-,- a la j hla v i k c hc _
+Init Lean.Runtime.Big.mulOuter open DDDDDPPDPP@-,-,USize,USize,USize,-,-,-,-,- a b la lb j hla hlb c hc _
+Init Lean.Runtime.Big.ofUInt64 open D@UInt64 x
+Init Lean.Runtime.Big.pow10 open DD@UInt32,UInt32 n acc
+Init Lean.Runtime.Big.pow2 open D@USize k
+Init Lean.Runtime.Big.recheck open DDDDD@UInt64,UInt64,UInt64,UInt64,UInt64 qh rh vtop vsec unext
+Init Lean.Runtime.Big.shiftDividend open DDPDP@-,USize,-,UInt64,- a la hla s h
+Init Lean.Runtime.Big.shiftDivisor open DDPDP@-,USize,-,UInt64,- b lb hlb s h
+Init Lean.Runtime.Big.shlLoop open DDDDDPDDPP@-,USize,USize,UInt64,USize,-,UInt64,-,-,- a la q s i hla prev c hc _
+Init Lean.Runtime.Big.shrLoop open DDDDPDDPP@-,USize,USize,UInt64,-,USize,-,-,- a q n s hqn i c hc _
 Init Lean.Runtime.Big.subCore open DDP a b hab
-Init Lean.Runtime.Big.subInPlace open DDDPDDDPP b len off hb i k u hu _
-Init Lean.Runtime.Big.subLoop open DDDDDPPPDDPP a b la lb i hla hlb hab k c hc hi
-Init Lean.Runtime.Big.subTail open DDDPDDPP a la i hla k c hc _
-Init Lean.Runtime.Big.subb open DDD a b k
-Init Lean.Runtime.Big.trailingZerosLoop open DDP a i _
-Init Lean.Runtime.Big.trial open DDDDD uh ul u2 vtop vsec
-Init Lean.Runtime.Big.zipLoop open DDDDDDPP f a b n i c hc _
-Init Lean.Runtime.Big.zipWith open DDDDP f a b n hn
+Init Lean.Runtime.Big.subInPlace open DDDPDDDPP@-,USize,USize,-,USize,UInt64,-,-,- b len off hb i k u hu _
+Init Lean.Runtime.Big.subLoop open DDDDDPPPDDPP@-,-,USize,USize,USize,-,-,-,UInt64,-,-,- a b la lb i hla hlb hab k c hc hi
+Init Lean.Runtime.Big.subTail open DDDPDDPP@-,USize,USize,-,UInt64,-,-,- a la i hla k c hc _
+Init Lean.Runtime.Big.subb open DDD@UInt64,UInt64,UInt64 a b k
+Init Lean.Runtime.Big.trailingZerosLoop open DDP@-,USize,- a i _
+Init Lean.Runtime.Big.trial open DDDDD@UInt64,UInt64,UInt64,UInt64,UInt64 uh ul u2 vtop vsec
+Init Lean.Runtime.Big.zipLoop open DDDDDDPP@-,-,-,USize,USize,-,-,- f a b n i c hc _
+Init Lean.Runtime.Big.zipWith open DDDDP@-,-,-,USize,- f a b n hn
 Init Lean.Runtime.NumRepr open names box decodeDecimalLit digitsToNat exponentTooBig int16OfInt int32OfInt int64OfInt int64ToInt int8OfInt intBinop intCmp intEq intLe intLt intNeg intNonneg intOfDecimal intToBig intToNat intTrailingZeros invalidNumeral isScalar isScalarInt isZero isizeOfInt low64Int mk natAdd natDiv natEq natGcd natLand natLe natLog2 natLor natLt natMod natMul natOfDecimal natOverflowMul natPow natPowMod natShiftLeft natShiftRight natSizeInBytes natSub natSucc natToDecimal natTrailingZeros natXor ofBig ofBigInt ofBigNat ofIntBytes ofIntMag ofSmallInt64 scalarToInt64 sliceToNat toBig toBigInt toBigNat uint16OfNat uint32OfNat uint64OfNat uint64ToNat uint8OfNat unbox unboxInt usizeOfNat usizeToInt usizeToNat
-Init Lean.Runtime.bigInt64ToInt open D n
-Init Lean.Runtime.bigIntToInt open D n
+Init Lean.Runtime.bigInt64ToInt open D@Int64 n
+Init Lean.Runtime.bigIntToInt open D@Int32 n
 Init Lean.Runtime.bigIntToNat open D a
-Init Lean.Runtime.bigSizeTToInt open D n
-Init Lean.Runtime.bigUInt64ToNat open D n
-Init Lean.Runtime.bigUSizeToNat open D n
-Init Lean.Runtime.decodeDecimalLit open D s
-Init Lean.Runtime.gcdUSize open DD a b
+Init Lean.Runtime.bigSizeTToInt open D@USize n
+Init Lean.Runtime.bigUInt64ToNat open D@UInt64 n
+Init Lean.Runtime.bigUSizeToNat open D@USize n
+Init Lean.Runtime.decodeDecimalLit open D@String s
+Init Lean.Runtime.gcdUSize open DD@USize,USize a b
 Init Lean.Runtime.int16OfBigInt open D a
 Init Lean.Runtime.int32OfBigInt open D a
 Init Lean.Runtime.int64OfBigInt open D a
@@ -3742,11 +3742,11 @@ Init Lean.Runtime.intMod open DD a b
 Init Lean.Runtime.intMul open DD a b
 Init Lean.Runtime.intNeg open D a
 Init Lean.Runtime.intNonneg open D a
-Init Lean.Runtime.intOfDecimal open D s
+Init Lean.Runtime.intOfDecimal open D@String s
 Init Lean.Runtime.intSub open DD a b
 Init Lean.Runtime.intTrailingZeros open D a
 Init Lean.Runtime.isizeOfBigInt open D a
-Init Lean.Runtime.log2USize open D n
+Init Lean.Runtime.log2USize open D@USize n
 Init Lean.Runtime.natAdd open DD a b
 Init Lean.Runtime.natDiv open DD a b
 Init Lean.Runtime.natDivExact open DD a b
@@ -3759,8 +3759,8 @@ Init Lean.Runtime.natLor open DD a b
 Init Lean.Runtime.natLt open DD a b
 Init Lean.Runtime.natMod open DD a b
 Init Lean.Runtime.natMul open DD a b
-Init Lean.Runtime.natOfDecimal open D s
-Init Lean.Runtime.natOverflowMul open DD a b
+Init Lean.Runtime.natOfDecimal open D@String s
+Init Lean.Runtime.natOverflowMul open DD@USize,USize a b
 Init Lean.Runtime.natPow open DD a b
 Init Lean.Runtime.natPowMod open DDD b e m
 Init Lean.Runtime.natShiftLeft open DD a b
@@ -3771,8 +3771,8 @@ Init Lean.Runtime.natSucc open D a
 Init Lean.Runtime.natToDecimal open D n
 Init Lean.Runtime.natTrailingZeros open D a
 Init Lean.Runtime.natXor open DD a b
-Init Lean.Runtime.scanDigits open DDDDDDD s strict stop i prev cnt v
-Init Lean.Runtime.trailingZerosUSize open D n
+Init Lean.Runtime.scanDigits open DDDDDDD@String,-,-,-,-,-,UInt64 s strict stop i prev cnt v
+Init Lean.Runtime.trailingZerosUSize open D@USize n
 Init Lean.Runtime.uint16OfBigNat open D a
 Init Lean.Runtime.uint32OfBigNat open D a
 Init Lean.Runtime.uint64OfBigNat open D a
@@ -3790,12 +3790,12 @@ Init Lean.Syntax.SepArray.elemsAndSeps open -> Array
 Init Lean.Syntax.SepArray.getElems open -> Array
 Init Lean.Syntax.TSepArray open names elemsAndSeps getElems mk ofElems push
 Init Lean.Syntax.TSepArray.elemsAndSeps open -> Array
-Init Lean.Syntax.decodeByteStrLit open D s
-Init Lean.Syntax.decodeCharLit open D s
-Init Lean.Syntax.decodeNameLit open D s
-Init Lean.Syntax.decodeNatLitVal? open D s
-Init Lean.Syntax.decodeScientificLitVal? open D s
-Init Lean.Syntax.decodeStrLit open D s
+Init Lean.Syntax.decodeByteStrLit open D@String s
+Init Lean.Syntax.decodeCharLit open D@String s
+Init Lean.Syntax.decodeNameLit open D@String s
+Init Lean.Syntax.decodeNatLitVal? open D@String s
+Init Lean.Syntax.decodeScientificLitVal? open D@String s
+Init Lean.Syntax.decodeStrLit open D@String s
 Init Lean.Syntax.getArgs open -> Array
 Init Lean.Syntax.getInfo? open -> Option
 Init Lean.Syntax.getLeading? open -> Option
@@ -3827,18 +3827,18 @@ Init Lean.Try open names Config Marker markerUnexpander
 Init Lean.Try.Config open names harder main max merge missing mk name only targetOnly wrapWithBy
 Init Lean.Try.Config.max open -> Nat
 Init Lean.Try.Config.mk open DDDDDDDDD main name targetOnly max missing only harder merge wrapWithBy
-Init Lean.isGreek open D c
-Init Lean.isIdBeginEscape open D c
-Init Lean.isIdEndEscape open D c
-Init Lean.isIdFirst open D c
-Init Lean.isIdFirstAscii open D c
-Init Lean.isIdRest open D c
-Init Lean.isIdRestAscii open D c
-Init Lean.isLetterLike open D c
-Init Lean.isNumericSubscript open D c
-Init Lean.isSubScriptAlnum open D c
-Init Lean.mkAtom open D val
-Init Lean.mkMarkdownDocComment open D text
+Init Lean.isGreek open D@Char c
+Init Lean.isIdBeginEscape open D@Char c
+Init Lean.isIdEndEscape open D@Char c
+Init Lean.isIdFirst open D@Char c
+Init Lean.isIdFirstAscii open D@UInt8 c
+Init Lean.isIdRest open D@Char c
+Init Lean.isIdRestAscii open D@UInt8 c
+Init Lean.isLetterLike open D@Char c
+Init Lean.isNumericSubscript open D@Char c
+Init Lean.isSubScriptAlnum open D@Char c
+Init Lean.mkAtom open D@String val
+Init Lean.mkMarkdownDocComment open D@String text
 Init Lean.version open names getIsRelease getSpecialDesc isRelease major minor patch specialDesc
 Init Legacy open names DoResultBC DoResultPR DoResultPRBC DoResultSBC
 Init Legacy.DoResultBC open names break continue
@@ -3931,7 +3931,7 @@ Init List.foldr open ddDDR α β f init l
 Init List.foldrTR open ddDDR α β f init l
 Init List.forIn' open names loop
 Init List.forIn'.loop open ddddDDDDP α β m _ as f as' b _
-Init List.get open dRD α as _
+Init List.get open dRD@-,-,Fin α as _
 Init List.get?Internal open dRD α as i
 Init List.get?Internal open elements Option
 Init List.getD open dRDD α as i fallback
@@ -4412,7 +4412,7 @@ Init Std.Format.MonadPrettyFormat open names currColumn endTags mk pushNewline p
 Init Std.Format.align open D force
 Init Std.Format.instBEqFlattenAllowability open names beq
 Init Std.Format.instBEqFlattenBehavior open names beq
-Init Std.Format.text open D _
+Init Std.Format.text open D@String _
 Init Std.IdempotentOp open names mk
 Init Std.Identity open names mk
 Init Std.Internal open names LawfulMonadLiftBindFunction LawfulMonadLiftFunction idToMonad
@@ -4825,17 +4825,17 @@ Init Stream open names next?
 Init String open names Iterator Pos Slice ToSlice ValidPos all any append atEnd back back? byteIterator bytes capitalize chars contains crlfToLf decEq decLE decapitalize decidableLT decodeChar drop dropEnd dropEndWhile dropPrefix dropPrefix? dropSuffix dropSuffix? dropWhile endPos endValidPos endsWith extract find find? firstDiffPos foldl foldr fromUTF8 fromUTF8! fromUTF8? fromUTF8Lossy front front? get get! get' get? getUTF8Byte getUtf8Byte instLE instLT instOrd intercalate isEmpty isInt isNat isPrefixOf iter join length lengthAssumingAscii lines map mapAux markLinear mk mkIterator modify next next' nextUntil nextWhile ofByteArray ofList offsetOfPos pos pos! pos? posGE posGT posLE posLT positions positionsFrom prev propagateMark push pushn quote rawEndPos rawStartPos removeLeadingSpaces replace replaceEnd replaceStart replaceStartEnd! revAll revBytes revChars revFind? revPositions revPositionsFrom set singleton skipPrefix? skipPrefixWhile skipSuffix? skipSuffixWhile slice slice! slice? sliceFrom sliceTo split splitAux splitInclusive splitOn splitOnAux splitToList startPos startValidPos startsWith stripPrefix substrEq take takeEnd takeEndWhile takeWhile toByteArray toFormat toInt! toInt? toList toListImpl toLower toName toNat! toNat? toRawSubstring toRawSubstring' toSlice toSubstring toSubstring' toUTF8 toUpper trimAscii trimAsciiEnd trimAsciiStart utf8ByteSize utf8DecodeChar? utf8EncodeChar utf8EncodeCharFast utf8GetAux utf8GetAux? utf8PrevAux utf8SetAux validateUTF8
 Init String protected names compare hash le
 Init String.Internal open names any anyImpl append atEnd capitalize capitalizeImpl contains containsImpl drop dropImpl dropRight dropRightImpl extract foldl foldlImpl front frontImpl get getUTF8Byte intercalate intercalateImpl isEmpty isEmptyImpl isPrefixOf isPrefixOfImpl length next nextWhile nextWhileImpl ofToSliceWithProof offsetOfPos offsetOfPosImpl posOf posOfImpl pushn pushnImpl toArray trim trimImpl ugetUTF8Byte utf8DecodeList
-Init String.Internal.capitalizeImpl open D s
-Init String.Internal.containsImpl open DD s c
-Init String.Internal.dropImpl open DD s n
-Init String.Internal.dropRightImpl open DD s n
-Init String.Internal.frontImpl open D s
-Init String.Internal.isEmptyImpl open D s
-Init String.Internal.isPrefixOfImpl open DD p s
-Init String.Internal.posOfImpl open DD s c
-Init String.Internal.pushnImpl open DDD s c n
-Init String.Internal.toArray open D b
-Init String.Internal.trimImpl open D s
+Init String.Internal.capitalizeImpl open D@String s
+Init String.Internal.containsImpl open DD@String,Char s c
+Init String.Internal.dropImpl open DD@String,- s n
+Init String.Internal.dropRightImpl open DD@String,- s n
+Init String.Internal.frontImpl open D@String s
+Init String.Internal.isEmptyImpl open D@String s
+Init String.Internal.isPrefixOfImpl open DD@String,String p s
+Init String.Internal.posOfImpl open DD@String,Char s c
+Init String.Internal.pushnImpl open DDD@String,Char,- s c n
+Init String.Internal.toArray open D@String b
+Init String.Internal.trimImpl open D@String s
 Init String.Iterator open names curr hasNext next
 Init String.Legacy open names Iterator iter mkIterator
 Init String.Legacy.Iterator open names atEnd curr curr' extract find foldUntil forward hasNext hasPrev i mk next next' nextn pos prev prevn remainingBytes remainingToString s setCurr toEnd toString
@@ -4851,8 +4851,8 @@ Init String.Legacy.Iterator.s open -> String
 Init String.Legacy.Iterator.toEnd open -> String.Legacy.Iterator
 Init String.Legacy.Iterator.toString open -> String
 Init String.Legacy.instDecidableEqIterator open names decEq
-Init String.Legacy.iter open D s
-Init String.Legacy.mkIterator open D s
+Init String.Legacy.iter open D@String s
+Init String.Legacy.mkIterator open D@String s
 Init String.Model protected names positionsFrom revPositionsFrom
 Init String.Pos open names Down IsAtEnd Raw Splits appendRight byte cast down extract find find? get get! get? mk modify next next! next? nextn ofCopy ofEqAppend ofReplaceEnd ofReplaceStart ofSlice ofSlice! ofSliceFrom ofSliceTo ofToSlice offset pastModify pastSet prev prev! prev? prevn remainingBytes revFind? revSkip? revSkipWhile set skip? skipWhile slice slice! sliceFrom sliceOrPanic sliceTo toModifyOfLE toReplaceEnd toReplaceStart toSetOfLE toSlice
 Init String.Pos.Down open names inner mk
@@ -4866,42 +4866,42 @@ Init String.Pos.Raw.byteIdx open -> Nat
 Init String.Pos.Raw.dec open -> String.Pos.Raw
 Init String.Pos.Raw.extract open names go₁ go₂
 Init String.Pos.Raw.get! open access
-Init String.Pos.Raw.get' open DRP s p h
+Init String.Pos.Raw.get' open DRP@String,-,- s p h
 Init String.Pos.Raw.inc open -> String.Pos.Raw
 Init String.Pos.Raw.mk open D byteIdx
-Init String.Pos.Raw.next' open DRP= s p h
+Init String.Pos.Raw.next' open DRP@String,-,-= s p h
 Init String.Pos.Splits open names mk rotateLeft rotateRight
-Init String.Pos.Splits.rotateLeft open dddddP s p t₁ t₂ t₃ h
-Init String.Pos.Splits.rotateRight open dddddP s p t₁ t₂ t₃ h
-Init String.Pos.byte open dRP s pos h
-Init String.Pos.cast open ddRP= s t pos h
-Init String.Pos.get open dRP s pos h
+Init String.Pos.Splits.rotateLeft open dddddP@String,-,String,String,String,- s p t₁ t₂ t₃ h
+Init String.Pos.Splits.rotateRight open dddddP@String,-,String,String,String,- s p t₁ t₂ t₃ h
+Init String.Pos.byte open dRP@String,-,- s pos h
+Init String.Pos.cast open ddRP@String,String,-,-= s t pos h
+Init String.Pos.get open dRP@String,-,- s pos h
 Init String.Pos.get! open access
 Init String.Pos.get? open -> Option
-Init String.Pos.mk open dDP s offset isValid
-Init String.Pos.modify open dRDP s p f hp
-Init String.Pos.next open dRP= s pos h
+Init String.Pos.mk open dDP@String,-,- s offset isValid
+Init String.Pos.modify open dRDP@String,-,-,- s p f hp
+Init String.Pos.next open dRP@String,-,-= s pos h
 Init String.Pos.next! open -> String.Pos
 Init String.Pos.next? open -> Option
 Init String.Pos.ofCopy open -> String.Slice.Pos
-Init String.Pos.ofEqAppend open dddP s t₁ t₂ h
-Init String.Pos.ofSlice open dddpD s p₀ p₁ h pos
+Init String.Pos.ofEqAppend open dddP@String,String,String,- s t₁ t₂ h
+Init String.Pos.ofSlice open dddpD@String,-,-,-,- s p₀ p₁ h pos
 Init String.Pos.offset open -> String.Pos.Raw
-Init String.Pos.pastModify open dRDP= s p f hp
-Init String.Pos.pastSet open dRDP= s p c hp
-Init String.Pos.prev open dRP= s pos h
+Init String.Pos.pastModify open dRDP@String,-,-,-= s p f hp
+Init String.Pos.pastSet open dRDP@String,-,Char,-= s p c hp
+Init String.Pos.prev open dRP@String,-,-= s pos h
 Init String.Pos.prev! open -> String.Pos
 Init String.Pos.prev? open -> Option
 Init String.Pos.remainingBytes open -> Nat
-Init String.Pos.set open dRDP s p c hp
-Init String.Pos.slice open dRDDPP s pos p₀ p₁ h₁ h₂
-Init String.Pos.sliceFrom open dRDP s p₀ pos h
-Init String.Pos.sliceOrPanic open dRDDp s pos p₀ p₁ h
-Init String.Pos.sliceTo open dRDP s p₀ pos h
-Init String.Pos.toModifyOfLE open dRDDPP= s q p f hp hpq
-Init String.Pos.toReplaceEnd open dRDP s p₀ pos h
-Init String.Pos.toReplaceStart open dRDP s p₀ pos h
-Init String.Pos.toSetOfLE open dRDDPP= s q p c hp hpq
+Init String.Pos.set open dRDP@String,-,Char,- s p c hp
+Init String.Pos.slice open dRDDPP@String,-,-,-,-,- s pos p₀ p₁ h₁ h₂
+Init String.Pos.sliceFrom open dRDP@String,-,-,- s p₀ pos h
+Init String.Pos.sliceOrPanic open dRDDp@String,-,-,-,- s pos p₀ p₁ h
+Init String.Pos.sliceTo open dRDP@String,-,-,- s p₀ pos h
+Init String.Pos.toModifyOfLE open dRDDPP@String,-,-,-,-,-= s q p f hp hpq
+Init String.Pos.toReplaceEnd open dRDP@String,-,-,- s p₀ pos h
+Init String.Pos.toReplaceStart open dRDP@String,-,-,- s p₀ pos h
+Init String.Pos.toSetOfLE open dRDDPP@String,-,-,Char,-,-= s q p c hp hpq
 Init String.Pos.toSlice open -> String.Slice.Pos
 Init String.Slice open names ByteIterator Pos PosIterator RevByteIterator RevPosIterator RevSplitIterator SplitInclusiveIterator SplitIterator Subslice all any back back? beq blt bytes chars contains copy drop dropEnd dropEndWhile dropPrefix dropPrefix? dropRight dropSuffix dropSuffix? dropWhile endExclusive endPos endsWith eqIgnoreAsciiCase extract find find? findNextPos foldl foldr front front? getUTF8Byte getUTF8Byte! instBEq instLE instLT instMax instMin instOrd intercalate isEmpty isInt isNat join length lines mk pos pos! pos? posGE posGT posLE posLT positions positionsFrom rawEndPos replace replaceEnd replaceStart replaceStartEnd replaceStartEnd! revAll revBytes revChars revFind? revPositions revPositionsFrom revSplit skipPrefix? skipPrefixWhile skipSuffix? skipSuffixWhile slice slice! slice? sliceFrom sliceTo split splitInclusive splitToSubslice startInclusive startPos startsWith str subslice subslice! subsliceFrom take takeEnd takeEndWhile takeRight takeWhile toInt! toInt? toName toNat! toNat? toNatImpl! toString toSubslice trim trimAscii trimAsciiEnd trimAsciiStart trimLeft trimRight utf8ByteSize
 Init String.Slice protected names compare hash
@@ -4917,14 +4917,14 @@ Init String.Slice.Pattern.ForwardPattern open names dropPrefix? mk skipPrefix? s
 Init String.Slice.Pattern.ForwardPattern.skipPrefixOfNonempty? open dDdDP ρ pat self s h
 Init String.Slice.Pattern.ForwardSliceSearcher open names atEnd buildTable emptyAt emptyBefore iter proper skipPrefix? startsWith
 Init String.Slice.Pattern.ForwardSliceSearcher.emptyAt open dDP s pos h
-Init String.Slice.Pattern.ForwardSliceSearcher.proper open dDDPDDP s needle table ht stackPos needlePos hn
+Init String.Slice.Pattern.ForwardSliceSearcher.proper open dDDPDDP@-,-,Vector,-,-,-,- s needle table ht stackPos needlePos hn
 Init String.Slice.Pattern.Internal open names memcmpSlice memcmpSliceCompare memcmpSliceLt memcmpStr memcmpStrCompare memcmpStrLt
 Init String.Slice.Pattern.Internal.memcmpSlice open DDDDDPP lhs rhs lstart rstart len h1 h2
 Init String.Slice.Pattern.Internal.memcmpSliceCompare open DDDDDPP lhs rhs lstart rstart len h1 h2
 Init String.Slice.Pattern.Internal.memcmpSliceLt open DDDDDPP lhs rhs lstart rstart len h1 h2
-Init String.Slice.Pattern.Internal.memcmpStr open DDDDDPP lhs rhs lstart rstart len h1 h2
-Init String.Slice.Pattern.Internal.memcmpStrCompare open DDDDDPP lhs rhs lstart rstart len h1 h2
-Init String.Slice.Pattern.Internal.memcmpStrLt open DDDDDPP lhs rhs lstart rstart len h1 h2
+Init String.Slice.Pattern.Internal.memcmpStr open DDDDDPP@String,String,-,-,-,-,- lhs rhs lstart rstart len h1 h2
+Init String.Slice.Pattern.Internal.memcmpStrCompare open DDDDDPP@String,String,-,-,-,-,- lhs rhs lstart rstart len h1 h2
+Init String.Slice.Pattern.Internal.memcmpStrLt open DDDDDPP@String,String,-,-,-,-,- lhs rhs lstart rstart len h1 h2
 Init String.Slice.Pattern.LawfulBackwardPattern open names mk
 Init String.Slice.Pattern.LawfulForwardPattern open names mk
 Init String.Slice.Pattern.Model open names IsLongestMatch IsLongestMatchAt IsLongestMatchAtChain IsLongestRevMatch IsLongestRevMatchAt IsLongestRevMatchAtChain IsMatch IsRevMatch IsValidRevSearchFrom IsValidSearchFrom LawfulBackwardPatternModel LawfulForwardPatternModel LawfulToBackwardSearcherModel LawfulToForwardSearcherModel MatchesAt NoPrefixPatternModel NoSuffixPatternModel PatternModel RevMatchesAt StrictPatternModel matchAt? revMatchAt?
@@ -4968,8 +4968,8 @@ Init String.Slice.Pos open names Down IsAtEnd Splits byte cast copy down find fi
 Init String.Slice.Pos.Down open names inner mk
 Init String.Slice.Pos.Down.inner open -> String.Slice.Pos
 Init String.Slice.Pos.Splits open names mk rotateLeft rotateRight
-Init String.Slice.Pos.Splits.rotateLeft open dddddP s p t₁ t₂ t₃ h
-Init String.Slice.Pos.Splits.rotateRight open dddddP s p t₁ t₂ t₃ h
+Init String.Slice.Pos.Splits.rotateLeft open dddddP@-,-,String,String,String,- s p t₁ t₂ t₃ h
+Init String.Slice.Pos.Splits.rotateRight open dddddP@-,-,String,String,String,- s p t₁ t₂ t₃ h
 Init String.Slice.Pos.byte open dRP s pos h
 Init String.Slice.Pos.cast open ddRP= s t pos h
 Init String.Slice.Pos.copy open -> String.Pos
@@ -4981,7 +4981,7 @@ Init String.Slice.Pos.next open dRP= s pos h
 Init String.Slice.Pos.next! open -> String.Slice.Pos
 Init String.Slice.Pos.next? open -> Option
 Init String.Slice.Pos.nextFast open dRP= s pos h
-Init String.Slice.Pos.ofEqAppend open dddP s t₁ t₂ h
+Init String.Slice.Pos.ofEqAppend open dddP@-,String,String,- s t₁ t₂ h
 Init String.Slice.Pos.ofReplaceEnd open -> String.Slice.Pos
 Init String.Slice.Pos.ofReplaceStart open -> String.Slice.Pos
 Init String.Slice.Pos.ofSlice open -> String.Slice.Pos
@@ -5043,7 +5043,7 @@ Init String.Slice.instDecidableEqSubslice open names decEq
 Init String.Slice.length open -> Nat
 Init String.Slice.lines open -> Std.Iter
 Init String.Slice.lines open names lineMap
-Init String.Slice.mk open DDDP str startInclusive endExclusive startInclusive_le_endExclusive
+Init String.Slice.mk open DDDP@String,-,-,- str startInclusive endExclusive startInclusive_le_endExclusive
 Init String.Slice.pos open RDP s off h
 Init String.Slice.posGE open RDP s offset h
 Init String.Slice.posGT open RDP s offset h
@@ -5074,141 +5074,141 @@ Init String.Slice.trimLeft open -> String.Slice
 Init String.Slice.trimRight open -> String.Slice
 Init String.Slice.utf8ByteSize open -> Nat
 Init String.ToSlice open names mk toSlice
-Init String.ValidPos open R s
-Init String.append open RD= s t
-Init String.back open R s
+Init String.ValidPos open R@String s
+Init String.append open RD@String,String= s t
+Init String.back open R@String s
 Init String.back? open -> Option
-Init String.back? open R s
+Init String.back? open R@String s
 Init String.byteIterator open -> Std.Iter
-Init String.byteIterator open R s
+Init String.byteIterator open R@String s
 Init String.bytes open -> ByteArray
-Init String.bytes open R s
+Init String.bytes open R@String s
 Init String.capitalize open -> String
-Init String.capitalize open R= s
+Init String.capitalize open R@String= s
 Init String.chars open -> Std.Iter
-Init String.chars open R s
-Init String.compare protected RD s₁ s₂
+Init String.chars open R@String s
+Init String.compare protected RD@String,String s₁ s₂
 Init String.crlfToLf open -> String
-Init String.crlfToLf open R= text
-Init String.decEq open RD s₁ s₂
-Init String.decLE open RD s₁ s₂
+Init String.crlfToLf open R@String= text
+Init String.decEq open RD@String,String s₁ s₂
+Init String.decLE open RD@String,String s₁ s₂
 Init String.decapitalize open -> String
-Init String.decapitalize open R= s
-Init String.decidableLT open RD s₁ s₂
-Init String.decodeChar open RDP s byteIdx h
-Init String.drop open RD s n
-Init String.dropEnd open RD s n
+Init String.decapitalize open R@String= s
+Init String.decidableLT open RD@String,String s₁ s₂
+Init String.decodeChar open RDP@String,-,- s byteIdx h
+Init String.drop open RD@String,- s n
+Init String.dropEnd open RD@String,- s n
 Init String.endPos open -> String.Pos
-Init String.endPos open R s
+Init String.endPos open R@String s
 Init String.endValidPos open -> String.Pos
-Init String.endValidPos open R s
-Init String.firstDiffPos open RD a b
+Init String.endValidPos open R@String s
+Init String.firstDiffPos open RD@String,String a b
 Init String.firstDiffPos open names loop
-Init String.foldl open dDDR α f init s
-Init String.foldr open dDDR α f init s
+Init String.foldl open dDDR@-,-,-,String α f init s
+Init String.foldr open dDDR@-,-,-,String α f init s
 Init String.fromUTF8 open DP a h
-Init String.front open R s
+Init String.front open R@String s
 Init String.front? open -> Option
-Init String.front? open R s
+Init String.front? open R@String s
 Init String.get! open access
-Init String.get' open RDP s p h
-Init String.getUTF8Byte open RDP s p h
-Init String.getUtf8Byte open RDP s p h
+Init String.get' open RDP@String,-,- s p h
+Init String.getUTF8Byte open RDP@String,-,- s p h
+Init String.getUtf8Byte open RDP@String,-,- s p h
 Init String.instDecidableEqPos open names decEq
 Init String.instHashablePos open names hash
 Init String.instHashablePos_1 open names hash
 Init String.instHashableRaw open names hash
 Init String.instHashableSubslice open names hash
-Init String.isEmpty open R s
-Init String.isInt open R s
-Init String.isNat open R s
-Init String.isPrefixOf open RD p s
+Init String.isEmpty open R@String s
+Init String.isInt open R@String s
+Init String.isNat open R@String s
+Init String.isPrefixOf open RD@String,String p s
 Init String.iter open -> String.Legacy.Iterator
-Init String.iter open R s
-Init String.le protected RD a b
+Init String.iter open R@String s
+Init String.le protected RD@String,String a b
 Init String.length open -> Nat
-Init String.length open R b
+Init String.length open R@String b
 Init String.lengthAssumingAscii open -> Nat
-Init String.lengthAssumingAscii open R s
+Init String.lengthAssumingAscii open R@String s
 Init String.lines open -> Std.Iter
-Init String.lines open R s
+Init String.lines open R@String s
 Init String.markLinear open -> String
-Init String.markLinear open R= s
+Init String.markLinear open R@String= s
 Init String.mkIterator open -> String.Legacy.Iterator
-Init String.mkIterator open R s
-Init String.next' open RDP s p h
+Init String.mkIterator open R@String s
+Init String.next' open RDP@String,-,- s p h
 Init String.ofByteArray open DP toByteArray isValidUTF8
-Init String.pos open RDP s off h
-Init String.posGE open RDP s offset h
-Init String.posGT open RDP s offset h
-Init String.posLT open RDP s offset h
+Init String.pos open RDP@String,-,- s off h
+Init String.posGE open RDP@String,-,- s offset h
+Init String.posGT open RDP@String,-,- s offset h
+Init String.posLT open RDP@String,-,- s offset h
 Init String.positions open -> Std.Iter
-Init String.positions open R s
-Init String.propagateMark open RD= s t
-Init String.push open RD= _ _
-Init String.pushn open RDD= s c n
+Init String.positions open R@String s
+Init String.propagateMark open RD@String,String= s t
+Init String.push open RD@String,Char= _ _
+Init String.pushn open RDD@String,Char,-= s c n
 Init String.quote open -> String
-Init String.quote open R= s
+Init String.quote open R@String= s
 Init String.rawEndPos open -> String.Pos.Raw
-Init String.rawEndPos open R s
+Init String.rawEndPos open R@String s
 Init String.rawStartPos open -> String.Pos.Raw
-Init String.rawStartPos open R _
+Init String.rawStartPos open R@String _
 Init String.removeLeadingSpaces open -> String
-Init String.removeLeadingSpaces open R= s
+Init String.removeLeadingSpaces open R@String= s
 Init String.revBytes open -> Std.Iter
-Init String.revBytes open R s
+Init String.revBytes open R@String s
 Init String.revChars open -> Std.Iter
-Init String.revChars open R s
+Init String.revChars open R@String s
 Init String.revPositions open -> Std.Iter
-Init String.revPositions open R s
-Init String.singleton open D c
-Init String.slice open RDDP s startInclusive endExclusive h
-Init String.splitOn open RD/01 s sep
+Init String.revPositions open R@String s
+Init String.singleton open D@Char c
+Init String.slice open RDDP@String,-,-,- s startInclusive endExclusive h
+Init String.splitOn open RD/01@String,String s sep
 Init String.startPos open -> String.Pos
-Init String.startPos open R s
+Init String.startPos open R@String s
 Init String.startValidPos open -> String.Pos
-Init String.startValidPos open R s
-Init String.stripPrefix open RD= s pre
-Init String.take open RD s n
-Init String.takeEnd open RD s n
+Init String.startValidPos open R@String s
+Init String.stripPrefix open RD@String,String= s pre
+Init String.take open RD@String,- s n
+Init String.takeEnd open RD@String,- s n
 Init String.toByteArray open -> ByteArray
-Init String.toByteArray open R self
-Init String.toFormat open R s
+Init String.toByteArray open R@String self
+Init String.toFormat open R@String s
 Init String.toInt! open -> Int
-Init String.toInt! open R s
+Init String.toInt! open R@String s
 Init String.toInt? open -> Option
-Init String.toInt? open R s
+Init String.toInt? open R@String s
 Init String.toList open -> List
-Init String.toList open R s
+Init String.toList open R@String s
 Init String.toListImpl open -> List
-Init String.toListImpl open R s
+Init String.toListImpl open R@String s
 Init String.toLower open -> String
-Init String.toLower open R= s
-Init String.toName open R s
+Init String.toLower open R@String= s
+Init String.toName open R@String s
 Init String.toNat! open -> Nat
-Init String.toNat! open R s
+Init String.toNat! open R@String s
 Init String.toNat? open -> Option
-Init String.toNat? open R s
-Init String.toRawSubstring open R s
-Init String.toRawSubstring' open R s
+Init String.toNat? open R@String s
+Init String.toRawSubstring open R@String s
+Init String.toRawSubstring' open R@String s
 Init String.toSlice open -> String.Slice
-Init String.toSlice open R s
-Init String.toSubstring open R s
-Init String.toSubstring' open R s
+Init String.toSlice open R@String s
+Init String.toSubstring open R@String s
+Init String.toSubstring' open R@String s
 Init String.toUTF8 open -> ByteArray
-Init String.toUTF8 open R a
+Init String.toUTF8 open R@String a
 Init String.toUpper open -> String
-Init String.toUpper open R= s
+Init String.toUpper open R@String= s
 Init String.trimAscii open -> String.Slice
-Init String.trimAscii open R s
+Init String.trimAscii open R@String s
 Init String.trimAsciiEnd open -> String.Slice
-Init String.trimAsciiEnd open R s
+Init String.trimAsciiEnd open R@String s
 Init String.trimAsciiStart open -> String.Slice
-Init String.trimAsciiStart open R s
+Init String.trimAsciiStart open R@String s
 Init String.utf8ByteSize open -> Nat
-Init String.utf8ByteSize open R s
-Init String.utf8EncodeChar open D c
-Init String.utf8EncodeCharFast open D c
+Init String.utf8ByteSize open R@String s
+Init String.utf8EncodeChar open D@Char c
+Init String.utf8EncodeCharFast open D@Char c
 Init Sub open names mk sub
 Init Sub.sub open ddDD α self _ _
 Init Subarray open names all allM any anyM array copy drop findRev? findRevM? findSomeRevM? foldr foldrM forIn forM forRevM get get! getD instToIterator mergeSort popFront split start start_le_stop stop stop_le_array_size take
@@ -5267,22 +5267,22 @@ Init System.FilePath.components open -> List
 Init System.FilePath.extension open -> Option
 Init System.FilePath.fileName open -> Option
 Init System.FilePath.fileStem open -> Option
-Init System.FilePath.mk open D toString
+Init System.FilePath.mk open D@String toString
 Init System.FilePath.parent open -> Option
 Init System.FilePath.toString open -> String
 Init System.Platform open names getIsEmscripten getIsLinux getIsOSX getIsWindows getNumBits getTarget isEmscripten isLinux isOSX isWindows numBits target
 Init System.Platform.Internal open names getHardwareConcurrency
 Init System.SearchPath open names parse toString
 Init System.SearchPath protected names separator
-Init System.SearchPath.parse open D s
+Init System.SearchPath.parse open D@String s
 Init System.SearchPath.toString open -> String
 Init System.Uri open names escapeUri fileUriToPath? pathToUri unescapeUri
 Init System.Uri.UriEscape open names decodeUri letterA letterF lettera letterf nine rfc3986ReservedChars uriEscapeAsciiChar zero
-Init System.Uri.UriEscape.decodeUri open D uri
-Init System.Uri.UriEscape.uriEscapeAsciiChar open D c
-Init System.Uri.escapeUri open D uri
-Init System.Uri.fileUriToPath? open D uri
-Init System.Uri.unescapeUri open D s
+Init System.Uri.UriEscape.decodeUri open D@String uri
+Init System.Uri.UriEscape.uriEscapeAsciiChar open D@Char c
+Init System.Uri.escapeUri open D@String uri
+Init System.Uri.fileUriToPath? open D@String uri
+Init System.Uri.unescapeUri open D@String s
 Init System.instDecidableEqFilePath open names decEq
 Init System.instHashableFilePath open names hash
 Init Task open names Priority get mapList pure
@@ -5298,264 +5298,264 @@ Init True open names intro
 Init TypeName open names mk typeName
 Init UInt16 open names decEq decLe decLt instDecidableExists instDecidableForall instOfNat instOrd intCast log2 natCast ofBitVec ofFin ofInt ofNat ofNatClamp ofNatLT ofNatTruncate size toBitVec toFin toFloat toFloat32 toInt16 toNat toUInt32 toUInt64 toUInt8 toUSize
 Init UInt16 protected names add complement div land le lor lt mod modn mul neg pow shiftLeft shiftRight sub xor
-Init UInt16.add protected RD= a b
-Init UInt16.complement protected R= a
-Init UInt16.decEq open RD a b
-Init UInt16.decLe open RD a b
-Init UInt16.decLt open RD a b
-Init UInt16.div protected RD= a b
+Init UInt16.add protected RD@UInt16,UInt16= a b
+Init UInt16.complement protected R@UInt16= a
+Init UInt16.decEq open RD@UInt16,UInt16 a b
+Init UInt16.decLe open RD@UInt16,UInt16 a b
+Init UInt16.decLt open RD@UInt16,UInt16 a b
+Init UInt16.div protected RD@UInt16,UInt16= a b
 Init UInt16.instOfNat open d n
-Init UInt16.land protected RD= a b
-Init UInt16.le protected RD a b
-Init UInt16.log2 open R= a
-Init UInt16.lor protected RD= a b
-Init UInt16.lt protected RD a b
-Init UInt16.mod protected RD= a b
-Init UInt16.modn protected RD= a n
-Init UInt16.mul protected RD= a b
-Init UInt16.neg protected R= a
-Init UInt16.ofBitVec open D toBitVec
-Init UInt16.ofFin open D a
+Init UInt16.land protected RD@UInt16,UInt16= a b
+Init UInt16.le protected RD@UInt16,UInt16 a b
+Init UInt16.log2 open R@UInt16= a
+Init UInt16.lor protected RD@UInt16,UInt16= a b
+Init UInt16.lt protected RD@UInt16,UInt16 a b
+Init UInt16.mod protected RD@UInt16,UInt16= a b
+Init UInt16.modn protected RD@UInt16,-= a n
+Init UInt16.mul protected RD@UInt16,UInt16= a b
+Init UInt16.neg protected R@UInt16= a
+Init UInt16.ofBitVec open D@BitVec toBitVec
+Init UInt16.ofFin open D@Fin a
 Init UInt16.ofInt open D x
 Init UInt16.ofNat open D n
 Init UInt16.ofNatClamp open D n
 Init UInt16.ofNatLT open DP n h
 Init UInt16.ofNatTruncate open D n
-Init UInt16.pow protected RD= x n
-Init UInt16.shiftLeft protected RD= a b
-Init UInt16.shiftRight protected RD= a b
-Init UInt16.sub protected RD= a b
+Init UInt16.pow protected RD@UInt16,-= x n
+Init UInt16.shiftLeft protected RD@UInt16,UInt16= a b
+Init UInt16.shiftRight protected RD@UInt16,UInt16= a b
+Init UInt16.sub protected RD@UInt16,UInt16= a b
 Init UInt16.toBitVec open -> BitVec
-Init UInt16.toBitVec open R self
+Init UInt16.toBitVec open R@UInt16 self
 Init UInt16.toFin open -> Fin
-Init UInt16.toFin open R x
-Init UInt16.toFloat open R n
-Init UInt16.toFloat32 open R n
-Init UInt16.toInt16 open R i
+Init UInt16.toFin open R@UInt16 x
+Init UInt16.toFloat open R@UInt16 n
+Init UInt16.toFloat32 open R@UInt16 n
+Init UInt16.toInt16 open R@UInt16 i
 Init UInt16.toNat open -> Nat
-Init UInt16.toNat open R n
-Init UInt16.toUInt32 open R a
-Init UInt16.toUInt64 open R a
+Init UInt16.toNat open R@UInt16 n
+Init UInt16.toUInt32 open R@UInt16 a
+Init UInt16.toUInt64 open R@UInt16 a
 Init UInt16.toUInt8 open -> UInt8
-Init UInt16.toUInt8 open R a
+Init UInt16.toUInt8 open R@UInt16 a
 Init UInt16.toUSize open -> USize
-Init UInt16.toUSize open R a
-Init UInt16.xor protected RD= a b
+Init UInt16.toUSize open R@UInt16 a
+Init UInt16.xor protected RD@UInt16,UInt16= a b
 Init UInt32 open names IsValidChar decEq decLe decLt instDecidableExists instDecidableForall instOfNat instOrd intCast isValidChar log2 natCast ofBitVec ofFin ofInt ofNat ofNatClamp ofNatLT ofNatTruncate size toBitVec toFin toFloat toFloat32 toInt32 toNat toUInt16 toUInt64 toUInt8 toUSize
 Init UInt32 protected names add complement div land le lor lt mod modn mul neg pow shiftLeft shiftRight sub xor
-Init UInt32.IsValidChar open R n
-Init UInt32.add protected RD= a b
-Init UInt32.complement protected R= a
-Init UInt32.decEq open RD a b
-Init UInt32.decLe open RD a b
-Init UInt32.decLt open RD a b
-Init UInt32.div protected RD= a b
+Init UInt32.IsValidChar open R@UInt32 n
+Init UInt32.add protected RD@UInt32,UInt32= a b
+Init UInt32.complement protected R@UInt32= a
+Init UInt32.decEq open RD@UInt32,UInt32 a b
+Init UInt32.decLe open RD@UInt32,UInt32 a b
+Init UInt32.decLt open RD@UInt32,UInt32 a b
+Init UInt32.div protected RD@UInt32,UInt32= a b
 Init UInt32.instOfNat open d n
-Init UInt32.isValidChar open R n
-Init UInt32.land protected RD= a b
-Init UInt32.le protected RD a b
-Init UInt32.log2 open R= a
-Init UInt32.lor protected RD= a b
-Init UInt32.lt protected RD a b
-Init UInt32.mod protected RD= a b
-Init UInt32.modn protected RD= a n
-Init UInt32.mul protected RD= a b
-Init UInt32.neg protected R= a
-Init UInt32.ofBitVec open D toBitVec
-Init UInt32.ofFin open D a
+Init UInt32.isValidChar open R@UInt32 n
+Init UInt32.land protected RD@UInt32,UInt32= a b
+Init UInt32.le protected RD@UInt32,UInt32 a b
+Init UInt32.log2 open R@UInt32= a
+Init UInt32.lor protected RD@UInt32,UInt32= a b
+Init UInt32.lt protected RD@UInt32,UInt32 a b
+Init UInt32.mod protected RD@UInt32,UInt32= a b
+Init UInt32.modn protected RD@UInt32,-= a n
+Init UInt32.mul protected RD@UInt32,UInt32= a b
+Init UInt32.neg protected R@UInt32= a
+Init UInt32.ofBitVec open D@BitVec toBitVec
+Init UInt32.ofFin open D@Fin a
 Init UInt32.ofInt open D x
 Init UInt32.ofNat open D n
 Init UInt32.ofNatClamp open D n
 Init UInt32.ofNatLT open DP n h
 Init UInt32.ofNatTruncate open D n
-Init UInt32.pow protected RD= x n
-Init UInt32.shiftLeft protected RD= a b
-Init UInt32.shiftRight protected RD= a b
-Init UInt32.sub protected RD= a b
+Init UInt32.pow protected RD@UInt32,-= x n
+Init UInt32.shiftLeft protected RD@UInt32,UInt32= a b
+Init UInt32.shiftRight protected RD@UInt32,UInt32= a b
+Init UInt32.sub protected RD@UInt32,UInt32= a b
 Init UInt32.toBitVec open -> BitVec
-Init UInt32.toBitVec open R self
+Init UInt32.toBitVec open R@UInt32 self
 Init UInt32.toFin open -> Fin
-Init UInt32.toFin open R x
-Init UInt32.toFloat open R n
-Init UInt32.toFloat32 open R n
-Init UInt32.toInt32 open R i
+Init UInt32.toFin open R@UInt32 x
+Init UInt32.toFloat open R@UInt32 n
+Init UInt32.toFloat32 open R@UInt32 n
+Init UInt32.toInt32 open R@UInt32 i
 Init UInt32.toNat open -> Nat
-Init UInt32.toNat open R n
-Init UInt32.toUInt16 open R a
-Init UInt32.toUInt64 open R a
+Init UInt32.toNat open R@UInt32 n
+Init UInt32.toUInt16 open R@UInt32 a
+Init UInt32.toUInt64 open R@UInt32 a
 Init UInt32.toUInt8 open -> UInt8
-Init UInt32.toUInt8 open R a
+Init UInt32.toUInt8 open R@UInt32 a
 Init UInt32.toUSize open -> USize
-Init UInt32.toUSize open R a
-Init UInt32.xor protected RD= a b
+Init UInt32.toUSize open R@UInt32 a
+Init UInt32.xor protected RD@UInt32,UInt32= a b
 Init UInt64 open names decEq decLe decLt divWide instDecidableExists instDecidableForall instOfNat instOrd intCast invMod? invModImpl log2 mulHi mulMod natCast ofBitVec ofFin ofInt ofNat ofNatClamp ofNatLT ofNatTruncate powMod powModChunk powModImpl powModWord size toBitVec toFin toFloat toFloat32 toInt64 toNat toUInt16 toUInt32 toUInt8 toUSize
 Init UInt64 protected names add complement div land le lor lt mod modn mul neg pow shiftLeft shiftRight sub xor
-Init UInt64.add protected RD= a b
-Init UInt64.complement protected R= a
-Init UInt64.decEq open RD a b
-Init UInt64.decLe open RD a b
-Init UInt64.decLt open RD a b
-Init UInt64.div protected RD= a b
-Init UInt64.divWide open RDD= hi lo d
+Init UInt64.add protected RD@UInt64,UInt64= a b
+Init UInt64.complement protected R@UInt64= a
+Init UInt64.decEq open RD@UInt64,UInt64 a b
+Init UInt64.decLe open RD@UInt64,UInt64 a b
+Init UInt64.decLt open RD@UInt64,UInt64 a b
+Init UInt64.div protected RD@UInt64,UInt64= a b
+Init UInt64.divWide open RDD@UInt64,UInt64,UInt64= hi lo d
 Init UInt64.instOfNat open d n
-Init UInt64.invMod? open RD a modulus
+Init UInt64.invMod? open RD@UInt64,UInt64 a modulus
 Init UInt64.invMod? open names go
-Init UInt64.invMod?.go open DDDDD modulus oldR r oldS s
-Init UInt64.invModImpl open RD a modulus
+Init UInt64.invMod?.go open DDDDD@UInt64,-,-,-,- modulus oldR r oldS s
+Init UInt64.invModImpl open RD@UInt64,UInt64 a modulus
 Init UInt64.invModImpl open names go
-Init UInt64.invModImpl.go open DDDDD modulus oldR r oldS s
-Init UInt64.land protected RD= a b
-Init UInt64.le protected RD a b
-Init UInt64.log2 open R= a
-Init UInt64.lor protected RD= a b
-Init UInt64.lt protected RD a b
-Init UInt64.mod protected RD= a b
-Init UInt64.modn protected RD= a n
-Init UInt64.mul protected RD= a b
-Init UInt64.mulHi open RD= a b
-Init UInt64.mulMod open RDD= a b modulus
-Init UInt64.neg protected R= a
-Init UInt64.ofBitVec open D toBitVec
-Init UInt64.ofFin open D a
+Init UInt64.invModImpl.go open DDDDD@UInt64,UInt64,UInt64,UInt64,UInt64 modulus oldR r oldS s
+Init UInt64.land protected RD@UInt64,UInt64= a b
+Init UInt64.le protected RD@UInt64,UInt64 a b
+Init UInt64.log2 open R@UInt64= a
+Init UInt64.lor protected RD@UInt64,UInt64= a b
+Init UInt64.lt protected RD@UInt64,UInt64 a b
+Init UInt64.mod protected RD@UInt64,UInt64= a b
+Init UInt64.modn protected RD@UInt64,-= a n
+Init UInt64.mul protected RD@UInt64,UInt64= a b
+Init UInt64.mulHi open RD@UInt64,UInt64= a b
+Init UInt64.mulMod open RDD@UInt64,UInt64,UInt64= a b modulus
+Init UInt64.neg protected R@UInt64= a
+Init UInt64.ofBitVec open D@BitVec toBitVec
+Init UInt64.ofFin open D@Fin a
 Init UInt64.ofInt open D x
 Init UInt64.ofNat open D n
 Init UInt64.ofNatClamp open D n
 Init UInt64.ofNatLT open DP n h
 Init UInt64.ofNatTruncate open D n
-Init UInt64.pow protected RD= x n
-Init UInt64.powMod open RDD= base exponent modulus
-Init UInt64.powModChunk open RDDDD modulus _ _ _ _
-Init UInt64.powModImpl open RDD= base exponent modulus
+Init UInt64.pow protected RD@UInt64,-= x n
+Init UInt64.powMod open RDD@UInt64,-,UInt64= base exponent modulus
+Init UInt64.powModChunk open RDDDD@UInt64,-,UInt64,UInt64,UInt64 modulus _ _ _ _
+Init UInt64.powModImpl open RDD@UInt64,-,UInt64= base exponent modulus
 Init UInt64.powModImpl open names go
-Init UInt64.powModImpl.go open DDDD modulus base exponent result
-Init UInt64.powModWord open RDDD= base exponent modulus result
-Init UInt64.shiftLeft protected RD= a b
-Init UInt64.shiftRight protected RD= a b
-Init UInt64.sub protected RD= a b
+Init UInt64.powModImpl.go open DDDD@UInt64,UInt64,-,UInt64 modulus base exponent result
+Init UInt64.powModWord open RDDD@UInt64,UInt64,UInt64,UInt64= base exponent modulus result
+Init UInt64.shiftLeft protected RD@UInt64,UInt64= a b
+Init UInt64.shiftRight protected RD@UInt64,UInt64= a b
+Init UInt64.sub protected RD@UInt64,UInt64= a b
 Init UInt64.toBitVec open -> BitVec
-Init UInt64.toBitVec open R self
+Init UInt64.toBitVec open R@UInt64 self
 Init UInt64.toFin open -> Fin
-Init UInt64.toFin open R x
-Init UInt64.toFloat open R n
-Init UInt64.toFloat32 open R n
-Init UInt64.toInt64 open R i
+Init UInt64.toFin open R@UInt64 x
+Init UInt64.toFloat open R@UInt64 n
+Init UInt64.toFloat32 open R@UInt64 n
+Init UInt64.toInt64 open R@UInt64 i
 Init UInt64.toNat open -> Nat
-Init UInt64.toNat open R n
-Init UInt64.toUInt16 open R a
-Init UInt64.toUInt32 open R a
+Init UInt64.toNat open R@UInt64 n
+Init UInt64.toUInt16 open R@UInt64 a
+Init UInt64.toUInt32 open R@UInt64 a
 Init UInt64.toUInt8 open -> UInt8
-Init UInt64.toUInt8 open R a
+Init UInt64.toUInt8 open R@UInt64 a
 Init UInt64.toUSize open -> USize
-Init UInt64.toUSize open R a
-Init UInt64.xor protected RD= a b
+Init UInt64.toUSize open R@UInt64 a
+Init UInt64.xor protected RD@UInt64,UInt64= a b
 Init UInt8 open names IsUTF8FirstByte decEq decLe decLt instDecidableExists instDecidableForall instOfNat instOrd intCast isUTF8ContinuationByte log2 natCast ofBitVec ofFin ofInt ofNat ofNatClamp ofNatLT ofNatTruncate size toAsciiLower toAsciiUpper toBitVec toFin toFloat toFloat32 toInt8 toNat toUInt16 toUInt32 toUInt64 toUSize utf8ByteSize
 Init UInt8 protected names add complement div land le lor lt mod modn mul neg pow shiftLeft shiftRight sub xor
-Init UInt8.IsUTF8FirstByte open R c
-Init UInt8.add protected RD= a b
+Init UInt8.IsUTF8FirstByte open R@UInt8 c
+Init UInt8.add protected RD@UInt8,UInt8= a b
 Init UInt8.complement protected -> UInt8
-Init UInt8.complement protected R= a
-Init UInt8.decEq open RD a b
-Init UInt8.decLe open RD a b
-Init UInt8.decLt open RD a b
-Init UInt8.div protected RD= a b
+Init UInt8.complement protected R@UInt8= a
+Init UInt8.decEq open RD@UInt8,UInt8 a b
+Init UInt8.decLe open RD@UInt8,UInt8 a b
+Init UInt8.decLt open RD@UInt8,UInt8 a b
+Init UInt8.div protected RD@UInt8,UInt8= a b
 Init UInt8.instOfNat open d n
-Init UInt8.isUTF8ContinuationByte open R b
-Init UInt8.land protected RD= a b
-Init UInt8.le protected RD a b
+Init UInt8.isUTF8ContinuationByte open R@UInt8 b
+Init UInt8.land protected RD@UInt8,UInt8= a b
+Init UInt8.le protected RD@UInt8,UInt8 a b
 Init UInt8.log2 open -> UInt8
-Init UInt8.log2 open R= a
-Init UInt8.lor protected RD= a b
-Init UInt8.lt protected RD a b
-Init UInt8.mod protected RD= a b
-Init UInt8.modn protected RD= a n
-Init UInt8.mul protected RD= a b
+Init UInt8.log2 open R@UInt8= a
+Init UInt8.lor protected RD@UInt8,UInt8= a b
+Init UInt8.lt protected RD@UInt8,UInt8 a b
+Init UInt8.mod protected RD@UInt8,UInt8= a b
+Init UInt8.modn protected RD@UInt8,-= a n
+Init UInt8.mul protected RD@UInt8,UInt8= a b
 Init UInt8.neg protected -> UInt8
-Init UInt8.neg protected R= a
-Init UInt8.ofBitVec open D toBitVec
-Init UInt8.ofFin open D a
+Init UInt8.neg protected R@UInt8= a
+Init UInt8.ofBitVec open D@BitVec toBitVec
+Init UInt8.ofFin open D@Fin a
 Init UInt8.ofInt open D x
 Init UInt8.ofNat open D n
 Init UInt8.ofNatClamp open D n
 Init UInt8.ofNatLT open DP n h
 Init UInt8.ofNatTruncate open D n
-Init UInt8.pow protected RD= x n
-Init UInt8.shiftLeft protected RD= a b
-Init UInt8.shiftRight protected RD= a b
-Init UInt8.sub protected RD= a b
+Init UInt8.pow protected RD@UInt8,-= x n
+Init UInt8.shiftLeft protected RD@UInt8,UInt8= a b
+Init UInt8.shiftRight protected RD@UInt8,UInt8= a b
+Init UInt8.sub protected RD@UInt8,UInt8= a b
 Init UInt8.toAsciiLower open -> UInt8
-Init UInt8.toAsciiLower open R= b
+Init UInt8.toAsciiLower open R@UInt8= b
 Init UInt8.toAsciiUpper open -> UInt8
-Init UInt8.toAsciiUpper open R= b
+Init UInt8.toAsciiUpper open R@UInt8= b
 Init UInt8.toBitVec open -> BitVec
-Init UInt8.toBitVec open R self
+Init UInt8.toBitVec open R@UInt8 self
 Init UInt8.toFin open -> Fin
-Init UInt8.toFin open R x
-Init UInt8.toFloat open R n
-Init UInt8.toFloat32 open R n
-Init UInt8.toInt8 open R i
+Init UInt8.toFin open R@UInt8 x
+Init UInt8.toFloat open R@UInt8 n
+Init UInt8.toFloat32 open R@UInt8 n
+Init UInt8.toInt8 open R@UInt8 i
 Init UInt8.toNat open -> Nat
-Init UInt8.toNat open R n
-Init UInt8.toUInt16 open R a
-Init UInt8.toUInt32 open R a
-Init UInt8.toUInt64 open R a
+Init UInt8.toNat open R@UInt8 n
+Init UInt8.toUInt16 open R@UInt8 a
+Init UInt8.toUInt32 open R@UInt8 a
+Init UInt8.toUInt64 open R@UInt8 a
 Init UInt8.toUSize open -> USize
-Init UInt8.toUSize open R a
-Init UInt8.utf8ByteSize open RP c _
-Init UInt8.xor protected RD= a b
+Init UInt8.toUSize open R@UInt8 a
+Init UInt8.utf8ByteSize open RP@UInt8,- c _
+Init UInt8.xor protected RD@UInt8,UInt8= a b
 Init ULift open names down up
 Init USize open names add decEq decLe decLt instOfNat instOrd intCast le log2 lt natCast ofBitVec ofFin ofInt ofNat ofNat32 ofNatClamp ofNatLT ofNatTruncate size sub toBitVec toBitVec32 toBitVec64 toFin toFloat toFloat32 toISize toNat toUInt16 toUInt32 toUInt64 toUInt8
 Init USize protected names complement div land lor mod modn mul neg pow repr shiftLeft shiftRight xor
-Init USize.add open RD= a b
+Init USize.add open RD@USize,USize= a b
 Init USize.complement protected -> USize
-Init USize.complement protected R= a
-Init USize.decEq open RD a b
-Init USize.decLe open RD a b
-Init USize.decLt open RD a b
-Init USize.div protected RD= a b
+Init USize.complement protected R@USize= a
+Init USize.decEq open RD@USize,USize a b
+Init USize.decLe open RD@USize,USize a b
+Init USize.decLt open RD@USize,USize a b
+Init USize.div protected RD@USize,USize= a b
 Init USize.instOfNat open d n
-Init USize.land protected RD= a b
-Init USize.le open RD a b
+Init USize.land protected RD@USize,USize= a b
+Init USize.le open RD@USize,USize a b
 Init USize.log2 open -> USize
-Init USize.log2 open R= a
-Init USize.lor protected RD= a b
-Init USize.lt open RD a b
-Init USize.mod protected RD= a b
-Init USize.modn protected RD= a n
-Init USize.mul protected RD= a b
+Init USize.log2 open R@USize= a
+Init USize.lor protected RD@USize,USize= a b
+Init USize.lt open RD@USize,USize a b
+Init USize.mod protected RD@USize,USize= a b
+Init USize.modn protected RD@USize,-= a n
+Init USize.mul protected RD@USize,USize= a b
 Init USize.neg protected -> USize
-Init USize.neg protected R= a
-Init USize.ofBitVec open D toBitVec
-Init USize.ofFin open D a
+Init USize.neg protected R@USize= a
+Init USize.ofBitVec open D@BitVec toBitVec
+Init USize.ofFin open D@Fin a
 Init USize.ofInt open D x
 Init USize.ofNat open D n
 Init USize.ofNat32 open DP n h
 Init USize.ofNatClamp open D n
 Init USize.ofNatLT open DP n h
 Init USize.ofNatTruncate open D n
-Init USize.pow protected RD= x n
+Init USize.pow protected RD@USize,-= x n
 Init USize.repr protected -> String
-Init USize.repr protected R n
-Init USize.shiftLeft protected RD= a b
-Init USize.shiftRight protected RD= a b
-Init USize.sub open RD= a b
+Init USize.repr protected R@USize n
+Init USize.shiftLeft protected RD@USize,USize= a b
+Init USize.shiftRight protected RD@USize,USize= a b
+Init USize.sub open RD@USize,USize= a b
 Init USize.toBitVec open -> BitVec
-Init USize.toBitVec open R self
-Init USize.toBitVec32 open RP a h
-Init USize.toBitVec64 open RP a h
+Init USize.toBitVec open R@USize self
+Init USize.toBitVec32 open RP@USize,- a h
+Init USize.toBitVec64 open RP@USize,- a h
 Init USize.toFin open -> Fin
-Init USize.toFin open R x
-Init USize.toFloat open R n
-Init USize.toFloat32 open R n
+Init USize.toFin open R@USize x
+Init USize.toFloat open R@USize n
+Init USize.toFloat32 open R@USize n
 Init USize.toISize open -> ISize
-Init USize.toISize open R i
+Init USize.toISize open R@USize i
 Init USize.toNat open -> Nat
-Init USize.toNat open R n
-Init USize.toUInt16 open R a
-Init USize.toUInt32 open R a
-Init USize.toUInt64 open R a
+Init USize.toNat open R@USize n
+Init USize.toUInt16 open R@USize a
+Init USize.toUInt32 open R@USize a
+Init USize.toUInt64 open R@USize a
 Init USize.toUInt8 open -> UInt8
-Init USize.toUInt8 open R a
-Init USize.xor protected RD= a b
+Init USize.toUInt8 open R@USize a
+Init USize.xor protected RD@USize,USize= a b
 Init Union open names mk union
 Init Union.union open ddDD α self _ _
 Init Unit open names unit
@@ -5565,99 +5565,99 @@ Init Vector.Mem open names mk
 Init Vector.Perm open names of_toArray_perm
 Init Vector.Vector open names instRepr
 Init Vector.Vector protected names repr
-Init Vector.add open dddRD= α n _ xs ys
+Init Vector.add open dddRD@-,-,-,Vector,Vector= α n _ xs ys
 Init Vector.add open elements Vector
-Init Vector.all open ddRD α n xs p
-Init Vector.any open ddRD α n xs p
-Init Vector.append open dddRD= α n m xs ys
+Init Vector.all open ddRD@-,-,Vector,- α n xs p
+Init Vector.any open ddRD@-,-,Vector,- α n xs p
+Init Vector.append open dddRD@-,-,-,Vector,Vector= α n m xs ys
 Init Vector.append open elements Vector
 Init Vector.attach open -> Vector
-Init Vector.attachWith open ddRDP= α n xs P H
-Init Vector.back open ddpR n α _ xs
+Init Vector.attachWith open ddRDP@-,-,Vector,-,-= α n xs P H
+Init Vector.back open ddpR@-,-,-,Vector n α _ xs
 Init Vector.back! open access
 Init Vector.back? open -> Option
 Init Vector.back? open elements Option
-Init Vector.cast protected dddPR= n m α h xs
+Init Vector.cast protected dddPR@-,-,-,-,Vector= n m α h xs
 Init Vector.cast protected elements Vector
-Init Vector.drop open ddRD= α n xs i
+Init Vector.drop open ddRD@-,-,Vector,-= α n xs i
 Init Vector.drop open elements Vector
-Init Vector.eraseIdx open ddRDP/00001= α n xs i h
+Init Vector.eraseIdx open ddRDP/00001@-,-,Vector,-,-= α n xs i h
 Init Vector.eraseIdx open elements Vector
-Init Vector.eraseIdx! open ddRD= α n xs i
+Init Vector.eraseIdx! open ddRD@-,-,Vector,-= α n xs i
 Init Vector.eraseIdx! open elements Vector
-Init Vector.extract open ddRDD/00011= α n xs start stop
+Init Vector.extract open ddRDD/00011@-,-,Vector,-,-= α n xs start stop
 Init Vector.extract open elements Vector
 Init Vector.finRange protected D n
-Init Vector.find? open ddDR n α f as
+Init Vector.find? open ddDR@-,-,-,Vector n α f as
 Init Vector.find? open elements Option
-Init Vector.findRev? open ddDR n α f as
+Init Vector.findRev? open ddDR@-,-,-,Vector n α f as
 Init Vector.findRev? open elements Option
-Init Vector.flatMap open ddddRD= α n β m xs f
+Init Vector.flatMap open ddddRD@-,-,-,-,Vector,-= α n β m xs f
 Init Vector.flatten open -> Vector
-Init Vector.foldl open dddDDR β α n f b xs
-Init Vector.foldr open dddDDR α β n f b xs
-Init Vector.get open ddRD α n xs i
-Init Vector.getD open ddRDD α n xs i default
-Init Vector.head open ddpR n α _ xs
-Init Vector.insertIdx open ddRDDP/000001= α n xs i x h
+Init Vector.foldl open dddDDR@-,-,-,-,-,Vector β α n f b xs
+Init Vector.foldr open dddDDR@-,-,-,-,-,Vector α β n f b xs
+Init Vector.get open ddRD@-,-,Vector,Fin α n xs i
+Init Vector.getD open ddRDD@-,-,Vector,-,- α n xs i default
+Init Vector.head open ddpR@-,-,-,Vector n α _ xs
+Init Vector.insertIdx open ddRDDP/000001@-,-,Vector,-,-,-= α n xs i x h
 Init Vector.insertIdx open elements Vector
-Init Vector.insertIdx! open ddRDD= α n xs i x
+Init Vector.insertIdx! open ddRDD@-,-,Vector,-,-= α n xs i x
 Init Vector.insertIdx! open elements Vector
-Init Vector.leftpad open ddDDR= α m n a xs
+Init Vector.leftpad open ddDDR@-,-,-,-,Vector= α m n a xs
 Init Vector.leftpad open elements Vector
-Init Vector.map open dddDR= α β n f xs
+Init Vector.map open dddDR@-,-,-,-,Vector= α β n f xs
 Init Vector.mapFinIdxM open names map
-Init Vector.mapFinIdxM.map open dddddDDDDPD n α β m _ xs f i j inv ys
+Init Vector.mapFinIdxM.map open dddddDDDDPD@-,-,-,-,-,Vector,-,-,-,-,Vector n α β m _ xs f i j inv ys
 Init Vector.markLinear open -> Vector
 Init Vector.markLinear open elements Vector
 Init Vector.mk open ddDP α n toArray size_toArray
-Init Vector.modify open ddRDD= α n xs i f
+Init Vector.modify open ddRDD@-,-,Vector,-,-= α n xs i f
 Init Vector.modify open elements Vector
-Init Vector.mul open dddRD= α n _ xs ys
+Init Vector.mul open dddRD@-,-,-,Vector,Vector= α n _ xs ys
 Init Vector.mul open elements Vector
 Init Vector.neg open -> Vector
 Init Vector.neg open elements Vector
-Init Vector.pmap open ddddDRP= α β n P f xs H
-Init Vector.pmapImpl open ddddDRP= α β n P f xs H
+Init Vector.pmap open ddddDRP@-,-,-,-,-,Vector,-= α β n P f xs H
+Init Vector.pmapImpl open ddddDRP@-,-,-,-,-,Vector,-= α β n P f xs H
 Init Vector.pop open -> Vector
 Init Vector.pop open elements Vector
-Init Vector.push open ddRD= α n xs x
+Init Vector.push open ddRD@-,-,Vector,-= α n xs x
 Init Vector.push open elements Vector
 Init Vector.range open D n
 Init Vector.range' open DDD/001 start size step
-Init Vector.replace open dddRDD= α n _ xs a b
+Init Vector.replace open dddRDD@-,-,-,Vector,-,-= α n _ xs a b
 Init Vector.replace open elements Vector
 Init Vector.reverse open -> Vector
 Init Vector.reverse open elements Vector
-Init Vector.rightpad open ddDDR= α m n a xs
+Init Vector.rightpad open ddDDR@-,-,-,-,Vector= α m n a xs
 Init Vector.rightpad open elements Vector
-Init Vector.set open ddRDDP/000001= α n xs i x h
+Init Vector.set open ddRDDP/000001@-,-,Vector,-,-,-= α n xs i x h
 Init Vector.set open elements Vector
-Init Vector.set! open ddRDD= α n xs i x
+Init Vector.set! open ddRDD@-,-,Vector,-,-= α n xs i x
 Init Vector.set! open elements Vector
-Init Vector.setIfInBounds open ddRDD= α n xs i x
+Init Vector.setIfInBounds open ddRDD@-,-,Vector,-,-= α n xs i x
 Init Vector.setIfInBounds open elements Vector
-Init Vector.shrink open ddRD= α n xs i
+Init Vector.shrink open ddRD@-,-,Vector,-= α n xs i
 Init Vector.shrink open elements Vector
 Init Vector.size open -> Nat
-Init Vector.smul open ddddDR= α β n _ c xs
+Init Vector.smul open ddddDR@-,-,-,-,-,Vector= α β n _ c xs
 Init Vector.smul open elements Vector
-Init Vector.sub open dddRD= α n _ xs ys
+Init Vector.sub open dddRD@-,-,-,Vector,Vector= α n _ xs ys
 Init Vector.sub open elements Vector
-Init Vector.swap open ddRDDPP/0000011= α n xs i j hi hj
+Init Vector.swap open ddRDDPP/0000011@-,-,Vector,-,-,-,-= α n xs i j hi hj
 Init Vector.swap open elements Vector
-Init Vector.swapAt open ddRDDP/000001 α n xs i x hi
-Init Vector.swapIfInBounds open ddRDD= α n xs i j
+Init Vector.swapAt open ddRDDP/000001@-,-,Vector,-,-,- α n xs i x hi
+Init Vector.swapIfInBounds open ddRDD@-,-,Vector,-,-= α n xs i j
 Init Vector.swapIfInBounds open elements Vector
 Init Vector.tail open -> Vector
 Init Vector.tail open elements Vector
-Init Vector.take open ddRD= α n xs i
+Init Vector.take open ddRD@-,-,Vector,-= α n xs i
 Init Vector.take open elements Vector
 Init Vector.toArray open -> Array
 Init Vector.toArray open elements Array
 Init Vector.toList open -> List
 Init Vector.toList open elements List
-Init Vector.uget open ddRDP α n xs i h
+Init Vector.uget open ddRDP@-,-,Vector,USize,- α n xs i h
 Init Vector.unattach open -> Vector
 Init WeaklyLawfulMonadAttach open names mk
 Init WellFounded open names FixGraph extrinsicFix extrinsicFix₂ extrinsicFix₃ fix fixC fixF fixFC intro opaqueFix₃ partialExtrinsicFix partialExtrinsicFix₂ partialExtrinsicFix₃ recursion wrap
@@ -5685,10 +5685,10 @@ Init XorOp.xor open ddDD α self _ _
 Init Zero open names mk ofOfNat0 toOfNat0 zero
 Init _root_ open names Acc Add Alternative And AndOp AndThen Append Applicative Array BEq BaseIO Bind BitVec Bool BreakT ByteArray Char Coe CoeDep CoeFun CoeHTC CoeHTCT CoeHead CoeOTC CoeOut CoeSort CoeT CoeTC CoeTail Complement ContinueT Decidable DecidableEq DecidableLE DecidableLT DecidablePred DecidableRel Div Dvd Dyadic Dynamic EIO EST EStateM EarlyReturnT Empty EmptyCollection Eq EquivBEq Equivalence Erased Except ExceptCpsT ExceptT Exists False Fin Float Float32 FloatArray ForIn ForIn' ForInStep ForM Functor GetElem GetElem? HAdd HAnd HAndThen HAppend HDiv HEq HMod HMul HOr HOrElse HPow HSMul HShiftLeft HShiftRight HSub HXor HasEquiv HasSSubset HasSubset Hashable HomogeneousPow IO ISize Id Iff Inhabited Insert Int Int16 Int32 Int64 Int8 IntCast Inter Inv InvImage LE LT LawfulApplicative LawfulBEq LawfulFunctor LawfulGetElem LawfulHashable LawfulMonad LawfulMonadAttach LawfulMonadLift LawfulMonadLiftT LawfulSingleton List ListSlice MProd Max Membership Min Mod Monad MonadAttach MonadControl MonadControlT MonadEval MonadEvalT MonadExcept MonadExceptOf MonadFinally MonadFunctor MonadFunctorT MonadLift MonadLiftT MonadReader MonadReaderOf MonadShareCommon MonadState MonadStateOf MonadWithReader MonadWithReaderOf Mul Nat NatCast NatPow Ne NeZero Neg NonScalar Nonempty NonemptyType Not OfNat OfScientific One Option OptionT Or OrElse OrOp Ord Ordering PEmpty PLift PNonScalar PProd PSigma PSum PULift PUnit PartialEquivBEq Pow Prod Pure Quotient RandomGen Rat ReaderM ReaderT ReflBEq Repr ReprAtom ReprTuple SDiff SMul SSuperset ST STWorld Sep Seq SeqLeft SeqRight Setoid ShareCommonM ShareCommonT ShiftLeft ShiftRight Sigma Singleton SizeOf Squash StateCpsT StateM StateRefT' StateT StdGen Stream String Sub Subarray SubarrayIterator Subrelation Subsingleton Substring Subtype Sum Superset Task Thunk ToBool ToStream ToString Trans True TypeName TypeNameData UInt16 UInt32 UInt64 UInt8 ULift USize Union Unit Vector WeaklyLawfulMonadAttach WellFounded WellFoundedRelation XorOp Zero absurd addParenHeuristic allocprof andM autoParam beqOfOrd binderNameHint bne bool boolIfThenElse boolPredToPred boolRelToRel boolToProp boolToSort cast coeFunNotation coeNotation coeSortNotation compareLex compareOfLessAndBEq compareOfLessAndEq compareOn cond control controlAt dbgSleep dbgStackTrace dbgStackTraceIf dbgTrace dbgTraceIfShared dbgTraceVal decEq decPropToBool decidableGetElem? decidable_of_bool decidable_of_decidable_of_eq decidable_of_decidable_of_iff decidable_of_iff decidable_of_iff' dite eagerReduce emptyRelation emptyWf exists_prop_decidable flip forall_forall_prop_decidable forall_prop_decidable getModify getObjTagNat getThe guard hash64 hexDigitRepr id inferInstance inferInstanceAs inline instAddNat instCoeSubarrayArray instCoeT instDecidableEqOfLawfulBEq instForInOfForIn' instHAdd instHDiv instHMod instHMul instHPow instHSMul instHSub instLENat instLTNat instMulNat instNatPowNat instOfNat instOfNatNat instPowNat instSizeOfDefault instSubNat invImage isExclusiveUnsafe isScalarObj isValidChar ite iteInduction lcAny lcCase lcCaseDefault lcCases lcCast lcErased lcProof lcUnreachable lcUnusedSpec lcVoid leOfOrd letFun lexOrd liftExcept liftM liftOption listTreeLit ltOfOrd maxOfLe maxOn measure minOfLe minOn mixHash mixHash32 mkPanicMessage mkPanicMessageWithDecl mkRat mkStdGen modify modifyGetThe modifyThe monadFunctorRefl namedPattern noConfusionEnum noConfusionTypeEnum notM npowRec nsmulRec observing optParam optionCoe optional orM outOfBounds outParam panic panicCore panicWithPos panicWithPosWithDecl precArg precLead precMax precMin precMin1 prioDefault prioHigh prioLow prioMid propext ptrAddrUnsafe ptrEq ptrEqList randBool randNat rawNatLit readThe repeatM repr reprArg reprStr rfl runEST runST semiOutParam shareCommonM sizeOfWFRel sorryAx stdNext stdRange stdSplit strictAnd strictOr stx!_ stx_? subtypeCoe term!_ termDepIfThenElse termIfLet termIfThenElse termMax_prec termWithout_expected_type_ throwThe thunkCoe timeit toBoolUsing tryCatchThe tryFinally unexpandArrayEmpty unexpandEqNDRec unexpandEqRec unexpandExists unexpandGetElem unexpandGetElem! unexpandGetElem? unexpandIte unexpandListCons unexpandListNil unexpandListToArray unexpandMkArray0 unexpandMkArray1 unexpandMkArray2 unexpandMkArray3 unexpandMkArray4 unexpandMkArray5 unexpandMkArray6 unexpandMkArray7 unexpandMkArray8 unexpandPSigma unexpandProdMk unexpandSigma unexpandSubtype unexpandTSepArray unexpandTSyntax unexpandTSyntaxArray unexpandUnit unsafeBaseIO unsafeCast unsafeEIO unsafeIO wfParam withIsExclusive withIsExclusiveUnsafe withPtrAddr withPtrAddrUnsafe withPtrEq withPtrEqDecEq withPtrEqUnsafe withShareCommon withTheReader
 Init absurd open ddPP a b h₁ h₂
-Init addParenHeuristic open D s
+Init addParenHeuristic open D@String s
 Init bool open dddDDD β α _ f t b
 Init cast open ddPD α β h a
-Init dbgTraceIfShared open dDD α s a
+Init dbgTraceIfShared open dDD@-,String,- α s a
 Init dbgTraceVal open ddD α _ a
 Init decidable_of_bool open dDP a b h
 Init decidable_of_decidable_of_eq open dddP p q _ h
@@ -5696,7 +5696,7 @@ Init decidable_of_decidable_of_iff open dddP p q dp h
 Init decidable_of_iff open dDPd b a h _
 Init decidable_of_iff' open dDPd a b h _
 Init default protected names sizeOf
-Init hash64 open D u
+Init hash64 open D@UInt64 u
 Init hexDigitRepr open D n
 Init instBEqOption open names beq
 Init instDecidableEqDyadic open names decEq
@@ -5715,9 +5715,9 @@ Init instOfNat open d n
 Init instOfNatNat open D n
 Init instReprOrdering open names repr
 Init instReprSourceInfo open names repr
-Init isValidChar open D n
-Init mkPanicMessage open DDDD modName line col msg
-Init mkPanicMessageWithDecl open DDDDD modName declName line col msg
+Init isValidChar open D@UInt32 n
+Init mkPanicMessage open DDDD@String,-,-,String modName line col msg
+Init mkPanicMessageWithDecl open DDDDD@String,String,-,-,String modName declName line col msg
 Init mkRat open DD num den
 Init mkStdGen open D/1 s
 Init namedPattern open dDDP α x a h
@@ -11426,7 +11426,7 @@ Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.getKey open ddddRDP
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.getThenInsertIfNew? open ddddpRDD α β _ _ _ m a b
 Std.Data.DHashMap.Internal.Defs Std.DHashMap.Internal.Raw₀.modify open ddddpRDD= α β _ _ _ m a f
 Std.Data.DHashMap.Internal.Index Std.DHashMap.Internal open names mkIdx scrambleHash
-Std.Data.DHashMap.Internal.Index Std.DHashMap.Internal.mkIdx open DPD sz h hash
+Std.Data.DHashMap.Internal.Index Std.DHashMap.Internal.mkIdx open DPD@-,-,UInt64 sz h hash
 Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal open names bucket updateAllBuckets updateBucket withComputedSize
 Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.Raw₀ open names alterₘ consₘ containsₘ diffₘ eraseListₘ eraseₘ eraseₘaux filterMapₘ filterₘ get!ₘ get?ₘ getDₘ getEntry!ₘ getEntry?ₘ getEntryDₘ getEntryₘ getKey!ₘ getKey?ₘ getKeyDₘ getKeyₘ getₘ insertIfNewₘ insertListIfNewₘ insertListₘ insertₘ interSmallerFnₘ mapₘ modifyₘ replaceₘ unionₘ
 Std.Data.DHashMap.Internal.Model Std.DHashMap.Internal.Raw₀.Const open names alterₘ get!ₘ get?ₘ getDₘ getₘ insertListIfNewUnitₘ insertListₘ modifyₘ
@@ -12736,10 +12736,10 @@ Std.Http.Data.Body.Stream Std.Http.Response.Builder open names stream
 Std.Http.Data.Chunk Std.Http open names Chunk Trailer
 Std.Http.Data.Chunk Std.Http.Chunk open names ExtensionName ExtensionValue IsValidExtensionName IsValidExtensionValue data empty encodeSizeLine extensions insertExtension mk ofByteArray toString?
 Std.Http.Data.Chunk Std.Http.Chunk.ExtensionName open names mk ofString! ofString? value
-Std.Http.Data.Chunk Std.Http.Chunk.ExtensionName.mk open DP/01 value isValidExtensionName
+Std.Http.Data.Chunk Std.Http.Chunk.ExtensionName.mk open DP/01@String,- value isValidExtensionName
 Std.Http.Data.Chunk Std.Http.Chunk.ExtensionName.value open -> String
 Std.Http.Data.Chunk Std.Http.Chunk.ExtensionValue open names mk ofString! ofString? quote value
-Std.Http.Data.Chunk Std.Http.Chunk.ExtensionValue.mk open DP/01 value isValidExtensionValue
+Std.Http.Data.Chunk Std.Http.Chunk.ExtensionValue.mk open DP/01@String,- value isValidExtensionValue
 Std.Http.Data.Chunk Std.Http.Chunk.ExtensionValue.quote open -> String
 Std.Http.Data.Chunk Std.Http.Chunk.ExtensionValue.value open -> String
 Std.Http.Data.Chunk Std.Http.Chunk.data open -> ByteArray
@@ -12795,14 +12795,14 @@ Std.Http.Data.Headers.Bytes Std.Http.Internal.Bytes open names all allBetween al
 Std.Http.Data.Headers.Name Std.Http.Header open names IsValidHeaderName Name
 Std.Http.Data.Headers.Name Std.Http.Header.Name open names accept authorization connection contentEncoding contentLanguage contentLength contentLocation contentType cookie date expect host ifModifiedSince ifNoneMatch instBEq is keepAlive lastModified location mk ofAsciiBytes? ofString! ofString? origin proxyAuthenticate proxyAuthorization referer server setCookie toCanonical transferEncoding userAgent value wwwAuthenticate
 Std.Http.Data.Headers.Name Std.Http.Header.Name.instEncodeV11 open names go
-Std.Http.Data.Headers.Name Std.Http.Header.Name.mk open DPP/011 value isValidHeaderValue isLowerCase
+Std.Http.Data.Headers.Name Std.Http.Header.Name.mk open DPP/011@String,-,- value isValidHeaderValue isLowerCase
 Std.Http.Data.Headers.Name Std.Http.Header.Name.toCanonical open -> String
 Std.Http.Data.Headers.Name Std.Http.Header.Name.value open -> String
 Std.Http.Data.Headers.Name Std.Http.Header.instDecidableEqName open names decEq
 Std.Http.Data.Headers.Name Std.Http.Header.instReprName open names repr
 Std.Http.Data.Headers.Value Std.Http.Header open names IsValidHeaderValue Value
 Std.Http.Data.Headers.Value Std.Http.Header.Value open names is mk ofAsciiBytes? ofString! ofString? value
-Std.Http.Data.Headers.Value Std.Http.Header.Value.mk open DP/01 value isValidHeaderValue
+Std.Http.Data.Headers.Value Std.Http.Header.Value.mk open DP/01@String,- value isValidHeaderValue
 Std.Http.Data.Headers.Value Std.Http.Header.Value.value open -> String
 Std.Http.Data.Headers.Value Std.Http.Header.instBEqValue open names beq
 Std.Http.Data.Headers.Value Std.Http.Header.instDecidableEqValue open names decEq
@@ -12825,7 +12825,7 @@ Std.Http.Data.Response Std.Http.Response.Head.headers open -> Std.Http.Headers
 Std.Http.Data.Response Std.Http.Response.instReprHead open names repr
 Std.Http.Data.Status Std.Http open names CustomStatus IsValidReasonPhrase Status isKnownStatusCode
 Std.Http.Data.Status Std.Http.CustomStatus open names code mk ofCodeAndPhrase? phrase
-Std.Http.Data.Status Std.Http.CustomStatus.mk open DDPPP/00111 code phrase validReasonPhrase validCode validUnknown
+Std.Http.Data.Status Std.Http.CustomStatus.mk open DDPPP/00111@UInt16,String,-,-,- code phrase validReasonPhrase validCode validUnknown
 Std.Http.Data.Status Std.Http.CustomStatus.phrase open -> String
 Std.Http.Data.Status Std.Http.Status open names accepted alreadyReported badGateway badRequest conflict continue created earlyHints expectationFailed failedDependency forbidden found gatewayTimeout gone httpVersionNotSupported imATeapot imUsed insufficientStorage internalServerError isClientError isError isInformational isInterim isRedirection isServerError isSuccess lengthRequired locked loopDetected methodNotAllowed misdirectedRequest movedPermanently multiStatus multipleChoices networkAuthenticationRequired noContent nonAuthoritativeInformation notAcceptable notExtended notFound notImplemented notModified ofCode ok other partialContent payloadTooLarge paymentRequired permanentRedirect preconditionFailed preconditionRequired processing proxyAuthenticationRequired rangeNotSatisfiable reasonPhrase requestHeaderFieldsTooLarge requestTimeout resetContent seeOther serviceUnavailable switchingProtocols temporaryRedirect toCode tooEarly tooManyRequests unauthorized unavailableForLegalReasons unprocessableEntity unsupportedMediaType unused upgradeRequired uriTooLong useProxy variantAlsoNegotiates
 Std.Http.Data.Status Std.Http.Status.reasonPhrase open -> String
@@ -12952,8 +12952,8 @@ Std.Http.Internal.MultiMap Std.Internal.MultiMap.toList open -> List
 Std.Http.Internal.MultiMap Std.Internal.instReprMultiMap open names repr
 Std.Http.Internal.String Std.Http.Internal open names isFieldValue isFieldValueImpl isToken isTokenImpl ofAsciiBytes quoteCore quoteHttpString quoteHttpString! quoteHttpString? unquoteHttpString?
 Std.Http.Internal.String Std.Http.Internal.ofAsciiBytes open DP b h
-Std.Http.Internal.String Std.Http.Internal.quoteCore open DP c h₀
-Std.Http.Internal.String Std.Http.Internal.quoteHttpString open DP s h
+Std.Http.Internal.String Std.Http.Internal.quoteCore open DP@Char,- c h₀
+Std.Http.Internal.String Std.Http.Internal.quoteHttpString open DP@String,- s h
 Std.Http.Protocol.H1 Std.Http.Protocol.H1 open names Machine PulledChunk StepResult
 Std.Http.Protocol.H1 Std.Http.Protocol.H1.Machine open names abandonOutgoingBody awaitsContinue bodyBytesRead bufferedInputBytes canContinue canPullBody canPullBodyNow closeReader closeWithError closeWriter config date drainBody error events exhausted failed feed halted hasBufferedInput hasPendingEvents isReaderAwaitingContinue isReaderClosed isReaderComplete isReadingBody isWaitingMessage isWritingBody keepAlive mk needsInput noMoreInput outgoingBodySupplied peerWillNotReadBody processRead processWrite progress pullBody pullBodyStalled reader readerRank request response run send sendData sendRequest sendResponse setKnownSize shouldFlush shutdown step suppressOutgoingBody takeEvents takeOutput userClosedBody writer
 Std.Http.Protocol.H1 Std.Http.Protocol.H1.Machine.bodyBytesRead open -> Nat
@@ -13193,7 +13193,7 @@ Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Ref.gate open -> Nat
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Ref.mk open ddddDDP α _ _ aig gate invert hgate
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.Ref.not open -> Std.Internal.Sat.AIG.Ref
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.RefVec open names mk refs
-Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.RefVec.mk open dddddDP α _ _ aig w refs hrefs
+Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.RefVec.mk open dddddDP@-,-,-,-,-,Vector,- α _ _ aig w refs hrefs
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.RefVec.refs open -> Vector
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.RefVecEntry open names aig mk vec
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.RefVecEntry.aig open -> Std.Internal.Sat.AIG
@@ -13219,7 +13219,7 @@ Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.instReprDecl open names repr
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.instReprFanin open names repr
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.mk open dddDDPPP α _ _ decls cache hdag hzero hconst
 Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.toGraphviz open names go invEdgeStyle toGraphvizString
-Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.toGraphviz.go open ddddDDPDP α _ _ _ acc decls hinv idx hidx
+Std.Internal.Sat.AIG.Basic Std.Internal.Sat.AIG.toGraphviz.go open ddddDDPDP@-,-,-,-,String,-,-,-,- α _ _ _ acc decls hinv idx hidx
 Std.Internal.Sat.AIG.CNF Std.Internal.Sat.AIG open names toCNF toCNF'
 Std.Internal.Sat.AIG.CNF Std.Internal.Sat.AIG.toCNF open names Cache State
 Std.Internal.Sat.AIG.CNF Std.Internal.Sat.AIG.toCNF.Cache open names Inv marks mk
@@ -13477,7 +13477,7 @@ Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Carry Std.Tactic.BVDecide.BVExp
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Carry Std.Tactic.BVDecide.BVExpr.bitblast.mkOverflowBit open names go
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Const Std.Tactic.BVDecide.BVExpr.bitblast open names blastConst
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Const Std.Tactic.BVDecide.BVExpr.bitblast.blastConst open names go
-Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Const Std.Tactic.BVDecide.BVExpr.bitblast.blastConst.go open ddddDDDDP α _ _ w aig val curr s hcurr
+Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Const Std.Tactic.BVDecide.BVExpr.bitblast.blastConst.go open ddddDDDDP@-,-,-,-,-,BitVec,-,-,- α _ _ w aig val curr s hcurr
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Expr Std.Tactic.BVDecide.BVExpr open names Cache Return WithCache bitblast
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Expr Std.Tactic.BVDecide.BVExpr.Cache open names Key cast empty get? insert map mk
 Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Expr Std.Tactic.BVDecide.BVExpr.Cache.Key open names expr mk w
@@ -13890,7 +13890,7 @@ Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.mod open ddRDP= n num bou
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.mul_neg open ddRDP= n m bounded num h
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.mul_pos open ddRDP= n m bounded num h
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.neg open -> Std.Time.Internal.Bounded.LE
-Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.ofFin' open ddDP hi lo fin h
+Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.ofFin' open ddDP@-,-,Fin,- hi lo fin h
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.ofNat open dDP hi val h
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.ofNat' open ddDP lo hi val h
 Std.Time.Internal.Bounded Std.Time.Internal.Bounded.LE.ofNatWrapping open ddDP lo hi val h
@@ -13908,7 +13908,7 @@ Std.Time.Internal.Bounded Std.Time.Internal.Bounded.mk open dddDP lo hi rel val 
 Std.Time.Internal.UnitVal Std.Time.Internal open names UnitVal
 Std.Time.Internal.UnitVal Std.Time.Internal.UnitVal open names abs add cast convert div ediv instAdd instLT instNeg instRepr instSub mul ofInt ofNat sub tdiv toInt val
 Std.Time.Internal.UnitVal Std.Time.Internal.UnitVal.abs open -> Std.Time.Internal.UnitVal
-Std.Time.Internal.UnitVal Std.Time.Internal.UnitVal.cast open ddPR= a b _ x
+Std.Time.Internal.UnitVal Std.Time.Internal.UnitVal.cast open ddPR@Rat,Rat,-,-= a b _ x
 Std.Time.Internal.UnitVal Std.Time.Internal.UnitVal.convert open -> Std.Time.Internal.UnitVal
 Std.Time.Internal.UnitVal Std.Time.Internal.UnitVal.toInt open -> Int
 Std.Time.Internal.UnitVal Std.Time.Internal.UnitVal.val open -> Int

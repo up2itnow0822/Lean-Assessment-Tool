@@ -7,6 +7,7 @@ from dataclasses import dataclass, field, replace
 from itertools import chain, pairwise
 from typing import Protocol
 
+from .constructor_types import parameter_type
 from .domain_names import (
     DOMAIN_LIMIT,
     Earlier,
@@ -25,7 +26,6 @@ from .input_roles import (
     domain_dependencies,
     function_inputs,
     input_domain,
-    input_shape,
     named_inputs,
     with_default,
 )
@@ -386,8 +386,7 @@ class _Binders:
         domain, optional = input_domain(self.scope, domain, self.local)
         self.infer(domain)
         self.scope.infer_proposition(domain, self.local)
-        proof = self.scope.role(domain, self.local)
-        shape = input_shape(self.scope, domain, self.local) if proof is False else None
+        proof, shape = parameter_type(self.scope, domain, self.local)
         receiver = not implicit and _receiver_type(domain, self.owner, self.scope)
         decl = self.scope.binding(domain, self.local) if domain else Declaration(False)
         default = assigned or optional

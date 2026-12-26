@@ -3,12 +3,13 @@
 from collections.abc import Callable
 
 from .identifiers import canonical, components
+from .mapped_wrappers import unwrapped
 from .model import Token
-from .names import Parameter, Shape
+from .names import FieldType, Parameter, Shape
 from .records import Projection
 from .sequence_literals import opener
 from .syntax import outer_indices
-from .type_terms import group_indices
+from .type_terms import group_indices, lambda_arrow
 from .value_scope import literal_type
 
 
@@ -38,22 +39,99 @@ def resolve_path(
     return slot
 
 
-def project_elements(n: Projection, i: int, end: int, sequence: tuple[str, Shape]) -> None:
+def resolve_type(n: Projection, ref: FieldType) -> Shape | None:
+    if isinstance(ref, Shape):
+        return ref
+    return n.props.shape(ref) if ref else None
+
+
+def _supply(n: Projection, start: int, end: int, part: list[Token], shape: Shape) -> bool:
+    """A wrapper must pass one contiguous original operand to its result."""
+    if not part or len(part) >= end - start:
+        return False
+    pos = next((k for k in range(start, end) if n.tokens[k] is part[0]), end)
+    if pos + len(part) > end or n.tokens[pos + len(part) - 1] is not part[-1]:
+        return False
+    n.argument(pos, pos + len(part), False, shape)
+    return True
+
+
+def _wrapper(n: Projection, first: int, end: int, shape: Shape) -> bool:
+    if not 1 < end - first <= 512:
+        return False
+    t = n.tokens
+    scope = n.scope_at(first)
+    term = t[first:end]
+    # Some syntax such as `.some` is resolved by the expected type. Ordinary
+    # identifiers can instead select a local function with unrelated inputs.
+    env = n.visible_types(term, first)
+    if value := scope._identity(term, env):
+        return _supply(n, first, end, value, shape)
+    if not shape.sequence:
+        return False
+    owner, field = shape.sequence
+    element = resolve_type(n, field)
+    if not element:
+        return False
+    values = unwrapped(scope, env, term, owner)
+    return len(values) == 1 and _supply(n, first, end, values[0], element)
+
+
+def _sequence(n: Projection, i: int, end: int, sequence: tuple[str, FieldType]) -> bool:
     """The element shape is local to each complete literal element."""
-    name, shape = sequence
-    if name == "Option":
-        if n.tokens[i].value in {"some", "Option.some", "_root_.Option.some"}:
-            n.argument(i + 1, end, False, shape)
-        return
+    name, ref = sequence
+    shape = resolve_type(n, ref)
+    if not shape:
+        return False
+    if i and n.tokens[i - 1].value == "return":
+        n.argument(i, end, False, shape)
+        return True
     bracket = opener(n.tokens, i)
     if bracket >= end or n.tokens[bracket].value != "[" or n.pairs.get(bracket) != end - 1:
-        return
+        return False
     marker = n.tokens[i].value if i < bracket else ""
     owner = literal_type(n.scope_at(i), marker)
     if not owner or owner.receiver_type != "_root_." + name:
-        return
-    start = bracket + 1
-    for j in group_indices(n.tokens, n.pairs, start, end - 1) + [end - 1]:
-        if j == end - 1 or n.tokens[j].value == ",":
+        return False
+    _elements(n, bracket + 1, end - 1, shape)
+    return True
+
+
+def _elements(n: Projection, start: int, stop: int, shape: Shape) -> None:
+    for j in group_indices(n.tokens, n.pairs, start, stop) + [stop]:
+        if j == stop or n.tokens[j].value == ",":
             n.argument(start, j, False, shape)
             start = j + 1
+
+
+def _pair(n: Projection, i: int, end: int, shape: Shape) -> None:
+    """A product with three or more entries associates to the right."""
+    start = i + 1
+    current: Shape | None = shape
+    for k in group_indices(n.tokens, n.pairs, start, end - 1):
+        if n.tokens[k].value != ",":
+            continue
+        if not current or not current.product:
+            return
+        left, right = current.field_types
+        n.argument(start, k, False, resolve_type(n, left))
+        current = resolve_type(n, right)
+        start = k + 1
+    if start != i + 1:
+        n.argument(start, end - 1, False, current)
+
+
+def project_elements(n: Projection, i: int, end: int, shape: Shape) -> None:
+    word = n.tokens[i].value
+    if shape.sequence and _sequence(n, i, end, shape.sequence):
+        return
+    if word == "(" and n.pairs.get(i) == end - 1:
+        if shape.product:
+            _pair(n, i, end, shape)
+        return
+    if shape.callback and word in {"fun", "λ"}:
+        if offset := lambda_arrow(n.tokens[i + 1 : min(i + 97, end)]):
+            n.argument(i + offset + 2, end, False, resolve_type(n, shape.callback))
+        return
+    if word not in {"if", "bif", "by", "match", "let", "fun", "λ", "do", "show", "return"}:
+        _wrapper(n, i, end, shape)

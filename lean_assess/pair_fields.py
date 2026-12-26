@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from .init_shapes import BUILTINS
-from .input_roles import written_carrier
+from .constructor_types import written_carrier
+from .library import BUILTINS
 from .model import Token
 from .names import Exports
 from .prop_types import PropNames

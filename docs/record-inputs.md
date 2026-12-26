@@ -66,4 +66,17 @@ first check and repeat the trusted scan with `--bundle wrong-count`.
 Expect **COR011** on line 13. A source-only scan can locate both checks.
 It never runs them.
 
+## Store a delivery for later
+
+Start a fresh file with the `Delivery` structure above. Add this line.
+
+    def pending : Option Delivery := .some ⟨(by exact sorry), (by exact sorry)⟩
+
+Scan the file and inspect `pending`. The first blank is still a parcel
+count. Replacing `.some` with `Option.some` should leave the error on
+that same blank. Replace the pair of blanks with `⟨5, True.intro⟩`.
+Append `#guard (pending.map Delivery.parcels).getD 0 == 5` and run
+the trusted check on your own example. It checks what a caller receives
+after opening the option.
+
 [Return to the Programs guide](programs.md) · [How scoring works](guide.md#understand-the-scores)

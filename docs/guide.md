@@ -239,6 +239,14 @@ enclosing result. The reader follows the input of a known call through
 the branches. It can also use an explicit type or a named record update.
 For `{h : True // True}` both fields are proofs. For `{n : Nat // True}`
 the first field is a number.
+
+Inside a list, optional value or pair, the expected type of each member
+can identify the fields of an anonymous constructor. For example, in
+`[4, 7].get ⟨0, by decide⟩` the index stores a number and a proof of
+the bound. Only the number contributes to the assessment. A local
+function named `some` can have different inputs from `Option.some`.
+The reader uses a visible local declaration first.
+
 An unrecognized field type can leave an uncertain region in the report.
 Inspect these regions before using a score to make a decision.
 
@@ -248,6 +256,11 @@ also recognizes nested constructors for fixed-width integers and direct
 elements of standard list, array and vector literals. Custom notation can
 change their meaning. Method detection is limited to
 [known receivers and supported function inputs](function-inputs.md).
+A getter can return a function. In `xs.head h n`, `h` proves the list
+has an element and `n` is an input to that element. A method on
+`(xs.head h n)` may have different arguments from a method on `(xs.head h)`.
+A generic mapper, coercion or imported alias outside the visible
+signatures can leave the method unresolved.
 
 An unparenthesized lambda used as a predicate argument, for example in a
 `GetElem` instance, does not by itself turn an implementation into a proof.

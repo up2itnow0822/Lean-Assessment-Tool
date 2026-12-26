@@ -27,6 +27,10 @@
   standard appends, empty alternatives and grouped method calls.
   Keep amounts visible when a method takes a default proof. Distinguish
   local versions of `List.map` from the standard operation in a pipeline.
+- Track the type of a function through lookups and maps, including
+  aliases with different methods. Preserve field order inside options,
+  pairs, collection elements and callbacks. Check the index supplied
+  to `List.get` while excluding its bounds proof.
 - Follow a selected function's proof and program arguments through
   named types, list and array operations, and option lookups. Keep
   missing amounts visible inside callbacks and simple tactic wrappers.

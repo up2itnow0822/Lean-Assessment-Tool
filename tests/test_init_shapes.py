@@ -39,6 +39,14 @@ def numbers():
         "def fare : Rat := ⟨◇, 1, ◆, ◆⟩",
         "def price : Rat := { den := ◇, num := 1, reduced := ◆, den_nz := ◆ }",
         "def charge : BitVec 8 := ⟨⟨◇, ◆⟩⟩",
+        "def fifth := [0, 1, 2, 3, 8].get ⟨◇, ◆⟩",
+        "def pick := List.get [0, 1, 2, 3, 8] {val := ◇, isLt := ◆}",
+        "def choice := Vector.get #v[0, 1, 2, 3, 8] ⟨◇, ◆⟩",
+        "def byte := UInt8.ofFin ⟨◇, ◆⟩",
+        "def bits : BitVec 8 := BitVec.ofFin ⟨◇, ◆⟩",
+        "def offset := UInt8.add ⟨⟨⟨◇, ◆⟩⟩⟩ 1",
+        "def wrap : Fin 7 := Fin.add ⟨◇, ◆⟩ ⟨◇, ◆⟩",
+        "def position (i : Fin (List.get [0, 1, 2, 3, 8] ⟨◇, ◆⟩)) := i.val",
         "def total := unpack ⟨#[◇], ◆⟩ ⟨◇, 1, ◆, ◆⟩ ⟨⟨◇, ◆⟩⟩",
         "def foreignTotal := unpack {toArray := #[◇], size_toArray := ◆}",
         "  {num := ◇, den := 1, den_nz := ◆, reduced := ◆} {toFin := ⟨◇, ◆⟩}",
@@ -54,6 +62,8 @@ def numbers():
             "  r : True",
             "  iseqv : Nat",
             "def localRow : Setoid := { r := ◆, iseqv := ◇ }",
+            "def List.get (_ : Unit) (s : Setoid) := s.iseqv",
+            "def own := List.get () ⟨◆, ◇⟩",
             "end Local",
         ]
     )
@@ -66,6 +76,10 @@ CHECKS = """#guard row.toArray == #[4]
 #guard fare.den == 1
 #guard price.den == 4
 #guard charge.toNat == 4
+#guard fifth == 8 && pick == 8 && choice == 8
+#guard byte.toNat == 4 && bits.toNat == 4 && offset.toNat == 5
+#guard wrap.val == 1 && position ⟨5, by decide⟩ == 5
+#guard Local.own == 4
 #guard accepted && nested
 #guard Local.localRow.iseqv == 4
 #guard total == 9
@@ -94,10 +108,10 @@ class InitShapes(unittest.TestCase):
     def verify(self, read):
         draft, repaired = samples()
         expected = expected_sites(draft)
-        self.assertEqual(len(expected), 21)
+        self.assertEqual(len(expected), 31)
         clean = read(repaired)
         self.assertEqual(locations(clean), [])
-        self.assertEqual(clean["summary"]["checks"], 11)
+        self.assertEqual(clean["summary"]["checks"], 15)
         result = read(draft, clean)
         self.assertEqual(locations(result), expected)
         self.assertEqual(result["summary"]["uncertain_regions"], 0)

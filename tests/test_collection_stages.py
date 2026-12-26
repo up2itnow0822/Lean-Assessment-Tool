@@ -66,6 +66,35 @@ def shadowed():
         yield f"{body} |>.map", flipped, False
 
 
+def nested():
+    for expr in (
+        "route |>.swapped |> List.map id",
+        "route.swapped.map id",
+        "(route.map swap) |> List.map id",
+        "(id (List.map swap)) route",
+        "let map := List.map swap; map route",
+        "let xs := route.swapped; xs.map id",
+        "[localFare] |>.map swap",
+        "route.filterMap (fun f => .some (swap f))",
+        "route.flatMap (fun f => [f].map swap)",
+        "route.flatMap (fun f => [f] |>.map swap)",
+        "(catalog 1).map swap |> List.map id",
+    ):
+        yield expr, "sum"
+    for expr in (
+        "rate.bind (fun f => some f |>.map swap)",
+        "rate.bind (fun f => .some (swap f))",
+        "rate.map swap |>.map id",
+    ):
+        yield expr, "getD 0"
+    for expr in (
+        "batch |> Array.map swap",
+        "batch.filterMap (fun f => .some (swap f))",
+        "batch.flatMap (fun f => #[swap f])",
+    ):
+        yield expr, "toList.sum"
+
+
 def batch():
     lines: list[str] = [*START.splitlines()]
     expected = []
@@ -90,6 +119,13 @@ def batch():
         name = f"Daily.fare{i}" if i >= len(standard) else f"fare{i}"
         guards.append(f"#guard {name} == 9")
     lines.append("end Daily")
+    for i, (expr, final) in enumerate(nested()):
+        term = f"(({expr}).map (fun f => f {VALUE} {PROOF})).{final}"
+        lines.append(f"def nestedFare{i} : Nat := {term}")
+        lines.append(f"def nestedSeat{i} (pos : Fin ({term})) := pos.val")
+        for j in range(len(lines) - 1, len(lines) + 1):
+            expected.append((j, lines[j - 1].index(VALUE) + VALUE.index("sorry") + 1))
+        guards.append(f"#guard nestedFare{i} == 9")
     text = "\n".join(lines) + "\n"
     fixed = text.replace(PROOF, "True.intro").replace(VALUE, "6")
     return text, expected, fixed + "\n".join(guards) + "\n"
@@ -98,10 +134,10 @@ def batch():
 class StageInputs(unittest.TestCase):
     def check(self, reader):
         text, expected, fixed = batch()
-        self.assertEqual(len(expected), 64)
+        self.assertEqual(len(expected), 98)
         ok = reader(fixed)
         self.assertTrue(gate(ok, fail_on="error")["passed"])
-        self.assertEqual(ok["summary"]["checks"], 39)
+        self.assertEqual(ok["summary"]["checks"], 56)
         result = reader(text, baseline=ok)
         self.assertEqual(locations(result), expected)
         self.assertFalse(gate(result, fail_on="error")["passed"])

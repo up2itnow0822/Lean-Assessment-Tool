@@ -25,11 +25,18 @@ class Shape:
     fields: tuple[tuple[str, bool | None], ...]
     implicits: tuple[str, ...] = ()
     constructor: str | None = "mk"
-    field_types: tuple[str, ...] = ()
+    # A nominal leaf is a qualified name. Only syntax within the written
+    # type expands inline, so a record never embeds its whole ancestry.
+    field_types: tuple[FieldType, ...] = ()
     named: Shape | None = None
-    sequence: tuple[str, Shape] | None = None
+    sequence: tuple[str, FieldType] | None = None
+    product: bool = False
+    callback: FieldType = ""
     # Pre-projection types of fields in scope when a structure is extended.
     domains: tuple[tuple[str, Declaration], ...] = ()
+
+
+FieldType = str | Shape
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,7 +157,9 @@ def _element_type(receiver: Declaration, member: Declaration) -> Declaration:
         and any(p.receiver for p in member.inputs)
         and all(p.receiver or p.implicit or p.defaulted is True for p in member.inputs)
     ):
-        item = Declaration(False, inputs=member.result_element_inputs)
+        item = Declaration(
+            False, inputs=member.result_element_inputs, receiver_type=member.element_type
+        )
         return replace(member, components=(item,))
     return member
 

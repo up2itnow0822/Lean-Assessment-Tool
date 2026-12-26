@@ -13,7 +13,9 @@ and D an ordinary value. An elements row identifies a method whose
 result has exactly the receiver's element type, even when the collection
 type changes. Lowercase
 marks inferred arguments which @ makes positional. An optional bit mask after
-/ records defaulted arguments in the same order. A final = marks a method
+/ records defaulted arguments in the same order. When present, the comma-separated
+suffix after @ lists direct constructor types for those positions. A dash means
+no layout was recorded. A final = marks a method
 that returns the same type constructor as its receiver. An underscore means
 Lean did not give the parameter a usable source name. A row with an arrow
 is a unary method whose result type has methods requiring proofs. A method
@@ -35,6 +37,7 @@ private def accessors : List String :=
 
 private structure Signature where
   roles : String
+  layouts : Array String
   labels : Array String
   result : Option Name
   knownInputs : Bool
@@ -43,6 +46,14 @@ private structure Signature where
 private def scalarTypes : List Name :=
   [`Nat, `Int, `Fin, `BitVec, `Bool, `Char, `String, `Float, `Float32,
     `UInt8, `UInt16, `UInt32, `UInt64, `USize, `Int8, `Int16, `Int32, `Int64, `ISize]
+
+-- Only records with fixed proof positions, including the integer wrappers.
+-- Subtype needs the role of its carrier, so the head alone cannot determine it.
+private def layout (type : Expr) : String := Id.run do
+  let some name := type.cleanupAnnotations.getAppFn.constName? | return "-"
+  if [`Fin, `Char, `Rat, `String, `Vector, `BitVec, `UInt8, `UInt16, `UInt32, `UInt64, `USize,
+      `Int8, `Int16, `Int32, `Int64, `ISize].contains name then return name.toString
+  return "-"
 
 private def collectionCall (name : Name) : Bool :=
   [`List.get, `Vector.get, `Array.get].contains name ||
@@ -64,10 +75,12 @@ private def describe (name : Name) (args : Array Expr) (result : Expr) : MetaM S
   let mut dataResult := result.isFVar
   let mut slots := ""
   let mut defaults := ""
+  let mut layouts := #[]
   let mut names := #[]
   let mut elements := none
   for x in args do
     let slot ← x.fvarId!.getDecl
+    layouts := layouts.push (layout slot.type)
     unless slot.type.cleanupAnnotations.getAppFn.constName?.any scalarTypes.contains do
       scalarInputs := false
     if dataResult && slot.type.cleanupAnnotations == result then
@@ -88,7 +101,7 @@ private def describe (name : Name) (args : Array Expr) (result : Expr) : MetaM S
     defaults := defaults.push (if slot.type.isOptParam || slot.type.isAutoParam then '1' else '0')
     names := names.push (if readable slot.userName then slot.userName.toString else "_")
   if defaults.contains '1' then slots := slots ++ "/" ++ defaults
-  return ⟨slots, names, result.cleanupAnnotations.getAppFn.constName?,
+  return ⟨slots, layouts, names, result.cleanupAnnotations.getAppFn.constName?,
     scalarInputs || (returnsInput && dataResult), elements⟩
 
 private def publicName (n : Name) (info : ConstantInfo) : Bool := Id.run do
@@ -155,7 +168,9 @@ private def collect : MetaM Unit := do
         (sig.elements.isSome && !unary))) then
       let labels := String.intercalate " " sig.labels.toList
       let same := sig.roles.contains 'R' && sig.result == some name.getPrefix
-      let roles := if same then sig.roles.push '=' else sig.roles
+      let fields := if sig.layouts.all (· == "-") then ""
+        else "@" ++ String.intercalate "," sig.layouts.toList
+      let roles := sig.roles ++ fields ++ (if same then "=" else "")
       rows := rows.push s!"{provider} {name} {visibility} {roles} {labels}"
       modules := modules.insert provider
       if hasProof && sig.roles.contains 'R' then owners := owners.insert name.getPrefix

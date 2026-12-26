@@ -136,11 +136,20 @@ class LocalTypes(Captures):
             if token.kind != "ident" or token.value in KEYWORDS:
                 continue
             name = canonical(token.value)
-            if name in needed and (limits := self._local(i)):
+            if name in needed and not self._pattern_head(i) and (limits := self._local(i)):
                 first, end = limits
                 starts.setdefault(max(first, i + 1), []).append((name, end, i))
             needed.add(first_component(name))
         return starts
+
+    def _pattern_head(self, i: int) -> bool:
+        """In `| some item =>`, only item binds a name for use in the branch."""
+        return (
+            i + 1 < len(self.t)
+            and (self._word(i - 1) == "|" or self._word(i - 2) == "|" and self._word(i - 1) == ".")
+            and self.t[i + 1].kind == "ident"
+            and self._word(i + 1) not in KEYWORDS
+        )
 
     @cached_property
     def uses(self) -> dict[int, int]:

@@ -290,9 +290,9 @@ class DirectCalls(FunctionValues):
             start = i + int(self._word(i) in {"<|", "$"})
             stop = self._operand(start, end, indent)
             if param.proof is not None and start < stop:
-                self.n.argument(start, stop, param.proof)
+                self.n.argument(start, stop, param.proof, param.shape)
         else:
-            self._forwarded(first, left, i, param.proof, False)
+            self._forwarded(first, left, i, param, False)
 
     def _outer_count(self, first: int, left: int, i: int, end: int, needed: int) -> bool:
         """Count arguments outside (@f x), including one trailing pipe or tactic."""

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .atoms import atom_end
 from .local_scopes import LocalScopes
+from .names import Parameter
 from .names import Signature as Signature
 from .records import Projection
 from .recursive_layout import Scope
@@ -127,9 +128,7 @@ class Applications(LocalScopes):
             stop += 1
         self.n.hide(start, stop)
 
-    def _forwarded(
-        self, first: int, left: int, right: int, proof: bool | None, proves: bool
-    ) -> None:
+    def _forwarded(self, first: int, left: int, right: int, param: Parameter, proves: bool) -> None:
         pipe = left - 1
         # In |> .update x, dot notation already supplied the object.
         # An omitted proof default cannot consume the receiver again.
@@ -138,8 +137,8 @@ class Applications(LocalScopes):
         start = self._left_operand(first, pipe)
         if proves and start < pipe:
             self._proof_call(start, right)
-        elif proof is not None:
-            self.n.argument(start, pipe, proof)
+        elif param.proof is not None:
+            self.n.argument(start, pipe, param.proof, param.shape)
 
     def _new_line(self, i: int, line: int, indent: int) -> bool:
         t = self.t[i]
@@ -166,7 +165,7 @@ class Applications(LocalScopes):
             last = pipe or self._word(i) == "do"
             stop = self._operand(i, end, indent) if last else self._limit(i, end)
             if i == stop or self._new_line(i, head.line, indent):
-                self._forwarded(first, left, right, proof, signature.proves)
+                self._forwarded(first, left, right, param, signature.proves)
                 return
             if signature.proves:
                 self._proof_call(left, stop)

@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from typing import Protocol
 
 from .call_groups import ArgumentTarget
+from .constructor_types import field_type
 from .domain_names import TypeScopes
 from .identifiers import KEYWORDS, canonical, first_component
 from .input_roles import (
@@ -14,13 +15,12 @@ from .input_roles import (
     arrow_groups,
     binder_fields,
     function_inputs,
-    input_shape,
     lambda_binders,
     local_inputs,
 )
 from .lexer import CLOSE
 from .model import Token
-from .names import Arity, Declaration, Exports, PatternFields, Record, Shape
+from .names import Arity, Declaration, Exports, FieldType, PatternFields, Record, Shape
 from .parent_fields import Parent, bindings, extended_shape, member_domain, parent_fields
 from .prop_types import PropNames
 from .specialization import arity
@@ -125,7 +125,7 @@ class Member:
     declaration: Declaration
     role: bool | None
     value: int
-    owner: str
+    owner: FieldType
 
     @property
     def proof(self) -> bool:
@@ -159,12 +159,6 @@ def _field_type(
     return decl, props.role(typ, local)
 
 
-def _field_record(decl: Declaration, typ: list[Token], params: Exports, props: PropNames) -> str:
-    if decl.receiver_type.startswith("_root_.") and input_shape(props, typ, params):
-        return decl.receiver_type
-    return ""
-
-
 def _member(t: list[Token], params: Exports, props: PropNames) -> Member | None:
     if len(t) < 3 or t[0].kind != "ident":
         return None
@@ -180,7 +174,7 @@ def _member(t: list[Token], params: Exports, props: PropNames) -> Member | None:
     typ = t[colon + 1 : end]
     decl, role = _field_type(t[1:colon], typ, params, props)
     # Keep nominal types instead of recursively copying entire record layouts.
-    owner = _field_record(decl, typ, params, props) if colon == 1 and not role else ""
+    owner = field_type(props, typ, params) if colon == 1 and not role else ""
     return Member(canonical(t[0].value), decl, False if owner else role, end + 1, owner)
 
 

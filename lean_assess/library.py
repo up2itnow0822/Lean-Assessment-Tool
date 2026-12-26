@@ -6,7 +6,8 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .identifiers import parent_name
-from .names import Declaration, Exports, Parameter
+from .init_shapes import attach_layouts
+from .names import Declaration, Exports, Parameter, Shape
 
 
 @dataclass(slots=True)
@@ -17,6 +18,7 @@ class Library:
     modules: dict[str, int] = field(default_factory=dict)
     symbols: dict[str, int] = field(default_factory=dict)
     protected: set[str] = field(default_factory=set)
+    builtins: dict[str, Shape] = field(default_factory=dict)
 
     def find(self, name: str, visible: int) -> Declaration | None:
         provider = self.providers.get(name)
@@ -80,14 +82,20 @@ class Library:
         rows = [line.split() for line in path.read_text(encoding="utf-8").splitlines()]
         providers = sorted({row[0] for row in rows} - {"Init", "module"})
         bits = {name: 1 << i for i, name in enumerate(providers)}
+        layouts: dict[str, str] = {}
         for kind, name, *columns in rows:
             if kind != "module":
+                roles, _, layout = columns[1].partition("@")
+                if layout:
+                    layouts[name] = layout.removesuffix("=")
+                    columns[1] = roles + ("=" if layout.endswith("=") else "")
                 result._signature(0 if kind == "Init" else bits[kind], name, columns)
                 continue
             mask = bits.get(name, 0)
             for dep in columns:
                 mask |= result.modules[dep.replace(".", "/")]
             result.modules[name.replace(".", "/")] = mask
+        result.builtins = attach_layouts(result.declarations, layouts)
         # The CSLib release imports Mathlib's star operation. Without
         # its export, a bare star in a type looks like a new parameter.
         # Keep this fact on the same public import graph as Std names.
@@ -101,6 +109,7 @@ class Library:
 
 
 LIBRARY = Library.read()
+BUILTINS = LIBRARY.builtins
 
 # Extracted from the pinned toolchain at release time. No import is executed here.
 STANDARD = frozenset(

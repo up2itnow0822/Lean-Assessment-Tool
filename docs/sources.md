@@ -113,13 +113,16 @@ b812fbdacc61221f732a61f451e5a67a334e271a634272d4fca2f537a2e4f84a  lean-4.38.0-rc
   Init. It checks that the input being examined must be data. It records
   where each branch returns the type specified by the motive.
 - [InputOracle.lean](../tools/InputOracle.lean) records visibility,
-  argument names and roles for 2,502 signatures and result type names
+  argument names and roles for 2,648 signatures and result type names
   for 1,329 projections in Init and Std. The signatures cover 1,290
   calls with proof inputs, 1,144 Init calls with scalar inputs and
   68 further Init calls with an input of the generic result type.
-  In the last group Lean's universe levels guarantee data inputs.
-  Across the table, 72 signatures include defaults (120 positions in
-  total) and 528 return the receiver type. This helps
+  Lean's universe levels guarantee data inputs for these 68 calls.
+  The other 146 signatures cover collections. The table identifies
+  1,331 positions in 876 signatures where a constructor has known
+  field types. For example, the index to `List.get` has type `Fin`.
+  Across the table, 92 signatures include defaults (152 positions in
+  total) and 647 return the receiver type. This helps
   distinguish a completed array update from a function awaiting a bound
   and locate a missing number in `Fin (Nat.add 1 sorry)`. The table also records which modules supply
   42,589 public names, including 3,666 qualified type names.

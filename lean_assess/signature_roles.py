@@ -38,15 +38,30 @@ def bound_value(binding: Binding, scope: PropNames, inner: Exports) -> Declarati
     return with_inputs(scope, decl, inner, header, value)
 
 
+def _named_alias(
+    scope: PropNames, inner: Exports, target: list[Token], ordinary: bool
+) -> Declaration:
+    key = canonical(target[0].value)
+    original = projected(scope, inner, target) or scope._head(key, inner)
+    # A qualified declaration and a method on a named value have
+    # different remaining inputs, even when written as one token.
+    if (
+        "." in key
+        and any(p.receiver for p in original.inputs)
+        and ordinary
+        and (bound := subject(scope, inner, target)).data_result
+    ):
+        return bound
+    generic = original.type_arguments if key in inner else signature_of(key, original)
+    return replace(original, type_arguments=generic)
+
+
 def _alias(scope: PropNames, inner: Exports, value: list[Token]) -> Declaration:
     target = ungroup(value)
     if len(target) == 2 and target[0].value == "@":
         target = target[1:]
     if len(target) == 1 and target[0].kind == "ident":
-        key = canonical(target[0].value)
-        original = projected(scope, inner, target) or scope._head(key, inner)
-        generic = original.type_arguments if key in inner else signature_of(key, original)
-        return replace(original, type_arguments=generic)
+        return _named_alias(scope, inner, target, ungroup(value) == target)
     item = subject(scope, inner, value)
     if item.witness or item.components or item.data_result or (item.receiver_type and item.inputs):
         return item

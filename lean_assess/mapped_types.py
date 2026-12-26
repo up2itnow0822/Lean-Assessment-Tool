@@ -26,9 +26,10 @@ from .mapped_calls import (
     declared_inputs,
     forwarded,
 )
-from .mapped_wrappers import empty, matched_item, projected_item, standard, unwrapped
+from .mapped_wrappers import empty, matched_item, piped_method, projected_item, standard, unwrapped
 from .model import Token
 from .names import Declaration, Exports, Parameters, Signature
+from .sequence_literals import opener
 from .signature_terms import annotated, tactic_result
 from .specialization import lambda_parts
 from .type_arguments import matched_operands, signature_of
@@ -173,6 +174,8 @@ class Mapping:
         choices = list(arms(term))
         if choices:
             return self._arms(choices, depth)
+        if (mapped := self._stage(term, depth)) is not None:
+            return mapped
         if term[0].value == "(" and (group := self._group(term, depth)) is not None:
             return group
         if (
@@ -186,6 +189,19 @@ class Mapping:
         if not (call := application(term)):
             return ()
         return self._call(call, depth)
+
+    def _stage(self, term: list[Token], depth: int) -> Parameters | None:
+        """A wrapper can map a literal directly or receive it through a pipe."""
+        if not self.wrapper or self.element is not None:
+            return None
+        pairs = matching_pairs(term)
+        if pipe := piped_method(self.scope, term, pairs):
+            return self._nested_map(term[:pipe] + term[pipe + 1 :], pipe - 1, depth)
+        start = opener(term)
+        end = pairs.get(start, len(term))
+        if term[start].value == "[" and end + 2 < len(term) and term[end + 1].value == ".":
+            return self._nested_map(term, end, depth)
+        return None
 
     def _group(self, term: list[Token], depth: int) -> Parameters | None:
         end = matching_pairs(term).get(0, len(term))

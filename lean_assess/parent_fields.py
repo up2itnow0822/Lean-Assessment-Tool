@@ -8,12 +8,12 @@ from typing import NamedTuple
 from .identifiers import canonical
 from .input_roles import input_shape
 from .model import Token
-from .names import Declaration, Exports, Shape
+from .names import Declaration, Exports, FieldType, Shape
 from .prop_types import PropNames
 from .syntax import outer_indices
 from .type_terms import matching_pairs, typed_binders
 
-Slot = tuple[str, bool | None, str]
+Slot = tuple[str, bool | None, FieldType]
 
 
 class Parent(NamedTuple):
@@ -79,7 +79,7 @@ def _inherited(parent: Parent) -> list[Slot]:
 
 def _labels(parents: list[Parent | None], members: list[Slot]) -> Shape | None:
     """Known inherited labels can agree even when positions are unknown."""
-    slots: dict[str, tuple[bool | None, str] | None] = {}
+    slots: dict[str, tuple[bool | None, FieldType] | None] = {}
     for parent in parents:
         if not parent:
             continue
@@ -93,7 +93,7 @@ def _labels(parents: list[Parent | None], members: list[Slot]) -> Shape | None:
     return _named(slots)
 
 
-def _named(slots: dict[str, tuple[bool | None, str] | None]) -> Shape | None:
+def _named(slots: dict[str, tuple[bool | None, FieldType] | None]) -> Shape | None:
     """Leave out conflicting inherited fields, keeping owners aligned."""
     if not slots or len(slots) > 256:
         return None

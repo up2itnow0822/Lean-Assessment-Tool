@@ -7,10 +7,9 @@ from dataclasses import dataclass, field, replace
 from itertools import chain
 
 from .identifiers import KEYWORDS, canonical, first_component, parent_name
-from .init_shapes import BUILTINS
 from .input_links import linked
 from .lexer import BOOL_LITERALS
-from .library import INPUT_NAMES, LIBRARY, PROPS, PUBLIC_NAMES, STANDARD
+from .library import BUILTINS, INPUT_NAMES, LIBRARY, PROPS, PUBLIC_NAMES, STANDARD
 from .names import (
     Arity,
     Declaration,

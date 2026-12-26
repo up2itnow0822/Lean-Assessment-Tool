@@ -22,12 +22,81 @@ VALUE = "(by exact sorry)"
 PROOF = "(let _ticket := badge; sorry)"
 
 
+def selections():
+    yield "normal.current", "Meter", 6
+    yield "normal.step", "Meter", 7
+    yield "(normal.step) 2", "Nat", 9
+    yield "normal.step 2", "Meter", 8
+    yield "let saved := normal.step; saved", "Meter", 7
+    for call in (
+        "[normal].head (by decide)",
+        "List.head [normal] (by decide)",
+        "[normal].getLast (by decide)",
+        "[normal].get ⟨0, by decide⟩",
+        "[normal].headD m",
+        "present.getD m",
+        "(some normal).get (by decide)",
+        "#[normal].back (by decide)",
+        "first.head (by decide)",
+        "first.headD m",
+    ):
+        yield call, "Meter", 6
+        # The proof or fallback completes the getter. A further argument
+        # consumes the returned function even without separate parentheses.
+        yield call + " 2", "Nat", 8
+        yield "(" + call + ") 2", "Nat", 8
+
+
+def mapped_meters():
+    # Cash and Meter reduce to the same function type but their methods
+    # put the proof in different positions. Check both before applying and after.
+    for collection, owner in (
+        ("first.map id", "Meter"),
+        ("first.filter fun _ => true", "Meter"),
+        ("first.map relay", "Meter"),
+        ("first.map (fun f => f)", "Meter"),
+        ("first.map (fun _ => normal)", "Meter"),
+        ("first.map (fun (f : Meter) => f.current)", "Meter"),
+        ("List.map id [normal]", "Meter"),
+        ("first.map Meter.current", "Meter"),
+        ("first.map Meter.shift", "Cash"),
+        ("first.map forward", "Cash"),
+        ("first.map (fun f => forward f)", "Cash"),
+        ("first.map (fun (f : Cash) => f)", "Cash"),
+        ("first.map (fun (f : Meter) => f.shift)", "Cash"),
+        ("first.map (fun _ => weekly)", "Cash"),
+        ("reversed.map id", "Cash"),
+        ("reversed.map relay", "Cash"),
+        ("first.map (fun (f : Meter) => f.shift) |>.map id", "Cash"),
+    ):
+        term = f"({collection}).head (by decide)"
+        yield term, owner, 6
+        yield term + " 2", "Nat", 8
+    for term in (
+        "first[0]",
+        "first[0]!",
+        "stored.head (by decide)",
+        "(present.map id).getD normal",
+    ):
+        yield term, "Meter", 6
+        yield term + " 2", "Nat", 8
+
+
 def rates():
     lines: list[str] = [*HEADER.splitlines()]
     lines.extend(
         [
             "def Meter.step (m : Meter) (k : Nat := 1) : Meter := fun n => m n + k",
             "def Meter.current (m : Meter) : Meter := m",
+            "def present : Option Meter := some normal",
+            "def first : List Meter := [normal]",
+            "def stored := [normal]",
+            "abbrev Cash := Nat → Nat",
+            "def Cash.fee (m : Cash) (n : Nat) (_ok : True) := m n",
+            "def forward (m : Meter) : Cash := m",
+            "def Meter.shift (m : Meter) : Cash := m",
+            "def weekly : Cash := forward normal",
+            "def reversed : List Cash := [weekly]",
         ]
     )
     expected = []
@@ -64,9 +133,11 @@ def rates():
         ("m n * 2 - n", "Nat", 7),
         ("m n % n", "Nat", 5),
         ("let cost := m.raiseBy 2 3; cost", "Nat", 10),
+        *selections(),
+        *mapped_meters(),
     )
     for i, (term, owner, expected_fee) in enumerate(forms):
-        args = (VALUE, PROOF) if owner == "Nat" else (PROOF, VALUE)
+        args = (VALUE, PROOF) if owner in {"Nat", "Cash"} else (PROOF, VALUE)
         name = f"fare{i}"
         lines.append(f"def {name} (m : Meter) (n : Nat) (active : Bool) : Nat :=")
         lines.append(f"  ({term}).fee {' '.join(args)}")
@@ -106,9 +177,10 @@ class ReturnedMethods(unittest.TestCase):
             links = references(report)
             for name, owner in owners.items():
                 self.assertEqual(
-                    set(links[name]) & {"badge", "Meter.fee", "Nat.fee"}, {owner}, name
+                    set(links[name]) & {"badge", "Meter.fee", "Cash.fee", "Nat.fee"}, {owner}, name
                 )
-        self.assertNotIn("_ticket", render(result, "html"))
+        for fmt in ("html", "text", "json", "markdown", "sarif"):
+            self.assertNotIn("_ticket", render(result, fmt))
 
     def check_operations(self, read):
         result = read(operations())

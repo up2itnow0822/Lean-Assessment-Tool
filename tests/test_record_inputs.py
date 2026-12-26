@@ -64,11 +64,11 @@ def terms():
     yield "admitBatch (⟨P, P⟩ : Subtype (fun _ : True => True)) + V - 6", "Nat", ""
 
 
-def examples(value, proof, checks=False):
-    lines: list[str] = [*HEADER.splitlines()]
+def examples(value, proof, checks=False, *, header=HEADER, cases=terms):
+    lines: list[str] = [*header.splitlines()]
     slots = {"T": f"⟨{value}, {proof}⟩", "P": proof, "V": value}
     expected = []
-    for k, (expr, typ, field) in enumerate(terms()):
+    for k, (expr, typ, field) in enumerate(cases()):
         name = f"sample{k}"
         expr = re.sub(r"\b[TPV]\b", lambda m: slots[m[0]], expr)
         lines.append(f"def {name} : {typ} := {expr}")
@@ -76,7 +76,7 @@ def examples(value, proof, checks=False):
             needle = "sorry" if value == VALUE else OP
             expected.append((len(lines), lines[-1].index(value) + value.index(needle) + 1))
         if checks:
-            lines.append(f"#guard {name}{field} == 6")
+            lines.append(f"#guard ({name}{field}) == 6")
     return "\n".join(lines) + "\n", expected
 
 

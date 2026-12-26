@@ -17,6 +17,7 @@ from .case_fields import (
     _introduce,
     _sequence,
     accessor_arguments,
+    after_select,
     select,
 )
 from .case_terms import Arm, alternatives, separate
@@ -26,6 +27,7 @@ from .identifiers import canonical, components, first_component
 from .input_links import as_value
 from .local_terms import proof_value
 from .mapped_calls import returned_call
+from .mapped_wrappers import piped_method
 from .model import Token
 from .names import Declaration, Exports, TypeArguments
 from .operator_results import numeral, operator_result
@@ -33,7 +35,7 @@ from .prop_types import PropNames
 from .sequence_literals import opener
 from .signature_terms import Call, annotated, application, tactic_result
 from .type_arguments import matched_operands, signature_of
-from .type_terms import group_indices, local_binding, matching_pairs, ungroup
+from .type_terms import local_binding, matching_pairs, ungroup
 from .typed_aliases import called_alias, dot_result, method_value
 from .value_scope import complete_application, literal_receiver
 
@@ -104,7 +106,7 @@ def _constructor(
         if not pair[1]:
             return fn
         application = Call(name, pair[1], False)
-        if fn.result_element_inputs:
+        if fn.result_element_inputs or fn.element_result:
             return transformed(scope, env, application, fn) or _UNKNOWN
         return _called_value(scope, env, application, fn)
     owner = CONSTRUCTORS.get(name.removeprefix("_root_."))
@@ -200,7 +202,7 @@ def _grouped_call(
         return None
     value = subject(scope, env, term[1:end], depth)
     call = Call("", args, False)
-    if value.result_element_inputs:
+    if value.result_element_inputs or value.element_result:
         return transformed(scope, env, call, value)
     if value.inputs and value.receiver_type:
         return called_alias(scope, value, call)
@@ -258,7 +260,9 @@ def _applied_value(scope: PropNames, env: Exports, call: Call, depth: int) -> De
     decl = scope._head(call.name, env)
     if result := factory(scope, env, call, lambda t: subject(scope, env, t, depth + 1)):
         return result
-    if result := transformed(scope, env, call, decl):
+    if result := transformed(
+        scope, env, call, decl, resolve=lambda value: subject(scope, env, value, depth + 1)
+    ):
         return result
     if direct := dot_result(scope, env, call, decl):
         return direct
@@ -278,25 +282,29 @@ def _prefix(scope: PropNames, env: Exports, term: list[Token], depth: int) -> De
     owner, _, field = name.removeprefix("_root_.").rpartition(".")
     if field not in _FIELDS.get(owner, ()) or first_component(name) in env or scope._visible(name):
         return None
-    arg = accessor_arguments(owner, field, atoms(term[1:]))
-    if not arg:
+    if not (args := accessor_arguments(owner, field, atoms(term[1:]))):
         return None
+    arg, remaining = args
     receiver = subject(scope, env, arg, depth + 1)
     if receiver.receiver_type.removeprefix("_root_.") == owner:
-        return _field(receiver, field)
+        return after_select(scope, _field(receiver, field), remaining)
     return None
 
 
-def _suffix(env: Exports, term: list[Token]) -> Declaration | None:
+def _suffix(scope: PropNames, env: Exports, term: list[Token]) -> Declaration | None:
     """Resolve one dotted token, including any arguments to its last selector."""
     name = canonical(term[0].value)
     base = first_component(name)
-    if base == name or base not in env:
+    if base == name:
         return None
-    value = env[base]
+    value = env.get(base)
+    if not value and (
+        not (value := scope._find(base, None)) or not value.components or scope._find(name, None)
+    ):
+        return None
     if value.receiver_type.removeprefix("_root_.") not in _FIELDS:
         return None
-    item = select(value, list(components(name[len(base) + 1 :])), atoms(term[1:]))
+    item = select(scope, value, list(components(name[len(base) + 1 :])), atoms(term[1:]))
     return None if item is _UNKNOWN else item
 
 
@@ -305,10 +313,7 @@ def _indexed(
 ) -> Declaration | None:
     first = opener(term)
     end = pairs.get(first, first) + 1
-    marker = term[-1].value if term[-1].value in {"!", "?"} else ""
-    if end < len(term) and (
-        term[end].value != "[" or pairs.get(end) != len(term) - 1 - int(bool(marker))
-    ):
+    if end < len(term) and (term[end].value != "[" or end not in pairs):
         return None
     if term[first].value == "[" and first in pairs:
         literal = literal_receiver(scope, term[:end])
@@ -325,7 +330,14 @@ def _indexed(
         return None
     if value.receiver_type.removeprefix("_root_.") not in {"List", "Array", "Vector", "Subarray"}:
         return None
-    return _sequence(value, marker)
+    return _after_index(scope, value, term[pairs[end] + 1 :])
+
+
+def _after_index(scope: PropNames, owner: Declaration, rest: list[Token]) -> Declaration | None:
+    """In xs[i]! n the marker selects the element and n applies to that result."""
+    marker = rest[0].value if rest and rest[0].value in {"!", "?"} else ""
+    args = atoms(rest[1:] if marker else rest)
+    return after_select(scope, _sequence(owner, marker), args)
 
 
 def _receiver_end(term: list[Token], pairs: dict[int, int]) -> int:
@@ -339,16 +351,6 @@ def _receiver_end(term: list[Token], pairs: dict[int, int]) -> int:
     return end
 
 
-def piped_method(scope: PropNames, term: list[Token], pairs: dict[int, int]) -> int:
-    """In xs.map f |>.map g the whole application is the second receiver."""
-    if not any(t.value == "|>" for t in term) or scope.notation.defines("|"):
-        return 0
-    for i in reversed(group_indices(term, pairs, 0, len(term))):
-        if term[i].value == "|>":
-            return i if i + 2 < len(term) and term[i + 1].value == "." else 0
-    return 0
-
-
 def projected(
     scope: PropNames, env: Exports, term: list[Token], depth: int = 0
 ) -> Declaration | None:
@@ -356,7 +358,7 @@ def projected(
     if not term or depth >= 24:
         return None
     if len(term) == 1:
-        return _suffix(env, term) if "." in term[0].value else None
+        return _suffix(scope, env, term) if "." in term[0].value else None
     pairs = matching_pairs(term)
     if any(t.value == "[" for t in term) and (result := _indexed(scope, env, term, pairs, depth)):
         return result
@@ -365,7 +367,7 @@ def projected(
     end = _receiver_end(term, pairs)
     if end + 1 < len(term) and term[end].value == ".":
         return _chain(scope, env, term, end, depth)
-    return _suffix(env, term) or _prefix(scope, env, term, depth)
+    return _suffix(scope, env, term) or _prefix(scope, env, term, depth)
 
 
 def _chain(
@@ -388,7 +390,7 @@ def _chain(
             base = group
         else:
             return _last(scope, env, base, fields[-1], arguments)
-    return select(value, fields, arguments)
+    return select(scope, value, fields, arguments)
 
 
 def _last(
@@ -403,7 +405,7 @@ def _last(
             return item
         if result := method_value(scope, method, call):
             return result
-    return select(value, [path], arguments)
+    return select(scope, value, [path], arguments)
 
 
 def _subjects(arm: Arm, scope: PropNames, env: Exports, depth: int) -> list[Declaration]:

@@ -5,12 +5,15 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import replace
 
+from .application_terms import Call, atomic_arguments
 from .case_terms import pattern_label, pattern_parts
 from .identifiers import canonical
 from .model import Token
 from .names import Declaration, Exports
 from .type_arguments import matched_operands, signature_of
 from .type_terms import ungroup
+from .typed_aliases import called_alias
+from .value_scope import ValueScope
 
 # Only the core constructors below carry their type arguments injectively.
 # A reducible user function can wrap or discard its parameter entirely.
@@ -60,6 +63,8 @@ def _items(value: Declaration, tag: str, size: int) -> tuple[Declaration, ...]:
 
 _ELEMENT = {"head!", "getLast!", "back!", "get!", "headD", "getD", "getLastD"}
 _OPTION = {"head?", "getLast?", "back?"}
+# The element follows only after its index or nonempty proof is supplied.
+_REQUIRED = {"List": {"head", "getLast", "get"}, "Array": {"back"}, "Option": {"get"}}
 
 
 def _sequence(value: Declaration, name: str) -> Declaration:
@@ -73,8 +78,8 @@ def _sequence(value: Declaration, name: str) -> Declaration:
 
 def _element(owner: str, name: str) -> bool:
     if owner == "Option":
-        return name in {"getD", "get!"}
-    return owner in {"List", "Array"} and name in _ELEMENT | _OPTION
+        return name in {"getD", "get!", "get"}
+    return owner in {"List", "Array"} and name in _ELEMENT | _OPTION | _REQUIRED[owner]
 
 
 def _field(value: Declaration, name: str) -> Declaration:
@@ -95,9 +100,9 @@ def _field(value: Declaration, name: str) -> Declaration:
 
 
 _FIELDS = {
-    "List": _ELEMENT | _OPTION,
-    "Array": _ELEMENT | _OPTION,
-    "Option": {"getD", "get!"},
+    "List": _ELEMENT | _OPTION | _REQUIRED["List"],
+    "Array": _ELEMENT | _OPTION | _REQUIRED["Array"],
+    "Option": {"getD", "get!", "get"},
     "Prod": {"fst", "snd"},
     "PProd": {"fst", "snd"},
     "ULift": {"down"},
@@ -106,21 +111,33 @@ _FIELDS = {
 }
 
 
-def accessor_arguments(owner: str, field: str, args: list[list[Token]]) -> list[Token] | None:
-    """Return only the receiver of a fully applied prefix projection."""
+def accessor_arguments(
+    owner: str, field: str, args: list[list[Token]]
+) -> tuple[list[Token], list[list[Token]]] | None:
+    """Return the receiver and any arguments passed to the selected value."""
     sig = signature_of(f"{owner}.{field}", None)
     if not sig:
-        return args[0] if len(args) == 1 else None
-    explicit = [
-        value for slot, value in matched_operands(sig.slots, args, False) if not slot.implicit
-    ]
+        return (args[0], []) if len(args) == 1 else None
+    pairs = list(matched_operands(sig.slots, args, False))
+    explicit = [value for slot, value in pairs if not slot.implicit]
     if not explicit or len(explicit) != sum(not slot.implicit for slot in sig.slots):
         return None
-    return explicit[0]
+    return explicit[0], args[len(pairs) :]
+
+
+def after_select(
+    scope: ValueScope, field: Declaration, rest: list[list[Token]]
+) -> Declaration | None:
+    """In xs.head h n, h belongs to head and n belongs to the function it returned."""
+    if not rest:
+        return field
+    if field.inputs and atomic_arguments(rest):
+        return called_alias(scope, field, Call("", rest, False))
+    return None
 
 
 def select(
-    value: Declaration, fields: list[str], arguments: list[list[Token]]
+    scope: ValueScope, value: Declaration, fields: list[str], arguments: list[list[Token]]
 ) -> Declaration | None:
     """A partial getter still needs an argument before it yields its element."""
     if not fields:
@@ -129,14 +146,18 @@ def select(
         value = _field(value, name)
     last = fields[-1]
     owner = value.receiver_type.removeprefix("_root_.")
-    if arguments or last in {"headD", "getD", "getLastD", "get!"}:
-        if not _element(owner, last):
+    needed = 0
+    if _element(owner, last):
+        if sig := signature_of(f"{owner}.{last}", None):
+            # Method notation has supplied the first explicit input already.
+            needed = sum(not slot.implicit for slot in sig.slots) - 1
+        elif arguments or last in {"headD", "getD", "getLastD", "get!"} | _REQUIRED.get(
+            owner, set()
+        ):
             return None
-        # Method notation has supplied the first explicit input already.
-        sig = signature_of(f"{owner}.{last}", None)
-        if not sig or len(arguments) + 1 != sum(not slot.implicit for slot in sig.slots):
-            return None
-    return _field(value, last)
+    if len(arguments) < needed:
+        return None
+    return after_select(scope, _field(value, last), arguments[needed:])
 
 
 def _is_label(p: list[Token]) -> bool:

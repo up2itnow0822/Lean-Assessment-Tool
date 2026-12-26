@@ -7,10 +7,11 @@ from typing import NamedTuple
 
 from .application_terms import application, application_groups
 from .case_terms import separate
-from .case_values import piped_method, subject
+from .case_values import subject
 from .collection_types import method_owner
 from .identifiers import canonical, first_component, parent_name
 from .library import LIBRARY
+from .mapped_wrappers import piped_method
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters
 from .prop_types import PropNames

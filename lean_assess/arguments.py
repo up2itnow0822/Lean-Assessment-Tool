@@ -17,7 +17,7 @@ from .local_scopes import LocalScopes
 from .local_terms import binding_separator
 from .model import Token
 from .names import Parameter, Shape
-from .record_values import project_elements, resolve_path, update_start
+from .record_values import project_elements, resolve_path, resolve_type, update_start
 from .records import Projection, entries
 from .scoped import operand_start
 from .sequence_literals import prefix
@@ -88,8 +88,19 @@ class ResultScopes(LocalScopes):
     def result(self, typ: list[Token], tail: list[str], end: int) -> Result:
         name, wrapper = _shape_name(typ, tail)
         shape = self.n.props.shape(name) if name else None
-        if not wrapper and name.removeprefix("_root_.") in {"List", "Array", "Vector", "Subtype"}:
-            shape = input_shape(self.n.props, typ, self.n.binders) or shape
+        if (
+            wrapper == "Option"
+            or name.removeprefix("_root_.")
+            in {"List", "Option", "Array", "Vector", "Subtype", "Prod"}
+            or "×" in tail
+        ):
+            # A function result is already past the arrow. Keep that
+            # distinction from an argument which is itself a callback.
+            forms = list(result_forms(typ))
+            domain = forms[0][0] if len(forms) == 1 else typ
+            layout = input_shape(self.n.props, domain, self.n.binders)
+            if layout and (not wrapper or layout.sequence):
+                return Result(end, layout)
         return Result(end, shape, wrapper)
 
     def local(self, start: int, assign: int | None, end: int | None = None) -> None:
@@ -169,7 +180,7 @@ class Arguments:
         """Resolve the original field types only when a constructor is supplied."""
         types = shape.field_types or ("",) * len(shape.fields)
         return tuple(
-            Parameter(key, proof, shape=self.n.props.shape(owner) if owner else None)
+            Parameter(key, proof, shape=resolve_type(self.n, owner))
             for (key, proof), owner in zip(shape.fields, types, strict=True)
         )
 
@@ -202,18 +213,19 @@ class Arguments:
                 continue
             seen.add((first, end))
             for i, j in self.paths.direct(first, end):
-                if shape.sequence:
-                    project_elements(self.n, i, j, shape.sequence)
+                if self._word(i) == "by":
+                    self.n.argument(i, j, False)
+                project_elements(self.n, i, j, shape)
                 if self._word(i) in {"⟨", "{"} and self.pairs.get(i) != j - 1:
                     continue
                 if self._word(i) in {"⟨", "{", "."}:
-                    self._expected(i, shape, "")
+                    self._literal(i, shape, direct=True)
 
     def _tuple(self, i: int, shape: Shape) -> None:
         if i not in self.pairs:
             return
         end = self.pairs[i]
-        if self._converted(i) or not shape.constructor:
+        if not shape.constructor:
             return
         starts = [i + 1]
         for j in outer_indices(self.t, i + 1):
@@ -323,7 +335,14 @@ class Arguments:
     def _converted(self, i: int) -> bool:
         return i in self.pairs and self._word(self.pairs[i] + 1) in {"|>", ".", "<|"}
 
-    def _expected(self, i: int, shape: Shape | None, wrapper: str, *, direct: bool = True) -> None:
+    def _expected(
+        self,
+        i: int,
+        shape: Shape | None,
+        wrapper: str,
+        *,
+        direct: bool = True,
+    ) -> None:
         if self._converted(i):
             return
         if wrapper:
@@ -331,9 +350,11 @@ class Arguments:
             if payload is None:
                 return
             i = payload
-        if not shape:
-            return
-        i = group_start(self.t, i)
+        if shape:
+            self._literal(group_start(self.t, i), shape, direct=direct)
+
+    def _literal(self, i: int, shape: Shape, *, direct: bool) -> None:
+        """The enclosing call can establish a shape even before a conversion."""
         if self._word(i) == "?":
             self.n.argument(i, self._limit(i), False)
         elif self._word(i) == "⟨" and direct:
@@ -345,7 +366,10 @@ class Arguments:
 
     def _begin(self, i: int, active: Result) -> None:
         if active.shape and not active.wrapper:
-            self.n.argument(i, active.end, False, active.shape if active.shape.sequence else None)
+            # A trailing where, finally or termination clause is outside
+            # the value, even though its tactics may close fields of that value.
+            end = self.paths.expression_end(i, active.end)
+            self.n.argument(i, end, False, active.shape)
         self._expected(i, active.shape, active.wrapper)
 
     def _results(self, root: Result) -> Iterator[tuple[int, Result | None, Result | None, Result]]:
