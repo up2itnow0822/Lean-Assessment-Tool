@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from bisect import bisect_right
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 
 Span = tuple[int, int]
@@ -97,6 +97,57 @@ class Semantic:
     file_references: dict[Span, str] = field(default_factory=dict)
 
 
+def _former_letter(t: Token) -> bool:
+    """Letters and mathematical digits previously read as part of a name."""
+    if t.kind != "symbol":
+        return False
+    c = t.value
+    return c == "Σ'" or (len(c) == 1 and (c.isalpha() or "\U0001d49c" <= c <= "\U0001d7ff"))
+
+
+def _word_end(tokens: list[Token], i: int) -> int:
+    """Never cross a gap, a quoted name, or an erased region."""
+    word = tokens[i]
+    end = i + 1
+    if not _former_letter(word) and (word.kind != "ident" or word.value.endswith("»")):
+        return end
+    while end < len(tokens) and tokens[end - 1].end == tokens[end].start:
+        t = tokens[end]
+        if not (
+            _former_letter(t)
+            or (t.kind == "ident" and not t.value.startswith("«"))
+            or (t.kind == "number" and t.value.isdecimal())
+        ):
+            break
+        end += 1
+    return end
+
+
+def report_words(tokens: list[Token]) -> list[Token]:
+    """Retain pre-1.21 excerpts and finding identities for adjacent symbols.
+
+    This presentation step runs only on projected tokens. Names, uses and
+    proof boundaries always come from the compiler's identifier alphabet.
+    """
+    if not any(_former_letter(t) for t in tokens):
+        return tokens
+    words = []
+    i = 0
+    while i < len(tokens):
+        t = tokens[i]
+        end = _word_end(tokens, i)
+        if end > i + 1 or _former_letter(t):
+            t = replace(
+                t,
+                kind="ident",
+                end=tokens[end - 1].end,
+                value="".join(item.value for item in tokens[i:end]),
+            )
+        words.append(t)
+        i = end
+    return words
+
+
 @dataclass
 class Unit:
     """A command after projecting out known proof terms."""
@@ -114,6 +165,10 @@ class Unit:
     lines: int = 0
     literal_overrides: frozenset[str] = frozenset()
     name_token: Token | None = None
+
+    @cached_property
+    def words(self) -> list[Token]:
+        return report_words(self.tokens)
 
     @cached_property
     def has_document(self) -> bool:

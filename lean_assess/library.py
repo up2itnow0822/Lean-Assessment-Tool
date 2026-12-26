@@ -82,6 +82,15 @@ class Library:
             for dep in columns:
                 mask |= result.modules[dep.replace(".", "/")]
             result.modules[name.replace(".", "/")] = mask
+        # The CSLib release imports Mathlib's star operation. Without
+        # its export, a bare star in a type looks like a new parameter.
+        # Keep this fact on the same public import graph as Std names.
+        star = 1 << len(bits)
+        for module in ("Mathlib/Algebra/Notation/Defs", "Mathlib/Algebra/Star/Basic", "Mathlib"):
+            result.modules[module] = star
+        for name in ("Star", "Star.star", "star"):
+            result.providers[name] = result.symbols[name] = star
+            result.declarations[name] = Declaration(False)
         return result
 
 

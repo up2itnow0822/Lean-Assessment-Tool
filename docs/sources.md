@@ -378,13 +378,23 @@ all public names still match. For example, `ConcreteExecution.history`
 expects an execution followed by evidence that it is well formed. The
 packaged interface must keep those two positions distinct.
 
-The package also records default information on 119 explicit inputs
-in the 49 signatures with proof arguments. Six of those inputs have
+The package also records default information on 143 explicit inputs
+in the 52 signatures with proof arguments. Six of those inputs have
 defaults. An alias such as `let init := Cslib.WordRAM.Data.init
 (w := 8) (r := 2) (input := [])` needs only the length proof.
 Leaving out `(input := [])` means the next call must also provide
 the actual words. The [WordRAM definitions](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/Cslib/Computability/Machines/WordRAM/Defs.lean#L139-L150)
 show both initialization signatures.
+
+Three longer signatures now carry proof positions, including the two
+`IsMLL.rec` functions. In `RelationAlgebra.ofTarski` the superscript
+`ᶜ` is a postfix operator and `star` is an
+[imported operation](https://github.com/leanprover-community/mathlib4/blob/v4.38.0-rc2/Mathlib/Algebra/Notation/Defs.lean#L88-L92).
+Counting either as a parameter would shift the arguments of an explicit
+`@` call. The reader records the export for this import and compares
+every unquoted identifier character with Lean's
+[lexer predicates](https://github.com/leanprover/lean4/blob/f0762daa887268d43a6198ba4c4eed7f8e3ad59b/src/Init/Meta/Defs.lean#L101-L134)
+in the [identifier check](../tests/test_identifier_letters.py).
 
 A separate reviewer labeled the target sort of every `example` in the
 archive before seeing the assessor's results. The [published labels](../tools/cslib_examples.json)

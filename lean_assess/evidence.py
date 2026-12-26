@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 from .identifiers import canonical
 from .lexer import BOOL_LITERALS
-from .model import Program, Token, Unit
+from .model import Program, Token, Unit, report_words
 from .policy import Policy
 from .rules import RULES
 
@@ -42,23 +42,23 @@ def _display_token(t: Token) -> str:
 
 
 def excerpt(tokens: list[Token]) -> str:
-    return visible(" ".join(_display_token(t) for t in tokens)[:180])
+    return visible(" ".join(_display_token(t) for t in report_words(tokens))[:180])
 
 
 def context(unit: Unit | None, point: int) -> str:
     """Ignore physical line breaks and all erased proof tokens in finding identity."""
     if unit is None:
         return ""
-    index = bisect_left(unit.tokens, point, key=lambda t: t.start)
+    index = bisect_left(unit.words, point, key=lambda t: t.start)
     # Preserve the original identity for baselines. Only its digest enters the report.
-    nearby = unit.tokens[max(0, index - 3) : index + 4]
+    nearby = unit.words[max(0, index - 3) : index + 4]
     return visible(" ".join("…" if t.kind == "literal" else t.value for t in nearby)[:180])
 
 
 def _program_digest(unit: Unit) -> str:
     """Use the entire projected declaration. A changed literal must break a match."""
     name = canonical(unit.name)
-    parts = [(t.kind, name if t == unit.name_token else t.value) for t in unit.tokens]
+    parts = [(t.kind, name if t == unit.name_token else t.value) for t in unit.words]
     return digest(["projected-declaration-v1", name, unit.kind, unit.public, parts])
 
 
@@ -149,7 +149,7 @@ class Emitter:
         if start not in self.program_keys:
             self.program_keys[start] = _program_digest(unit)
         # A repeated rule can affect different expressions in the same declaration.
-        slot = bisect_left(unit.tokens, offset, key=lambda t: t.start)
+        slot = bisect_left(unit.words, offset, key=lambda t: t.start)
         return digest(
             [
                 self.program_keys[start],

@@ -34,7 +34,7 @@ class CSLibScope(unittest.TestCase):
         path = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"
         self.assertEqual(
             hashlib.sha256(path.read_bytes()).hexdigest(),
-            "af9941b78af2692f2ff6f5edc1b3f4fd07dadb5fdc2c110e470ee098f4f76eff",
+            "9bb39fd0c35cb381fd70881d8d0090a7f9189da21422f16be48e7ff66ce73b90",
         )
         header, *rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
         self.assertEqual(header[::2], ["cslib-4.38.0-rc2", 351])
@@ -43,7 +43,7 @@ class CSLibScope(unittest.TestCase):
         self.assertTrue(all(k == "Cslib" or k.startswith("Cslib/") for k in keys))
         self.assertTrue(all(packaged(k) for k in keys))
         flags = [p[5] for row in rows for sig in row[2] for p in sig[-1] if not p[2]]
-        self.assertEqual(len(flags), 119)
+        self.assertEqual(len(flags), 143)
         self.assertEqual(sum(v is True for v in flags), 6)
         self.assertTrue(all(isinstance(v, bool) for v in flags))
         self.assertIsNone(packaged("CslibTests/Reduction"))
@@ -52,13 +52,30 @@ class CSLibScope(unittest.TestCase):
         path = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"
         _, *rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
         deps = {(sig[0], p[0]): p[6] for row in rows for sig in row[2] for p in sig[-1] if p[6]}
-        self.assertEqual(len({name for name, _ in deps}), 48)
+        self.assertEqual(len({name for name, _ in deps}), 51)
         self.assertEqual(deps[("Cslib.WordRAM.State.init", "hlen")], ["input", "w"])
         module = packaged("Cslib/Computability/Machines/WordRAM/Defs")
         if module is None:
             self.fail("WordRAM definitions are absent from the package")
         state = module.names.public["Cslib.WordRAM.State.init"]
         self.assertEqual(state.inputs[-1].depends_on, ("input", "w"))
+
+    def test_longer_signatures_preserve_the_original_parameters(self):
+        module = packaged("Cslib/Foundations/RelationAlgebra/Basic")
+        if module is None:
+            self.fail("The module is absent from the package")
+        inputs = module.names.public["Cslib.RelationAlgebra.ofTarski"].inputs
+        self.assertEqual(len(inputs), 16)
+        self.assertEqual([v.name for v in inputs if v.implicit], ["α", "_", "_", "_", "_", "_"])
+        self.assertTrue(all(v.proof for v in inputs if not v.implicit))
+        module = packaged("Cslib/Logics/LinearLogic/CLL/MLL")
+        if module is None:
+            self.fail("The module is absent from the package")
+        for owner in ("Proposition", "Proof"):
+            name = f"Cslib.Logic.CLL.{owner}.IsMLL.rec"
+            values = module.names.public[name].inputs
+            self.assertEqual([v.name for v in values if v.generalized], ["Atom"])
+            self.assertEqual([v.name for v in values if v.proof], ["h"])
 
     def test_partial_wordram_initializers(self):
         source = """import Cslib.Computability.Machines.WordRAM.Defs

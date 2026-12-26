@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-import unicodedata
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -78,25 +77,19 @@ def parent_name(name: str) -> str:
     return name.rpartition(".")[0]
 
 
-def _letterlike(c: str) -> bool:
-    # Lean accepts letter-like symbols such as ℃, including in a dotted
-    # component. Keep the source scanner tolerant of other mathematical letters.
-    return (
-        "\u03ca" <= c <= "\u03fb"
-        or "\u1f00" <= c <= "\u1ffe"
-        or "\u2100" <= c <= "\u214f"
-        or "\U0001d49c" <= c <= "\U0001d7ff"
-    )
+# Init.Meta.Defs defines a narrower set than the Unicode alphabet.
+# In particular λ is a token, ᶜ can be a postfix and ₀ can only follow a name.
+_LETTER = re.compile(
+    r"[A-Za-z_\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u017f"
+    r"\u0391-\u039f\u03a1-\u03a2\u03a4-\u03a9\u03b1-\u03ba\u03bc-\u03fb"
+    r"\u1f00-\u1ffe\u2100-\u214f\U0001d49c-\U0001d59f]"
+)
+_REST = re.compile(r"[0-9'!?\u2080-\u2089\u2090-\u209c\u1d62-\u1d6a\u2c7c]")
 
 
 def identifier_start(c: str) -> bool:
-    return c.isalpha() or c in "_«" or _letterlike(c)
+    return c == "«" or _LETTER.fullmatch(c) is not None
 
 
 def identifier_continue(c: str) -> bool:
-    return (
-        c.isalnum()
-        or c in "_'!?"
-        or _letterlike(c)
-        or unicodedata.category(c) in {"Mn", "Mc", "Lm"}
-    )
+    return _LETTER.fullmatch(c) is not None or _REST.fullmatch(c) is not None
