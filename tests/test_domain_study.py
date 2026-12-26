@@ -5,8 +5,17 @@ import json
 import unittest
 from contextlib import redirect_stdout
 
-from tools import application_cases, inference_cases, number_cases
-from tools.domain_study import HELPERS, answers, cases, check, declarations, emit, fingerprint
+from tools import application_cases, branch_cases, inference_cases, number_cases
+from tools.domain_study import (
+    HELPERS,
+    answers,
+    batched_differences,
+    cases,
+    check,
+    declarations,
+    emit,
+    fingerprint,
+)
 
 FORMS = ["(k) = 7", "@Eq Nat k k", "k + 1 = 8", "keep k = 7"]
 
@@ -61,6 +70,22 @@ class DomainStudy(unittest.TestCase):
         self.assertIn("(if True then (7 ^ (7 : Nat)) else k) = 7", forms)
         self.assertIn("(show _ from k) = 7", forms)
 
+    def test_patterns_and_local_functions(self):
+        forms = list(branch_cases.cases())
+        self.assertEqual(len(forms), 8972)
+        self.assertEqual(len(set(forms)), len(forms))
+        previous = (
+            set(cases())
+            | set(application_cases.cases())
+            | set(number_cases.cases())
+            | set(inference_cases.cases())
+        )
+        self.assertEqual(len(previous.union(forms)), 21500)
+        self.assertIn("(match PLift.up k with | ⟨m⟩ => m) = 7", forms)
+        self.assertIn("(let f := fun x => (x.succ) = (7:Nat); f k)", forms)
+        self.assertIn("((fun x => Eq (x+1) (7:Nat)) k)", forms)
+        self.assertIn("(if True then (Id.run do let p: _ := 7; return p.succ) else k) = 7", forms)
+
     def test_agreement_and_a_disagreement(self):
         rows = ["true", "false", "true", "true"]
         with redirect_stdout(io.StringIO()) as out:
@@ -72,6 +97,15 @@ class DomainStudy(unittest.TestCase):
         self.assertEqual(
             json.loads(out.getvalue())["mismatches"], [{"expression": FORMS[0], "expected": False}]
         )
+
+    def test_original_index_after_batch_boundaries(self):
+        expected = dict(enumerate([True, False, True, True]))
+        for size in [1, 2, 3, 4]:
+            self.assertEqual(list(batched_differences(FORMS, HELPERS, expected, size)), [])
+            incorrect = expected | {3: False}
+            self.assertEqual(list(batched_differences(FORMS, HELPERS, incorrect, size)), [3])
+        with self.assertRaises(ValueError):
+            list(batched_differences(FORMS, HELPERS, expected, 0))
 
     def test_partial_or_inconsistent_replies(self):
         key = fingerprint(declarations(FORMS))

@@ -1,6 +1,6 @@
 # Change log
 
-## 1.21.0 — 2026-12-25
+## 1.21.0 — 2026-12-26
 
 - Use **Programs** to search the entire report by declaration or path.
   Filter by visibility, trace direct local references in either direction
@@ -45,6 +45,10 @@
   Preserve the role of a proof passed through a typed helper. Account
   for numeric inference and named arguments supplied out of order when
   deciding which input of a saved function remains open.
+- Keep names local when a pattern reuses a parameter. Track evidence
+  through unpacked fields and recognize prices selected from a list,
+  an array or a pair. [Compare the results with Lean](docs/sources.md#local-patterns-and-comparisons)
+  on local functions and branches.
 - Keep approval-only names out of comparisons that use local function
   aliases and anonymous fields. Locate missing charges inside tuples,
   lists, arrays and arithmetic. Follow grouped parameters and distinguish

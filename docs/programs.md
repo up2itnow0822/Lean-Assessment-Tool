@@ -565,6 +565,12 @@ reader can match corresponding positions in ordinary equalities involving
 core constructors such as `PProd.mk`, `PLift.up` and `Option.some`. With
 heterogeneous equality (`HEq`), the two sides can have different types.
 
+Try replacing just the `paid` on the right of the original equality
+with `(let ⟨charge⟩ := PLift.up paid; charge)`. Inside the parentheses
+`charge` names the unpacked approval. Outside, `charge` still names the
+price. The same single error stays at `id sorry`. Renaming the unpacked
+field to `note` leaves the result unchanged.
+
 ### Which value does the caller still owe?
 
 Save this example as `Credit.lean`. Both functions return an amount. Each
@@ -641,7 +647,7 @@ evaluate the charge yet. Scan the file. Only the first `sorry` in
 `charge` should produce `COR001`. Replace `(by exact sorry)` with `7`
 and restore the guard. The charge is 14 again. You can
 [compare the reader with Lean](sources.md#named-arguments-and-local-functions)
-on related examples.
+on related examples, including [comparisons in saved functions](sources.md#local-patterns-and-comparisons).
 
 ### Is the second error new?
 

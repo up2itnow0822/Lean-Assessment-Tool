@@ -18,7 +18,7 @@ from lean_assess.call_groups import Supplied
 from lean_assess.model import Source
 from lean_assess.proofs import project
 from lean_assess.prop_types import PropNames
-from tools import application_cases, inference_cases, number_cases
+from tools import application_cases, branch_cases, inference_cases, number_cases
 
 HELPERS = """def keep {α : Sort u} (n : α) : α := n
 def choose (n : α) := n
@@ -147,10 +147,10 @@ def cases() -> Iterator[str]:
             yield f"(fun z => {body}) {value}"
 
 
-def declarations(forms: list[str], helpers: str = HELPERS) -> str:
+def declarations(forms: list[str], helpers: str = HELPERS, *, start: int = 0) -> str:
     return helpers + "".join(
         f"def probe{i} (n : Nat) (k : Nat := n) (fixed : {form}) (proof : True) := n\n"
-        for i, form in enumerate(forms)
+        for i, form in enumerate(forms, start)
     )
 
 
@@ -224,11 +224,27 @@ def differences(text: str, expected: dict[int, bool]) -> Iterator[int]:
             yield i
 
 
+def batched_differences(
+    forms: list[str], helpers: str, expected: dict[int, bool], size: int = 1500
+) -> Iterator[int]:
+    """Keep the reader's per-file limits and Lean's original case numbers.
+
+    The probes depend only on their common preamble. Validate the complete
+    compiler response before reading independent batches of declarations.
+    """
+    if size <= 0:
+        raise ValueError("Choose a positive batch size")
+    for first in range(0, len(forms), size):
+        group = forms[first : first + size]
+        subset = {i: expected[i] for i in range(first, first + len(group))}
+        yield from differences(declarations(group, helpers, start=first), subset)
+
+
 def check(forms: list[str], stream: Iterable[str], helpers: str = HELPERS) -> bool:
     text = declarations(forms, helpers)
     key = fingerprint(text)
     expected = answers(stream, key, len(forms))
-    missed = list(differences(text, expected))
+    missed = list(batched_differences(forms, helpers, expected))
     print(
         json.dumps(
             {
@@ -258,16 +274,23 @@ def main() -> None:
         action="store_true",
         help="use grouped binders, powers and other numeric expressions",
     )
+    study.add_argument(
+        "--branches",
+        action="store_true",
+        help="use local patterns, comparisons, collection access and do blocks",
+    )
     args = parser.parse_args()
     helpers = HELPERS
     generator = cases
-    if args.calls or args.numbers or args.inference:
+    if args.calls or args.numbers or args.inference or args.branches:
         helpers += application_cases.HELPERS
         generator = application_cases.cases
     if args.numbers:
         generator = number_cases.cases
     elif args.inference:
         generator = inference_cases.cases
+    elif args.branches:
+        generator = branch_cases.cases
     forms = list(dict.fromkeys(generator()))
     if args.action == "emit":
         print(emit(forms, helpers), end="")

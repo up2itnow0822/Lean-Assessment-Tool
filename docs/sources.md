@@ -274,6 +274,31 @@ These are regression cases on the pinned compiler. Custom notation,
 type classes and macros can affect elaboration outside this sample.
 For code you trust, use `--trusted-lean` to check the actual declarations.
 
+### Local patterns and comparisons
+
+In `fun x => x + 1 = (8 : Nat)`, Lean processes the arithmetic and
+comparison together. The written `Nat` can determine the type of `x`.
+In `fun x => Eq (x + 1) (8 : Nat)`, Lean elaborates the addition before
+the second argument to `Eq`. This can leave the input type open until a
+call supplies `x`. In a [saved call](programs.md#can-a-type-annotation-change-the-missing-input)
+that difference can determine whether a price is still needed.
+
+The [fifth study](../tools/branch_cases.py) varies the order of the
+operands, local type annotations, `match` patterns, field and collection
+access and `do` blocks. Run it from a trusted checkout with Lean 4.38.0-rc2.
+
+```sh
+python3 -m tools.domain_study emit --branches | lean --json --stdin | python3 -m tools.domain_study check --branches
+```
+
+Lean recorded 4,375 dependencies in 8,972 expressions. The source reader
+agreed on all 8,972. Across all five studies there are 21,500 distinct
+expressions. The checker verifies one digest and a complete set of
+compiler answers before reading groups of 1,500 declarations. It keeps
+the original case numbers so you can locate a disagreement in the
+generated file. These are regression tests for specific Lean constructs.
+They do not measure accuracy on arbitrary programs.
+
 ## Editor reference data
 
 The [reference comparison](../tools/reference_study.py) uses the matching
