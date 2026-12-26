@@ -10,8 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .application_terms import applied_lambda, atoms, data_result, placeholder
-from .case_terms import arms
-from .case_values import CONSTRUCTORS, FAMILIES, declared, introductions, subject
+from .case_terms import alternatives
+from .case_values import CONSTRUCTORS, FAMILIES, declared, introductions, projected, subject
 from .identifiers import canonical, first_component
 from .local_terms import proof_value
 from .model import Span, Token
@@ -40,7 +40,7 @@ def _alias(scope: PropNames, inner: Exports, value: list[Token]) -> Declaration:
         target = target[1:]
     if len(target) == 1 and target[0].kind == "ident":
         key = canonical(target[0].value)
-        original = scope._head(key, inner)
+        original = projected(scope, inner, target) or scope._head(key, inner)
         generic = original.type_arguments if key in inner else signature_of(key, original)
         return replace(original, type_arguments=generic)
     item = subject(scope, inner, value)
@@ -81,6 +81,12 @@ class _Shared:
 
     def _known(self, term: list[Token]) -> bool | None:
         """Look up an operand in its original scope before considering core names."""
+        if field := projected(self.scope, self.local, term):
+            if field.witness:
+                return True
+            if field.data_result or field.receiver_type.removeprefix("_root_.") in DATA_TYPES:
+                return False
+            return None
         if self.scope.proof_alias(term, self.local) or proof_value(term, self.scope, self.local):
             return True
         if data_result(term):
@@ -185,15 +191,15 @@ class _Shared:
             origin, value = source
             origin.visit(value, path, depth + 1)
             return True
-        if local := local_binding(term):
-            self._binding(local).visit(local[-1], path, depth + 1)
-            return True
-        if term[0].value in {"match", "if"}:
-            for arm in arms(term):
+        if cases := list(alternatives(term)):
+            for arm in cases:
                 bound = introductions(arm, self.scope, self.local)
                 clean = {k: v for k, v in self.aliases.items() if k not in bound}
                 inner = replace(self, local=self.local | bound, aliases=clean)
                 inner.visit(arm.result, path, depth + 1)
+            return True
+        if local := local_binding(term):
+            self._binding(local).visit(local[-1], path, depth + 1)
             return True
         if tactic := tactic_result(term):
             child = self

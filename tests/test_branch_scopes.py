@@ -10,6 +10,7 @@ from lean_assess.scoring import gate
 
 from .test_assertions import evaluate
 from .test_signature_order import locations, references
+from .unpacked_cases import UNPACKED
 
 # The branch variable can have the same spelling as the other parameter.
 # The program computes a reduced price, and the approval may contain a note.
@@ -53,14 +54,18 @@ PARAMS = (
 )
 
 
-def orders(fixed=False):
+def operand(form, proof):
+    selected, other, typ = ("paid", "n", "True") if proof else ("n", "paid", "Nat")
+    return form.replace("X", selected).replace("Y", other).replace("Z", other).replace("R", typ)
+
+
+def orders(fixed=False, patterns=None):
     lines: list[str] = [*HEAD.rstrip().splitlines()]
     sites = []
     links = {}
-    for role, extra in [(True, PROOFS), (False, PRICES)]:
-        for form, wrap in product(BOTH + extra, [False, True]):
-            before, after = ("paid", "n") if role else ("n", "paid")
-            term = form.replace("X", before).replace("Y", after).replace("Z", after)
+    for role, expressions in patterns or [(True, BOTH + PROOFS), (False, BOTH + PRICES)]:
+        for form, wrap in product(expressions, [False, True]):
+            term = operand(form, role)
             test = NOTE if role else "n" if fixed else HOLE
             claim = (
                 f"PLift.up (offer verifyCode {test}) = PLift.up ({term})"
@@ -85,10 +90,10 @@ def source(text, baseline=None):
 
 
 class BranchScopes(unittest.TestCase):
-    def compare(self, reader):
+    def compare(self, reader, patterns=None):
         initial = None
         for fixed in (False, True):
-            text, sites, links = orders(fixed)
+            text, sites, links = orders(fixed, patterns)
             report = reader(text, initial)
             self.assertEqual(report["summary"]["uncertain_regions"], 0)
             self.assertEqual(report["summary"]["checks"], len(links) - len(sites))
@@ -112,7 +117,7 @@ class BranchScopes(unittest.TestCase):
                     item["fingerprint"] for item in initial["findings"] if item["rule"] == "COR001"
                 }
                 self.assertEqual(repaired, expected)
-                self.assertEqual(len(repaired), len(orders()[1]))
+                self.assertEqual(len(repaired), len(orders(False, patterns)[1]))
             initial = report
 
     def test_source(self):
@@ -121,6 +126,13 @@ class BranchScopes(unittest.TestCase):
     @unittest.skipUnless(shutil.which("lean"), "requires Lean")
     def test_lean(self):
         self.compare(evaluate)
+
+    def test_unpacked_source(self):
+        self.compare(source, UNPACKED)
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_unpacked_lean(self):
+        self.compare(evaluate, UNPACKED)
 
     def test_domain_branches(self):
         text = (
@@ -135,6 +147,11 @@ def copy (n : Nat) (paid : True)
 def fallbackTag (n : Nat)
     (_ok : (match some n with | some tag => tag | none => tag) = n) := n
 def privateTag (n : Nat) (_ok : (match n with | tag => tag) = n) := n
+def verify (n : Nat) (paid : True)
+    (_ok : let ⟨n⟩ := PLift.up paid; {NOTE} = n) := n
+def localTag (n : Nat) (_ok : (let ⟨tag⟩ := PLift.up n; tag) = n) := n
+def localFun (n : Nat) (_ok : ((fun ⟨tag⟩ => tag) (PLift.up n)) = n) := n
+def outerTag (n : Nat) (_ok : (let ⟨tag⟩ := PLift.up tag; tag) = n) := n
 """
         )
         row = next((i, line) for i, line in enumerate(text.splitlines(), 1) if HOLE in line)
@@ -149,7 +166,9 @@ def privateTag (n : Nat) (_ok : (match n with | tag => tag) = n) := n
                     if f["severity"] == "error" and f["rule"] != "COR001"
                 ]
             )
-            self.assertEqual(references(report)["privateTag"], [])
+            for name in ("privateTag", "localTag", "localFun"):
+                self.assertEqual(references(report)[name], [], name)
+            self.assertEqual(references(report)["outerTag"], ["tag"])
             self.assertEqual(references(report)["fallbackTag"], ["tag"])
             self.assertNotIn("_approvalNote", render(report, "json"))
 

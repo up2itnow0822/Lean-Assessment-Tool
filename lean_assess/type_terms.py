@@ -275,7 +275,12 @@ def typed_binders(tokens: list[Token], *, bare: bool = False) -> Iterator[tuple[
             i += 1
 
 
-def _let_end(tokens: list[Token], pairs: dict[int, int], start: int) -> tuple[int, int]:
+def atoms(term: list[Token]) -> list[list[Token]]:
+    pairs = matching_pairs(term)
+    return [term[i : pairs.get(i, i) + 1] for i in group_indices(term, pairs, 0, len(term))]
+
+
+def let_end(tokens: list[Token], pairs: dict[int, int], start: int) -> tuple[int, int]:
     indent = tokens[0].column
     if tokens[start].line > tokens[start - 1].line:
         indent = tokens[start].column - 1
@@ -323,7 +328,7 @@ def let_parts(tokens: list[Token]) -> Binding | None:
     )
     if assign is None or assign + 2 >= len(tokens):
         return None
-    end, nxt = _let_end(tokens, pairs, assign + 1)
+    end, nxt = let_end(tokens, pairs, assign + 1)
     if nxt >= len(tokens) or end <= assign + 1:
         return None
     return (

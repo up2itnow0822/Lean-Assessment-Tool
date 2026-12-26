@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from typing import NamedTuple
 
 from .application_terms import DATA_OPERATORS, atoms, pipeline, placeholder, spine, split_at
-from .case_terms import Arm, arms
+from .case_terms import Arm, arms, destructured
 from .identifiers import canonical
 from .model import Token
 from .show_terms import ascribed_domain, shown_domain
@@ -154,6 +154,14 @@ def _conditions(term: list[Token], bindings: Binders) -> Iterator[tuple[list[Tok
         yield arm.result, (*bindings, arm)
 
 
+def _continuation(term: list[Token], bindings: Binders) -> tuple[list[Token], Binders] | None:
+    if unpack := destructured(term):
+        return unpack.result, (*bindings, unpack)
+    if local := local_binding(term):
+        return local[-1], (*bindings, term)
+    return None
+
+
 def equations(domain: list[Token]) -> Iterator[Equation]:
     """Descend through logical combinations without splitting grouped terms."""
     pending: list[tuple[list[Token], Binders]] = [(domain, ())]
@@ -163,8 +171,8 @@ def equations(domain: list[Token]) -> Iterator[Equation]:
         if not term:
             continue
         outer = group_indices(term, matching_pairs(term), 0, len(term))
-        if local := local_binding(term):
-            pending.append((local[-1], (*bindings, term)))
+        if result := _continuation(term, bindings):
+            pending.append(result)
         elif comma := _quantified(term, outer):
             pending.append((term[comma + 1 :], (*bindings, term[1:comma])))
         elif term[0].value in {"¬", "Not"}:

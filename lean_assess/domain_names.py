@@ -225,7 +225,7 @@ def _case_indices(t: list[Token]) -> set[int]:
     """Bound work on incomplete declarations. A subject is outside its new scope."""
     positions: set[int] = set()
     for i, token in enumerate(t):
-        if token.value == "match" or (
+        if token.value in LOCAL_BINDINGS | {"match", "fun", "λ"} or (
             token.value == "if" and i + 1 < len(t) and t[i + 1].value == "let"
         ):
             positions.update(local_positions(t[i : i + LIMIT]))

@@ -10,8 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .application_terms import Inputs, applied_lambda
-from .case_terms import Arm, arms
-from .case_values import declared, introductions
+from .case_terms import Arm, alternatives
+from .case_values import declared, introductions, projected
 from .identifiers import canonical
 from .input_roles import binder_fields, input_domain
 from .local_terms import proof_value
@@ -165,10 +165,10 @@ class _Operands:
             env[name] = replace(decl, witness=True) if proof else decl
         return replace(self, local=env)
 
-    def _alternatives(self, term: list[Token], required: bool | None, depth: int) -> bool:
+    def _alternatives(self, cases: list[Arm], required: bool | None, depth: int) -> bool:
         # Visit every branch even when an earlier one already returned data.
         results = []
-        for arm in arms(term):
+        for arm in cases:
             local = self.local | introductions(arm, self.n.props, self.local)
             results.append(replace(self, local=local).read(arm.result, required, depth))
         return bool(results) and all(results)
@@ -176,10 +176,10 @@ class _Operands:
     def _inspect(self, term: list[Token], required: bool | None, depth: int) -> bool:
         if required is False:
             _hole(term, self.n)
+        if cases := list(alternatives(term)):
+            return self._alternatives(cases, required, depth)
         if local := local_binding(term):
             return self._binding(local, depth).read(local[-1], required, depth)
-        if term and term[0].value in {"match", "if"}:
-            return self._alternatives(term, required, depth)
         if applied := applied_lambda(term, self.n.props.notation.argument):
             params, body = applied
             return self._lambda(params, depth).read(body, required, depth)
@@ -188,6 +188,8 @@ class _Operands:
             for binding in tactic[0]:
                 child = child._binding(binding, depth)
             return child.read(tactic[1], required, depth)
+        if (field := projected(self.n.props, self.local, term)) and field.witness:
+            return True
         if units := list(pieces(term)):
             for value, role in units:
                 self.read(value, role, depth)

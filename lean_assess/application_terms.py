@@ -7,6 +7,7 @@ from collections.abc import Callable, Iterator
 from .identifiers import canonical
 from .model import Token
 from .type_arguments import partition_arguments
+from .type_terms import atoms as atoms
 from .type_terms import group_indices, lambda_arrow, matching_pairs, ungroup
 
 DATA_OPERATORS = {"+", "-", "*", "/", "%", "^", "++", "::", ",", "&&&", "|||", "^^^", "<<<", ">>>"}
@@ -29,11 +30,6 @@ def split_at(term: list[Token], cuts: list[int]) -> Iterator[list[Token]]:
         yield term[first:cut]
         first = cut + 1
     yield term[first:]
-
-
-def atoms(term: list[Token]) -> list[list[Token]]:
-    pairs = matching_pairs(term)
-    return [term[i : pairs.get(i, i) + 1] for i in group_indices(term, pairs, 0, len(term))]
 
 
 def spine(term: list[Token]) -> list[list[Token]]:
