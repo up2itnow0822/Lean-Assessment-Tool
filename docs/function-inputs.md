@@ -76,6 +76,19 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   [Verification](../tools/verify.sh)
   regenerates the table and compares the bytes. Source review reads
   the packaged table without loading a compiler or a project.
+* After `let ys := xs.set 0 v` on an array, `ys` is the updated array.
+  Lean supplies a default proof for the bound. In `ys.set i w h`,
+  review `i` and `w`. Leave `h` out of the score. Giving the element
+  type with `(α := Nat)` does not fill the index. By contrast, after
+  `let put := @Array.set Nat xs 0 v`, `put` still expects the bound.
+* A method can take a proof as its receiver and return a number.
+  For `def True.ship (_ok : True) (fee : Nat) := fee + 1`, the
+  program `(True.intro).ship 8` uses `True.ship` and pays 9.
+  Replacing the receiver with another proof of `True` should leave
+  that link in place. Replacing the fee with `sorry` needs attention.
+* The written type `(fee : optParam Nat 7)` includes the same default
+  as `(fee : Nat := 7)`. A missing number in either spelling warrants a
+  finding. A default for a parameter of type `True` supplies evidence.
 * A default value can depend on earlier parameters. For example, in
   `(n : Nat := stock.get key h)`, the scanner uses the type already
   given for `stock`. If it is a recognized hash map, assessment includes

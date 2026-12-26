@@ -147,7 +147,7 @@ class Declaration:
     # A known data result need not have a specific receiver type.
     data_result: bool = False
     # In the library table, a complete method call can return the receiver type.
-    returns_receiver: bool = False
+    updated_type: str = ""
     # Only for values local to a signature. Pattern binders may select
     # fields with different roles, including a mix of evidence and data.
     components: tuple[Declaration, ...] = ()

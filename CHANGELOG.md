@@ -62,6 +62,12 @@
   in constructor patterns and values selected by a lookup. Locate missing
   values after nested assignments in defaults and in the sizes of finite
   types. Compare [the two roles of an input](docs/sources.md#values-and-proofs-in-arguments).
+- Check defaults written with `optParam`, including inside a signature.
+  Track a missing index separately from the proof that it is in range.
+  Keep proof edits out of method links and exported reports. Recognize
+  updated collections even when the element type is supplied by name.
+- Read mixed `|>` and `<|` calls in Lean's argument order. Follow a
+  saved function through a type annotation, a pair or a branch.
 - Match Lean's identifier alphabet, preserve the spelling of superscript
   notation in reports and refresh the offline CSLib signatures.
 - Keep a type alias local through later bindings and stop it at the next

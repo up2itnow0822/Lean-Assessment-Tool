@@ -54,6 +54,30 @@ def revised : Nat :=
 #guard manual == 6
 """
 
+
+def update_cases():
+    forms = [
+        "xs.set 0 4",
+        "xs.set (α := Nat) 0 4 (by decide)",
+        "Array.set (α := Nat) xs 0 4 (by decide)",
+        "@Array.set Nat xs 0 4 (by decide)",
+        "_root_.Array.set xs 0 4",
+        "Array.set xs 0 4",
+        "xs.set (i := 0) (v := 4) (by decide)",
+        "Array.set (v := 4) (i := 0) (xs := xs)",
+    ]
+    text = "def stamp : Nat := 3\n"
+    for i, form in enumerate(forms):
+        text += f"""
+def revised{i} : Nat :=
+  let xs := #[0,1]
+  let ys := {form}
+  let zs := ys.set (by exact sorry) 3 (let _approved := stamp; sorry)
+  zs[1]!
+"""
+    return text
+
+
 ONLY = """def stamp := 7
 def True.ship (_ok : True) (fee : Nat) := fee + 1
 def total (b : Bool) :=
@@ -90,7 +114,13 @@ class ReceiverCalls(unittest.TestCase):
         self.assertEqual(updates["summary"]["checks"], 2)
         self.assertEqual(updates["summary"]["uncertain_regions"], 0)
         self.assertTrue(all(not links for links in references(updates).values()))
+        forms = update_cases()
+        named = read(forms)
+        self.assertEqual(locations(named), expected(forms, range(6, 49, 6)))
+        self.assertEqual(named["summary"]["uncertain_regions"], 0)
+        self.assertTrue(all(not links for links in references(named).values()))
         for fmt in ("html", "json", "text", "markdown", "sarif"):
+            self.assertNotIn("_approved", render(named, fmt))
             self.assertNotIn("_approved", render(updates, fmt))
             self.assertNotIn("_proofNote", render(report, fmt))
 

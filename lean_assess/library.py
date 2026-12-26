@@ -66,7 +66,8 @@ class Library:
             Parameter(label, role.upper() == "P", role.islower(), role == "R", defaulted=bit == "1")
             for label, role, bit in zip(labels, roles, defaults or "0" * len(roles), strict=True)
         )
-        self.declarations[name] = replace(prior, inputs=inputs, returns_receiver=same)
+        updated = "_root_." + parent_name(name) if same else ""
+        self.declarations[name] = replace(prior, inputs=inputs, updated_type=updated)
 
     @classmethod
     def read(cls) -> Library:

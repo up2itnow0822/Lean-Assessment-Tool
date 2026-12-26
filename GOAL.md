@@ -1084,3 +1084,10 @@ intermediate candidates, the review findings and the regression studies.
   Rebuilding CSLib also changed six module records. Require a byte-for-byte
   rebuild, labelled locations and links in the returned examples, proof
   privacy in every export, the full suite and two new reviews.
+- 2026-12-26 — Held the twenty-sixth archive. Both reviewers requested
+  changes. A default written with `optParam` could hide a price or
+  expose a proof. A bound, comparison, method receiver, saved function
+  or mixed pipeline could also misidentify an input. The grammar check
+  caught three missing term starters. Require each example in both
+  readers, proof edits across all five exports, Lean's complete starter
+  inventory, equivalent named array updates and fresh independent reviews.

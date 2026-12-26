@@ -8,11 +8,11 @@ from .application_terms import Call, application
 from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical, first_component, parent_name
 from .model import Token
-from .names import Arity, Declaration, Exports
+from .names import Arity, Declaration, Exports, Parameters
 from .open_scope import OpenScope
 from .syntax import outer_indices
-from .type_arguments import result_operands, signature_of
-from .type_terms import codomain, group_indices, matching_pairs, projection_name, ungroup
+from .type_arguments import matched_operands, result_operands, signature_of
+from .type_terms import atoms, codomain, group_indices, matching_pairs, projection_name, ungroup
 
 
 def _arguments(tokens: list[Token]) -> int | None:
@@ -44,6 +44,17 @@ def _positional(tokens: list[Token]) -> int:
         not (tokens[i].value == "(" and pairs.get(i, i) > i + 3 and tokens[i + 2].value == ":=")
         for i in group_indices(tokens, pairs, 1, len(tokens))
     )
+
+
+def _complete_update(inputs: Parameters, args: list[list[Token]], explicit: bool) -> bool:
+    """A named α adds an operand without filling an index. With @, a bound is required too."""
+    pairs = list(matched_operands(inputs, args, explicit))
+    if not inputs or len(pairs) != len(args):
+        return False
+    if explicit:
+        return len(pairs) == len(inputs)
+    required = sum(not (p.implicit or p.defaulted) for p in inputs)
+    return sum(not (p.implicit or p.defaulted) for p, _ in pairs) == required
 
 
 def _matching_family(alias: Declaration, target: Declaration) -> bool:
@@ -243,22 +254,16 @@ class ValueScope(OpenScope):
             return None
         return Declaration(False, receiver_type="_root_.True", witness=True, arity=Arity(0, 0))
 
-    def _updated(self, body: list[Token], local: Exports | None, count: int) -> str:
+    def _updated(self, body: list[Token], local: Exports | None, count: int, explicit: bool) -> str:
         """Only a complete application of a type-preserving method returns its owner."""
         name = canonical(body[0].value)
-        if "." not in name:
+        if "." not in name and not self.may_have_inputs(name):
             return ""
-        first = first_component(name)
-        receiver = local.get(first) if local and name != first else None
         target = self._head(name, local, count)
-        if not target.returns_receiver:
+        if not target.updated_type:
             return ""
-        inputs = self.method(receiver, name[len(first) + 1 :]) if receiver else target.inputs
-        visible = [slot for slot in inputs if not slot.implicit]
-        required = sum(not slot.defaulted for slot in visible)
-        if not required <= count <= len(visible):
-            return ""
-        return receiver.receiver_type if receiver else "_root_." + parent_name(name)
+        inputs = self.call(name, local or {})
+        return target.updated_type if _complete_update(inputs, atoms(body)[1:], explicit) else ""
 
     def _alias_inputs(
         self, rhs: list[Token], local: Exports | None
@@ -267,16 +272,26 @@ class ValueScope(OpenScope):
         if len(rhs) > 96:
             return None, False, ""
         body = ungroup(rhs)
+        explicit = bool(body and body[0].value == "@")
+        if explicit:
+            body = body[1:]
         if not body or body[0].kind != "ident":
             return None, False, ""
         args = _arguments(body)
         if args is None:
             return None, False, ""
+        if owner := self._updated(body, local, args, explicit):
+            return Arity(0, 0), False, owner
+        if explicit:
+            return None, False, ""
+        return self._ordinary_alias(body, local, args)
+
+    def _ordinary_alias(
+        self, body: list[Token], local: Exports | None, args: int
+    ) -> tuple[Arity | None, bool, str]:
         name = canonical(body[0].value)
         if not args and (proof := self.core_witness(name, local or {})):
             return proof.arity, False, proof.receiver_type
-        if owner := self._updated(body, local, args):
-            return Arity(0, 0), False, owner
         # A method reference already supplies the receiver.
         if local and first_component(name) in local and name not in local:
             return None, False, ""
