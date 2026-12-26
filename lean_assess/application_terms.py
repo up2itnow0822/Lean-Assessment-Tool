@@ -34,8 +34,7 @@ def split_at(term: list[Token], cuts: list[int]) -> Iterator[list[Token]]:
     yield term[first:]
 
 
-def _chunks(term: list[Token], outer: list[int]) -> list[list[Token]]:
-    """Split off the two low-precedence pipes, respecting Lean's associativity."""
+def _boundaries(term: list[Token], outer: list[int]) -> tuple[int, int, int]:
     # A trailing lambda or tactic is a single operand. Its binders and
     # internal pipes are not positional arguments of the enclosing call.
     trailing = next(
@@ -45,6 +44,12 @@ def _chunks(term: list[Token], outer: list[int]) -> list[list[Token]]:
     right = next(
         (i for i in reversed(outer) if i < min(left, trailing) and term[i].value == "|>"), -1
     )
+    return trailing, left, right
+
+
+def application_groups(term: list[Token], outer: list[int]) -> list[list[Token]]:
+    """Split off the two low-precedence pipes, respecting Lean's associativity."""
+    trailing, left, right = _boundaries(term, outer)
     if right == 0 or right + 1 >= left or left == len(term) - 1:
         return []
     args = atoms(term[right + 1 : min(left, trailing)])
@@ -61,13 +66,13 @@ def spine(term: list[Token], outer: list[int] | None = None) -> list[list[Token]
     """Flatten grouped callees only. Never ungroup an operand into multiple arguments."""
     if outer is None:
         outer = group_indices(term, matching_pairs(term), 0, len(term))
-    args = _chunks(term, outer)
+    args = application_groups(term, outer)
     while args and args[0][0].value == "(" and len(args[0]) > 1:
         inside = ungroup(args[0])
         if not inside or inside[0].value in {"fun", "λ"}:
             break
         outer = group_indices(inside, matching_pairs(inside), 0, len(inside))
-        head = _chunks(inside, outer)
+        head = application_groups(inside, outer)
         if not head:
             return []
         args[:1] = head

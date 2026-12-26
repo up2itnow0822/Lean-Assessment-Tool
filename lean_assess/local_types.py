@@ -142,7 +142,7 @@ class LocalTypes(Captures):
         return starts
 
     @cached_property
-    def _uses(self) -> dict[int, int]:
+    def uses(self) -> dict[int, int]:
         starts = self._starts()
         if not starts:
             return {}
@@ -165,7 +165,7 @@ class LocalTypes(Captures):
     ) -> Exports:
         extra: Exports = {}
         for t in term:
-            index = self._uses.get(t.start)
+            index = self.uses.get(t.start)
             if index is not None and index in known and (before is None or index < before):
                 extra[first_component(canonical(t.value))] = known[index]
             elif bound := self.parameters.get(t.start):
@@ -244,7 +244,7 @@ class LocalTypes(Captures):
         # classified. Order local values by the end of their initializer.
         # An inner declaration at a shared end is available to the outer one.
         groups: dict[int, list[int]] = {}
-        indices = set(self._uses.values())
+        indices = set(self.uses.values())
         for i in sorted(indices, key=lambda i: (self.initializers.get(i - 1, i), -i)):
             groups.setdefault(bisect_right(self._separators, i), []).append(i)
         return groups
@@ -256,7 +256,7 @@ class LocalTypes(Captures):
             return self.n.binders
         if self._remaining:
             for t in domain:
-                i = self._uses.get(t.start)
+                i = self.uses.get(t.start)
                 if i is not None and i not in self._known:
                     group = bisect_right(self._separators, i)
                     for index in self._remaining.pop(group, []):

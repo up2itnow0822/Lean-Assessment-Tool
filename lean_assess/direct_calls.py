@@ -76,6 +76,7 @@ class DirectCalls(FunctionValues):
         self.ascribed: dict[int, Parameters] = {}
         self.opened: dict[int, Parameters] = {}
         self.passed: dict[int, Signature] = {}
+        self.resolved: dict[int, Signature] = {}
 
     def _grouped(self, start: int) -> None:
         for i, member, label, receiver in Receivers(self.n).grouped_receivers(start):
@@ -159,6 +160,7 @@ class DirectCalls(FunctionValues):
         self, first: int, i: int, signature: Signature, scopes: CallScopes | None = None
     ) -> bool:
         """Only a complete initializer can pass on the remaining inputs."""
+        self.resolved[i] = signature
         bounds = self._initializer(first, i)
         if bounds is None:
             return False
@@ -246,6 +248,7 @@ class DirectCalls(FunctionValues):
         return self._alias(first, i, sig, scopes)
 
     def apply_signature(self, first: int, i: int, end: int, sig: Signature) -> None:
+        self.resolved[i] = sig
         if not sig.proves and (identity := self._identity(first, i)) is not None:
             # id consumes the function first. Additional arguments
             # belong to the returned function, also in (id f) x.

@@ -73,9 +73,7 @@ class Nested:
     field_types: dict[int, int] = field(default_factory=dict)
 
     def __post_init__(self):
-        # autoParam stores tactic syntax until a call supplies the goal.
-        # Only the parameter role is known at the declaration. Use local
-        # argument analysis for the syntax inside the stored default.
+        # autoParam tactic syntax only elaborates at the call site.
         self.semantic = Semantic() if self.deferred else self.program.semantic
         self.pairs = matching_pairs(self.tokens)
         self.type_scopes = TypeScopes.read(self.tokens, self.pairs, self.body, self.field_types)
@@ -113,6 +111,9 @@ class Nested:
     def helper_parameter(self, token: Token) -> Declaration | None:
         """Parameters of a trailing helper are local to its own implementation."""
         return self.local_types.parameters.get(token.start)
+
+    def local_binder(self, token: Token) -> int | None:
+        return self.local_types.uses.get(token.start)
 
     def visible_types(self, term: list[Token], before: int) -> Exports:
         """Use lexical names at the annotation, before adding its own parameters."""

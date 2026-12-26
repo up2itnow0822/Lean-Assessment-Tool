@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from .applications import Signature
+from .computed_calls import ComputedCalls, callback_signature
 from .declaration_header import typed_assignment
 from .direct_calls import DirectCalls
 from .domain_names import Earlier
 from .identifiers import canonical
-from .input_roles import domains, explicit_inputs, function_inputs, lambda_binders, local_inputs
+from .input_roles import domains, explicit_inputs, lambda_binders, local_inputs
 from .local_scopes import ASSIGNMENTS, Shadows
 from .model import Token
-from .names import Declaration, Exports, Parameters
+from .names import Declaration, Exports
 from .parameters import binder_groups
 from .prop_types import PropNames
 from .recursive_inputs import Inputs, RecursiveInputs
@@ -18,20 +19,6 @@ from .result_bodies import ResultBodies
 from .statements import statements
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, outer_indices
 from .type_terms import ARROWS, group_span, lambda_arrow, typed_binders
-
-
-def callback_signature(
-    typ: list[Token], props: PropNames, local: Exports, prefix: Parameters = ()
-) -> Signature | None:
-    """Resolve the result type after the written parameters of a local helper."""
-    rest, result = function_inputs(props, typ, local)
-    fields = prefix + rest
-    if not fields:
-        return None
-    proves = props.proposition(typ, result)
-    if proves or any(p.proof is not None for p in fields):
-        return Signature(fields, proves)
-    return None
 
 
 class BinderScope:
@@ -400,3 +387,4 @@ class Callbacks(DirectCalls):
         self._calls(base, len(self.t), signatures)
         self.calls(base, len(self.t), selected, local=True)
         self._applied_lambdas(base)
+        ComputedCalls(self).project()
