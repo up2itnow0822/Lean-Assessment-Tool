@@ -11,6 +11,9 @@ from .sequence_literals import opener
 from .syntax import EXISTENTIALS, FUN_ARROWS, LOCAL_BINDINGS, outer_indices, signature_tokens
 
 ARROWS = {"→", "->"}
+# The product in `A ≃ B × C` is an argument of the equivalence.
+# A distinct operator can also take the product as its left input.
+OUTER_TYPE_OPERATORS = {"↪", "≃", "≅", "↣", "⟶", "⊕", "⇾", "≅ₗ", "↠", "⇀", "≃ₗ"}
 LOW_PRECEDENCE = LOCAL_BINDINGS | {"fun", "λ", "if", "match", "Σ", "Σ'"}
 
 

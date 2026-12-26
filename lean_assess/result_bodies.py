@@ -9,7 +9,7 @@ from .local_scopes import LocalScopes
 from .model import Span, Token
 from .pair_fields import Pair, ascribed_pairs, project_pair
 from .pair_steps import PairSteps
-from .record_origins import Initializers
+from .record_origins import Initializers, selects_component
 from .records import Projection
 from .recursion import RecursiveGroups
 from .recursive_layout import RESULT_TAIL, Scope
@@ -190,8 +190,15 @@ class ResultBodies:
                     pending.append((loop[0], self.expression_end(*loop)))
 
     @classmethod
-    def candidate(cls, token: Token, single: bool) -> bool:
-        return token.value in cls.WRAPPERS or (single and token.kind == "ident")
+    def candidate(cls, tokens: list[Token], first: int, end: int) -> bool:
+        if selects_component(tokens, first, end):
+            return True
+        head = tokens[first]
+        if head.value in cls.WRAPPERS or (first + 1 == end and head.kind == "ident"):
+            return True
+        return end - first <= 96 and any(
+            t.value in {"id", "_root_.id"} or "«" in t.value for t in tokens[first:end]
+        )
 
     def inputs(
         self, supplied: set[Span], data: set[int], origins: Initializers | None = None

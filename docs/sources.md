@@ -434,6 +434,16 @@ Leaving out `(input := [])` means the next call must also provide
 the actual words. The [WordRAM definitions](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/Cslib/Computability/Machines/WordRAM/Defs.lean#L139-L150)
 show both initialization signatures.
 
+The index also retains argument order for 411 functions with a known
+result type. Across both groups, 463 signatures have 842 explicit inputs
+and seven defaults. A method on a pair and a method on its first field
+can expect different arguments. The [list split](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/Cslib/Algorithms/Lean/Query/Sort/Merge/Defs.lean#L34-L35)
+returns two lists. The index keeps both component types here and in
+five other concrete pairs. A type parameter alone cannot identify a
+specific method. A product inside an equivalence or embedding does
+not make the outer result a pair. See the [worked bill](record-inputs.md#which-charge-is-missing-from-a-split-bill)
+for a local example.
+
 Three longer signatures now carry proof positions, including the two
 `IsMLL.rec` functions. In `RelationAlgebra.ofTarski` the superscript
 `ᶜ` is a postfix operator and `star` is an

@@ -35,7 +35,17 @@ def tactic (ctx : ContextInfo) (ti : TacticInfo) : IO (Option Span) := do
     !ti.mctxBefore.eAssignment.contains g && !ti.mctxBefore.dAssignment.contains g
   let targets := if solved.isEmpty then ti.goalsBefore else solved
   let proof ← { ctx with mctx := ti.mctxBefore }.runMetaM {} do
-    targets.allM fun (goal : MVarId) => goal.withContext do Meta.isProp (← goal.getType)
+    targets.allM fun (goal : MVarId) => goal.withContext do
+      let target ← instantiateMVars (← goal.getType)
+      if ← Meta.isProp target then return true
+      if !target.hasMVar then return false
+      -- A later argument can settle the type of an unannotated local.
+      -- Keep this goal's local context, even when the goal no longer
+      -- exists in the context of the completed expression.
+      Meta.withMCtx ctx.mctx do
+        let finalType ← instantiateMVars target
+        if finalType.hasMVar then return false
+        Meta.isProp finalType
   if proof then return spanOf "term" ti.stx
   if ti.stx[0].isToken "sorry" || ti.stx[0].isToken "admit" then
     return spanOf "valueHole" ti.stx

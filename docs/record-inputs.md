@@ -132,4 +132,50 @@ A source scan counts that check. Trusted mode reports **COR011** because
 the rate doubles the amount. You can see which rate applies by following
 `due` → `rates` → `doubleFee`.
 
+## Which charge is missing from a split bill?
+
+Save this as `Basket.lean`. The whole bill has two lists. The first
+part has one. Each has a method named `due`, with the fee and approval
+in opposite positions.
+
+```lean
+def splitBill (cost extra : Nat) : List Nat × List Nat := ([cost], [extra])
+
+def Prod.due (parts : List Nat × List Nat) (fee : Nat) (_ok : True) :=
+  parts.1.sum + parts.2.sum + fee
+
+def List.due (costs : List Nat) (_ok : True) (fee : Nat) :=
+  costs.sum + fee
+
+def bill := splitBill 8 2
+def total := bill.due (by exact sorry) (by exact sorry)
+def firstOnly := bill.1.due (by exact sorry) (by exact sorry)
+```
+
+Run `lean-assess scan Basket.lean --fail-on error --bundle missing`
+in a fresh directory. In **Programs**, open **total**. Its **Uses**
+link goes to `Prod.due` because `splitBill` returns a pair. The fee is
+the first argument after the dot call. The missing value is at line 10,
+column 33. Now open **firstOnly**. Following `bill.1` selects `List.due`.
+Its fee is the last argument, at line 11, column 56. The other two
+`sorry` terms supply approvals. They have no effect on the score.
+
+Replace the last two definitions with these lines.
+
+```lean
+def total := bill.due 3 True.intro
+def firstOnly := bill.1.due True.intro 3
+
+#guard total == 13
+#guard firstOnly == 11
+```
+
+Run `lean-assess scan Basket.lean --baseline missing/report.json --fail-on error --bundle repaired`.
+Both errors should appear as resolved. A source scan counts the two
+checks. To execute them on this example you have reviewed, run
+`lean-assess scan Basket.lean --trusted-lean --fail-on error --bundle totals`.
+Change the second expectation to `#guard firstOnly == 13` and use
+`--bundle wrong`. Lean reports the mistake on the second check because
+the first list excludes the extra 2.
+
 [Return to the Programs guide](programs.md) · [How scoring works](guide.md#understand-the-scores)

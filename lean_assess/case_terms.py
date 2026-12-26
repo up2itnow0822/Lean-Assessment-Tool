@@ -8,6 +8,7 @@ from typing import NamedTuple
 from .declaration_header import LOCAL_BINDINGS, signature_tokens
 from .identifiers import canonical, first_component
 from .model import CLOSE, Token
+from .recursive_layout import BinderCommas
 from .type_terms import (
     atoms,
     conditional_arms,
@@ -34,7 +35,10 @@ def _outer(term: list[Token]) -> list[int]:
 def separate(term: list[Token], symbol: str = ",") -> list[list[Token]]:
     first = 0
     items = []
+    binders = BinderCommas()
     for i in _outer(term):
+        if symbol == "," and binders.consumes(term[i]):
+            continue
         if term[i].value == symbol:
             items.append(term[first:i])
             first = i + 1

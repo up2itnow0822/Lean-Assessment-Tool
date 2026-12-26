@@ -4,12 +4,65 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from .identifiers import canonical
+from .case_fields import _introduce
+from .case_values import declared, subject
+from .domain_names import DOMAIN_LIMIT
+from .identifiers import canonical, first_component
 from .model import Token
-from .names import Declaration
+from .names import Declaration, Exports
 from .receiver_values import grouped_owner
 from .records import Projection
+from .selected_values import core_value
 from .sequence_literals import prefix
+
+
+def _assignment(n: Projection, first: int, end: int) -> tuple[int, int] | None:
+    """A type annotation can intervene between the pattern and its initializer."""
+    t = n.tokens
+    close = n.pairs.get(first + 1)
+    if close is None or end - first > DOMAIN_LIMIT or close + 2 >= end:
+        return None
+    assign = close + 1
+    if t[assign].value == ":":
+        assign = next((k for k in range(assign + 1, end) if t[k].value == ":="), end)
+    if assign >= end or t[assign].value != ":=":
+        return None
+    return close, assign
+
+
+def _environment(
+    n: Projection, first: int, term: list[Token], previous: dict[int, Declaration]
+) -> Exports:
+    """Only a previous binding that is still visible can supply another pair."""
+    return n.visible_types(term, first) | {
+        first_component(canonical(site.value)): previous[binder]
+        for site in term
+        if (binder := n.local_binder(site)) is not None and binder in previous
+    }
+
+
+def product_bindings(
+    n: Projection, first: int, end: int, previous: dict[int, Declaration]
+) -> dict[int, Declaration]:
+    """Bind each component of a destructured product at its own token position."""
+    if not (bounds := _assignment(n, first, end)):
+        return {}
+    close, assign = bounds
+    t = n.tokens
+    typ, rhs = t[close + 2 : assign], t[assign + 1 : end]
+    scope = n.scope_at(first)
+    env = _environment(n, first, typ or rhs, previous)
+    owner = declared(scope, typ, env) if typ else subject(scope, env, rhs)
+    value = core_value(scope, owner)
+    if value.receiver_type.removeprefix("_root_.") != "Prod" or not value.components:
+        return {}
+    fields: dict[str, Declaration] = {}
+    _introduce(t[first + 1 : close + 1], value, fields)
+    return {
+        i: item
+        for i in range(first + 2, close)
+        if (item := fields.get(canonical(t[i].value))) and (item.inputs or item.components)
+    }
 
 
 def _base(tokens: list[Token], openers: dict[int, int], i: int) -> int | None:
@@ -45,7 +98,14 @@ def _start(tokens: list[Token], openers: dict[int, int], first: int, dot: int) -
     """Walk back across adjacent indices and numeric projections, including nesting."""
     i = dot - 1
     while i >= max(first, dot - 96):
-        if tokens[i].kind == "number" and i > first and tokens[i - 1].value == ".":
+        if (
+            i > first
+            and tokens[i - 1].value == "."
+            and (
+                tokens[i].kind == "number"
+                or first_component(canonical(tokens[i].value)) in {"fst", "snd"}
+            )
+        ):
             i -= 2
         elif (before := _index(tokens, openers, i, first)) is not None:
             i = before
@@ -63,5 +123,10 @@ def selected_receivers(
         if tokens[dot].value != "." or tokens[dot + 1].kind != "ident":
             continue
         start = _start(tokens, openers, first, dot)
-        if start is not None and start >= first and (owner := grouped_owner(n, start, dot)):
+        if start is None or start < first:
+            continue
+        # A type can introduce its own local binder with the same name
+        # as a file-level value. Keep the receiver seen at this exact dot.
+        owner = n.receiver_bindings.get(tokens[dot].start) or grouped_owner(n, start, dot)
+        if owner:
             yield start, dot + 1, canonical(tokens[dot + 1].value), owner

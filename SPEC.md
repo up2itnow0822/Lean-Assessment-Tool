@@ -82,6 +82,7 @@
 - REQ-066 When ordinary branches return false then true or repeat a simple arithmetic expression, suggest a review at the conditional. Respect shadowing, nested branches, longer expressions, binding differences, omitted content and visible effects.
 - REQ-067 When simple declaration layout has extreme initial indentation or a long gap, identify the relevant program line. Keep ordinary indentation, comments and proof whitespace out of the new advice. Allow the policy to ignore either convention.
 - REQ-068 When a user follows the programming review guide, the examples shall distinguish a wrong output detected by a trusted check from a style preference or a contextual disclosure decision. Retain the installed command, schema and existing machine identifiers under the project name.
+- REQ-069 When a result is a product or sum, use the outer type to resolve a method. After selection, use the chosen field's type. Keep missing program inputs visible when values pass through a local getter, identity or field selection. Exclude proof-only names from references, gates and exports. Exercise both readers and the bundled CSLib signatures.
 
 ## Architecture and acceptance
 

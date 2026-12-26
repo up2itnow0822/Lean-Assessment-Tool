@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from dataclasses import dataclass, replace
-from typing import NamedTuple
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field, replace
 
 from .application_terms import Call, application, placeholder
 from .case_terms import arms, destructured
@@ -13,18 +12,28 @@ from .constructor_types import input_shape
 from .identifiers import canonical, first_component
 from .input_roles import function_inputs, lambda_binders
 from .lambda_applications import invoke
-from .mapped_wrappers import unwrapped
+from .mapped_wrappers import piped_method, unwrapped
 from .model import Token
 from .names import Declaration, Exports, Parameter, Shape
 from .operand_types import layouts, match_layout
 from .prop_types import PropNames
-from .record_calls import Input, callee_position
-from .record_lambdas import InputReader, record_lambda
-from .record_sequences import SequenceSelection, selector_head, through_alias
+from .record_calls import Input, callee_position, supplied_to
+from .record_lambdas import RecordLambda, applied_body, caller_inputs, read_lambda
+from .record_sequences import (
+    Initializer,
+    SequenceSelection,
+    Stack,
+    selected_call,
+    selector_head,
+    stored_selection,
+    through_alias,
+)
 from .signature_terms import annotated, tactic_result
 from .specialization import callback_parts
-from .type_terms import Binding, local_binding, ungroup
+from .type_terms import Binding, local_binding, matching_pairs, ungroup
 from .value_scope import literal_receiver
+
+InputReader = Callable[[PropNames, Exports, list[Token], Shape | None], Iterator[Input]]
 
 
 def named(term: list[Token], key: str) -> bool:
@@ -74,6 +83,23 @@ def identity_input(scope: PropNames, env: Exports, term: list[Token]) -> Shape |
     return None
 
 
+def record_lambda(
+    scope: PropNames,
+    env: Exports,
+    term: list[Token],
+    inputs: InputReader,
+    header: list[Token] | None = None,
+) -> RecordLambda | None:
+    """Resolve all untyped formals in one traversal of the function body."""
+
+    def infer(local: Exports, body: list[Token]) -> dict[str, Shape]:
+        reader = BindingSource(scope, None, inputs)
+        reader.read(local, (), body, None)
+        return reader.inferred
+
+    return read_lambda(scope, env, term, infer, header)
+
+
 def _lambda(
     scope: PropNames, env: Exports, term: list[Token], inputs: InputReader
 ) -> Declaration | None:
@@ -108,14 +134,7 @@ def function(
     return _lambda(scope, env, term, inputs) or subject(scope, env, rhs)
 
 
-class Initializer(NamedTuple):
-    name: str
-    rhs: list[Token]
-    env: Exports
-    typ: list[Token]
-
-
-Stack = tuple[Initializer, ...]
+Resumed = tuple[Exports, Stack, list[Token]]
 Origin = tuple[list[Token], Shape | None]
 UNKNOWN = Shape((), constructor=None)
 
@@ -137,6 +156,74 @@ def _via_id(scope: PropNames, env: Exports, term: list[Token]) -> Origin | None:
     return None
 
 
+def _receiver(scope: PropNames, term: list[Token]) -> list[Token]:
+    """A field can consume a grouped call whose arguments have their own types."""
+    if not any(t.value == "." for t in term):
+        return []
+    pairs = matching_pairs(term)
+    if pipe := piped_method(scope, term, pairs):
+        return term[:pipe]
+    if term[0].value != "(":
+        return []
+    end = pairs.get(0, len(term)) + 1
+    if end + 1 < len(term) and term[end].value == "." and term[end - 1].end == term[end].start:
+        return term[:end]
+    return []
+
+
+def _resume(stack: Stack, i: int, bound: Exports, body: list[Token]) -> Resumed:
+    """Mask caller names so they never resolve to an earlier initializer."""
+    outer = stack[i].env
+    masked = tuple(Initializer(k, [], outer, [], []) for k in bound)
+    return outer | bound, stack[:i] + masked, body
+
+
+def _source(scope: PropNames, stack: Stack, i: int) -> tuple[int, list[Token]]:
+    item = stack[i]
+    source = ungroup(item.rhs)
+    if item.header:
+        return i, source
+    while (inner := _via_id(scope, item.env, source)) and not inner[1]:
+        source = ungroup(inner[0])
+    return stored_selection(scope, stack, i, source)
+
+
+def _alias(
+    scope: PropNames, env: Exports, stack: Stack, i: int, term: list[Token], pos: int
+) -> Resumed | None:
+    """Resume the saved expression in its defining scope, with the caller's inputs."""
+    name = stack[i].name
+    if stack[i].typ or not stack[i].rhs:
+        return None
+    i, source = _source(scope, stack, i)
+    item = stack[i]
+    if selected := selected_call(scope, env, term, source, name):
+        source, term, pos = selected
+    hidden = {v.name for v in stack[i:]}
+    if not (site := caller_inputs(env, hidden, source, term, pos)):
+        return None
+    bound, term = site
+    if item.header or source and source[0].value in {"fun", "λ"}:
+        args = supplied_to(name, term)
+        if applied := applied_body(scope, item.env, source, args, env | bound, item.header):
+            return _resume(stack, i, bound | applied[0], applied[1])
+        return None
+    resumed = through_alias(term, name, source, pos)
+    return _resume(stack, i, bound, resumed) if resumed else None
+
+
+def _helper(
+    scope: PropNames, env: Exports, binding: Binding, inputs: InputReader
+) -> tuple[Declaration, Initializer]:
+    """Skip proof bodies while retaining the local name that shadows earlier values."""
+    name, head, typ, rhs, _ = binding
+    if typ and not input_shape(scope, typ, env):
+        return declared(scope, typ, env, head), Initializer(name, [], env, typ, head)
+    fn = record_lambda(scope, env, rhs, inputs, head)
+    value = fn.pending if fn and fn.pending else Declaration(False)
+    return value, Initializer(name, rhs, env, [], head)
+
+
 def _uses(
     scope: PropNames,
     env: Exports,
@@ -145,6 +232,8 @@ def _uses(
     layout: Shape | None = None,
 ) -> Iterator[Origin]:
     """Only a complete return branch or an actual data input can bind a layout."""
+    if term[0].value in {"fun", "λ"}:
+        return
     if term[0].value in {"if", "bif", "match"}:
         for arm in arms(term):
             if not introductions(arm, scope, env):
@@ -172,14 +261,15 @@ class BindingSource:
     """Read only a bounded chain of uses rooted in the same lexical binder."""
 
     scope: PropNames
-    key: str
+    key: str | None
     inputs: InputReader
     budget: int = 24
+    inferred: dict[str, Shape] = field(default_factory=dict)
 
     def _element(
         self, source: Initializer, term: list[Token], layout: Shape | None
     ) -> Origin | None:
-        name, rhs, env, typ = source
+        name, rhs, env, typ, _ = source
         if not (literal := literal_receiver(self.scope, rhs)):
             return None
         owner = literal.receiver_type.removeprefix("_root_.")
@@ -196,38 +286,48 @@ class BindingSource:
             return items[0], self.scope.shape(field)
         return items[0], None if field is UNKNOWN else field
 
-    def _saved(self, stack: Stack, term: list[Token], layout: Shape | None) -> Origin | None:
+    def _follow(
+        self, env: Exports, stack: Stack, i: int, term: list[Token], layout: Shape | None, pos: int
+    ) -> Origin | None:
+        name, rhs, outer, typ, _ = stack[i]
+        if not named(term, name):
+            if source := _alias(self.scope, env, stack, i, term, pos):
+                return self.read(*source, layout)
+            if not (item := self._element(stack[i], term, layout)):
+                return None
+            return self.read(outer, stack[:i], *item)
+        if typ and not placeholder(typ):
+            layout = input_shape(self.scope, typ, outer)
+            if not layout:
+                return None
+        return self.read(outer, stack[:i], rhs, layout)
+
+    def _saved(
+        self, env: Exports, stack: Stack, term: list[Token], layout: Shape | None
+    ) -> Origin | None:
         term = selector_head(term)
-        pos = callee_position(self.scope, term)
+        pos = callee_position(self.scope, env, term)
         if term[pos].kind != "ident":
             return None
         key = first_component(canonical(term[pos].value))
         for i in range(len(stack) - 1, -1, -1):
-            name, rhs, outer, typ = stack[i]
-            if key != name:
-                continue
-            if not named(term, name):
-                if not typ and (source := through_alias(term, name, ungroup(rhs), pos)):
-                    # Completing a saved lookup can now type one of its operands.
-                    return self.read(outer, stack[:i], source, layout)
-                if not (item := self._element(stack[i], term, layout)):
-                    return None
-                return self.read(outer, stack[:i], *item)
-            if typ and not placeholder(typ):
-                layout = input_shape(self.scope, typ, outer)
-                if not layout:
-                    return None
-            return self.read(outer, stack[:i], rhs, layout)
+            if key == stack[i].name:
+                return self._follow(env, stack, i, term, layout, pos)
+        if self.key is None and layout and named(term, key):
+            self.inferred.setdefault(key, layout)
         return (term, layout) if key == self.key else None
 
     def _bound(
         self, env: Exports, stack: Stack, binding: Binding, layout: Shape | None
     ) -> Origin | None:
         name, head, typ, rhs, body = binding
-        if not name or head:
+        if not name:
             return None
+        if head:
+            value, saved = _helper(self.scope, env, binding, self.inputs)
+            return self.read(env | {name: value}, (*stack, saved), body, layout)
+        saved = Initializer(name, rhs, env, typ, head)
         value = function(self.scope, env, rhs, typ, self.inputs)
-        saved = Initializer(name, rhs, env, typ)
         if result := self.read(env | {name: value}, (*stack, saved), body, layout):
             return result
         # A call in a local initializer can constrain an earlier collection
@@ -254,11 +354,20 @@ class BindingSource:
                 return None
         if binding := _local(self.scope, term):
             return self._bound(env, stack, binding, layout)
+        return self._expression(env, stack, term, layout)
+
+    def _expression(
+        self, env: Exports, stack: Stack, term: list[Token], layout: Shape | None
+    ) -> Origin | None:
         if len(term) > 1:
             for arg, written in _uses(self.scope, env, term, self.inputs, layout):
                 if found := self.read(env, stack, arg, written or layout):
                     return found
-        return self._saved(stack, term, layout)
+        if receiver := _receiver(self.scope, term):
+            found = self.read(env, stack, receiver, None)
+            if found and found[1]:
+                return found
+        return self._saved(env, stack, term, layout)
 
 
 def binding_source(
@@ -276,6 +385,28 @@ def binding_source(
     return BindingSource(scope, key, inputs).read(local, (), body, layout) or ([], None)
 
 
+def _invocation_binding(
+    scope: PropNames, env: Exports, binding: Binding, inputs: InputReader, depth: int
+) -> Iterator[Input]:
+    key, head, typ, rhs, body = binding
+    if not key:
+        return
+    # A typed hypothesis can shadow the callback. Skip its proof and continue
+    # through the rest of the expression with the new binding in scope.
+    if not head and not typ:
+        value, shape = binding_source(scope, env, key, body, inputs)
+        if shape and named(value, key):
+            yield rhs, shape
+        if any(t.value in {"⟨", "{"} for t in rhs):
+            yield from invocation_inputs(scope, env, rhs, inputs, depth + 1)
+    if head:
+        fn, _ = _helper(scope, env, binding, inputs)
+    else:
+        fn = function(scope, env, rhs, typ, inputs)
+    inner = env | {canonical(key): fn}
+    yield from invocation_inputs(scope, inner, body, inputs, depth + 1)
+
+
 def invocation_inputs(
     scope: PropNames, env: Exports, term: list[Token], inputs: InputReader, depth: int = 0
 ) -> Iterator[Input]:
@@ -284,16 +415,11 @@ def invocation_inputs(
     if depth >= 12 or len(term) < 2:
         return
     if binding := _local(scope, term):
-        key, head, typ, rhs, body = binding
-        if key and not head and not typ:
-            value, shape = binding_source(scope, env, key, body, inputs)
-            if shape and named(value, key):
-                yield rhs, shape
-            fn = function(scope, env, rhs, typ, inputs)
-            inner = env | {canonical(key): fn}
-            yield from invocation_inputs(scope, inner, body, inputs, depth + 1)
+        yield from _invocation_binding(scope, env, binding, inputs, depth)
         return
     for arg, written in _uses(scope, env, term, inputs):
         if written:
             yield arg, written
         yield from invocation_inputs(scope, env, arg, inputs, depth + 1)
+    if receiver := _receiver(scope, term):
+        yield from invocation_inputs(scope, env, receiver, inputs, depth + 1)

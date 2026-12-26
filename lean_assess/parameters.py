@@ -44,8 +44,6 @@ class ParameterScope(InputScope, Protocol):
     variables: dict[str, list[Variable]]
     section_slots: SectionSlots
 
-    def nominal(self, name: str) -> str: ...
-
     def auto_type(self, name: str) -> bool: ...
 
     def requirements(self, label: str) -> tuple[tuple[str, int], ...]: ...
@@ -80,14 +78,11 @@ def complete_binders(
                 local[key] = Declaration(False)
 
 
-def _receiver_type(typ: list[Token], owner: str, scope: ParameterScope) -> bool:
-    """Dot notation inserts the receiver at its first matching explicit type."""
-    if not owner or not typ:
+def _receiver_type(typ: list[Token], owner: str, decl: Declaration) -> bool:
+    """Dot notation uses the entire domain, e.g. List α × List β belongs to Prod."""
+    if not owner or not typ or arrow_domains(typ):
         return False
-    field = ungroup(typ)
-    if not field or arrow_domains(field):
-        return False
-    return scope.nominal(canonical(field[0].value)).removeprefix("_root_.") == owner
+    return decl.receiver_type.removeprefix("_root_.") == owner
 
 
 def _instance_starts(head: list[Token]) -> set[int]:
@@ -387,8 +382,8 @@ class _Binders:
         self.infer(domain)
         self.scope.infer_proposition(domain, self.local)
         proof, shape = parameter_type(self.scope, domain, self.local)
-        receiver = not implicit and _receiver_type(domain, self.owner, self.scope)
         decl = self.scope.binding(domain, self.local) if domain else Declaration(False)
+        receiver = not implicit and _receiver_type(domain, self.owner, decl)
         default = assigned or optional
         decl = with_default(self.scope, decl, default, self.local)
         deps = self.dependencies(domain)

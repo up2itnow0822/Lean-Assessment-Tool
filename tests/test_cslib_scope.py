@@ -10,7 +10,9 @@ from pathlib import Path
 from lean_assess.bundled import packaged
 from lean_assess.engine import assess
 from lean_assess.names import Arity
+from tests.test_signature_order import locations, references
 
+SCOPE = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"
 MODULE = "Cslib.Logics.Modal.Semantics"
 DEFS = "Cslib.Foundations.Logic.InferenceSystem.Defs"
 EXT = "Cslib.Foundations.Semantics.LTS.Notation"
@@ -18,6 +20,11 @@ OPEN = "open scoped Cslib.Logic.InferenceSystem Cslib.Logic.Modal\n"
 MATH = "⇓Modal[scene,point ⊨ condition]"
 PROOF = f"example : {MATH} := by sorry\n"
 DATA = "example : ⇓path := by sorry\n"
+
+
+def ordered_signatures():
+    _, *rows = map(json.loads, SCOPE.read_text(encoding="utf-8").splitlines())
+    return [sig for row in rows for sig in row[2] if sig[-1]]
 
 
 def holes(source: str, modules: dict[str, str] | None = None):
@@ -31,22 +38,113 @@ def holes(source: str, modules: dict[str, str] | None = None):
 
 class CSLibScope(unittest.TestCase):
     def test_packaged_interface(self):
-        path = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"
         self.assertEqual(
-            hashlib.sha256(path.read_bytes()).hexdigest(),
-            "a998552d8e6acc1bc70642fb3f4d06ce4e07dec16d17c48d743379ba3a1e423f",
+            hashlib.sha256(SCOPE.read_bytes()).hexdigest(),
+            "9dc05281b421abc2c13aed41749bfafc3f591717b81044cbcc4d858b71b12a9a",
         )
-        header, *rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
+        header, *rows = map(json.loads, SCOPE.read_text(encoding="utf-8").splitlines())
         self.assertEqual(header[::2], ["cslib-4.38.0-rc2", 351])
         keys = [k for k, *_ in rows]
         self.assertEqual(len(set(keys)), 351)
         self.assertTrue(all(k == "Cslib" or k.startswith("Cslib/") for k in keys))
         self.assertTrue(all(packaged(k) for k in keys))
-        flags = [p[5] for row in rows for sig in row[2] for p in sig[-1] if not p[2]]
-        self.assertEqual(len(flags), 143)
-        self.assertEqual(sum(v is True for v in flags), 6)
-        self.assertTrue(all(isinstance(v, bool) for v in flags))
         self.assertIsNone(packaged("CslibTests/Reduction"))
+
+    def test_program_and_proof_inputs(self):
+        ordered = ordered_signatures()
+        self.assertEqual(len(ordered), 463)
+        mixed = [sig for sig in ordered if any(p[1] for p in sig[-1])]
+        self.assertEqual(len(mixed), 52)
+        self.assertEqual(sum(not p[2] for sig in mixed for p in sig[-1]), 143)
+
+    def test_proof_dependencies(self):
+        names = {
+            s[0]
+            for s in ordered_signatures()
+            if any(p[1] for p in s[-1]) and any(p[6] for p in s[-1])
+        }
+        self.assertEqual(len(names), 51)
+
+    def test_default_information(self):
+        ordered = ordered_signatures()
+        flags = [p[5] for sig in ordered for p in sig[-1] if not p[2]]
+        self.assertEqual(len(flags), 842)
+        self.assertEqual(sum(v is True for v in flags), 7)
+        self.assertTrue(all(isinstance(v, bool) for v in flags))
+
+    def test_outer_result_types(self):
+        def exported(module, name):
+            item = packaged("Cslib/" + module)
+            if item is None:
+                self.fail(module)
+            return item.names.public["Cslib." + name]
+
+        for path, name in (
+            ("Computability/Circuit/Program", "Circuits.Program.gateEquiv"),
+            ("Computability/Encoding/Basic", "Encoding.encProd"),
+            ("Foundations/Data/DecidableEqZero", "DecidableEqZero"),
+        ):
+            self.assertEqual(exported(path, name).receiver_type, "", name)
+        path = "Computability/Distributed/FLP/Algorithm"
+        self.assertEqual(exported(path, "FLP.Message.msg").receiver_type, "_root_.Sum")
+        for path, name, alias in (
+            ("Computability/QueryComplexity/Defs", "QueryComplexity.PartialAssignment", ""),
+            ("Computability/URM/Defs", "URM.Program", "_root_.List"),
+            (
+                "Logics/Propositional/NaturalDeduction/Basic",
+                "Logic.PL.NaturalDeduction.Sequent",
+                "_root_.Prod",
+            ),
+        ):
+            self.assertEqual(exported(path, name).alias_of, alias, name)
+
+    def test_unknown_outer_operator_preserves_the_constant(self):
+        # Neither Ticket.cost nor Prod.cost is the owner of schedule.cost.
+        client = """structure Ticket where
+  regular : Nat
+
+structure RateMap (α β : Type) where
+  cost : Nat
+
+infix:25 " ≃ " => RateMap
+def Ticket.cost (ticket : Ticket) := ticket.regular
+def Prod.cost (_ : Ticket × Ticket) := 0
+
+namespace Fare
+def schedule : Ticket ≃ Ticket × Ticket := ⟨7⟩
+instance : Inhabited Nat where
+  default := schedule.cost
+def charge := schedule.cost
+end Fare
+"""
+        links = references(assess({"Client.lean": client}))
+        self.assertEqual(links["<instance>"], ["Fare.schedule"])
+        self.assertEqual(links["Fare.charge"], ["Fare.schedule"])
+
+    def test_imported_pair_and_its_fields_select_different_methods(self):
+        module = "Cslib.Algorithms.Lean.Query.Sort.Merge.Defs"
+        item = packaged(module.replace(".", "/"))
+        if item is None:
+            self.fail(module)
+        split = item.names.public["List.split"]
+        self.assertEqual(split.receiver_type, "_root_.Prod")
+        self.assertEqual([c.receiver_type for c in split.components], ["_root_.List"] * 2)
+        self.assertEqual([p.name for p in split.inputs if p.receiver], ["xs"])
+
+        client = f"""import {module}
+def Prod.invoice (_ : List Nat × List Nat) (n : Nat) (_ : True) := n
+def List.invoice (_ : List Nat) (_ : True) (n : Nat) := n
+def totals := List.split [3, 4]
+"""
+        for term in ("totals", "(List.split [4, 5])", "([3].split)", "(List.split [2]).1"):
+            call = f"def price := {term}.invoice (by exact sorry) (by exact sorry)"
+            report = assess({"Client.lean": client + call + "\n"})
+            pair = not term.endswith(".1")
+            pos = call.index("sorry") if pair else call.rindex("sorry")
+            self.assertEqual(locations(report), [(5, pos + 1)], term)
+            self.assertEqual(report["summary"]["uncertain_regions"], 0, term)
+            method = "Prod.invoice" if pair else "List.invoice"
+            self.assertIn(method, references(report)["price"], term)
 
     def test_projected_transition_results(self):
         # Both structures use the same seven projections from their transition.
@@ -123,10 +221,8 @@ class CSLibScope(unittest.TestCase):
             self.assertIs(args["hread"], True)
 
     def test_bundled_dependencies(self):
-        path = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"
-        _, *rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
-        deps = {(sig[0], p[0]): p[6] for row in rows for sig in row[2] for p in sig[-1] if p[6]}
-        self.assertEqual(len({name for name, _ in deps}), 51)
+        deps = {(s[0], p[0]): p[6] for s in ordered_signatures() for p in s[-1] if p[6]}
+        self.assertEqual(len({name for name, _ in deps}), 386)
         self.assertEqual(deps[("Cslib.WordRAM.State.init", "hlen")], ["input", "w"])
         module = packaged("Cslib/Computability/Machines/WordRAM/Defs")
         if module is None:

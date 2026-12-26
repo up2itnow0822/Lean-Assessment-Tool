@@ -17,6 +17,7 @@ from .parameters import binder_groups
 from .prop_types import PropNames
 from .recursive_inputs import Inputs, RecursiveInputs
 from .result_bodies import ResultBodies
+from .signature_containers import named_projection
 from .statements import statements
 from .syntax import FUN_ARROWS, LOCAL_BINDINGS, outer_indices
 from .type_terms import ARROWS, group_span, lambda_arrow, typed_binders
@@ -382,7 +383,9 @@ class Callbacks(DirectCalls):
         if any(v.inputs for v in self.n.binders.values()):
             return True
         return any(
-            t.value in ARROWS or t.value in {"let", "have", "where", "∀", "forall", "fun", "λ"}
+            t.value in ARROWS
+            or t.value in {"let", "have", "where", "∀", "forall", "fun", "λ", "[", "."}
+            or named_projection(t)
             for t in self.t
         )
 

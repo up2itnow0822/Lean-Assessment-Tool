@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from dataclasses import replace
 from typing import NamedTuple
 
 from .application_terms import application, application_groups
 from .case_terms import separate
-from .case_values import subject
+from .case_values import projected, subject
 from .collection_types import method_owner
 from .domain_names import DOMAIN_LIMIT
-from .identifiers import canonical, first_component, parent_name
+from .identifiers import canonical, components, first_component, parent_name
 from .library import LIBRARY
 from .mapped_wrappers import piped_method
 from .model import Token
@@ -164,10 +165,29 @@ class Access(NamedTuple):
     args: list[list[Token]]
 
 
-def _projections(tokens: list[Token], end: int) -> int:
-    """A numeric field can precede the selected function, as in pair.2.1[i]."""
+def named_projection(token: Token) -> bool:
+    """The lexer keeps a name like pair.fst.bill together, including quoted fields."""
+    if token.kind != "ident" or "." not in token.value:
+        return False
+    name = canonical(token.value)
+    return (".fst" in name or ".snd" in name) and any(
+        part in {"fst", "snd"} for part in components(name)
+    )
+
+
+def _selection_end(tokens: list[Token], pairs: dict[int, int], end: int) -> int:
+    """Indices and product fields can alternate. Each bound belongs to its own index."""
     limit = min(len(tokens), end + DOMAIN_LIMIT)
-    while end + 1 < limit and tokens[end].value == "." and tokens[end + 1].kind == "number":
+    while end < limit:
+        if index_at(tokens, pairs, end):
+            for stop, _ in indices(tokens, pairs, end):
+                if stop > limit:
+                    return stop
+                end = stop
+        if end + 1 >= limit or tokens[end].value != "." or tokens[end - 1].end != tokens[end].start:
+            break
+        if first_component(canonical(tokens[end + 1].value)) not in {"1", "2", "fst", "snd"}:
+            break
         end += 2
     return end
 
@@ -179,26 +199,29 @@ def indirect_head(tokens: list[Token], start: int, pairs: dict[int, int]) -> tup
     consuming it. A direct index already yields the selected function.
     """
     first = opener(tokens, start)
-    end = _projections(tokens, pairs.get(first, first) + 1)
-    if end >= len(tokens):
+    base = pairs.get(first, first) + 1
+    end = _selection_end(tokens, pairs, base)
+    if end >= len(tokens) or end - start > DOMAIN_LIMIT:
         return None
-    if index_at(tokens, pairs, end):
-        marker = ""
-        for stop, suffix in indices(tokens, pairs, end):
-            if stop - start > DOMAIN_LIMIT:
-                return None
-            end, marker = stop, suffix
-        if marker != "?":
-            return end, end
-    elif (
+    if (
         end + 1 < len(tokens)
         and tokens[end].value == "."
         and tokens[end + 1].value in {"head?", "getLast?", "back?"}
     ):
         end += 2
-    elif tokens[first].value != "(":
-        return None
-    return _option_method(tokens, end)
+    if access := _option_method(tokens, end):
+        return access
+    if end > base or named_projection(tokens[first]):
+        # A method on a selected function has its own inputs. Never count
+        # the dot and method name as operands of the function.
+        if (
+            end < len(tokens)
+            and tokens[end].value == "."
+            and tokens[end - 1].end == tokens[end].start
+        ):
+            return None
+        return end, end
+    return None
 
 
 def _option_method(tokens: list[Token], end: int) -> tuple[int, int] | None:
@@ -216,15 +239,37 @@ def indirect_inputs(
     scope: PropNames, env: Exports, receiver: list[Token], field: str
 ) -> Parameters:
     """Read the element only when the selected value has a recorded function type."""
-    owner = subject(scope, env, receiver)
     if not field:
-        return owner.inputs
+        if slots := _dotted_lookup(scope, env, receiver):
+            return slots
+        item = projected(scope, env, receiver)
+        return item.inputs if item and not item.witness else ()
+    owner = subject(scope, env, receiver)
     if not owner.components or owner.receiver_type.removeprefix("_root_.") != "Option":
         return ()
     slots = scope.method(owner, field)
     if not lookup_slots(slots):
         return ()
     return slots + owner.components[0].inputs if owner.components[0].inputs else ()
+
+
+def _dotted_lookup(scope: PropNames, env: Exports, receiver: list[Token]) -> Parameters:
+    """In pair.fst.back h, h can fill a default that a bare pair.fst.back omits."""
+    last = receiver[-1]
+    if last.kind != "ident" or "." not in last.value:
+        return ()
+    name = canonical(last.value)
+    path = parent_name(name)
+    if not path or (label := name[len(path) + 1 :]) in {"fst", "snd"}:
+        return ()
+    before = [*receiver[:-1], replace(last, value=path)]
+    owner = projected(scope, env, before)
+    if not owner or not owner.components or owner.witness:
+        return ()
+    slots = scope.method(owner, label)
+    if not lookup_slots(slots):
+        return ()
+    return slots + owner.components[0].inputs
 
 
 def _indirect_access(
@@ -234,11 +279,12 @@ def _indirect_access(
         stop, after = bounds
         member = term[after - 1].value if after > stop else ""
         if stop < len(term) and (inputs := indirect_inputs(scope, env, term[:stop], member)):
-            rest = term[after:]
+            call = term[after - 1 :]
+            groups = group_indices(call, matching_pairs(call), 0, len(call))
             return Access(
                 Receiver(term[:stop]),
                 inputs,
-                application_groups(rest, group_indices(rest, matching_pairs(rest), 0, len(rest))),
+                application_groups(call, groups)[1:],
             )
     return None
 
@@ -250,7 +296,7 @@ def container_call(
     receivers: dict[int, Declaration] | None = None,
 ) -> Access | None:
     """A grouped or piped receiver occupies one position even in a partial call."""
-    if not term or not any(t.value in {".", "["} for t in term):
+    if not term or not (named_projection(term[0]) or any(t.value in {".", "["} for t in term)):
         return None
     pairs = matching_pairs(term)
     if access := _indirect_access(scope, env, term, pairs):
@@ -306,8 +352,17 @@ def _selector(
     if pipe := piped_method(scope, term, pairs):
         dot = pipe + 1
     else:
-        outer = group_indices(term, pairs, 0, len(term))
-        dot = next((i for i in outer if term[i].value == "."), None)
+        first = opener(term)
+        start = _selection_end(term, pairs, pairs.get(first, first) + 1)
+        outer = group_indices(term, pairs, start, len(term))
+        dot = next(
+            (
+                i
+                for i in outer
+                if term[i].value == "." and i + 1 < len(term) and term[i + 1].kind == "ident"
+            ),
+            None,
+        )
     if not dot or dot + 1 >= len(term):
         return None
     field = canonical(term[dot + 1].value)
@@ -334,7 +389,7 @@ def _direct_access(
     owner = _result_owner(scope, env, value, depth)
     if owner.witness or not (slots := scope.method(owner, field)):
         return None
-    if receivers is not None and term[dot - 1].value == "|>":
+    if receivers is not None:
         # Keep the receiver at the dot. Its expression may also call
         # other methods and have a different meaning in an outer scope.
         receivers[term[dot].start] = owner

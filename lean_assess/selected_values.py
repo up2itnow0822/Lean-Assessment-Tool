@@ -8,12 +8,11 @@ from dataclasses import replace
 from .application_terms import Call, atomic_arguments, operands, outer_pipes
 from .case_fields import _FIELDS, _UNKNOWN, _container, _element, _field, _sequence
 from .case_terms import separate
-from .collection_types import transformed
-from .library import LIBRARY
+from .collection_types import pending_getter, transformed
 from .mapped_calls import apply_inputs
 from .mapped_wrappers import available
 from .model import Token
-from .names import Arity, Declaration, Exports, Shape, member_owners
+from .names import Declaration, Exports, member_owners
 from .operand_types import Application, layouts, match_layout
 from .sequence_literals import index_at, index_base, indices, opener
 from .type_arguments import matched_operands, signature_of
@@ -37,52 +36,14 @@ def core_value(scope: ValueScope, value: Declaration) -> Declaration:
 
 
 def after_select(
-    scope: ValueScope, field: Declaration, rest: list[list[Token]]
+    scope: ValueScope, field: Declaration, rest: list[list[Token]], resolve: Reader | None
 ) -> Declaration | None:
     """In xs.head h n, h belongs to head and n belongs to the function it returned."""
     if not rest:
         return field
     if field.inputs and atomic_arguments(rest):
-        return called_alias(scope, field, Call("", rest, False))
+        return _applied(scope, field, Call("", rest, False), resolve)
     return None
-
-
-def _element_layout(scope: ValueScope, field: Declaration) -> tuple[Declaration, Shape | None]:
-    """Keep an inline product's component types as well as its callable getter."""
-    if field.inputs:
-        return field, None
-    layout = field.value_shape
-    if layout and layout.product and not field.receiver_type:
-        field = replace(field, receiver_type="_root_.Prod")
-    if not layout and field.receiver_type:
-        layout = scope._head(field.receiver_type, None).shape
-    return field, layout
-
-
-def _pending(
-    scope: ValueScope, name: str, field: Declaration, missing: list[int]
-) -> Declaration | None:
-    """A grouped or saved getter may receive its nonempty proof or index later."""
-    fn = LIBRARY.declarations.get(name)
-    field, layout = _element_layout(scope, field)
-    if not field.inputs and not field.receiver_type and field.deferred_projection != "constructor":
-        return None
-    if not fn or not fn.inputs or max(missing) >= len(fn.inputs):
-        return None
-    # Only an input with the getter's own result type takes the element
-    # layout. An earlier index or nonempty proof keeps its original role.
-    sig = layouts()[name]
-    before = tuple(
-        replace(
-            fn.inputs[i],
-            implicit=False,
-            receiver=False,
-            shape=layout if sig.slots[i].typ == sig.result else fn.inputs[i].shape,
-            element_default=bool(field.deferred_projection and sig.slots[i].typ == sig.result),
-        )
-        for i in missing
-    )
-    return replace(field, inputs=before + field.inputs, arity=Arity(len(before), len(before)))
 
 
 def _record_default(scope: ValueScope, field: Declaration, given: Declaration) -> Declaration:
@@ -143,7 +104,7 @@ def finish_selection(
         if slot.element_default:
             field = replace(getter, arity=None, inputs=rest)
             selected = _default(scope, field, term, resolve)
-            return after_select(scope, selected, call.args[count:])
+            return after_select(scope, selected, call.args[count:], resolve)
     return None
 
 
@@ -182,14 +143,22 @@ def _complete(decl: Declaration, call: Call) -> bool:
     )
 
 
+def _applied(
+    scope: ValueScope, decl: Declaration, call: Call, resolve: Reader | None
+) -> Declaration | None:
+    """A projected getter can still need its index, its fallback or both."""
+    if resolve:
+        if decl.deferred_projection and (value := finish_selection(scope, decl, call, resolve)):
+            return value
+        if reduced := _partial(scope, decl, call, resolve):
+            return reduced
+    return called_alias(scope, decl, call)
+
+
 def apply_value(
     scope: ValueScope, env: Exports, call: Call, decl: Declaration, resolve: Reader
 ) -> Declaration:
-    if decl.deferred_projection and (value := finish_selection(scope, decl, call, resolve)):
-        return value
-    if reduced := _partial(scope, decl, call, resolve):
-        return reduced
-    if result := called_alias(scope, decl, call):
+    if result := _applied(scope, decl, call, resolve):
         return result
     # A local value of an unknown callable type may produce an unrelated
     # result. The variable's own namespace does not carry through the call.
@@ -213,8 +182,8 @@ def _element_result(
     field = _field(value, name.rpartition(".")[2])
     selected = _fallback(scope, name, args, field, resolve)
     if args.missing:
-        return None if args.rest else _pending(scope, name, selected, args.missing)
-    return after_select(scope, selected, args.rest)
+        return None if args.rest else pending_getter(scope, name, selected, args.missing)
+    return after_select(scope, selected, args.rest, resolve)
 
 
 def _plain_field(scope: ValueScope, call: Call, resolve: Reader) -> Declaration | None:
@@ -233,21 +202,33 @@ def _plain_field(scope: ValueScope, call: Call, resolve: Reader) -> Declaration 
     receiver = core_value(scope, resolve(token))
     if receiver.receiver_type.removeprefix("_root_.") != owner:
         return None
-    return after_select(scope, _field(receiver, field), rest)
+    return after_select(scope, _field(receiver, field), rest, resolve)
+
+
+def projected_product(
+    scope: ValueScope, env: Exports, key: str, match: Application, resolve: Reader
+) -> Declaration | None:
+    """An explicitly typed product projection can name the resulting callable."""
+    if given := explicit_alias(scope, env, match.result_type(layouts()[key])):
+        return given
+    if token := _receiver(key, match):
+        receiver = core_value(scope, resolve(token))
+        if receiver.receiver_type.removeprefix("_root_.") == "Prod":
+            return _field(receiver, key.rpartition(".")[2])
+    return None
 
 
 def _projected_field(
     scope: ValueScope, env: Exports, call: Call, key: str, resolve: Reader
 ) -> Declaration | None:
-    """An explicitly typed product projection can name the resulting callable."""
     if key.startswith("Prod.") and (signature := layouts().get(key)):
         match = match_layout(signature, call, None)
         if (
             match
             and not match.missing
-            and (given := explicit_alias(scope, env, match.result_type(signature)))
+            and (field := projected_product(scope, env, key, match, resolve))
         ):
-            return after_select(scope, given, match.rest)
+            return after_select(scope, field, match.rest, resolve)
     return _plain_field(scope, call._replace(name=key), resolve)
 
 
@@ -342,13 +323,22 @@ def _last(
             return item
         if result := method_value(scope, method, call):
             return result
+        # A method with an inferred result still declares its own inputs.
+        # Its receiver is already filled, even when the method itself is saved.
+        if (
+            value.inputs
+            and not arguments
+            and not method.witness
+            and (slots := scope.method(value, path))
+        ):
+            return Declaration(False, inputs=slots)
     receiver = core_value(scope, value)
     owner = receiver.receiver_type.removeprefix("_root_.")
     if _element(owner, path):
         key = owner + "." + path
         args = match_layout(layouts()[key], Call(key, arguments, False), [])
         return _element_result(scope, env, receiver, key, args, resolve) if args else None
-    return after_select(scope, _field(receiver, path), arguments)
+    return after_select(scope, _field(receiver, path), arguments, resolve)
 
 
 def indexed(
@@ -372,11 +362,16 @@ def indexed(
         value = resolve(term[:end])
     else:
         return None
-    return _after_indices(scope, value, term, pairs, end)
+    return _after_indices(scope, value, term, pairs, end, resolve)
 
 
 def _after_indices(
-    scope: ValueScope, value: Declaration, term: list[Token], pairs: dict[int, int], end: int
+    scope: ValueScope,
+    value: Declaration,
+    term: list[Token],
+    pairs: dict[int, int],
+    end: int,
+    resolve: Reader,
 ) -> Declaration | None:
     """In xs[i]![j] n only n is an argument to the selected element."""
     for stop, marker in indices(term, pairs, end):
@@ -384,7 +379,7 @@ def _after_indices(
         if not (item := _indexed_item(scope, value, marker)):
             return None
         value = item
-    return after_select(scope, value, operands(term[end:]))
+    return after_select(scope, value, operands(term[end:]), resolve)
 
 
 def piped_getter(

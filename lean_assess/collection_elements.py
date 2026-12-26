@@ -8,11 +8,13 @@ from .case_values import declared
 from .identifiers import canonical
 from .input_roles import InputScope, explicit_inputs, function_inputs, input_shape
 from .model import Token
-from .names import Declaration, Exports
+from .names import Declaration, Exports, Parameters
+from .syntax import QUANTIFIERS
 from .type_terms import (
     ARROWS,
     CONTAINERS,
     LOW_PRECEDENCE,
+    OUTER_TYPE_OPERATORS,
     atoms,
     element_type,
     group_indices,
@@ -36,6 +38,13 @@ def collection_alias(scope: ValueScope, rhs: list[Token], decl: Declaration) -> 
     results = list(result_forms(term))
     if len(results) != 1 or not (target := results[0][0]):
         return decl
+    # A function ending in Option Bool is not itself an option.
+    if not decl.function_domain and len(target) < len(term):
+        return decl
+    return _container_alias(scope, target, decl)
+
+
+def _container_alias(scope: ValueScope, target: list[Token], decl: Declaration) -> Declaration:
     owner = scope.nominal(canonical(target[0].value))
     if not (typ := element_type(target, owner)):
         return decl
@@ -74,7 +83,9 @@ def _infix_product(scope: ValueScope, typ: list[Token]) -> list[list[Token]]:
     if not any(t.value == "×" for t in typ) or scope.operator_override("×"):
         return []
     outer = group_indices(typ, matching_pairs(typ), 0, len(typ))
-    if any(typ[i].value in ARROWS | LOW_PRECEDENCE | {"⊕", "⟶"} for i in outer):
+    if any(
+        typ[i].value in ARROWS | LOW_PRECEDENCE | OUTER_TYPE_OPERATORS | QUANTIFIERS for i in outer
+    ):
         return []
     split = next((i for i in outer if typ[i].value == "×"), 0)
     if not split or split + 1 >= len(typ) or typ[split + 1].value == "'":
@@ -102,7 +113,7 @@ def _product(
     """Keep a function's own arguments ahead of the pair it returns."""
     if not any(t.value in {"×", "Prod", "_root_.Prod"} for t in typ):
         return None
-    if any(t.value in ARROWS for t in typ):
+    if any(t.value in ARROWS or t.value in QUANTIFIERS for t in typ):
         results = list(result_forms(typ))
         if len(results) != 1:
             return None
@@ -171,16 +182,18 @@ def _typed_collection(
     if not direct:
         rest, local = function_inputs(scope, typ, local)
     inputs, _ = function_inputs(scope, item, local)
+    parameters = decl.inputs or prefix + rest
+    producer = bool(decl.inputs or not direct or header)
     if not inputs:
-        return _value_item(scope, local, decl, direct) if not header else decl
+        return _value_item(scope, local, item, decl, parameters, producer)
     # A method may belong to the function alias itself, and another with
     # the same name to its result. Retain the defining namespace with the
     # inputs until projection or application decides between the two.
     owner = _callable_name(scope, item, local)
-    if decl.inputs or not direct or header:
+    if producer:
         return replace(
             decl,
-            inputs=decl.inputs or prefix + rest,
+            inputs=parameters,
             result_element_inputs=inputs,
             element_type=owner,
         )
@@ -189,17 +202,18 @@ def _typed_collection(
 
 
 def _value_item(
-    scope: ValueScope, local: Exports, decl: Declaration, term: list[Token]
+    scope: ValueScope,
+    local: Exports,
+    item: list[Token],
+    decl: Declaration,
+    parameters: Parameters,
+    producer: bool,
 ) -> Declaration:
-    """Even a non-callable value can have methods with proof inputs."""
-    if decl.inputs or not term:
-        return decl
-    if product := _product(scope, term, local, Declaration(False)):
-        return replace(decl, components=(product,))
-    if len(term) > 1 and _record_layout(decl):
-        return decl
-    item = _nested_value(scope, local, term)
-    return replace(decl, components=(item,)) if item else decl
+    """Preserve function fields even if a record layout describes the product."""
+    product_only = producer or len(item) > 1 and _record_layout(decl)
+    if value := _nested_value(scope, local, item, product_only=product_only):
+        return replace(decl, inputs=parameters, components=(value,))
+    return decl
 
 
 def _record_layout(decl: Declaration) -> bool:
@@ -213,11 +227,15 @@ def _record_layout(decl: Declaration) -> bool:
     return bool(layout)
 
 
-def _nested_value(scope: InputScope, local: Exports, term: list[Token]) -> Declaration | None:
+def _nested_value(
+    scope: ValueScope, local: Exports, term: list[Token], *, product_only: bool = False
+) -> Declaration | None:
     # Retain one component per bracket. List (List Mile) needs two
     # selections before it is valid to apply Mile's methods.
     nested = []
     while len(term) > 1 and len(nested) < 16:
+        if _product_parts(scope, term, local):
+            break
         name = canonical(term[0].value)
         if name in local or name.removeprefix("_root_.") not in CONTAINERS:
             return None
@@ -226,13 +244,28 @@ def _nested_value(scope: InputScope, local: Exports, term: list[Token]) -> Decla
         if not term:
             return None
         nested.append(outer)
-    if not (owner := _item_name(scope, term, local)):
+    if not (item := _leaf(scope, local, term, bool(nested), product_only)):
         return None
-    domain = scope._head(owner, None).function_domain if nested else ()
-    item = Declaration(False, receiver_type=owner, inputs=domain, data_result=True)
     for container in reversed(nested):
         item = Declaration(False, receiver_type=container, components=(item,), data_result=True)
     return item
+
+
+def _leaf(
+    scope: ValueScope, local: Exports, term: list[Token], nested: bool, product_only: bool
+) -> Declaration | None:
+    """A product keeps each component's own method namespace and argument roles."""
+    if _product_parts(scope, term, local):
+        return declared(scope, term, local)
+    if not (owner := _item_name(scope, term, local)):
+        return None
+    alias = scope._head(owner, None)
+    if alias.data_family and alias.components:
+        return declared(scope, term, local)
+    if product_only:
+        return None
+    domain = alias.function_domain if nested else ()
+    return Declaration(False, receiver_type=owner, inputs=domain, data_result=True)
 
 
 def _callable_name(scope: InputScope, term: list[Token], local: Exports) -> str:

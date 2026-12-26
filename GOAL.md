@@ -1387,3 +1387,27 @@ intermediate candidates, the review findings and the regression studies.
   an unbraced tactic sequence. Grouping the tactics fixed the examples
   and preserved Lean's rule for semicolons. The [worked lookup](docs/record-inputs.md#where-does-a-saved-lookup-get-its-amount)
   places the missing amount between two proofs and checks the bill.
+- 2026-12-26 — Held `f9a691f` after six code and four security findings.
+  A stored lookup, pair or method could lose an input or put a proof
+  in a program report. The trusted reader could see the type of a tactic
+  before Lean assigned its final goal. The release check also found
+  a stale CSLib index. In particular, `List.split` returns a pair.
+- In development, checked 206 local calculations with both readers.
+  The [split bill](docs/record-inputs.md#which-charge-is-missing-from-a-split-bill)
+  identified the two missing fees at 10:33 and 11:56. Lean confirmed
+  totals of 13 and 11 and rejected the wrong second total. Across 60
+  exports, private proof names stayed hidden. The security gate still
+  caught the same process reference in each fee.
+- Regenerated all 351 CSLib modules and reproduced the index with
+  the integrated reader. Preserve 52 signatures with proof inputs
+  and the input order of another 411 with concrete return types.
+  The first corpus comparison lost two links to locally defined
+  equivalences. Verified those references in the source and restored
+  them without inferring a target for an unknown method.
+- Checked 126 calculations with declarations between a saved
+  function and its call. A typed hypothesis had interrupted 16.
+  With the fix, the two readers agreed on each draft, repair,
+  proof-only change and program-side process reference. The
+  permanent test now covers 399 totals, 509 program inputs and
+  109 direct method links. The installed release still needs a new
+  replay of both independent reviews and a protected build.

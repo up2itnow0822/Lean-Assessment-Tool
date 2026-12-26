@@ -27,6 +27,10 @@
   standard appends, empty alternatives and grouped method calls.
   Keep amounts visible when a method takes a default proof. Distinguish
   local versions of `List.map` from the standard operation in a pipeline.
+- Distinguish [a split bill from its first part](docs/record-inputs.md#which-charge-is-missing-from-a-split-bill).
+  Resolve methods on products, sums and selected fields. Follow local
+  amounts through saved getters and delayed calculations. Keep proof
+  helpers out of exports, program links and security scores.
 - Follow [the selected billing method](docs/guide.md#which-method-prices-the-trip)
   even after the program saves a function under another name. Use
   written type arguments and respect local names that shadow parameters.

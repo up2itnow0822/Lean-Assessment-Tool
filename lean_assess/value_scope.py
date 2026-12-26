@@ -17,6 +17,7 @@ from .sequence_literals import PREFIXES, opener
 from .syntax import outer_indices
 from .type_arguments import matched_operands, result_operands, signature_of
 from .type_terms import (
+    OUTER_TYPE_OPERATORS,
     Binding,
     atoms,
     codomain,
@@ -114,9 +115,21 @@ class ValueScope(OpenScope, ABC):
     @abstractmethod
     def proposition(self, tokens: list[Token], binders: Exports | None = None) -> bool: ...
 
+    def _outer_type(self, words: list[str]) -> str:
+        # Lean's Sum is still outermost in A × B ⊕ C. A different
+        # operator may instead make the whole sum just one input.
+        if "⊕" not in words or self.operator_override("⊕"):
+            return ""
+        simple = {"×", "⊕", "(", "{"}
+        if all(word in simple or word.isidentifier() or word.isdecimal() for word in words):
+            return "_root_.Sum"
+        return ""
+
     def _receiver(self, decl: Declaration, typ: list[Token]) -> Declaration:
         """Remember a nominal return type for a later field or method lookup."""
         if typ and not decl.predicate and (result := codomain(typ)):
+            if "×" in result or not OUTER_TYPE_OPERATORS.isdisjoint(result):
+                return replace(decl, receiver_type=self._outer_type(result))
             # The borrow annotation on a parameter changes its calling convention.
             if result[:2] == ["@", "&"] and len(result) > 2:
                 result = result[2:]

@@ -58,6 +58,7 @@ def _entry(module: str) -> Interface:
         alias,
         element,
         shape,
+        pair,
         params,
     ) in rows:
         decl = Declaration(
@@ -70,6 +71,7 @@ def _entry(module: str) -> Interface:
             alias_of=alias,
             element_type=element,
             shape=_shape(*shape) if shape else None,
+            components=tuple(Declaration(False, receiver_type=t) for t in pair),
             inputs=tuple(_input(p) for p in params),
         )
         names.register(name, decl, {}, True)

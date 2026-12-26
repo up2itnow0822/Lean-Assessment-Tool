@@ -17,6 +17,7 @@ from .receivers import Receivers
 from .records import Projection
 from .recursion import RecursiveGroups
 from .resolution import DATA
+from .selected_receivers import product_bindings
 from .type_terms import arrow_domains, typed_binders
 
 
@@ -127,6 +128,7 @@ class DirectCalls(FunctionValues):
         start = self.n.body
         props = self.n.scope_at(start)
         names = {canonical(t.value) for t in self.t[start:] if t.kind == "ident"}
+        self._products(start)
         self._grouped(start)
         names.update(label for label, _ in self.grouped.values() if label)
         for label in names:
@@ -137,6 +139,17 @@ class DirectCalls(FunctionValues):
         selected = {k: inputs for k in names if (inputs := props.call(k, self.n.binders))}
         self._term_calls(selected)
         return selected
+
+    def _products(self, start: int) -> None:
+        """Let methods and ordinary applications share the same pattern bindings."""
+        items: dict[int, Declaration] = {}
+        for i in range(start, len(self.t) - 1):
+            if self.t[i].value in {"let", "have"} and self.t[i + 1].value in {"(", "⟨"}:
+                end = self._after_initializer(i, i, len(self.t))
+                if end > i:
+                    items.update(product_bindings(self.n, i, end, items))
+        if items:
+            self.n.local_types.collection_elements(items)
 
     def _receiver(self, key: str, typ: list[Token], at: int) -> dict[str, Parameters]:
         """Resolve qualified uses in the scope of an explicitly typed local."""

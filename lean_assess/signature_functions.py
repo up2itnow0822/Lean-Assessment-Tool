@@ -11,7 +11,6 @@ from .application_terms import (
     application,
     application_groups,
     applied_lambda,
-    atoms,
     placeholder,
 )
 from .applications import Signature
@@ -30,13 +29,16 @@ from .case_terms import alternatives, separate
 from .case_values import declared, introductions, projected, subject
 from .domain_names import DOMAIN_LIMIT
 from .forwarded_inputs import infer_lambda, section
-from .identifiers import canonical, first_component
+from .identifiers import canonical
 from .input_roles import explicit_inputs, lambda_binders, local_inputs
 from .mapped_calls import identity_value
+from .mapped_wrappers import available
 from .model import Token
 from .names import Declaration, Exports, Parameters
+from .operand_types import layouts, match_layout
 from .prop_types import PropNames
 from .recursor_inputs import recursor_signature
+from .selected_values import projected_product
 from .signature_containers import (
     Access,
     Receiver,
@@ -140,7 +142,8 @@ def grouped(scope: PropNames, env: Exports, term: list[Token], depth: int = 0) -
     """Keep the function expression whole until the caller supplies its arguments."""
     if not 2 <= len(term) <= DOMAIN_LIMIT or depth >= 16:
         return None
-    if term[0].value not in {"(", "⟨", "@"} and not any(t.value == "|>" for t in term):
+    start = int(term[0].value == "@")
+    if term[start].value not in {"(", "⟨"} and not any(t.value == "|>" for t in term):
         return _projection(scope, env, term, depth)
     parts = application_groups(term, group_indices(term, matching_pairs(term), 0, len(term)))
     explicit = bool(parts and parts[0][0].value == "@")
@@ -158,22 +161,23 @@ def grouped(scope: PropNames, env: Exports, term: list[Token], depth: int = 0) -
 
 
 def _projection(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Grouped | None:
-    name = canonical(term[0].value)
-    if len(term) > 3 and name in env and term[1].value == "." and term[2].value in {"1", "2"}:
-        target = projected(scope, env, term[:3])
-        if target and target.inputs:
-            value = Value(Signature(target.inputs, target.witness))
-            return Grouped(term[:3], value, atoms(term[3:]), False)
-    if name.removeprefix("_root_.") not in {"Prod.fst", "Prod.snd"}:
+    name = canonical(term[int(term[0].value == "@")].value)
+    key = name.removeprefix("_root_.")
+    if key not in {"Prod.fst", "Prod.snd"}:
         return None
-    if first_component(name) in env or scope._find(name, None):
+    if not available(scope, env, name):
         return None
-    args = atoms(term[1:])
-    if len(args) < 2:
+    call = application(term)
+    match = match_layout(layouts()[key], call, None) if call else None
+    if not match or match.missing or not match.rest:
         return None
-    receiver = args.pop(0)
-    value = component(saved_call(scope, env, receiver, depth + 1), name.rpartition(".")[2])
-    return Grouped(receiver, value, args, False) if value.signature else None
+    receiver = next(a.term for a in match.values if not a.implicit)
+    field = projected_product(scope, env, key, match, lambda t: subject(scope, env, t, depth + 1))
+    if field and field.inputs:
+        value = Value(Signature(field.inputs, field.witness))
+    else:
+        value = component(saved_call(scope, env, receiver, depth + 1), key.rpartition(".")[2])
+    return Grouped(receiver, value, match.rest, False) if value.signature else None
 
 
 def saved_call(scope: PropNames, env: Exports, tokens: list[Token], depth: int = 0) -> Value:

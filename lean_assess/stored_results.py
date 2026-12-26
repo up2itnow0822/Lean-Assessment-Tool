@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from .application_terms import application, atomic_arguments, data_result
+from .call_groups import function_alias
 from .case_fields import _FIELDS
 from .case_terms import separate
 from .case_values import subject
@@ -167,6 +168,15 @@ def saved_element(
     if not _selection(rhs) and not _named_call(scope, env, rhs):
         return _result_layout(scope, env, rhs, decl)
     entry = subject(scope, env, rhs)
+    return _selected(scope, entry, rhs, decl)
+
+
+def _selected(
+    scope: ValueScope, entry: Declaration, rhs: list[Token], decl: Declaration
+) -> Declaration:
+    """A selected method can expose its inputs before its result type is known."""
+    if entry.inputs and not entry.receiver_type and not entry.witness and _projection(rhs):
+        return function_alias(decl, entry.inputs)
     if entry.arity and entry.arity.total:
         return _getter(scope, entry, decl, rhs)
     if not resolved_value(scope, entry):

@@ -68,8 +68,7 @@ def declared(
 def _fields_of_type(
     scope: ValueScope, env: Exports, term: list[Token], decl: Declaration
 ) -> Declaration:
-    if len(parts := separate(term, "×")) > 1:
-        return _container("Prod", [declared(scope, t, env) for t in parts])
+    # typed_value already checks product notation, precedence and shadowing.
     fields = atoms(term)
     if not fields:
         return decl
@@ -279,14 +278,16 @@ def _product(scope: ValueScope, env: Exports, items: list[list[Token]], depth: i
 def _value(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> Declaration:
     if bound := _local(scope, env, term, depth + 1):
         return bound
+    # A projection in the first component of `(queue.getD, 0)` cannot
+    # consume a comma or the next component as one of its arguments.
+    if len(items := separate(term)) > 1:
+        return _product(scope, env, items, depth)
     if result := cons_value(scope, term, lambda part: subject(scope, env, part, depth + 1)):
         return result
     if result := projected(scope, env, term, depth):
         return result
     if scope.proof_alias(term, env) or proof_value(term, scope, env):
         return _PROOF
-    if len(items := separate(term)) > 1:
-        return _product(scope, env, items, depth)
     if result := operator_result(
         scope, env, term, lambda part: subject(scope, env, part, depth + 1)
     ):

@@ -38,6 +38,7 @@ from .signature_containers import (
     indirect_head,
     indirect_inputs,
     lookup_slots,
+    named_projection,
     receiver_for,
     selected_inputs,
 )
@@ -52,7 +53,11 @@ class ComputedCalls:
         self.calls = calls
         self.n = calls.n
         self.t = calls.t
-        self.local: dict[int, Value] = {}
+        self.local = {
+            i: Value(Signature(item.inputs, item.witness))
+            for i, item in self.n.local_types.elements.items()
+            if item.inputs
+        }
         self.fuel = 32 * len(self.t) + DOMAIN_LIMIT
 
     def _index(self, token: Token) -> int:
@@ -217,6 +222,9 @@ class ComputedCalls:
 
     def _evaluated(self, token: Token) -> Value:
         value = self._name(token)
+        if value is UNKNOWN and named_projection(token):
+            i = self._index(token)
+            return saved_call(self.n.scope_at(i), self._environment([token], i), [token])
         # An evaluated function has filled its ordinary defaults.
         # Keep all positions when @ explicitly requested the full function.
         if value.signature and self.calls._word(self._index(token) - 1) != "@":
@@ -271,9 +279,9 @@ class ComputedCalls:
                 field = t[stop - 1].value if stop > end else ""
                 if inputs := indirect_inputs(self.n.scope_at(i), env, receiver, field):
                     return Value(Signature(inputs)), stop
-        if self.calls._word(i + 1) == "(" and self.calls._standard_id(i) and i + 1 in self.n.pairs:
-            stop = self.n.pairs[i + 1] + 1
-            if stop - i <= DOMAIN_LIMIT and stop < len(t):
+        if self.calls._standard_id(i):
+            stop = self.calls._limit(i + 1, len(t))
+            if 2 < stop - i <= DOMAIN_LIMIT and stop < len(t):
                 return self._value(t[i + 1 : stop]), stop
         return None
 
@@ -311,10 +319,18 @@ class ComputedCalls:
         return UNKNOWN, i
 
     def _projected(self, i: int, field: str) -> tuple[Value, int]:
-        stop = self.n.pairs.get(i + 1, i + 1) + 1
-        if stop >= len(self.t) or stop - i > DOMAIN_LIMIT:
+        explicit = self.calls._word(i - 1) == "@"
+        start = i + 1
+        if explicit:
+            for _ in range(2):
+                start = self.calls._limit(start, len(self.t))
+        stop = self.calls._limit(start, len(self.t))
+        if stop <= start or stop >= len(self.t) or stop - i > DOMAIN_LIMIT:
             return UNKNOWN, i
-        return component(self._value(self.t[i + 1 : stop]), field), stop
+        value = component(self._value(self.t[start:stop]), field)
+        if value is UNKNOWN:
+            value = self._value(self.t[i - int(explicit) : stop])
+        return value, stop
 
     def _head(self, i: int) -> tuple[Value, int]:
         value, stop = self._first(i)

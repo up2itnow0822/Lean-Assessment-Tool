@@ -6,15 +6,18 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from .application_terms import Call, application
+from .case_fields import _element, _field
 from .case_terms import separate
 from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical, first_component, parent_name
 from .input_links import as_value
+from .library import LIBRARY
 from .mapped_aliases import ElementSource, map_types, mapped_alias, partial_map, receiver_first
 from .mapped_calls import apply_inputs
 from .mapped_types import TRANSFORM_NAMES, TRANSFORMS, Mapping, mapped_inputs, receiver_mapper
 from .model import Token
-from .names import Arity, Declaration, Exports, Parameter, Parameters
+from .names import Arity, Declaration, Exports, Parameter, Parameters, Shape
+from .operand_types import layouts, match_layout
 from .sequence_literals import PREFIXES, opener
 from .type_ascriptions import ascribed_domain, shown_domain
 from .type_terms import CONTAINERS, ungroup
@@ -25,6 +28,63 @@ _SOME = {"some", "Option.some", "_root_.Option.some"}
 _INITIALIZERS = {"(", "[", *PREFIXES, "show"} | _SOME
 
 
+def _element_layout(scope: ValueScope, field: Declaration) -> tuple[Declaration, Shape | None]:
+    """Keep an inline product's component types as well as its callable getter."""
+    if field.inputs:
+        return field, None
+    layout = field.value_shape
+    if layout and layout.product and not field.receiver_type:
+        field = replace(field, receiver_type="_root_.Prod")
+    if not layout and field.receiver_type:
+        layout = scope._head(field.receiver_type, None).shape
+    return field, layout
+
+
+def pending_getter(
+    scope: ValueScope, name: str, field: Declaration, missing: list[int]
+) -> Declaration | None:
+    """A grouped or saved getter may receive its nonempty proof or index later."""
+    fn = LIBRARY.declarations.get(name)
+    field, layout = _element_layout(scope, field)
+    if not field.inputs and not field.receiver_type and field.deferred_projection != "constructor":
+        return None
+    if not fn or not fn.inputs or max(missing) >= len(fn.inputs):
+        return None
+    # Only an input with the getter's own result type takes the element
+    # layout. An earlier index or nonempty proof keeps its original role.
+    sig = layouts()[name]
+    before = tuple(
+        replace(
+            fn.inputs[i],
+            implicit=False,
+            receiver=False,
+            shape=layout if sig.slots[i].typ == sig.result else fn.inputs[i].shape,
+            element_default=bool(field.deferred_projection and sig.slots[i].typ == sig.result),
+        )
+        for i in missing
+    )
+    return replace(field, inputs=before + field.inputs, arity=Arity(len(before), len(before)))
+
+
+def _getter(scope: ValueScope, local: Exports, key: str, method: Declaration) -> Declaration | None:
+    """A saved [xs.getD] retains the getter's pending index and fallback."""
+    path = parent_name(key)
+    if not path or not method.inputs:
+        return None
+    owner = scope._head(path, local)
+    label = key[len(path) + 1 :]
+    family = owner.receiver_type.removeprefix("_root_.")
+    if not owner.components or not _element(family, label):
+        return None
+    name = family + "." + label
+    if LIBRARY.declarations.get(name) is not method:
+        return None
+    args = match_layout(layouts()[name], Call(name, [], False), [])
+    if not args or not args.missing:
+        return None
+    return pending_getter(scope, name, _field(owner, label), args.missing)
+
+
 def _with_element(
     scope: ValueScope, owner: Declaration, entries: list[list[Token]], local: Exports
 ) -> Declaration | None:
@@ -32,8 +92,11 @@ def _with_element(
         head = ungroup(entry)
         explicit = len(head) == 2 and head[0].value == "@"
         if len(head) == 1 + int(explicit) and head[-1].kind == "ident":
-            element = scope._head(canonical(head[-1].value), local)
-            if not explicit and (stored := named_result(scope, element, 0)):
+            key = canonical(head[-1].value)
+            element = scope._head(key, local)
+            if not explicit and (
+                stored := _getter(scope, local, key, element) or named_result(scope, element, 0)
+            ):
                 return replace(owner, data_result=True, components=(stored,))
             inputs = as_value(element.inputs, explicit)
         else:

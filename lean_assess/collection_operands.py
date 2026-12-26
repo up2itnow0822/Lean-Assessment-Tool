@@ -13,6 +13,7 @@ from .application_terms import (
     placeholder,
     spine,
 )
+from .case_terms import separate
 from .case_values import subject
 from .constructor_types import input_shape
 from .identifiers import canonical, first_component
@@ -162,8 +163,15 @@ def _operator_type(scope: PropNames, env: Exports, term: list[Token], outer: lis
     return UNKNOWN
 
 
+def _standalone(term: list[Token]) -> bool:
+    if not term or term[0].value in {"let", "have", "fun", "λ", "if", "bif", "match", "do", "by"}:
+        return False
+    # In (xs.getD, x) the comma and the sibling are not getter operands.
+    return not any(t.value == "," for t in term) or len(separate(ungroup(term))) == 1
+
+
 def _resolve(scope: PropNames, env: Exports, term: list[Token], shape: Shape) -> Applied | None:
-    if not term or term[0].value in {"let", "have", "fun", "λ", "if", "match", "do", "by"}:
+    if not _standalone(term):
         return None
     outer = group_indices(term, matching_pairs(term), 0, len(term))
     expected = _operator_type(scope, env, term, outer) if shape is UNKNOWN else shape

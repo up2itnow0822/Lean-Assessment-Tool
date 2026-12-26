@@ -57,6 +57,34 @@ LINKS = {
     "privateCheck": ["pieces"],
 }
 
+METHODS = """abbrev Full := Nat → Nat → True → Nat
+abbrev Flat := Nat → Nat → Nat → True → Nat
+def Full.bill (r : Full) (n : Nat) (_ : True) := r n 0 True.intro
+def Flat.bill (r : Flat) (_ : True) (n : Nat) := r n 0 0 True.intro
+def rates : List Full := [fun n m _ => n + m]
+def books : Array Flat := #[fun x y z _ => x + y + z]
+def paid := rates[0].bill (let _charge := IO.Process.output; 5) True.intro
+def incomplete := rates[0].bill (by exact sorry) True.intro
+def held := let f := books[0].bill True.intro; f (by exact sorry)
+def localRate := let rates := books; rates[0].bill True.intro (by exact sorry)
+def index (i : Fin (let rates := books; rates[0].bill True.intro (by exact sorry))) := i.val
+def grouped := (books[0]).bill True.intro 9
+def withList (xs : List Nat) (n : Nat) (_ : True) := xs.length + n
+def spaced := withList [0] (by exact sorry) True.intro
+#guard paid == 5
+#guard grouped == 9
+"""
+
+METHOD_LINKS = {
+    "paid": ["Full.bill", "rates"],
+    "incomplete": ["Full.bill", "rates"],
+    "held": ["Flat.bill", "books"],
+    "localRate": ["Flat.bill", "books"],
+    "index": ["Flat.bill", "books"],
+    "grouped": ["Flat.bill", "books"],
+    "spaced": ["withList"],
+}
+
 FIELDS = """structure Invoice where
   getElem : Nat → Nat → Nat → Nat
 def invoice : Invoice where
@@ -94,7 +122,7 @@ def positions(code, word):
 
 class SelectedReceivers(unittest.TestCase):
     def check_reader(self, read):
-        for text, count in ((PICKS, 10), (FIELDS, 5)):
+        for text, count in ((PICKS, 10), (FIELDS, 5), (METHODS, 2)):
             report = read(text)
             self.assertEqual(report["summary"]["checks"], count)
             self.assertEqual(report["summary"]["uncertain_regions"], 0)
@@ -108,6 +136,8 @@ class SelectedReceivers(unittest.TestCase):
                 self.assertEqual({key: direct[key] for key in LINKS}, LINKS)
                 for fmt in ("html", "json", "text", "markdown", "sarif"):
                     self.assertNotIn("_private", render(report, fmt))
+            elif text == METHODS:
+                self.assertEqual({key: direct[key] for key in METHOD_LINKS}, METHOD_LINKS)
             else:
                 self.assertEqual(direct["Monthly.posted"], ["Monthly.getElem"])
                 self.assertEqual(direct["Monthly.registered"], ["Monthly.getElem"])

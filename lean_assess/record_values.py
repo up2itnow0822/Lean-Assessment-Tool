@@ -82,7 +82,7 @@ def _wrapper(n: Projection, first: int, end: int, shape: Shape) -> bool:
     # identifiers can instead select a local function with unrelated inputs.
     env = n.visible_types(term, first)
     handled = _targets(n, first, end, surrounding(scope, env, term, shape))
-    if handled or term[0].value == "let":
+    if handled or term[0].value in {"let", "have"}:
         return handled
     handled = _targets(n, first, end, LayoutReader(scope, env).expected(term, shape))
     if handled or not shape.sequence:
@@ -117,7 +117,7 @@ def inferred_operands(n: Projection, first: int, end: int, origins: Initializers
             part, typ = annotated(n.tokens[a - 1 : b + 1])
             if typ and (shape := input_shape(reader.scope, typ, reader.env)):
                 _supply(n, a, b, part, shape)
-        if term[0].value == "let" or any(t.value in {"fun", "λ"} for t in term):
+        if term[0].value in {"let", "have"} or any(t.value in {"fun", "λ"} for t in term):
             context = surrounding(reader.scope, reader.env, term, reader.result(term))
             _targets(n, a, b, context)
         _targets(n, a, b, reader.expected(term))

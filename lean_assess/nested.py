@@ -158,7 +158,7 @@ class Nested:
         first, end = group_span(self.tokens, self.pairs, first, end)
         if first < end:
             self.data.add(first)
-            if not shape and ResultBodies.candidate(self.tokens[first], end == first + 1):
+            if not shape and ResultBodies.candidate(self.tokens, first, end):
                 self.value_inputs.add((first, end))
 
     def reorder(self, fields: list[tuple[int, int]]) -> None:
@@ -423,12 +423,12 @@ class Nested:
             args = self._arguments(typ, tail, bindings, delayed)
         self._callbacks(bindings, typ)
         if args:
+            origins = args.scopes.record_origins.include(self.hypotheses.body_ends)
             args.supplied(self.field_targets)
             args.list_arguments(self.data)
             self.input_paths = args.paths
-            origins = args.scopes.record_origins.include(self.hypotheses.body_ends)
+            origins.roles(self.proof_inputs, self.value_inputs, self.hypotheses.body_ends)
             args.paths.inputs(self.value_inputs, self.data, origins)
-            origins.proofs(self.proof_inputs, self.value_inputs, self.hypotheses.body_ends)
         self.initial = merge_spans(self.spans)
         if delayed and args:
             Delayed(

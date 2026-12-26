@@ -16,6 +16,14 @@ def deposit (r : Receipt) := r.count
 def price (cost : Nat) (h : True) := cost
 def item (h : True) (cost : Nat) := cost
 def fold (a : Nat) (_ : True) (b : Nat) := a + b
+def halves (xs : List Nat) : List Nat × List Nat := (xs, xs)
+def Prod.addFee (_ : List Nat × List Nat) (n : Nat) (_h : True) := n
+def List.addFee (_ : List Nat) (_h : True) (n : Nat) := n
+def List.adjust (_ : List Nat × List Nat) (_h : True) (_ : List Nat) (n : Nat) := n
+def Sum.addFee (_ : List Nat × List Nat ⊕ Nat) (_h : True) (n : Nat) := n
+def bills := [3, 4]
+def totals := halves bills
+def rebates : (List Nat × List Nat) ⊕ Nat := Sum.inr 2
 """
 )
 
@@ -128,6 +136,13 @@ def proof_locals():
     yield "let x := let k := 9; by { exact V }; let y := x; let x := Q; price y x"
 
 
+def proof_tactic(proof):
+    if proof == OK:
+        return "by { let k := 9; exact True.intro }"
+    source, answer = ("accountID", "sorry") if proof == PROOF else (OP, OK)
+    return f"by {{ let _privateEntry := {source}; exact {answer} }}"
+
+
 def delayed_proof(proof):
     if proof == OK:
         return "let k := 1; by { exact True.intro }"
@@ -135,7 +150,113 @@ def delayed_proof(proof):
     return f"let _privateEntry := {source}; by {{ exact {answer} }}"
 
 
+def late_results():
+    for tail in (
+        "price V (id x)",
+        "price V (@id True x)",
+        "price V (by exact id x)",
+        "price V (by apply x)",
+        "price V (by { apply x })",
+        "price V (x |> id)",
+        "let y := id x; price V y",
+        "let y := id x; let x := V; price x y",
+        "let y : True := by { exact x }; price V y",
+        "price V (by have p := x; exact p)",
+        "price V (if true then x else True.intro)",
+        "price V (match false with | true => True.intro | false => x)",
+        "let y := if true then x else True.intro; price V y",
+        "let y := (by exact id x : True); price V y",
+        "let id := fun (p : True) => p; price V (id x)",
+    ):
+        yield f"let x := B; {tail}"
+        yield f"let x := Q; {tail}"
+    for tail in (
+        "price (id x) P",
+        "price (@id Nat x) P",
+        "price (x |> id) P",
+        "price (by exact id x) P",
+        "let y : Nat := by { exact x }; price y P",
+        "let y := x; let z : Nat := by { exact y }; price z P",
+        "let y := (by exact id x : Nat); price y P",
+        "let id := fun (_ : Nat) => True.intro; price x (id x)",
+        "let id := fun (_ : Nat) => True.intro; price x (by exact id x)",
+        "let y := x; price y (by have _ : Nat := x; exact P)",
+        "let y := if true then x else 1; price y P",
+        "let y := (show Nat from x); price y P",
+    ):
+        yield f"let x := (let n := 7; V); {tail}"
+
+
+def product_locals():
+    for term, get, field, fallback in (
+        ("T", "pay", "amount", "emptyBill"),
+        ("U", "deposit", "count", "emptyReceipt"),
+    ):
+        for tail in (
+            f"let y := (x, 0); {get} y.1",
+            f"let y := (x, 0); {get} y.fst",
+            f"let y := (0, x); {get} y.2",
+            f"let y := (0, x); {get} y.snd",
+            f"let y := (x, 0); let (t, k) := y; {get} t + k",
+            f"let (t, k) := (x, 0); {get} t + k",
+            f"let ⟨t, k⟩ := (x, 0); {get} t + k",
+            f"{get} (x, 0).1",
+            f"let y := (1,x,0); {get} y.2.1",
+            f"let y := (0,(x,1)); {get} y.snd.fst",
+            f"let (i, (t, j)) := (0,(x,0)); {get} t + i + j",
+            f"let y := (0,x); let z := y; let y := 0; {get} z.snd + y",
+            f"let y := if true then x else {fallback}; y.{field}",
+            f"let y := match true with | true => x | false => {fallback}; y.{field}",
+            f"let y := (x,0); {get} (Prod.fst y)",
+            f"let y := (x,0); {get} (id y).1",
+            f"let y := Prod.mk 0 x; {get} y.2",
+            f"let y := (x,0); {get} (id y.fst)",
+            f"let y := ((x,0),1); {get} (y.1).1",
+        ):
+            yield f"let x := {term}; {tail}"
+
+
+def projected_amounts():
+    for tail in (
+        "let y := (x, 0); price y.1 P",
+        "let y := (0, x); price y.snd P",
+        "let (y, _) := (x, 0); price y P",
+        "price (x, 0).1 P",
+        "let y := Prod.mk x 0; price y.fst P",
+        "let y := id (0, x); price y.snd P",
+        "let y := (x, 0); price (id y).fst P",
+        "let y := (0, x, 1); price y.2.1 P",
+        "let y := PProd.mk x (show True from P); price y.fst y.snd",
+    ):
+        yield f"let x := (let _k := 88; V); {tail}"
+    for tail in (
+        "let y := PProd.mk V x; price y.fst y.snd",
+        "let y := PProd.mk x V; item y.fst y.snd",
+        "let y := PProd.mk (snd := x) (fst := V); price y.fst y.snd",
+        "let y := PProd.mk V x; let z := y.snd; price y.fst z",
+        "let y := PProd.mk V x; let x := y.fst; price x y.snd",
+        "price V (PProd.mk 9 x).snd",
+    ):
+        yield f"let x := B; {tail}"
+
+
+def method_receivers():
+    """The receiver is the full product or sum, including in an inline call."""
+    yield "Prod", "totals.addFee V P"
+    yield "Prod", "(halves bills).addFee V P"
+    yield "Prod", "let saved := halves bills; saved.addFee V P"
+    yield "List", "(halves bills).1.addFee P V"
+    yield "List", "totals.snd.addFee P V"
+    yield "Sum", "rebates.addFee P V"
+
+
 def cases():
+    for _, call in method_receivers():
+        yield call
+    yield "bills.adjust totals P V"
+    yield from projected_amounts()
+    yield from product_locals()
+    yield from late_results()
     yield from proof_locals()
     yield from local_amounts()
     yield from earlier_uses()
@@ -147,17 +268,19 @@ def build(value, proof, checks):
     lines: list[str] = [*PREAMBLE.splitlines()]
     slots = {
         "Q": delayed_proof(proof),
+        "B": proof_tactic(proof),
         "V": value,
         "P": proof,
         "T": f"⟨{value}, {proof}⟩",
         "U": f"⟨{proof}, {value}⟩",
     }
     for i, term in enumerate(cases()):
-        body = re.sub(r"\b[TUVPQ]\b", lambda m: slots[m[0]], term)
+        body = re.sub(r"\b[TUVPQB]\b", lambda m: slots[m[0]], term)
         lines.append(f"def localUse{i} : Nat := {body}")
         if checks:
             lines.append(f"#guard localUse{i} == 6")
-    return "\n".join(lines) + "\n", expected_sites(lines, value), {}
+    methods = {f"localUse{i}": owner + ".addFee" for i, (owner, _) in enumerate(method_receivers())}
+    return "\n".join(lines) + "\n", expected_sites(lines, value), methods
 
 
 class LocalRecordUses(unittest.TestCase):

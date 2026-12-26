@@ -73,7 +73,7 @@ class MethodLinks(Receivers):
         scope = self.n.scope_at(i)
         receiver = core_value(scope, owner)
         key = receiver.receiver_type
-        if key.removeprefix("_root_.") not in CONTAINERS or not available(
+        if key.removeprefix("_root_.") not in CONTAINERS | {"Prod"} or not available(
             scope, {}, key + "." + part
         ):
             return None
@@ -121,6 +121,15 @@ class MethodLinks(Receivers):
             return name
         return targets[0] if len(targets) == 1 else ""
 
+    @staticmethod
+    def _constant(value: Declaration, has_field: bool) -> bool:
+        """A method can be unknown even when its receiver is a unique local constant."""
+        if not value.arity or not value.arity.accepts(0):
+            return False
+        if value.receiver_type:
+            return True
+        return has_field and not (value.predicate or value.witness or value.data_family)
+
     def _file_value(self, i: int, name: str) -> None:
         """A declared name wins over a projection. Keep the constant and its methods."""
         name = self._selected(i, name)
@@ -132,7 +141,7 @@ class MethodLinks(Receivers):
                 if key in self.ambiguous:
                     break
                 value = self.table[key]
-                if not value.receiver_type or not value.arity or not value.arity.accepts(0):
+                if not self._constant(value, prefix != name):
                     break
                 if prefix == name:
                     self.results[i] = value

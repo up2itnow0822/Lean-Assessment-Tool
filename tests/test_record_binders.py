@@ -24,6 +24,9 @@ def namedSlots (i : Nat) (left : Charge) (right : Receipt) :=
   if i == 0 then left else convert right
 def Charge.addFee (x : Charge) (n : Nat) (_ : True) := x.amount + n
 def Receipt.addFee (x : Receipt) (_ : True) (n : Nat) := x.count + n
+def chargeAt (n : Nat) (x : Charge) := n + x.amount
+def receiptAt (n : Nat) (x : Receipt) := n + x.count
+def approved (_ : True) (x : Charge) := x.amount
 """
 )
 
@@ -152,7 +155,102 @@ def mapped():
     )
 
 
+def saved_selections():
+    """The function's remaining slots survive storage, projection and partial application."""
+    for binder, token, stack, read in (
+        ("let", "T", "stack", "chargeAt"),
+        ("have", "U", "receiptStack", "receiptAt"),
+    ):
+        initial = f"{binder} x := {token}; "
+        get = stack + ".getD"
+        for stored, select in (
+            (f"({get},0)", "f.1"),
+            (f"(0,{get})", "f.snd"),
+            (f"[{get}]", "f[0]"),
+            (f"#[{get}]", "(f[0]'(by decide))"),
+        ):
+            prefix = initial + f"let f := {stored}; "
+            yield prefix + f"{read} 0 ({select} 0 x)"
+            yield prefix + f"let g := {select} 0; {read} 0 (x |> g)"
+            yield prefix + f"let g := {select} (v₀ := x); {read} 0 (g 0)"
+            yield prefix + f"let g := {select}; let h := g 0; {read} 0 (h <| id x)"
+        yield initial + f"let f := ({get},0); {read} 0 (f.fst 0 x)"
+        yield initial + f"let f := ({get},0); let g := Prod.fst f (v₀ := x); {read} 0 (g 0)"
+    yield "let f := [(stack.getD,0)]; chargeAt 0 (f[0].1 0 T)"
+    yield "have y := U; let pair := (stack.getD,y); receiptAt 0 pair.2"
+    yield "let y := U; let pair := (stack.getD,y); receiptAt 0 pair.snd"
+
+
+def saved_lambdas():
+    """Infer a formal only from a typed use that still refers to that formal."""
+    for binder, token, stack, read, field, empty in (
+        ("have", "T", "stack", "chargeAt", "amount", "emptyBill"),
+        ("let", "U", "receiptStack", "receiptAt", "count", "emptyReceipt"),
+    ):
+        initial = f"{binder} x := {token}; "
+        get = stack + ".getD"
+        for body in (
+            f"{read} n (id t)",
+            f"{read} 0 ({get} n (id t))",
+            f"({get} n t).{field}",
+            f"{get} n t |>.{field}",
+            f"let c := {get} n t; {read} 0 c",
+            f"have y := id t; {read} n y",
+            f"if n == 0 then {read} n t else 0",
+        ):
+            yield initial + f"let f := (fun n t => {body}); f 0 x"
+            yield initial + f"let f := (fun n => fun t => {body}) 0; x |> f"
+        yield initial + f"let f := fun t => {get} 0 t; {read} 0 (f x)"
+        yield initial + f"let f := fun t n => {get} n t; let g := f x; {read} 0 (g 0)"
+        yield initial + f"let f := fun n => {get} n; let g := f 0; {read} 0 (g x)"
+        yield initial + f"let f (n : Nat) := {get} n; {read} 0 (f 0 x)"
+        yield initial + f"let f := fun n t => {read} n t; let h := f (t := x); h 0"
+        yield from delayed_inputs(initial, empty, field)
+    yield "let f := fun n t => chargeAt n t; let h := f (t := T); h 0"
+    yield "let id := convert; let f := fun n t => chargeAt n (id t); f 0 U"
+    yield "have y := U; let f := fun n t => let t := convert t; chargeAt n t; f 0 y"
+    yield (
+        "let y := U; let g := stack.getD; let t := y; let y := emptyBill; "
+        "chargeAt (receiptAt 0 t) (g 0 y)"
+    )
+    yield "have x := T; have h : True := P; approved h (stack.getD 0 x)"
+    yield "have x := T; approved P (stack.getD 0 x)"
+    yield "let g := fun n t => chargeAt n t; have _h : True := P; g 0 T"
+    yield "let g := fun n => fun t => receiptAt n t; let _h (_ : Nat) : True := P; g 0 U"
+    yield "let g := [(stack.getD,0)]; have h (_ : Nat) : True := P; approved (h 0) (g[0].1 0 T)"
+    yield "let g := fun n t => chargeAt n t; have g : Nat → Receipt → Nat := receiptAt; g 0 U"
+    yield (
+        "let g := fun n t => chargeAt n t; have g (_ : Nat) (_ : Receipt) : True := P; "
+        "approved (g 0 ⟨P, 6⟩) T"
+    )
+    yield (
+        "have x := T; let y := some x; let g := y.getD; "
+        "have h (_ : Nat) : True := P; approved (h 0) (g emptyBill)"
+    )
+
+
+def delayed_inputs(initial, empty, field):
+    """A later fallback fixes the element type captured by an earlier getter."""
+    option = initial + "let y := some x; "
+    yield option + f"let g := y.getD; (g {empty}).{field}"
+    yield option + f"let g := y.getD; let z := {empty}; (z |> g).{field}"
+    yield option + f"let g := y.getD; let y := {empty}; (g (id y)).{field}"
+    yield option + f"let g := (y.getD,0); (g.1 <| id {empty}).{field}"
+    yield option + f"let g := (y.getD,0); (Prod.fst g {empty}).{field}"
+    yield option + f"let g := [(y.getD,0)]; ((g[0]'(by simp [g])).1 {empty}).{field}"
+    yield option + f"let g := [y.getD]; ((g[0]'(by simp [g])) {empty}).{field}"
+    yield option + f"let g := fun t => y.getD t; (g {empty}).{field}"
+    yield option + f"let g := fun _ => y.getD; (g () {empty}).{field}"
+    yield option + f"let g := (y.getD,0); let y := [0]; let h := Prod.fst g; (h {empty}).{field}"
+    yield option + f"let g := [y.getD]; let h := g.head (by simp [g]); (h {empty}).{field}"
+    yield initial + f"let y := [x]; let g := id y.headD; (g {empty}).{field}"
+    yield initial + f"let y := #[x]; let g t := y.getD 0 t; (g {empty}).{field}"
+    yield initial + f"let y := #v[x]; let g := (0,y.getD 0); let h := g.2; (h {empty}).{field}"
+
+
 def forms():
+    for expr in (*saved_selections(), *saved_lambdas()):
+        yield expr, "Nat", ""
     for expr in (*calls(), *selections()):
         yield expr, "Charge", ".amount"
     for token, bodies in (("T", same_field()), ("U", opposite_fields())):
@@ -239,6 +337,7 @@ def expected_sites(lines, value):
 
 def build(value, proof, checks=True):
     slots = {
+        "P": proof,
         "T": f"⟨{value}, {proof}⟩",
         "U": f"⟨{proof}, {value}⟩",
         "M": f"⟨emptyBill.addFee {value} {proof}, {proof}⟩",
@@ -248,7 +347,7 @@ def build(value, proof, checks=True):
     methods = {}
     for i, (expr, typ, field) in enumerate(forms()):
         name = f"charge{i}"
-        body = re.sub(r"\b[TUMN]\b", lambda match: slots[match[0]], expr)
+        body = re.sub(r"\b[TUMNP]\b", lambda match: slots[match[0]], expr)
         lines.append(f"def {name} : {typ} := {body}")
         if ".addFee" in body:
             methods[name] = "Charge.addFee" if "emptyBill.addFee" in body else "Receipt.addFee"

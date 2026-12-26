@@ -38,6 +38,10 @@ def Small.freight (f : Small) (fee : Nat) (_ : True) := f True.intro fee
 def Large.freight (f : Large) (_ : True) (fee : Nat) := f fee True.intro
 def localRates : List Small := [add]
 def remoteRates : Vector Large 1 := #v[multiply]
+def ratePair : Small × Large := (add, multiply)
+def menu : Array (Small × Large) := #[ratePair]
+def columns : List Small × Array Large := (localRates, #[multiply])
+def shelves : Array (List (Small × Large)) := #[[ratePair]]
 def rates : List Small × Vector Large 1 := (localRates, remoteRates)
 def rateFolders : List (List Small × Vector Large 1) := [rates]
 def tariffSheets : List (Vector Large 1) := [remoteRates]
@@ -88,6 +92,17 @@ def callbacks():
     for item, method, answer in (
         ("localRate", "Small.freight", 12),
         ("remoteRate", "Large.freight", 35),
+        ("localRates[0]", "Small.freight", 12),
+        ("remoteRates[0]", "Large.freight", 35),
+        ("ratePair.1", "Small.freight", 12),
+        ("ratePair.snd", "Large.freight", 35),
+        ("menu[0].fst", "Small.freight", 12),
+        ("shelves[0][0].2", "Large.freight", 35),
+        ("(menu[0]'BOUND).1", "Small.freight", 12),
+        ("(columns.snd.back BOUND)", "Large.freight", 35),
+        ("let (f,_) := ratePair; f", "Small.freight", 12),
+        ("let ratePair := (multiply,add); ratePair.fst", "Large.freight", 35),
+        ("let f := menu[0].2; f", "Large.freight", 35),
         ("(rates.1[0]'BOUND)", "Small.freight", 12),
         ("(rates.2[0]'BOUND)", "Large.freight", 35),
         ("(rateFolders[0].1[0]'BOUND)", "Small.freight", 12),
@@ -103,6 +118,11 @@ def callbacks():
         # These methods and their underlying callbacks take opposite input orders.
         yield item, "", answer, answer == 12
         yield item + ".freight", method, answer, answer != 12
+    yield "id (localRates[0]'BOUND)", "", 12, True
+    yield "id menu[0].2", "", 35, False
+    yield "Prod.fst menu[0]", "", 12, True
+    yield "@Prod.snd Small Large ratePair", "", 35, False
+    yield "let f := menu[0].1.freight; f", "Small.freight", 12, False
 
 
 def invoices(value, proof, bound):

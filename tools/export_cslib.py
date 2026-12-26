@@ -41,6 +41,29 @@ def _input(p: Parameter) -> list:
     return row
 
 
+def _program_inputs(value: Declaration) -> list:
+    """Keep argument order for proof positions and unambiguous method chains."""
+    known = value.receiver_type.startswith("_root_.")
+    program = known and not (value.predicate or value.data_family or value.witness)
+    if program or any(p.proof for p in value.inputs):
+        return [_input(p) for p in value.inputs]
+    return []
+
+
+def _pair(value: Declaration) -> list[str]:
+    """Only carry concrete component types, never the result of an unapplied function."""
+    if value.receiver_type != "_root_.Prod" or len(value.components) != 2:
+        return []
+    fields = []
+    for field in value.components:
+        if not field.receiver_type.startswith("_root_.") or field.predicate or field.witness:
+            return []
+        if field.arity and field.arity.total:
+            return []
+        fields.append(field.receiver_type)
+    return fields
+
+
 def signature(name: str, value: Declaration) -> tuple:
     # The compact interface stores a single layout. Inherited fields are
     # safe to consume by name without storing positional parent metadata.
@@ -56,7 +79,8 @@ def signature(name: str, value: Declaration) -> tuple:
         value.alias_of,
         value.element_type,
         [shape.fields, shape.implicits, shape.constructor] if shape else None,
-        [_input(p) for p in value.inputs] if any(p.proof for p in value.inputs) else [],
+        _pair(value),
+        _program_inputs(value),
     )
 
 
