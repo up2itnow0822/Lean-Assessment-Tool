@@ -163,7 +163,7 @@ class ComputedCalls:
 
     def _callee(self, parts: list[list[Token]], depth: int) -> Value:
         head = parts.pop(0)
-        value = self._value(head, depth + 1)
+        value = self._name(head[0]) if len(head) == 1 else self._value(head, depth + 1)
         while len(parts) >= 2 and parts[0][0].value == ".":
             value = _pair(value, parts[1][0].value)
             del parts[:2]
@@ -198,7 +198,7 @@ class ComputedCalls:
         value = self._value(inner, depth + 1)
         args = list(positional)
         if not args:
-            return value
+            return _remaining(value.signature, [], explicit) if value.signature else value
         return _remaining(value.signature, args, False) if value.signature else _UNKNOWN
 
     def _value(self, tokens: list[Token], depth: int = 0) -> Value:
@@ -210,7 +210,12 @@ class ComputedCalls:
             i = self._index(typ[0])
             return Value(callback_signature(typ, self.n.scope_at(i), self.n.visible_types(typ, i)))
         if len(term) == 1:
-            return self._name(term[0])
+            value = self._name(term[0])
+            # An evaluated function has filled its ordinary defaults.
+            # Keep all positions when @ explicitly requested the full function.
+            if value.signature and self.calls._word(self._index(term[0]) - 1) != "@":
+                return _remaining(value.signature, [], False)
+            return value
         return self._base(term, depth) if term else _UNKNOWN
 
     def _store(self, pattern: list[Token], value: Value, depth: int = 0) -> None:
