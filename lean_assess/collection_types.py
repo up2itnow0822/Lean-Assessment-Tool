@@ -11,7 +11,7 @@ from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical, first_component, parent_name
 from .input_links import as_value
 from .input_roles import InputScope, explicit_inputs, function_inputs, input_shape
-from .mapped_aliases import ElementSource, map_types, mapped_alias, named_result, partial_map
+from .mapped_aliases import ElementSource, map_types, mapped_alias, partial_map, receiver_first
 from .mapped_calls import apply_inputs
 from .mapped_types import TRANSFORM_NAMES, TRANSFORMS, Mapping, mapped_inputs, receiver_mapper
 from .model import Token
@@ -19,6 +19,7 @@ from .names import Arity, Declaration, Exports, Parameter, Parameters
 from .sequence_literals import PREFIXES, opener
 from .type_ascriptions import ascribed_domain, shown_domain
 from .type_terms import CONTAINERS, element_type, result_forms, ungroup
+from .value_constraints import named_result
 from .value_scope import ValueScope, complete_application, literal_receiver
 
 _SOME = {"some", "Option.some", "_root_.Option.some"}
@@ -407,9 +408,8 @@ def transformed(
         owner = Declaration(False, components=(source,))
     else:
         owner = _origin(scope, local, owner, call, value, resolve)
-    return _mapped_value(
-        scope, local, ElementSource(owner, source is not None), mapper, result, wrapper
-    )
+    incoming = ElementSource(owner, source is not None or receiver_first(method))
+    return _mapped_value(scope, local, incoming, mapper, result, wrapper)
 
 
 def _origin(

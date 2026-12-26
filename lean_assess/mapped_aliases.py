@@ -6,10 +6,10 @@ from collections.abc import Iterator
 from dataclasses import replace
 from typing import NamedTuple
 
-from .application_terms import Call, application, placeholder
+from .application_terms import Call, Inputs, application, applied_lambda, placeholder
 from .case_terms import Arm, alternatives, bound_labels, separate
 from .domain_names import DOMAIN_LIMIT
-from .identifiers import canonical
+from .identifiers import canonical, first_component
 from .input_roles import lambda_binders
 from .mapped_calls import forwarded
 from .mapped_wrappers import empty, standard, unwrapped
@@ -20,34 +20,15 @@ from .signature_terms import annotated, tactic_result
 from .specialization import callback_parts
 from .type_terms import Binding, arrow_domains, local_binding, matching_pairs, ungroup
 from .typed_aliases import called_alias, dot_result, method_value
+from .value_constraints import (
+    ascribed,
+    branch_type,
+    explicit_alias,
+    given_type,
+    identity_type,
+    named_result,
+)
 from .value_scope import ValueScope, complete_application
-
-
-def named_result(scope: ValueScope, fn: Declaration, count: int) -> Declaration | None:
-    """A function's own arguments must all be supplied before its result is selected."""
-    if not fn.receiver_type or (fn.arity.total if fn.arity else 0) != count:
-        return None
-    domain = scope._head(fn.receiver_type, None).function_domain
-    if not domain:
-        if fn.witness or fn.predicate or fn.data_family or fn.inputs and not fn.arity:
-            return None
-        if not fn.receiver_type.startswith("_root_."):
-            return None
-        return Declaration(
-            False,
-            receiver_type=fn.receiver_type,
-            data_result=True,
-            components=fn.components,
-            value_shape=fn.value_shape,
-        )
-    return Declaration(False, inputs=domain, receiver_type=fn.receiver_type, data_result=True)
-
-
-def explicit_alias(scope: ValueScope, local: Exports, typ: list[Token]) -> Declaration | None:
-    """A written function alias fixes the namespace even if the stored value used another."""
-    if not typ or len(typ) > 96:
-        return None
-    return named_result(scope, scope.binding(ungroup(typ), local), 0)
 
 
 def map_types(
@@ -79,60 +60,16 @@ class ElementSource(NamedTuple):
     fixed: bool
 
 
-def _direct(tokens: list[Token], name: str) -> bool:
-    return len(tokens) == 1 and tokens[0].kind == "ident" and canonical(tokens[0].value) == name
+def receiver_first(method: Declaration) -> bool:
+    """In Option.bind the receiver is read before the callback, unlike List.map."""
+    first = next((p for p in method.inputs if not p.implicit), None)
+    return bool(first and first.receiver)
 
 
 def _later(value: Declaration | None, delayed: bool) -> Declaration | None:
-    if value and value.inputs and delayed:
+    if value and value.receiver_type and delayed:
         return replace(value, deferred_projection="method")
     return value
-
-
-def _projected(scope: ValueScope, env: Exports, body: list[Token], name: str) -> bool:
-    """A method called on an inferred binder can wait until the expected type is known."""
-    for _ in range(16):
-        value, typ = annotated(body)
-        if typ or not value:
-            return False
-        if (tactic := tactic_result(value)) and not tactic[0]:
-            body = tactic[1]
-        elif binding := local_binding(value):
-            if not (step := _renamed(binding, name)):
-                return False
-            name, body = step
-        elif nested := _forwarded_projection(scope, env, value):
-            body = nested
-        else:
-            return _receiver(value, name)
-    return False
-
-
-def _renamed(binding: Binding, name: str) -> tuple[str, list[Token]] | None:
-    key, head, declared, rhs, term = binding
-    if not key or head or declared:
-        return None
-    if _direct(ungroup(term), key):
-        return name, rhs
-    if _direct(ungroup(rhs), name):
-        return key, term
-    return None
-
-
-def _receiver(value: list[Token], name: str) -> bool:
-    if value[0].kind == "ident":
-        return canonical(value[0].value).startswith(name + ".")
-    if value[0].value != "(":
-        return False
-    end = matching_pairs(value).get(0, len(value)) + 1
-    return end < len(value) and value[end].value == "." and _direct(ungroup(value[:end]), name)
-
-
-def _forwarded_projection(scope: ValueScope, env: Exports, value: list[Token]) -> list[Token]:
-    if not (call := application(value)) or not call.args or identity_type(scope, env, call, False):
-        return []
-    pair = forwarded(scope, env, scope._head(call.name, env), call)
-    return pair[0] if pair and not pair[1] else []
 
 
 def _body(
@@ -153,58 +90,34 @@ def _body(
     if domain:
         declared = scope.binding(domain, local)
         item = named_result(scope, declared, 0) or declared
+    elif item and not (fixed or item.deferred_projection):
+        item = replace(item, deferred_projection="parameter")
     inner = local if name == "_" else local | {name: item or Declaration(False)}
-    known = fixed or bool(domain)
-    if not wrapper and (forwarded_item := _constrained(scope, inner, name, body, known)):
-        return forwarded_item
     value = _read(scope, inner, body, wrapper, 0)
-    return _later(value, not known and _projected(scope, inner, body, name))
+    if value and value.deferred_projection == "parameter":
+        # The collection now supplies any unconstrained parameter.
+        return replace(value, deferred_projection=None)
+    return value
 
 
-def _constrained(
-    scope: ValueScope, env: Exports, name: str, body: list[Token], known: bool
+def _agreement(
+    scope: ValueScope, results: Iterator[Declaration | None], postponed: bool = False
 ) -> Declaration | None:
-    """A concrete binder keeps its type under an ascription. A metavariable can be fixed by it."""
-    term, typ = annotated(body)
-    if (tactic := tactic_result(term)) and not tactic[0]:
-        term, typ = annotated(tactic[1])
-        known = True
-    if known and _direct(term, name):
-        return env.get(name)
-    if typ or not term or term[0].value != "if":
+    """A concrete arm can fix the type before a projection on an inferred binder."""
+    values = []
+    for value in results:
+        if not value or not value.receiver_type:
+            return None
+        values.append(value)
+    if not values:
         return None
-    return _bound_choice(scope, env, name, term, known)
-
-
-def _bound_choice(
-    scope: ValueScope, env: Exports, name: str, term: list[Token], known: bool
-) -> Declaration | None:
-    """A concrete alternative can constrain an untyped parameter."""
-    arms = list(alternatives(term))
-    if len(arms) != 2:
-        return None
-    for i, arm in enumerate(arms):
-        if _direct(ungroup(arm.result), name):
-            other = ungroup(arms[1 - i].result)
-            if len(other) == 1 and other[0].kind == "ident":
-                if known and i == 0:
-                    return env.get(name)
-                return named_result(scope, scope._head(canonical(other[0].value), env), 0)
-    return None
-
-
-def _agreement(results: Iterator[Declaration | None]) -> Declaration | None:
-    """Every nonempty branch must identify the same callable owner."""
-    first = next(results, None)
-    if (
-        first
-        and first.receiver_type
-        and all(
-            item and item.receiver_type == first.receiver_type and item.inputs == first.inputs
-            for item in results
-        )
-    ):
-        return first
+    first = values[0]
+    if len(values) == 1:
+        return _later(first, postponed)
+    if chosen := branch_type(scope, values):
+        return _later(first, True) if postponed else chosen
+    if all(v.receiver_type == first.receiver_type and v.inputs == first.inputs for v in values):
+        return _later(first, postponed)
     return None
 
 
@@ -227,6 +140,29 @@ def _bound(
     return _read(scope, env | {name: value or Declaration(False)}, body, wrapper, depth + 1)
 
 
+def _fixed_inputs(env: Exports) -> Exports:
+    """The caller has supplied its input type by the time a tactic runs."""
+    return {
+        k: replace(v, deferred_projection=None) if v.deferred_projection == "parameter" else v
+        for k, v in env.items()
+    }
+
+
+def _ascribed(
+    scope: ValueScope, env: Exports, tokens: list[Token], typ: list[Token], wrapper: str, depth: int
+) -> Declaration | None:
+    written = _written(scope, env, typ, wrapper)
+    if not written or wrapper:
+        return written
+    return ascribed(
+        scope,
+        env,
+        tokens,
+        written,
+        lambda t: _read(scope, env, t, "", depth + 1) or Declaration(False),
+    )
+
+
 def _read(
     scope: ValueScope, env: Exports, tokens: list[Token], wrapper: str, depth: int
 ) -> Declaration | None:
@@ -234,22 +170,22 @@ def _read(
         return None
     term, typ = annotated(tokens)
     if typ and not placeholder(typ):
-        return _written(scope, env, typ, wrapper)
+        return _ascribed(scope, env, tokens, typ, wrapper, depth)
     if (tactic := tactic_result(term)) and not tactic[0]:
-        return _read(scope, env, tactic[1], wrapper, depth + 1)
+        return _later(_read(scope, _fixed_inputs(env), tactic[1], wrapper, depth + 1), True)
     if part := _pair_part(term):
         return _read(scope, env, part, wrapper, depth + 1)
     if binding := local_binding(term):
         return _bound(scope, env, binding, wrapper, depth)
     if arms := list(alternatives(term)):
-        return _branch_result(scope, env, arms, wrapper, depth)
+        return _branch_result(scope, env, arms, wrapper, depth, term[0].value == "match")
     return _call(scope, env, term, wrapper, depth)
 
 
 def _branch_result(
-    scope: ValueScope, env: Exports, arms: list[Arm], wrapper: str, depth: int
+    scope: ValueScope, env: Exports, arms: list[Arm], wrapper: str, depth: int, postponed: bool
 ) -> Declaration | None:
-    return _agreement(
+    results = (
         _read(
             scope,
             env | {canonical(t.value): Declaration(False) for t in bound_labels(arm)},
@@ -260,6 +196,7 @@ def _branch_result(
         for arm in arms
         if not wrapper or not empty(scope, env, ungroup(arm.result), wrapper)
     )
+    return _agreement(scope, results, postponed)
 
 
 def _pair_part(term: list[Token]) -> list[Token]:
@@ -276,13 +213,44 @@ def _call(
     scope: ValueScope, env: Exports, term: list[Token], wrapper: str, depth: int
 ) -> Declaration | None:
     if wrapper and (parts := unwrapped(scope, env, term, wrapper)):
-        return _agreement(_read(scope, env, part, "", depth + 1) for part in parts)
+        return _agreement(scope, (_read(scope, env, part, "", depth + 1) for part in parts))
+    if (
+        term
+        and term[0].value == "("
+        and (fn_parts := applied_lambda(term, scope.notation.argument))
+    ):
+        return _invoke(scope, env, fn_parts, wrapper, depth)
     if not wrapper and (result := _grouped_method(scope, env, term, depth)):
         return result
     if not (call := application(term)):
         return None
+    return _named(scope, env, call, wrapper, depth)
+
+
+def _invoke(
+    scope: ValueScope, env: Exports, fn_parts: tuple[Inputs, list[Token]], wrapper: str, depth: int
+) -> Declaration | None:
+    """Evaluate actual arguments in the caller and each binder type in the extended scope."""
+    inner = dict(env)
+    for name, typ, value in fn_parts[0]:
+        bound = (
+            explicit_alias(scope, inner, typ) if typ else _read(scope, env, value, "", depth + 1)
+        )
+        inner[name] = bound or Declaration(False)
+    return _read(scope, inner, fn_parts[1], wrapper, depth + 1)
+
+
+def _named(
+    scope: ValueScope, env: Exports, call: Call, wrapper: str, depth: int
+) -> Declaration | None:
     fn = scope._head(call.name, env)
     if (pair := forwarded(scope, env, fn, call)) and not pair[1]:
+        if (
+            not wrapper
+            and fn.type_arguments
+            and (specified := given_type(scope, env, call, fn.type_arguments))
+        ):
+            return specified
         if not wrapper and (given := identity_type(scope, env, call, False)):
             return given
         return _read(scope, env, pair[0], wrapper, depth + 1)
@@ -292,9 +260,14 @@ def _call(
 
 
 def _wrapped_result(scope: ValueScope, fn: Declaration, wrapper: str) -> Declaration | None:
-    if fn.receiver_type.removeprefix("_root_.") == wrapper and fn.element_type:
-        return named_result(scope, Declaration(False, receiver_type=fn.element_type), 0)
-    return None
+    if fn.receiver_type.removeprefix("_root_.") != wrapper:
+        return None
+    typ = fn.element_type
+    if not typ and fn.value_shape and fn.value_shape.sequence:
+        owner, field = fn.value_shape.sequence
+        if owner == wrapper and isinstance(field, str):
+            typ = field
+    return named_result(scope, Declaration(False, receiver_type=typ), 0) if typ else None
 
 
 def _grouped_method(
@@ -311,33 +284,37 @@ def _grouped_method(
     if term[-1].kind != "ident" or not (owner := _read(scope, env, term[:-2], "", depth + 1)):
         return None
     label = canonical(term[-1].value)
-    return method_value(scope, scope._project(owner, label), Call(label, [], False))
+    result = method_value(scope, scope._project(owner, label), Call(label, [], False))
+    return _later(result, bool(owner.deferred_projection))
 
 
 def _returned(scope: ValueScope, inner: Exports, call: Call) -> Declaration | None:
     fn = scope._head(call.name, inner)
     if result := dot_result(scope, inner, call, fn):
-        return result if result.receiver_type else None
+        owner = inner.get(first_component(call.name))
+        return (
+            _later(result, bool(owner and owner.deferred_projection))
+            if result.receiver_type
+            else None
+        )
     if call.args:
-        if value := called_alias(scope, fn, call):
-            return value
-        if fn.arity and complete_application(fn.inputs, call.args, call.explicit):
-            return named_result(scope, fn, fn.arity.total)
-        return None
-    if call.name in inner and fn.receiver_type and fn.data_result and not fn.arity:
+        return _applied(scope, fn, call)
+    if (
+        call.name in inner
+        and fn.receiver_type
+        and (fn.data_result or fn.deferred_projection)
+        and not fn.arity
+    ):
         return fn
     return named_result(scope, fn, 0)
 
 
-def identity_type(scope: ValueScope, env: Exports, call: Call, partial: bool) -> Declaration | None:
-    """An explicit type parameter on id supplies its result, even with a reducible alias."""
-    if not call.args or scope.operation(call.name, env) != "id":
-        return None
-    signature = layouts()["id"]
-    matched = match_layout(signature, call, None)
-    if not matched or matched.rest or matched.missing != ([1] if partial else []):
-        return None
-    return explicit_alias(scope, env, matched.result_type(signature))
+def _applied(scope: ValueScope, fn: Declaration, call: Call) -> Declaration | None:
+    if value := called_alias(scope, fn, call):
+        return value
+    if fn.arity and complete_application(fn.inputs, call.args, call.explicit):
+        return named_result(scope, fn, fn.arity.total)
+    return None
 
 
 def _identity_mapper(scope: ValueScope, env: Exports, tokens: list[Token]) -> Declaration | None:
@@ -374,13 +351,8 @@ def _wrapped_mapper(
     fn = scope._head(key, local)
     if wrapper == "Option" and standard(scope, local, key, wrapper):
         return item
-    if (
-        fn.receiver_type.removeprefix("_root_.") == wrapper
-        and fn.element_type
-        and fn.arity
-        and fn.arity.total == 1
-    ):
-        return named_result(scope, Declaration(False, receiver_type=fn.element_type), 0)
+    if fn.arity and fn.arity.total == 1:
+        return _wrapped_result(scope, fn, wrapper)
     return None
 
 
@@ -417,6 +389,8 @@ def _named_mapper(
 
 def settled(value: Declaration) -> Declaration:
     """A declaration boundary closes the inference of all method result types."""
+    if value.deferred_projection:
+        value = replace(value, deferred_projection=None)
     if not any(c.deferred_projection for c in value.components):
         return value
     return replace(

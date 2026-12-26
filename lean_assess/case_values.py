@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from .application_terms import applied_lambda, atomic_arguments, atoms, data_result, placeholder
+from .application_terms import atomic_arguments, atoms, data_result, lambda_call, placeholder
 from .case_fields import (
     _DATA,
     _FIELDS,
@@ -22,20 +22,19 @@ from .collection_types import transformed
 from .identifiers import canonical, components, first_component
 from .input_links import as_value
 from .local_terms import proof_value
-from .mapped_aliases import identity_type
 from .mapped_calls import returned_call
 from .mapped_wrappers import piped_method
 from .model import Token
 from .names import Declaration, Exports, TypeArguments
 from .operator_results import numeral, operator_result
-from .selected_values import accessor, after_select, core_value, select
-from .sequence_literals import opener
+from .selected_values import accessor, after_select, apply_value, core_value, select
+from .sequence_literals import index_at, opener, receiver_end
 from .signature_terms import Call, annotated, application, tactic_result
 from .type_arguments import matched_operands, signature_of
 from .type_terms import local_binding, matching_pairs, ungroup
 from .typed_aliases import called_alias, dot_result
-from .value_constraints import ascribed, branch_type
-from .value_scope import ValueScope, complete_application, literal_receiver
+from .value_constraints import ascribed, branch_type, branch_value, given_type, identity_type
+from .value_scope import ValueScope, literal_receiver
 
 
 def declared(
@@ -72,21 +71,10 @@ def _fields_of_type(
     )
 
 
-def _called_value(scope: ValueScope, env: Exports, call: Call, decl: Declaration) -> Declaration:
-    if result := called_alias(scope, decl, call):
-        return result
-    # A local value of an unknown callable type may produce an unrelated
-    # result. The variable's own namespace does not carry through the call.
-    if decl is env.get(call.name) and decl.receiver_type and not decl.arity:
-        return _UNKNOWN
-    if (
-        decl.receiver_type
-        and not decl.witness
-        and not decl.predicate
-        and complete_application(decl.inputs, call.args, call.explicit)
-    ):
-        return replace(decl, arity=None, inputs=(), data_result=True)
-    return decl
+def _called_value(
+    scope: ValueScope, env: Exports, call: Call, decl: Declaration, depth: int
+) -> Declaration:
+    return apply_value(scope, env, call, decl, lambda t: subject(scope, env, t, depth + 1))
 
 
 def _constructor(
@@ -96,21 +84,33 @@ def _constructor(
     shadowed = first_component(name) in env
     sig = decl.type_arguments if shadowed else signature_of(name, decl)
     if not sig:
-        return _called_value(scope, env, call, decl)
+        return _called_value(scope, env, call, decl, depth)
     if sig.direct_result:
         if not (pair := returned_call(sig, call)):
             return decl
-        fn = subject(scope, env, pair[0], depth + 1)
-        if not pair[1]:
-            return fn
-        application = Call(name, pair[1], False)
-        if fn.result_element_inputs or fn.element_result:
-            return transformed(scope, env, application, fn) or _UNKNOWN
-        return _called_value(scope, env, application, fn)
+        return _forwarded_result(scope, env, call, sig, pair, depth)
     owner = CONSTRUCTORS.get(name.removeprefix("_root_."))
     if not owner or shadowed or scope._visible(name):
         return decl
     return _pack(scope, env, call, sig, owner, depth)
+
+
+def _forwarded_result(
+    scope: ValueScope,
+    env: Exports,
+    call: Call,
+    sig: TypeArguments,
+    pair: tuple[list[Token], list[list[Token]]],
+    depth: int,
+) -> Declaration:
+    """An identity can return a selected method with more inputs of its own."""
+    fn = given_type(scope, env, call, sig) or subject(scope, env, pair[0], depth + 1)
+    if not pair[1]:
+        return fn
+    application = Call(call.name, pair[1], False)
+    if fn.result_element_inputs or fn.element_result:
+        return transformed(scope, env, application, fn) or _UNKNOWN
+    return _called_value(scope, env, application, fn, depth)
 
 
 def _pack(
@@ -144,7 +144,7 @@ def constrained(
     scope: ValueScope, env: Exports, tokens: list[Token], written: Declaration, depth: int = 0
 ) -> Declaration:
     """Preserve a known receiver when an ascription only checks the value."""
-    return ascribed(scope, env, tokens, written, lambda t: _value(scope, env, t, depth + 1))
+    return ascribed(scope, env, tokens, written, lambda t: subject(scope, env, t, depth + 1))
 
 
 def _local(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> Declaration | None:
@@ -159,7 +159,8 @@ def _local(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> De
             if owner := empty_owner(scope, inner, choice.result):
                 empty.add(owner)
             else:
-                values.append(subject(scope, inner, choice.result, depth))
+                value = subject(scope, inner, choice.result, depth)
+                values.append(branch_value(choice.result, value))
         result = branch_type(scope, values) or common(values)
         return (
             result
@@ -190,8 +191,8 @@ def _bound_result(
 def _apply(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> Declaration | None:
     if term[0].value != "(":
         return None
-    if fn := applied_lambda(term, scope.notation.argument):
-        params, body = fn
+    if fn := lambda_call(term, scope.notation.argument):
+        params, body, rest = fn
         inner = dict(env)
         for name, typ, value in params:
             inner[name] = (
@@ -199,7 +200,10 @@ def _apply(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> De
                 if typ and not placeholder(typ)
                 else subject(scope, env, value, depth)
             )
-        return subject(scope, inner, body, depth)
+        result = subject(scope, inner, body, depth)
+        if rest:
+            return _called_value(scope, env, Call("", rest, False), result, depth)
+        return result
     return _annotated_call(scope, env, term) or _grouped_call(scope, env, term, depth)
 
 
@@ -218,7 +222,7 @@ def _grouped_call(
     if value.result_element_inputs or value.element_result:
         return transformed(scope, env, call, value)
     if value.inputs and value.receiver_type:
-        return _called_value(scope, env, call, value)
+        return _called_value(scope, env, call, value, depth)
     return None
 
 
@@ -293,6 +297,8 @@ def _applied_value(scope: ValueScope, env: Exports, call: Call, depth: int) -> D
 
 def _prefix(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> Declaration | None:
     """In prefix syntax, require both a core accessor and its matching receiver."""
+    if any(t.value in {"|>", "<|", "$"} for t in term) and (pipe := application(term)):
+        return accessor(scope, env, pipe, lambda t: subject(scope, env, t, depth + 1))
     offset = int(term[0].value == "@")
     if len(term) <= offset + 1 or term[offset].kind != "ident":
         return None
@@ -343,7 +349,7 @@ def _indexed(
 ) -> Declaration | None:
     first = opener(term)
     end = pairs.get(first, first) + 1
-    if end < len(term) and (term[end].value != "[" or end not in pairs):
+    if end < len(term) and not index_at(term, pairs, end):
         return None
     if term[first].value == "[" and first in pairs:
         literal = literal_receiver(scope, term[:end])
@@ -371,17 +377,6 @@ def _after_index(scope: ValueScope, owner: Declaration, rest: list[Token]) -> De
     return after_select(scope, _sequence(owner, marker), args)
 
 
-def _receiver_end(term: list[Token], pairs: dict[int, int]) -> int:
-    """An index or its optional marker belongs to the receiver of the next dot."""
-    first = opener(term)
-    end = pairs.get(first, first) + 1
-    if end < len(term) and term[end].value == "[" and end in pairs:
-        end = pairs[end] + 1
-        if end < len(term) and term[end].value in {"!", "?"}:
-            end += 1
-    return end
-
-
 def projected(
     scope: ValueScope, env: Exports, term: list[Token], depth: int = 0
 ) -> Declaration | None:
@@ -395,7 +390,7 @@ def projected(
         return result
     if pipe := piped_method(scope, term, pairs):
         return _chain(scope, env, term[:pipe] + term[pipe + 1 :], pipe, depth)
-    end = _receiver_end(term, pairs)
+    end = receiver_end(term, pairs)
     if end + 1 < len(term) and term[end].value == ".":
         return _chain(scope, env, term, end, depth)
     return _suffix(scope, env, term, depth) or _prefix(scope, env, term, depth)

@@ -413,6 +413,14 @@ unsuccessfully for a missing program, an unexpected example, a duplicate,
 or a proof without an exclusion range. The second independently rebuilds
 the interface and compares every byte. Neither command runs Lean code.
 The GitHub build verifies the archive hash above and runs both checks.
+
+Two examples illustrate why the return types in this interface matter.
+Both `Trajectory` and `ConcreteExecution` project six optional values
+and one set of messages through [the transition operations](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/Cslib/Computability/Distributed/Consistency/Transition.lean#L57-L95).
+An operation on the result of `snd` therefore needs a set receiver.
+Elsewhere [filling a sequent context](https://github.com/leanprover/cslib/blob/347b3f4889e0aa5c21dd66865c61232ef60396d8/Cslib/Logics/LinearLogic/CLL/Basic.lean#L169-L181)
+uses `::ₘ` for multiset insertion. Treating this as list construction
+would give later calls a false method link.
 An outdated interface can hide an unfinished program argument even when
 all public names still match. For example, `ConcreteExecution.history`
 expects an execution followed by evidence that it is well formed. The

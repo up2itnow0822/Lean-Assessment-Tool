@@ -35,6 +35,10 @@
   saved fallback. See [why two missing distances appear in different
   columns](docs/guide.md#why-do-the-two-missing-distances-appear-in-different-columns).
   Keep a record's program fields visible inside a list, option or index.
+- Distinguish a type check on a known value from a declaration that
+  gives a new name its own type. Trace an amount through a saved
+  lookup even when the index and fallback arrive separately.
+  [Compare the prices of loose pieces and boxes](docs/guide.md#why-do-three-loose-pieces-and-three-boxes-cost-different-amounts).
 - Find missing values in collection fallbacks and anonymous records
   without a written result type. Preserve field order inside pairs
   and multi-input callbacks. Check an index supplied to `List.get`

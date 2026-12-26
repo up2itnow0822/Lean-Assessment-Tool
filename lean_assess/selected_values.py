@@ -9,15 +9,16 @@ from .application_terms import Call, atomic_arguments
 from .case_fields import _FIELDS, _UNKNOWN, _element, _field
 from .collection_types import transformed
 from .library import LIBRARY
-from .mapped_aliases import explicit_alias
+from .mapped_calls import apply_inputs
 from .mapped_wrappers import available
 from .model import Token
-from .names import Arity, Declaration, Exports, member_owners
+from .names import Arity, Declaration, Exports, Shape, member_owners
 from .operand_types import Application, layouts, match_layout
 from .type_arguments import matched_operands, signature_of
 from .type_terms import CONTAINERS, ungroup
 from .typed_aliases import called_alias, method_value
-from .value_scope import ValueScope
+from .value_constraints import explicit_alias, related
+from .value_scope import ValueScope, complete_application
 
 Reader = Callable[[list[Token]], Declaration]
 
@@ -43,34 +44,136 @@ def after_select(
     return None
 
 
-def _pending(name: str, field: Declaration, missing: list[int]) -> Declaration | None:
+def _element_layout(scope: ValueScope, field: Declaration) -> tuple[Declaration, Shape | None]:
+    """Keep an inline product's component types as well as its callable getter."""
+    if field.inputs:
+        return field, None
+    layout = field.value_shape
+    if layout and layout.product and not field.receiver_type:
+        field = replace(field, receiver_type="_root_.Prod")
+    if not layout and field.receiver_type:
+        layout = scope._head(field.receiver_type, None).shape
+    return field, layout
+
+
+def _pending(
+    scope: ValueScope, name: str, field: Declaration, missing: list[int]
+) -> Declaration | None:
     """A grouped or saved getter may receive its nonempty proof or index later."""
     fn = LIBRARY.declarations.get(name)
+    field, layout = _element_layout(scope, field)
     if not field.inputs and not field.receiver_type:
         return None
     if not fn or not fn.inputs or max(missing) >= len(fn.inputs):
         return None
-    before = tuple(replace(fn.inputs[i], implicit=False, receiver=False) for i in missing)
+    # Only an input with the getter's own result type takes the element
+    # layout. An earlier index or nonempty proof keeps its original role.
+    sig = layouts()[name]
+    before = tuple(
+        replace(
+            fn.inputs[i],
+            implicit=False,
+            receiver=False,
+            shape=layout if sig.slots[i].typ == sig.result else fn.inputs[i].shape,
+            element_default=bool(field.deferred_projection and sig.slots[i].typ == sig.result),
+        )
+        for i in missing
+    )
     return replace(field, inputs=before + field.inputs, arity=Arity(len(before), len(before)))
 
 
-def _fallback(
-    name: str, args: Application, field: Declaration, resolve: Reader | None
+def _default(
+    scope: ValueScope, field: Declaration, value: list[Token], resolve: Reader
 ) -> Declaration:
-    """A projected method may wait for the type of a fallback argument."""
+    """A getter's fallback can fix a delayed choice between interchangeable element types."""
+    term = ungroup(value)
+    if not term or term[0].value == "by":
+        return field
+    given = resolve(value)
+    if not given.receiver_type or given.witness or given.inputs != field.inputs:
+        return field
+    if not field.inputs and not related(scope, field.receiver_type, given.receiver_type):
+        return field
+    return replace(given, deferred_projection=given.deferred_projection or "fallback")
+
+
+def _fallback(
+    scope: ValueScope, name: str, args: Application, field: Declaration, resolve: Reader | None
+) -> Declaration:
     if not resolve or not field.deferred_projection:
         return field
     target = layouts()[name].result
     for arg in args.values:
-        if arg.implicit or arg.typ != target:
-            continue
-        term = ungroup(arg.term)
-        if not term or term[0].value == "by":
-            continue
-        given = resolve(arg.term)
-        if given.receiver_type and given.inputs == field.inputs and not given.witness:
-            return replace(given, deferred_projection=given.deferred_projection or "fallback")
+        if not arg.implicit and arg.typ == target:
+            return _default(scope, field, arg.term, resolve)
     return field
+
+
+def finish_selection(
+    scope: ValueScope, getter: Declaration, call: Call, resolve: Reader
+) -> Declaration | None:
+    """Complete a saved or parenthesized lookup before supplying the returned function."""
+    if not getter.deferred_projection or not getter.arity:
+        return None
+    count = getter.arity.total
+    slots, rest = getter.inputs[:count], getter.inputs[count:]
+    args = call.args[:count]
+    if not complete_application(slots, args, call.explicit):
+        return None
+    for slot, term in matched_operands(slots, args, call.explicit):
+        if slot.element_default:
+            field = replace(getter, arity=None, inputs=rest)
+            selected = _default(scope, field, term, resolve)
+            return after_select(scope, selected, call.args[count:])
+    return None
+
+
+def _partial(decl: Declaration, call: Call) -> Declaration | None:
+    """Bind a saved getter's earlier inputs without losing its fallback layout."""
+    if not decl.data_result or not decl.arity or not 0 < len(call.args) < decl.arity.required:
+        return None
+    count = decl.arity.total
+    slots = decl.inputs[:count]
+    if len(slots) != count or any(p.implicit or p.defaulted for p in slots):
+        return None
+    before = apply_inputs(slots, call)
+    if len(before) + len(call.args) != count:
+        return None
+    return replace(
+        decl, inputs=before + decl.inputs[count:], arity=decl.arity.applied(len(call.args))
+    )
+
+
+def _complete(decl: Declaration, call: Call) -> bool:
+    """A local where helper can have a known result layout and only an argument count."""
+    if decl.inputs:
+        return complete_application(decl.inputs, call.args, call.explicit)
+    return bool(
+        decl.arity
+        and decl.arity.total
+        and decl.value_shape
+        and not call.explicit
+        and decl.arity.accepts(len(call.args))
+        and atomic_arguments(call.args)
+    )
+
+
+def apply_value(
+    scope: ValueScope, env: Exports, call: Call, decl: Declaration, resolve: Reader
+) -> Declaration:
+    if decl.deferred_projection and (value := finish_selection(scope, decl, call, resolve)):
+        return value
+    if reduced := _partial(decl, call):
+        return reduced
+    if result := called_alias(scope, decl, call):
+        return result
+    # A local value of an unknown callable type may produce an unrelated
+    # result. The variable's own namespace does not carry through the call.
+    if decl is env.get(call.name) and decl.receiver_type and not decl.arity:
+        return _UNKNOWN
+    if decl.receiver_type and not decl.witness and not decl.predicate and _complete(decl, call):
+        return replace(decl, arity=None, inputs=(), data_result=True)
+    return decl
 
 
 def _element_result(
@@ -85,8 +188,8 @@ def _element_result(
         value = replace(value, components=(written,))
     field = _field(value, name.rpartition(".")[2])
     if args.missing:
-        return None if args.rest else _pending(name, field, args.missing)
-    return after_select(scope, _fallback(name, args, field, resolve), args.rest)
+        return None if args.rest else _pending(scope, name, field, args.missing)
+    return after_select(scope, _fallback(scope, name, args, field, resolve), args.rest)
 
 
 def _plain_field(scope: ValueScope, call: Call, resolve: Reader) -> Declaration | None:

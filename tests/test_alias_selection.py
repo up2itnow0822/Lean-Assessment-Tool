@@ -57,8 +57,23 @@ def lookupLater := fun (xs : Option Voucher) => (xs.map id).getD
 def withFallback (xs : Option Voucher) := (xs |>.getD) spare
 def indexed (xs : List Voucher) := ((xs.map id).getD) 0 spare
 def quoted := fun (xs : Array City) => xs.getD
+def copied := base
+def changed := outlying
+def chargeLater := (rates.map (·.change)).headD
+def relay {α : Type} (x : α) := x
+abbrev Miles := Nat
+abbrev Kilometres := Nat
+def Miles.quote (n : Miles) (_ok : True) (fee : Nat) := n + fee
+def Kilometres.quote (n : Kilometres) (fee : Nat) (_ok : True) := n + fee + 20
+def Miles.adjust (n : Miles) : Kilometres := n
+def lengthInMiles : Miles := 2
+def distance : Kilometres := lengthInMiles
+def trips : List Miles := [lengthInMiles]
+def adjust (n : Miles) := n.adjust
+def measured (n : Nat) : Miles := n
 """
-METHODS = {"City.quote", "Coast.quote", "Voucher.quote"}
+METHODS = {"City.quote", "Coast.quote", "Voucher.quote", "Miles.quote", "Kilometres.quote"}
+DATA_FIRST = {"Coast", "Kilometres"}
 
 
 def ascriptions():
@@ -177,8 +192,69 @@ def vouchers():
         yield call, "rate.quote ARG", "Voucher"
 
 
+def aliases():
+    for expr in (
+        "base",
+        "copied",
+        "let x := base; x",
+        "(rates : List Coast)[0]",
+        "(rates.map (fun r => by exact (r : Coast))).head (by decide)",
+        "((rates.map (·.change)).headD) base",
+        "let get := (rates.map (·.change)).headD; get base",
+        "let get := (offers.map (·.change)).getD; get 0 base",
+        "(rates.map (fun r => (r.change, r).1)).headD base",
+        "(rates.map (fun r => (id r).change)).headD base",
+        "(rates.map (fun r => if true then r else r.change)).headD outlying",
+        "(rates.map (fun r => match true with | true => r | false => outlying)).headD base",
+        "(rates.filterMap (fun r => some r.change)).headD base",
+        "(rates.flatMap (fun r => [(r, r.change).2])).headD base",
+        "(discount.bind (fun r => some (by exact r.change))).getD base",
+    ):
+        yield expr, "City"
+    for expr in (
+        "outlying",
+        "changed",
+        # A file-level def has fixed the fallback type. A local let
+        # in the same expression as its call can still infer it.
+        "chargeLater base",
+        "chargeLater outlying",
+        "(rates.map (fun (r : City) => (r.change : City))).getD 0 base",
+        "(discount.bind (fun r => some (if true then r.change else base))).getD base",
+        "(rates.filterMap (fun r => some (if false then outlying else r))).headD base",
+        "(rates.flatMap (fun r => [if true then r else outlying])).headD base",
+        "(rates.map (fun r => match true with | true => r | false => outlying)).headD outlying",
+    ):
+        yield expr, "Coast"
+
+
+def distances():
+    # Two abbreviations of Nat have methods with opposite proof positions.
+    for expr in (
+        "lengthInMiles",
+        "(lengthInMiles : Kilometres)",
+        "(measured 2 : Kilometres)",
+        "let x := (lengthInMiles : Kilometres); x",
+        "((@relay Miles distance) : Kilometres)",
+        "(((fun (x : Miles) => x) distance) : Kilometres)",
+        "((show Miles from distance) : Kilometres)",
+        "(trips : List Kilometres)[0]",
+        "trips.headD distance",
+    ):
+        yield expr, "Miles"
+    for expr in (
+        "distance",
+        "(distance : Miles)",
+        "(adjust lengthInMiles : Miles)",
+        "((relay (α := Kilometres) lengthInMiles) : Miles)",
+        "show Kilometres from lengthInMiles",
+    ):
+        yield expr, "Kilometres"
+
+
 def cases():
     yield from vouchers()
+    for expr, owner in (*aliases(), *distances()):
+        yield expr, "rate.quote ARG", owner
     yield from helper_calls()
     for expr, owner in (*ascriptions(), *mapped_rates()):
         yield expr, "rate.quote ARG", owner
@@ -206,14 +282,14 @@ def program(value, proof):
         if expr:
             rows.append(f"def cached{i} := {expr}")
             usage = usage.replace("rate.quote", f"cached{i}.quote")
-        args = (value, proof) if owner == "Coast" else (proof, value)
+        args = (value, proof) if owner in DATA_FIRST else (proof, value)
         rows.append(f"def {name} := " + usage.replace("ARG", " ".join(args)))
         expected[name] = owner + ".quote"
         if value in (VALUE, SENSITIVE_VALUE):
             key = "sorry" if value == VALUE else OP
             sites.append((len(rows), rows[-1].index(value) + value.index(key) + 1))
         if value != VALUE:
-            amount = 28 if owner == "Coast" else 8
+            amount = 28 if owner in DATA_FIRST else 8
             rows.append(f"#guard {name} == {amount}")
     return "\n".join(rows) + "\n", expected, sites
 

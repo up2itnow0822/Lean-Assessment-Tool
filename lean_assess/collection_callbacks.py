@@ -6,13 +6,13 @@ from .application_terms import placeholder, section_sites
 from .identifiers import canonical
 from .input_roles import domains, lambda_binders
 from .library import LIBRARY
-from .mapped_aliases import explicit_alias
 from .model import Token
 from .names import Declaration, Exports, Parameter, Parameters
 from .prop_types import PropNames
 from .signature_containers import Receiver
 from .signature_terms import annotated
 from .specialization import callback_parts
+from .value_constraints import explicit_alias
 
 _CALLS = ("map", "filter", "filterMap", "flatMap", "bind", "foldl", "foldr", "all", "any")
 COLLECTION_METHODS = frozenset(_CALLS) | {

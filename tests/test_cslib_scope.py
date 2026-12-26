@@ -34,7 +34,7 @@ class CSLibScope(unittest.TestCase):
         path = Path(__file__).parents[1] / "lean_assess" / "cslib-scope.txt"
         self.assertEqual(
             hashlib.sha256(path.read_bytes()).hexdigest(),
-            "80d86ddc9375729be64d285efea1b910426aca4a725da9e9584996ea10bf2aa9",
+            "a998552d8e6acc1bc70642fb3f4d06ce4e07dec16d17c48d743379ba3a1e423f",
         )
         header, *rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
         self.assertEqual(header[::2], ["cslib-4.38.0-rc2", 351])
@@ -47,6 +47,27 @@ class CSLibScope(unittest.TestCase):
         self.assertEqual(sum(v is True for v in flags), 6)
         self.assertTrue(all(isinstance(v, bool) for v in flags))
         self.assertIsNone(packaged("CslibTests/Reduction"))
+
+    def test_projected_transition_results(self):
+        # Both structures use the same seven projections from their transition.
+        path = "Cslib/Computability/Distributed/Consistency/"
+        for module, owner in (("Trajectory", "Trajectory"), ("Execution", "ConcreteExecution")):
+            item = packaged(path + module)
+            if item is None:
+                self.fail(module)
+            for field in ("op", "post", "pre", "proc", "rcv", "rval", "snd"):
+                name = f"Cslib.DistributedConsistency.{owner}.{field}"
+                result = item.names.public[name]
+                expected = "Set" if field == "snd" else "_root_.Option"
+                self.assertEqual(result.receiver_type, expected, name)
+                self.assertEqual(result.arity, Arity(2, 2), name)
+
+    def test_multiset_insertion_does_not_return_a_list(self):
+        module = packaged("Cslib/Logics/LinearLogic/CLL/Basic")
+        if module is None:
+            self.fail("CLL.Basic")
+        fill = module.names.public["Cslib.Logic.CLL.Sequent.Context.fill"]
+        self.assertEqual(fill.receiver_type, "")
 
     def test_structure_aliases(self):
         # The two CLL subtypes package an inductive value in Type and a proof.

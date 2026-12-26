@@ -149,6 +149,10 @@ def _same_container(parts: tuple[Declaration, ...]) -> bool:
     )
 
 
+def _extended_cons(op: Token, right: Token) -> bool:
+    return op.end == right.start and right.kind == "symbol" and right.value.isalnum()
+
+
 def cons_value(
     scope: ValueScope, term: list[Token], resolve: Callable[[list[Token]], Declaration]
 ) -> Declaration | None:
@@ -160,5 +164,8 @@ def cons_value(
         if word in {"|>", "<|", "$", "fun", "λ", "by", "then", "else", "let", "match"}:
             break
         if word == "::" and i and i + 1 < len(term):
+            # Custom operators such as Multiset's `::ₘ` can span several tokens.
+            if _extended_cons(term[i], term[i + 1]):
+                return None
             return _container("_root_.List", [resolve(term[:i])])
     return None

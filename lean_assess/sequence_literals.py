@@ -22,3 +22,24 @@ def prefix(tokens: list[Token], bracket: int) -> str:
     if bracket and opener(tokens, bracket - 1) == bracket:
         return tokens[bracket - 1].value
     return ""
+
+
+def index_at(tokens: list[Token], pairs: dict[int, int], i: int) -> bool:
+    """A space before a bracket starts an argument, as in opt.getD []."""
+    return (
+        i in pairs
+        and 0 < i < len(tokens)
+        and tokens[i].value == "["
+        and tokens[i - 1].end == tokens[i].start
+    )
+
+
+def receiver_end(term: list[Token], pairs: dict[int, int]) -> int:
+    """An index or its optional marker belongs to the receiver of the next dot."""
+    first = opener(term)
+    end = pairs.get(first, first) + 1
+    if index_at(term, pairs, end):
+        end = pairs[end] + 1
+        if end < len(term) and term[end].value in {"!", "?"}:
+            end += 1
+    return end

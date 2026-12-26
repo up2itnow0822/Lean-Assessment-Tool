@@ -59,6 +59,16 @@ def _supply(n: Projection, start: int, end: int, part: list[Token], shape: Shape
     return True
 
 
+def _targets(
+    n: Projection, first: int, end: int, candidates: Iterator[tuple[list[Token], FieldType]]
+) -> bool:
+    handled = False
+    for part, ref in candidates:
+        if layout := resolve_type(n, ref):
+            handled |= _supply(n, first, end, part, layout)
+    return handled
+
+
 def _wrapper(n: Projection, first: int, end: int, shape: Shape) -> bool:
     if not 1 < end - first <= 512:
         return False
@@ -68,17 +78,10 @@ def _wrapper(n: Projection, first: int, end: int, shape: Shape) -> bool:
     # Some syntax such as `.some` is resolved by the expected type. Ordinary
     # identifiers can instead select a local function with unrelated inputs.
     env = n.visible_types(term, first)
-    if value := scope._identity(term, env):
-        return _supply(n, first, end, value, shape)
-    handled = False
-    for part, field_type in surrounding(scope, env, term, shape):
-        if supplied := resolve_type(n, field_type):
-            handled |= _supply(n, first, end, part, supplied)
-    if handled:
-        return True
-    for arg, ref in LayoutReader(scope, env).expected(term, shape):
-        if expected := resolve_type(n, ref):
-            handled |= _supply(n, first, end, arg, expected)
+    handled = _targets(n, first, end, surrounding(scope, env, term, shape))
+    if handled or term[0].value == "let":
+        return handled
+    handled = _targets(n, first, end, LayoutReader(scope, env).expected(term, shape))
     if handled or not shape.sequence:
         return handled
     owner, field = shape.sequence
@@ -114,9 +117,7 @@ def inferred_operands(n: Projection, first: int, end: int) -> None:
             continue
         term = n.tokens[a:b]
         reader = LayoutReader(n.scope_at(a), n.visible_types(term, a))
-        for arg, ref in reader.expected(term):
-            if layout := resolve_type(n, ref):
-                _supply(n, a, b, arg, layout)
+        _targets(n, a, b, reader.expected(term))
 
 
 def _sequence(n: Projection, i: int, end: int, sequence: tuple[str, FieldType]) -> bool:

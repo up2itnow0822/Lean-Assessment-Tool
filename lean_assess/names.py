@@ -54,6 +54,8 @@ class Parameter:
     initializer: Uses = Uses()
     links: InputLinks | None = None
     shape: Shape | None = None
+    # Only a missing fallback, not an index or its proof, can fix a delayed element.
+    element_default: bool = False
 
     @property
     def depends_on(self) -> tuple[str, ...]:
@@ -124,7 +126,8 @@ class Declaration:
     element_operation: str = ""
     # A callback's dot projection can wait for an expected type. A fallback
     # fixes it at a local binding. A declaration closes both kinds of delay.
-    deferred_projection: Literal["method", "fallback"] | None = None
+    # A mapper parameter can be inferred after a concrete branch of its body.
+    deferred_projection: Literal["method", "fallback", "parameter"] | None = None
     # Inputs of a returned item, such as Rate in a function returning Option Rate.
     result_element_inputs: Parameters = ()
     # A pattern may select a field containing evidence or data. A collection

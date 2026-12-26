@@ -366,6 +366,67 @@ from an unseen import, check the field under **Uses**. A missing link
 can mean the reader lacks type information. Ask Lean to show the
 inferred types with `#check first` and `#check second` in a trusted copy.
 
+#### Why do three loose pieces and three boxes cost different amounts?
+
+Save this example as `Packing.lean`. A box holds twelve pieces. The
+warehouse has no stock records, so the first lookup will return the
+lot supplied as its fallback.
+
+```lean
+abbrev Pieces := Nat
+abbrev Boxes := Nat
+def Pieces.price (n : Pieces) (_ok : True) (unit : Nat) := n * unit
+def Boxes.price (n : Boxes) (unit : Nat) (_ok : True) := 12 * n * unit
+structure Lot where
+  checked : True
+  count : Pieces
+
+def stock : Array Lot := #[]
+def lookup := stock.getD
+def first := lookup 0
+def lot := first ⟨(by exact sorry), (by exact sorry)⟩
+def count : Pieces := lot.count
+def single := (count : Boxes)
+def bulk : Boxes := count
+def looseCost := single.price (by exact sorry) (by exact sorry)
+def boxCost := bulk.price (by exact sorry) (by exact sorry)
+```
+
+Run `lean-assess scan Packing.lean --fail-on error --bundle packing`.
+Expect status 1. In `packing/report.html`, choose **Programs** and
+follow **Uses** from each cost to the method that sets the price.
+
+| Program | What is missing | COR001 location | Where the reader found the input order |
+| --- | --- | --- | --- |
+| `lot` | Piece count | Line 12, column 47 | Second field of `Lot` |
+| `looseCost` | Unit price | Line 16, column 58 | Last argument to `Pieces.price` |
+| `boxCost` | Unit price | Line 17, column 37 | First argument after the receiver in `Boxes.price` |
+
+The check `(count : Boxes)` succeeds because both names abbreviate
+`Nat`. Lean keeps the type it already inferred for `count`, so
+`single` still has type `Pieces`. The declaration `def bulk : Boxes`
+gives the new name its own type. To see this for yourself, run
+`#check single` and `#check bulk` in a trusted copy.
+
+Replace the lines starting at `def lot` with these lines.
+
+```lean
+def lot := first ⟨True.intro, 3⟩
+def count : Pieces := lot.count
+def single := (count : Boxes)
+def bulk : Boxes := count
+def looseCost := single.price True.intro 7
+def boxCost := bulk.price 7 True.intro
+#guard looseCost == 21
+#guard boxCost == 252
+```
+
+Run `lean-assess scan Packing.lean --baseline packing/report.json --fail-on error`.
+All three errors should be resolved. In a trusted copy, `lean Packing.lean`
+checks both totals. Three pieces at seven each cost 21. Three boxes
+hold 36 pieces and cost 252. If mixing up these units is a risk in
+your own code, give them distinct structure types.
+
 #### When does a declaration count as a proof?
 
 An unparenthesized lambda used as a predicate argument, for example in a

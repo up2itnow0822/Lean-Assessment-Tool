@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from .application_terms import data_result
+from .application_terms import application, atomic_arguments, data_result
 from .case_fields import _FIELDS
 from .case_values import subject
 from .identifiers import canonical, first_component
@@ -46,27 +46,50 @@ def _projection(rhs: list[Token]) -> bool:
     )
 
 
-def _local_method(env: Exports, rhs: list[Token]) -> bool:
-    """A helper can return the result of a method on one of its parameters."""
-    if not env or not 1 <= len(rhs) <= 96:
+def _named_call(scope: ValueScope, env: Exports, rhs: list[Token]) -> bool:
+    """A helper can copy a typed value, return a method or call a known producer."""
+    if not 1 <= len(rhs) <= 96:
         return False
     term = ungroup(rhs)
-    if len(term) >= 5 and term[0].value == "(":
-        end = matching_pairs(term).get(0, len(term)) + 1
-        return end < len(term) and term[end].value == "."
+    if term and term[0].value == "(":
+        return _grouped(scope, env, term)
     if not term or term[0].kind != "ident":
         return False
     key = canonical(term[0].value)
-    first = first_component(key)
-    return first != key and first in env
+    if first_component(key) in env:
+        return len(term) == 1 or bool((call := application(term)) and atomic_arguments(call.args))
+    return _producer(scope, scope._head(key, env))
 
 
-def _getter(scope: ValueScope, entry: Declaration, decl: Declaration) -> Declaration:
+def _grouped(scope: ValueScope, env: Exports, term: list[Token]) -> bool:
+    """Resolve a grouped function head as well as a grouped method receiver."""
+    end = matching_pairs(term).get(0, len(term)) + 1
+    if end < len(term) and term[end].value == ".":
+        return True
+    if not (call := application(term)) or not atomic_arguments(call.args):
+        return False
+    return first_component(call.name) in env or _producer(scope, scope._head(call.name, env))
+
+
+def _producer(scope: ValueScope, fn: Declaration) -> bool:
+    if fn.type_arguments and fn.type_arguments.direct_result:
+        return True
+    if not fn.receiver_type:
+        return False
+    result = scope._head(fn.receiver_type, None)
+    return bool(result.alias_of or result.function_domain or result.shape)
+
+
+def _getter(
+    scope: ValueScope, entry: Declaration, decl: Declaration, rhs: list[Token]
+) -> Declaration:
     """Keep a getter's own remaining slots ahead of the callable it will produce."""
-    if not entry.receiver_type or not entry.arity or not entry.data_result:
-        return decl
     if decl.arity and decl.arity != entry.arity:
         return decl
+    if _record_alias(entry, rhs):
+        return replace(
+            decl, inputs=entry.inputs, arity=entry.arity, receiver_type=entry.receiver_type
+        )
     if not _pending_result(scope, entry):
         return decl
     return replace(
@@ -75,6 +98,7 @@ def _getter(scope: ValueScope, entry: Declaration, decl: Declaration) -> Declara
         arity=entry.arity,
         inputs=entry.inputs,
         data_result=True,
+        deferred_projection=entry.deferred_projection,
         value_shape=entry.value_shape or decl.value_shape,
         components=entry.components or decl.components,
     )
@@ -150,6 +174,14 @@ def _lambda(
     )
 
 
+def _record_alias(entry: Declaration, rhs: list[Token]) -> bool:
+    """A simple function alias keeps the record layout of each written parameter."""
+    if entry.witness or entry.predicate or entry.data_family or entry.data_result:
+        return False
+    term = ungroup(rhs)
+    return len(term) == 1 and term[0].kind == "ident" and any(p.shape for p in entry.inputs)
+
+
 def saved_element(
     scope: ValueScope, env: Exports, rhs: list[Token], decl: Declaration
 ) -> Declaration:
@@ -158,11 +190,11 @@ def saved_element(
         return decl
     if result := _lambda(scope, env, rhs, decl):
         return result
-    if not _selection(rhs) and not _local_method(env, rhs):
+    if not _selection(rhs) and not _named_call(scope, env, rhs):
         return _result_layout(scope, env, rhs, decl)
     entry = subject(scope, env, rhs)
     if entry.arity and entry.arity.total:
-        return _getter(scope, entry, decl)
+        return _getter(scope, entry, decl, rhs)
     if not _resolved(scope, entry):
         return decl
     return replace(

@@ -105,6 +105,16 @@ def named : Nat := reserve (_allowed := sorry) (n := 4)
   `localRate`, the proof is `True.intro`, and the distance is `6`.
   [Compare the two routes](guide.md#why-do-the-two-missing-distances-appear-in-different-columns)
   to see how the element type determines the method and its argument order.
+* In the routes example, `let f := (rates.map (·.change)).headD; f localRate`
+  can use `localRate` while inferring the result. If you instead write
+  `def f := (rates.map (·.change)).headD` at file scope, the definition
+  fixes the element type to `Coast` before anyone calls `f`. The method
+  now takes the distance first. A file-level declaration also fixes the
+  type of a copied value, even when it is a number.
+* [Price a lot from a saved lookup](guide.md#why-do-three-loose-pieces-and-three-boxes-cost-different-amounts)
+  to follow this process through an array. The first application
+  supplies the index. The next one supplies the record, including
+  its proof and the program value that determines the price.
 * A grouped receiver does not always have the same type as the input
   to its left. In `convert xs |>.width`, look up `width` on the
   result of `convert`. A nested `let` or pattern can give `xs` a

@@ -192,7 +192,7 @@ def _arguments(
     args = atoms(values)
     if count == 1 and len(args) > 1 and notation(values):
         return [values]
-    if len(args) != count:
+    if len(args) < count:
         return []
     return args if atomic_arguments(args) else []
 
@@ -208,7 +208,16 @@ Inputs = list[tuple[str, list[Token], list[Token]]]
 def applied_lambda(
     tokens: list[Token], notation: Callable[[list[Token]], bool]
 ) -> tuple[Inputs, list[Token]] | None:
-    """Read each argument in the caller and each annotation after the preceding binder."""
+    """Return an exactly applied lambda, without additional operands."""
+    if (found := lambda_call(tokens, notation)) and not found[2]:
+        return found[0], found[1]
+    return None
+
+
+def lambda_call(
+    tokens: list[Token], notation: Callable[[list[Token]], bool]
+) -> tuple[Inputs, list[Token], list[list[Token]]] | None:
+    """Keep operands that apply to the result separate from the lambda's own arguments."""
     if len(tokens) < 7 or tokens[1].value not in {"fun", "λ"}:
         return None
     end = matching_pairs(tokens).get(0, len(tokens))
@@ -221,11 +230,11 @@ def applied_lambda(
     if not params:
         return None
     args = _arguments(tokens[end + 1 :], len(params), notation)
-    given = list(actuals([name for name, _ in params], args))
+    given = list(actuals([name for name, _ in params], args[: len(params)]))
     if len(given) != len(params):
         return None
     inputs = [(name, typ, value) for (name, typ), (_, value) in zip(params, given, strict=True)]
-    return inputs, tokens[3 + arrow : end]
+    return inputs, tokens[3 + arrow : end], args[len(params) :]
 
 
 def direct_hole(tokens: list[Token]) -> Token | None:
