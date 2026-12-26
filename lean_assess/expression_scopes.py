@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from copy import copy
 from dataclasses import replace
+from itertools import pairwise
 
 from .collection_callbacks import COLLECTION_METHODS
 from .declaration_header import signature_tokens
@@ -64,11 +65,47 @@ def expression_bindings(n: Nested) -> None:
 def signature_proofs(n: Nested, result: list[Token]) -> None:
     """Resolve each binder in the scope before its own name is introduced."""
     head = n.tokens[n.parameters_start : n.parameters_end]
+    _signature(n, head, result, {})
+
+
+def constructor_arguments(n: Nested, record: Record) -> None:
+    """Each data constructor has its own sequence of dependent inputs.
+
+    A field's type can call a previous argument of this constructor, or a
+    parameter of the type. Names cannot escape into the next constructor.
+    """
+    params = _type_parameters(n)
+    for label, end in pairwise([*record.constructors, len(n.tokens)]):
+        fields = n.tokens[label + 1 : end]
+        if not fields or fields[0].value not in {"(", "{", "⦃", "[", ":"}:
+            continue
+        split = None
+        for i, word in signature_tokens(fields, 0):
+            if word in {"|", "deriving"}:
+                fields = fields[:i]
+                break
+            if word == ":" and split is None:
+                split = i
+        result = fields[split + 1 :] if split is not None else []
+        _signature(n, fields[:split], result, dict(params))
+
+
+def _type_parameters(n: Nested) -> Exports:
+    """Share typed parameters, including callbacks, across all alternatives."""
+    header = n.tokens[n.parameters_start : n.parameters_end]
+    boundary = next(
+        (i for i, w in signature_tokens(header, 0) if w in {":", "where", ":="}), len(header)
+    )
+    params: Exports = {}
+    _signature(n, header[:boundary], [], params)
+    return n.binders | params
+
+
+def _signature(n: Nested, head: list[Token], result: list[Token], local: Exports) -> None:
     if not supported_signature(head, result):
         return
     if n.semantic.version and not any(t.value in {"sorry", "admit"} for t in head + result):
         return
-    local: Exports = {}
     for fields, _ in binder_fields(head):
         if not fields:
             break
@@ -83,10 +120,10 @@ def signature_proofs(n: Nested, result: list[Token]) -> None:
 
 def record_arguments(n: Nested, record: Record, name: str) -> None:
     """A function field is in scope only in later fields of the same record."""
+    visible = _type_parameters(n)
     if not record.field_types or n.semantic.version:
         return
-    visible = dict(n.binders)
-    callbacks: set[str] = set()
+    callbacks = {key for key, value in visible.items() if value.inputs}
     for start, end in record.field_types.items():
         label = canonical(n.tokens[start].value)
         signature = n.tokens[start + 1 : end]

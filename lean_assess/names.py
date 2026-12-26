@@ -140,6 +140,8 @@ class Declaration:
     # A name for a function type is itself a type. Only its inhabitants
     # accept these arguments.
     function_domain: Parameters = ()
+    # The result of a function alias may have its own method namespace.
+    function_result: str = ""
     polymorphic_product: bool = False
     data_family: bool = False
     # Preserve the written owner. Consult a reducible type alias only
@@ -163,6 +165,8 @@ class Declaration:
     # The result may change collection (List → Option) while retaining
     # exactly the same element type. A generic map has no such guarantee.
     element_result: str = ""
+    # Inputs of a returned item, such as Rate in a function returning Option Rate.
+    result_element_inputs: Parameters = ()
     # A pattern may select a field containing evidence or data. A collection
     # may supply a callable element with its own argument roles.
     components: tuple[Declaration, ...] = ()

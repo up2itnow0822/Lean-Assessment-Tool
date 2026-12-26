@@ -16,6 +16,7 @@ from .collection_callbacks import accepts_element, element_parameter
 from .identifiers import canonical, first_component
 from .input_roles import lambda_binders
 from .local_terms import proof_value
+from .mapped_calls import identity_value
 from .model import Span, Token
 from .names import Declaration, Exports, Parameter, Parameters, TypeArguments
 from .nested import Nested
@@ -33,7 +34,6 @@ from .signature_context import (
 from .signature_functions import (
     access_inputs,
     grouped,
-    identity_value,
     parameters,
     returned_inputs,
     saved_call,

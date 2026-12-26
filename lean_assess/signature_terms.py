@@ -15,11 +15,13 @@ from .tactic_names import WRAPPERS
 from .type_arguments import partition_arguments
 from .type_ascriptions import ascribed_domain, shown_domain
 from .type_terms import (
+    ARROWS,
     Binding,
     conditional_arms,
     group_indices,
     local_binding,
     matching_pairs,
+    typed_binders,
     ungroup,
 )
 
@@ -155,15 +157,28 @@ def comparison(term: list[Token]) -> Equation | None:
     return eq if eq and not eq.call else None
 
 
-def _logical_parts(term: list[Token], outer: list[int]) -> Iterator[list[Token]]:
-    """Keep equality operands separate from adjacent propositions."""
+def _logical_parts(
+    term: list[Token], outer: list[int], bindings: Binders
+) -> Iterator[tuple[list[Token], Binders]]:
+    """Preserve the scope of a dependent input across the arrows that follow."""
     start = 0
-    for i in outer:
-        if term[i].value in _LOGIC:
-            yield term[start:i]
-            start = i + 1
+    for pos, i in enumerate(outer):
+        if term[i].value not in _LOGIC:
+            continue
+        left = term[start:i]
+        if (
+            pos
+            and outer[pos - 1] == start
+            and term[i].value in ARROWS
+            and (field := next(typed_binders(left), None))
+        ):
+            yield field[1], bindings
+            bindings = (*bindings, left)
+        else:
+            yield left, bindings
+        start = i + 1
     if start:
-        yield term[start:]
+        yield term[start:], bindings
 
 
 def branches(term: list[Token]) -> list[list[Token]]:
@@ -256,8 +271,8 @@ def equations(domain: list[Token]) -> Iterator[Equation]:
             pending.append((term[1:], bindings))
         elif term[0].value in {"if", "match"}:
             pending.extend(_conditions(term, bindings))
-        elif children := list(_logical_parts(term, outer)):
-            pending.extend((child, bindings) for child in children)
+        elif children := list(_logical_parts(term, outer, bindings)):
+            pending.extend(children)
         elif term[0].value in {"And", "Or", "Iff"}:
             pending.extend((child, bindings) for child in atoms(term[1:]))
         elif eq := _direct(term, outer):

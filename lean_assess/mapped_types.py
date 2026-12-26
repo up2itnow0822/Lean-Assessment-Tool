@@ -1,97 +1,227 @@
-"""Read the type produced by one application of a collection mapper."""
+"""Follow a collection element through the function that maps it."""
 
 from __future__ import annotations
 
-from .application_terms import Call, application
+from dataclasses import dataclass, replace
+
+from .application_terms import Call, Inputs, application, applied_lambda
 from .call_values import Value
+from .case_terms import Arm, arms, bound_labels, separate
+from .domain_names import DOMAIN_LIMIT
 from .forwarded_inputs import infer_lambda
 from .identifiers import canonical
-from .input_links import as_value
-from .input_roles import function_inputs, lambda_binders, local_inputs
+from .input_roles import lambda_binders, local_inputs
+from .mapped_calls import (
+    apply_inputs,
+    common_inputs,
+    declared_inputs,
+    identity_value,
+    returned_argument,
+)
+from .mapped_wrappers import empty, standard, unwrapped
 from .model import Token
-from .names import Arity, Declaration, Exports, Parameters, Signature
+from .names import Declaration, Exports, Parameters, Signature
 from .signature_terms import annotated, tactic_result
 from .specialization import lambda_parts
-from .type_terms import ungroup
-from .value_scope import ValueScope
+from .type_arguments import signature_of
+from .type_terms import Binding, local_binding, matching_pairs, ungroup
+from .typed_aliases import callable_inputs
+from .value_scope import ValueScope, complete_application
 
 
-def _result(scope: ValueScope, local: Exports, call: Call, supplied: int) -> Parameters:
-    if call.explicit or any(len(arg) > 3 and arg[2].value == ":=" for arg in call.args):
-        return ()
-    decl = scope._head(call.name, local)
-    # A written alias such as Rate → Fare can be the entire remaining
-    # function. Resolve it in the namespace of the declaration.
-    if decl.receiver_type and decl.arity == Arity(supplied, supplied):
-        alias = scope._head(decl.receiver_type, None)
-        if alias.function_domain:
-            return alias.function_domain
-    # For a curried function, applying the mapper consumes its first
-    # ordinary parameter. The remaining parameters belong to each element.
-    slots = tuple(p for p in as_value(decl.inputs) if not p.implicit)
-    if any(p.receiver for p in slots):
-        return ()
-    return slots[supplied:]
+@dataclass(frozen=True, slots=True)
+class Mapping:
+    """Follow one map operation. None means its element has already been supplied.
 
+    The input can be an ordinary value with no known function arguments.
+    That case is distinct from a mapper which has already consumed its input.
+    """
 
-def _applied(scope: ValueScope, local: Exports, body: list[Token]) -> Parameters:
-    term, typ = annotated(body)
-    if typ:
-        return function_inputs(scope, typ, local)[0]
-    if (tactic := tactic_result(term)) and not tactic[0]:
-        term = tactic[1]
-    call = application(term)
-    return _result(scope, local, call, len(call.args)) if call else ()
+    scope: ValueScope
+    local: Exports
+    element: Parameters | None
+    wrapper: str = ""
 
+    def _value(self) -> Mapping:
+        return replace(self, element=None, wrapper="")
 
-def _forwarded(
-    scope: ValueScope, local: Exports, fields: list[tuple[str, list[Token]]], body: list[Token]
-) -> Parameters:
-    slots, visible = local_inputs(scope, fields, local)
-
-    def callee(parts: list[list[Token]], depth: int) -> Value:
-        first = parts.pop(0)
-        if len(first) != 1 or first[0].kind != "ident":
-            return Value()
-        name = canonical(first[0].value)
-        inputs = _result(scope, visible, Call(name, [], False), 0)
-        return Value(Signature(inputs)) if inputs else Value()
-
-    return infer_lambda(scope, visible, slots, body, callee)
-
-
-def _lambda_result(
-    scope: ValueScope, local: Exports, parts: tuple[list[Token], list[Token]], original: Parameters
-) -> Parameters:
-    head, body = parts
-    fields = lambda_binders(head)
-    if not fields:
-        return ()
-    name, _ = fields.pop(0)
-    if name != "_":
-        local = local | {name: Declaration(False, inputs=original)}
-    while nested := lambda_parts(body):
-        if not (additional := lambda_binders(nested[0])):
+    def read(self, tokens: list[Token], depth: int = 0) -> Parameters:
+        if not tokens or len(tokens) > DOMAIN_LIMIT or depth >= 16:
             return ()
-        fields.extend(additional)
-        body = nested[1]
-    if fields:
-        return _forwarded(scope, local, fields, body)
-    return _applied(scope, local, body)
+        term, typ = annotated(tokens)
+        if typ and not self.wrapper and (slots := declared_inputs(self.scope, self.local, typ)):
+            return slots if self.element is None else slots[1:]
+        if parts := lambda_parts(term):
+            return self._lambda(parts, depth + 1)
+        if binding := local_binding(term):
+            return self._binding(binding, depth + 1)
+        if (tactic := tactic_result(term)) and not tactic[0]:
+            return self.read(tactic[1], depth + 1)
+        return self._expression(term, depth + 1)
+
+    def _binding(self, binding: Binding, depth: int) -> Parameters:
+        name, header, typ, rhs, body = binding
+        if not name or header:
+            return ()
+        if len(body) == 1 and canonical(body[0].value) == name and not typ:
+            return self.read(rhs, depth)
+        value = self._saved(typ, rhs, depth)
+        inner = self.local | {name: value}
+        return replace(self, local=inner).read(body, depth)
+
+    def _saved(self, typ: list[Token], rhs: list[Token], depth: int) -> Declaration:
+        """A saved mapper can return an item with its own parameter order."""
+        slots = (
+            declared_inputs(self.scope, self.local, typ) if typ else self._value().read(rhs, depth)
+        )
+        value = Declaration(False, inputs=slots)
+        if not typ and len(bare := ungroup(rhs)) == 1 and bare[0].kind == "ident":
+            key = canonical(bare[0].value)
+            decl = self.scope._head(key, self.local)
+            sig = decl.type_arguments if key in self.local else signature_of(key, decl)
+            if decl.result_element_inputs:
+                value = replace(decl, inputs=slots)
+            elif sig:
+                value = replace(value, type_arguments=sig)
+        return value
+
+    def _lambda(self, parts: tuple[list[Token], list[Token]], depth: int) -> Parameters:
+        head, body = parts
+        fields = lambda_binders(head)
+        if not fields:
+            return ()
+        local = self.local
+        if self.element is not None:
+            name, domain = fields.pop(0)
+            items = declared_inputs(self.scope, local, domain) if domain else self.element
+            if name != "_":
+                local = local | {name: Declaration(False, inputs=items)}
+        result = replace(self, local=local, element=None)
+        if not fields:
+            return result.read(body, depth)
+        while nested := lambda_parts(body):
+            if not (additional := lambda_binders(nested[0])):
+                return ()
+            fields.extend(additional)
+            body = nested[1]
+        slots, visible = local_inputs(self.scope, fields, local)
+        callee = replace(result, local=visible)._callee
+        return infer_lambda(self.scope, visible, slots, body, callee, depth)
+
+    def _callee(self, parts: list[list[Token]], depth: int) -> Value:
+        first = parts.pop(0)
+        if len(first) == 1 and first[0].kind == "ident":
+            decl = self.scope._head(canonical(first[0].value), self.local)
+            slots = callable_inputs(self.scope, decl)
+        else:
+            slots = self._value().read(first, depth)
+        return Value(Signature(slots)) if slots else Value()
+
+    def _expression(self, term: list[Token], depth: int) -> Parameters:
+        if not term:
+            return ()
+        choices = list(arms(term))
+        if choices:
+            return self._arms(choices, depth)
+        if term[0].value == "(" and (fn := applied_lambda(term, self.scope.notation.argument)):
+            return self._apply(fn, depth)
+        if (
+            self.wrapper
+            and self.element is None
+            and (items := unwrapped(self.scope, self.local, term, self.wrapper))
+        ):
+            return common_inputs([self._value().read(item, depth) for item in items])
+        if self._composition(term):
+            return self._composed(term, depth)
+        if not (call := application(term)):
+            return ()
+        return self._call(call, depth)
+
+    def _arms(self, choices: list[Arm], depth: int) -> Parameters:
+        possible = []
+        for arm in choices:
+            locals_ = {canonical(t.value): Declaration(False) for t in bound_labels(arm)}
+            inner = replace(self, local=self.local | locals_) if locals_ else self
+            if self.wrapper and empty(
+                self.scope, inner.local, annotated(arm.result)[0], self.wrapper
+            ):
+                continue
+            possible.append(inner.read(arm.result, depth))
+        return common_inputs(possible)
+
+    def _apply(self, fn: tuple[Inputs, list[Token]], depth: int) -> Parameters:
+        params, body = fn
+        local = dict(self.local)
+        for name, typ, arg in params:
+            slots = (
+                declared_inputs(self.scope, local, typ) if typ else self._value().read(arg, depth)
+            )
+            local[name] = Declaration(False, inputs=slots)
+        return replace(self, local=local).read(body, depth)
+
+    def _composition(self, term: list[Token]) -> bool:
+        return any(t.value == "∘" for t in term) and not self.scope.notation.defines("∘")
+
+    def _composed(self, term: list[Token], depth: int) -> Parameters:
+        pieces = separate(term, "∘")
+        given = self.element
+        if len(pieces) == 1:
+            end = matching_pairs(term).get(0, len(term))
+            if end + 1 >= len(term) or given is not None:
+                return ()
+            pieces = separate(ungroup(term[: end + 1]), "∘")
+            given = self._value().read(term[end + 1 :], depth)
+        if given is None or not 2 <= len(pieces) <= 12:
+            return ()
+        for step in reversed(pieces):
+            given = replace(self, element=given).read(step, depth)
+        return given
+
+    def _wrapped_result(self, call: Call, decl: Declaration) -> Parameters:
+        """Read the declared result of an ordinary project mapper."""
+        if not decl.result_element_inputs or decl.receiver_type != "_root_." + self.wrapper:
+            return ()
+        if self.element is None or _section(call):
+            complete = complete_application(decl.inputs, call.args, call.explicit)
+        else:
+            complete = len(apply_inputs(decl.inputs, call)) == 1
+        return decl.result_element_inputs if complete else ()
+
+    def _call(self, call: Call, depth: int) -> Parameters:
+        if self.element is not None and not call.args:
+            if self.wrapper and standard(self.scope, self.local, call.name, self.wrapper):
+                return self.element
+            if (
+                call.name in {"id", "_root_.id"}
+                and self.scope.operation(call.name, self.local) == "id"
+            ):
+                return self.element
+        decl = self.scope._head(call.name, self.local)
+        if inner := returned_argument(self.scope, self.local, decl, call):
+            return self.read(inner, depth)
+        if self.wrapper:
+            return self._wrapped_result(call, decl)
+        return self._remaining(call, decl, depth)
+
+    def _remaining(self, call: Call, decl: Declaration, depth: int) -> Parameters:
+        """Apply written arguments and then the collection's implicit supply."""
+        if (pair := identity_value(self.scope, self.local, call)) and pair[1]:
+            slots = self._value().read(pair[0], depth)
+            call = Call(call.name, pair[1], False)
+        else:
+            slots = callable_inputs(self.scope, decl)
+        slots = apply_inputs(slots, call)
+        if self.element is None or _section(call):
+            return slots
+        return slots[1:]
+
+
+def _section(call: Call) -> bool:
+    """An explicit placeholder consumes the mapped element at its written position."""
+    return sum(len(arg) == 1 and arg[0].value == "·" for arg in call.args) == 1
 
 
 def mapped_inputs(
-    scope: ValueScope, local: Exports, mapper: list[Token], original: Parameters
+    scope: ValueScope, local: Exports, mapper: list[Token], original: Parameters, wrapper: str = ""
 ) -> Parameters:
-    """Use the result of the mapper, which may permute or replace all inputs."""
-    term = ungroup(mapper)
-    if parts := lambda_parts(term):
-        return _lambda_result(scope, local, parts, original)
-    if len(term) == 2 and term[1].value == "·":
-        term = term[:1]
-    if len(term) != 1 or term[0].kind != "ident":
-        return ()
-    name = canonical(term[0].value)
-    if name in {"id", "_root_.id"} and scope.operation(name, local) == "id":
-        return original
-    return _result(scope, local, Call(name, [], False), 1)
+    return Mapping(scope, local, original, wrapper).read(mapper)

@@ -24,12 +24,15 @@ from .collection_types import transformed
 from .identifiers import canonical, components, first_component
 from .input_links import as_value
 from .local_terms import proof_value
+from .mapped_calls import identity_value
 from .model import Token
 from .names import Declaration, Exports, TypeArguments
+from .operator_results import operator_result
 from .prop_types import DATA_TYPES, PropNames
 from .signature_terms import Call, annotated, application, tactic_result
 from .type_arguments import matched_operands, result_operands, signature_of
 from .type_terms import group_indices, local_binding, matching_pairs, ungroup
+from .typed_aliases import called_alias
 
 
 def declared(
@@ -66,6 +69,16 @@ def _fields_of_type(
     )
 
 
+def _called_value(scope: PropNames, env: Exports, call: Call, decl: Declaration) -> Declaration:
+    if result := called_alias(scope, decl, call):
+        return result
+    # A local value of an unknown callable type may produce an unrelated
+    # result. The variable's own namespace does not carry through the call.
+    if decl is env.get(call.name) and decl.receiver_type and not decl.arity:
+        return _UNKNOWN
+    return decl
+
+
 def _constructor(
     scope: PropNames, env: Exports, call: Call, decl: Declaration, depth: int
 ) -> Declaration:
@@ -73,8 +86,11 @@ def _constructor(
     shadowed = first_component(name) in env
     sig = decl.type_arguments if shadowed else signature_of(name, decl)
     if not sig:
-        return decl
+        return _called_value(scope, env, call, decl)
     if sig.direct_result:
+        if (pair := identity_value(scope, env, call)) and pair[1]:
+            fn = subject(scope, env, pair[0], depth + 1)
+            return called_alias(scope, fn, Call(name, pair[1], False)) or _UNKNOWN
         values = list(result_operands(sig, call.args, call.explicit))
         return subject(scope, env, values[0], depth + 1) if len(values) == 1 else decl
     owner = CONSTRUCTORS.get(name.removeprefix("_root_."))
@@ -165,6 +181,8 @@ def _common(values: list[Declaration]) -> Declaration:
         memo[key] = _UNKNOWN
         if all(v.witness for v in parts):
             result = _PROOF
+        elif _same_receiver(parts):
+            result = first
         elif _same_container(parts):
             fields = zip(*(v.components for v in parts), strict=True)
             result = _container(first.receiver_type, [merge(column) for column in fields])
@@ -176,6 +194,12 @@ def _common(values: list[Declaration]) -> Declaration:
         return result
 
     return merge(tuple(values))
+
+
+def _same_receiver(parts: tuple[Declaration, ...]) -> bool:
+    # Avoid structural equality on containers. They can share subtrees.
+    first = parts[0]
+    return bool(first.receiver_type) and all(not v.components and v == first for v in parts)
 
 
 def _data_member(value: Declaration) -> bool:
@@ -201,6 +225,10 @@ def _value(scope: PropNames, env: Exports, term: list[Token], depth: int) -> Dec
         return _PROOF
     if len(items := separate(term)) > 1:
         return _container("Prod", [subject(scope, env, x, depth + 1) for x in items])
+    if result := operator_result(
+        scope, env, term, lambda part: subject(scope, env, part, depth + 1)
+    ):
+        return result
     if data_result(term):
         return _DATA
     if (tactic := tactic_result(term)) and not tactic[0]:

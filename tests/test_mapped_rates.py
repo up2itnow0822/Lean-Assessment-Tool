@@ -101,8 +101,7 @@ class MappedRates(unittest.TestCase):
         for name in ("read", "obligation", "later", "direct", "bound"):
             refs = references(usage)[name]
             self.assertNotIn("Meter.days", refs)
-            if reader is evaluate or name in ("direct", "bound"):
-                self.assertIn("Nat.days", refs)
+            self.assertIn("Nat.days", refs)
 
     def test_source(self):
         self.check_reader(source)

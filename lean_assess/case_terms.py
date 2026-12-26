@@ -231,7 +231,7 @@ def pattern_label(term: list[Token]) -> Token | None:
     return term[0]
 
 
-def _labels(arm: Arm) -> Iterator[Token]:
+def bound_labels(arm: Arm) -> Iterator[Token]:
     yield from arm.equations
     pending = [pat for row in arm.alternatives for pat in row]
     while pending:
@@ -252,7 +252,7 @@ def local_positions(term: list[Token]) -> Iterator[int]:
     else:
         choices = list(alternatives(section))
     for arm in choices:
-        labels = list(_labels(arm))
+        labels = list(bound_labels(arm))
         yield from (t.start for t in labels)
         names = {canonical(t.value) for t in labels}
         for token in arm.result:

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Self
 
+from .application_terms import application
 from .identifiers import canonical, parent_name
 from .model import Token
 from .names import Exports
@@ -13,7 +14,29 @@ from .resolution import Resolution
 from .syntax import META, Command, Scope
 from .type_terms import group_span, matching_pairs
 
-ARITHMETIC = frozenset({"+", "-", "*", "/", "%", "^"})
+ARITHMETIC_CLASSES = {"+": "HAdd", "-": "HSub", "*": "HMul", "/": "HDiv", "%": "HMod", "^": "HPow"}
+ARITHMETIC = frozenset(ARITHMETIC_CLASSES)
+_OPERATORS = ARITHMETIC | {"++"}
+_OPERATOR_CLASSES = frozenset(ARITHMETIC_CLASSES.values()) | {"HAppend"}
+APPEND_ARITIES = {"Vector": 2, "Array": 1, "List": 1, "String": 0}
+
+
+def _same_append_type(cmd: Command) -> bool:
+    """An instance can change the length without changing the method namespace."""
+    typ, _ = cmd.signature()
+    head = application(typ)
+    if not head or head.name.removeprefix("_root_.") != "HAppend" or len(head.args) != 3:
+        return False
+    names = set()
+    for arg in head.args:
+        if not (part := application(arg)) or part.explicit:
+            return False
+        if APPEND_ARITIES.get(part.name.removeprefix("_root_.")) != len(part.args):
+            return False
+        if any(slot[0].kind != "ident" and slot[0].value != "(" for slot in part.args):
+            return False
+        names.add(part.name)
+    return len(names) == 1
 
 
 def standard_bool(cmd: Command, name: str, body: int) -> bool:
@@ -32,10 +55,10 @@ def _operators(cmd: Command) -> set[str]:
     for i, t in enumerate(tokens):
         if rules:
             if t.value.startswith("template:") and i and tokens[i - 1].value == "|":
-                result.update(ARITHMETIC.intersection(t.value.split()))
+                result.update(_OPERATORS.intersection(t.value.split()))
         elif t.value == "=>":
             break
-        elif (marker := literal_marker(t)) in ARITHMETIC:
+        elif (marker := literal_marker(t)) in _OPERATORS:
             result.add(marker)
     return result
 
@@ -99,8 +122,23 @@ class OpenScope(Resolution):
             self.index.alternatives.get(target, 0) & mask
         )
 
+    def _record_operator_instance(self, cmd: Command, scope: Scope) -> None:
+        # Replacing the operation's result type does not change the fact
+        # that both inputs are data. Track this separately from syntax.
+        classes = {t.value.removeprefix("_root_.") for t in cmd.rest if t.kind == "ident"}
+        if "HAppend" in classes and _same_append_type(cmd):
+            classes.discard("HAppend")
+        for target in classes.intersection(_OPERATOR_CLASSES):
+            key = "instance " + target
+            self.note_alternative(key, len(scope.stack) if "local" in cmd.modifiers else 0)
+            if not cmd.modifiers & {"local", "private"}:
+                self.names.alternatives.add(key)
+
     def record_operators(self, cmd: Command, scope: Scope) -> None:
         """An operator can be redefined even by syntax we cannot expand."""
+        if cmd.kind == "instance":
+            self._record_operator_instance(cmd, scope)
+            return
         if cmd.kind not in META or cmd.kind == "unif_hint":
             return
         depth = len(scope.stack) if "local" in cmd.modifiers else 0

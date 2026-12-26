@@ -14,7 +14,7 @@ from .model import Token
 from .names import Exports, Parameter, Parameters, Signature
 from .signature_terms import annotated, pieces
 from .type_arguments import matched_operands, partition_arguments
-from .type_terms import group_indices, local_binding, matching_pairs
+from .type_terms import Binding, group_indices, local_binding, matching_pairs
 from .value_scope import ValueScope
 
 
@@ -49,7 +49,7 @@ class Forwarded:
         if len(term) < 2 or term[0].value in {"fun", "λ", "by", "do"}:
             return Value()
         if local := local_binding(term):
-            return self._read(local[-1], role, depth + 1)
+            return self._read(_returned(local), role, depth + 1)
         if arms := list(alternatives(term)):
             return choice([self._read(arm.result, role, depth + 1) for arm in arms])
         if chunks := list(pieces(term)):
@@ -90,6 +90,13 @@ class Forwarded:
         if named or next(positional, None):
             return Value()
         return self._read(value, role, depth)
+
+
+def _returned(local: Binding) -> list[Token]:
+    name, header, _, value, body = local
+    if name and not header and len(body) == 1 and canonical(body[0].value) == name:
+        return value
+    return body
 
 
 def infer_lambda(

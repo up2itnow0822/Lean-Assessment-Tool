@@ -38,6 +38,10 @@ mode provides a whole-project call graph.
 
 ### Check why a name appears
 
+Try [the trip exercise](function-results.md) to see how `duration` can
+depend on `Nat.days` even when its input has type `Meter`. The exercise
+also covers an explicit fee and a seat number in a constructor.
+
 In `seats (fee := 3)`, `fee` names an input. In `seats (fee := fee)`,
 the second `fee` can refer to a definition in this file. Only the second
 call can create that dependency. A definition used solely to construct

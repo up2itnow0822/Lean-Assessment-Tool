@@ -23,6 +23,7 @@ from .domain_names import DOMAIN_LIMIT
 from .forwarded_inputs import infer_lambda, section
 from .identifiers import canonical, first_component
 from .input_roles import explicit_inputs, lambda_binders, local_inputs
+from .mapped_calls import identity_value
 from .model import Token
 from .names import Declaration, Exports, Parameters
 from .prop_types import PropNames
@@ -37,7 +38,7 @@ from .signature_containers import (
 )
 from .signature_terms import annotated
 from .specialization import lambda_parts
-from .type_arguments import matched_operands, partition_arguments
+from .type_arguments import matched_operands
 from .type_terms import Binding, group_indices, local_binding, matching_pairs, ungroup
 
 
@@ -49,19 +50,6 @@ def typed_callback(
         return decl
     sig = callback_signature(domain, scope, env)
     return function_alias(decl, sig.inputs) if sig else decl
-
-
-def identity_value(
-    scope: PropNames, local: Exports, call: Call
-) -> tuple[list[Token], list[list[Token]]] | None:
-    if call.name not in {"id", "_root_.id"} or scope.operation(call.name, local) != "id":
-        return None
-    named, args = partition_arguments(call.args)
-    if call.explicit and "α" not in named:
-        next(args, None)
-    named.pop("α", None)
-    value = named.pop("a", None) or next(args, [])
-    return (value, list(args)) if value and not named else None
 
 
 def parameters(scope: PropNames, env: Exports, name: str, decl: Declaration) -> Parameters:
@@ -283,5 +271,13 @@ def with_inputs(
             return function_alias(decl, params[0] + decl.inputs)
         return decl
     if sig := saved_call(scope, env, value).signature:
+        # An unchanged function value keeps its written owner. The number
+        # of inputs to that value is not the arity returning that owner.
+        if (
+            decl.receiver_type
+            and decl.inputs == sig.inputs
+            and not any(p.receiver for p in sig.inputs)
+        ):
+            return decl
         return function_alias(decl, sig.inputs)
     return decl

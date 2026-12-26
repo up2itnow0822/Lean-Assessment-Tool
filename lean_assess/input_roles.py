@@ -17,6 +17,7 @@ from .type_terms import (
     ARROWS,
     Binding,
     arrow_domains,
+    codomain,
     local_binding,
     matching_pairs,
     typed_binders,
@@ -315,10 +316,16 @@ def function_domain(scope: InputScope, term: list[Token]) -> Parameters:
         return alias
     if len(term) > 96 or not any(t.value in ARROWS or t.value in {"∀", "forall"} for t in term):
         return ()
-    inputs, _ = function_inputs(scope, term, {})
+    inputs, names = function_inputs(scope, term, {})
     if not any(p.proof is not None for p in inputs):
         return ()
-    return inputs if scope.role(term, {}) is False else ()
+    if scope.role(term, {}) is False:
+        return inputs
+    # The written codomain can itself name a function which returns data.
+    target = codomain(term)
+    if len(target) == 1 and scope._head(canonical(target[0]), names).function_domain:
+        return inputs
+    return ()
 
 
 def result_bindings(scope: InputScope, typ: list[Token], outer: Exports | None) -> Exports | None:

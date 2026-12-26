@@ -8,7 +8,12 @@ from dataclasses import replace
 
 from .catalog import Catalog, module_key
 from .cslib_syntax import register as register_syntax
-from .expression_scopes import expression_bindings, record_arguments, signature_proofs
+from .expression_scopes import (
+    constructor_arguments,
+    expression_bindings,
+    record_arguments,
+    signature_proofs,
+)
 from .identifiers import canonical, parent_name
 from .lexer import lex
 from .literals import LiteralScope
@@ -159,7 +164,9 @@ def _project_body(
     if cmd.kind in VALUES:
         signature_proofs(nested, sig.typ)
         expression_bindings(nested)
-    elif sig.record.field_types:
+    elif sig.record.constructors:
+        constructor_arguments(nested, sig.record)
+    elif cmd.kind in TYPES:
         record_arguments(nested, sig.record, canonical(scope.name(cmd)))
     spans = nested.regions(sig.typ, sig.record)
     projected, body = _without_proofs(cmd.tokens, sig.body, spans)

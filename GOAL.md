@@ -1172,3 +1172,30 @@ intermediate candidates, the review findings and the regression studies.
   gates before and after entering six miles, all 60 exports and both
   repaired calculations. Installed testing and independent review of
   the proposed revision remain open.
+
+- 2026-12-26 — Held `ae26500` after both independent reviews requested
+  changes. Confirmed that a missing fee or seat count could pass, a proof
+  could fail the gate and private proof names could reach saved reports.
+  Calling a method on a function's result also selected the wrong local
+  definition. The earlier revision failed 119 of 301 targeted source
+  checks and 11 of 20 security review cases.
+- 2026-12-26 — Replayed the 301 checks and 20 cases in the development
+  checkout. Compared 276 mapping examples and 324 cases with independent
+  labels. Verified 420 additional compiler-accepted examples involving
+  empty branches, wrappers and higher-order calls. A separate check used
+  local declarations named `some` and `pure`. Both readers identified
+  the same nine missing amounts after the fix.
+- 2026-12-26 — Matched Lean on 52 method uses and 16 missing values in
+  data type signatures. Checked the [trip exercise](docs/function-results.md)
+  before repair, after supplying the three numbers and with all three
+  executable checks. The two readers agreed at each step. Verified all
+  30 exports.
+- 2026-12-26 — A changed range in Lean's vector library led to nine
+  examples with methods after `++`. Both readers now locate all nine
+  missing numbers, exclude the matching proofs and omit proof-only
+  links. Checked two more cases with a length-changing vector instance.
+  Verified local syntax, instances and the end of their scope with five
+  executable checks. Rechecked all 48 files mentioning `HAppend`.
+  Lean's reference index confirmed both calls to `Vector.cast`, one
+  from each padding function. Full installed validation and independent
+  review of the revised head remain open.

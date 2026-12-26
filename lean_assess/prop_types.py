@@ -5,12 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .application_terms import applied_lambda, data_result, piped_lambda, placeholder
-from .call_groups import function_alias, partial_inputs
 from .collection_types import callable_elements, collection_value
 from .cslib_syntax import judgment
 from .domain_names import DOMAIN_LIMIT, shadows_type
 from .identifiers import canonical
-from .input_roles import function_domain, result_bindings
+from .input_roles import result_bindings
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters, Registration, Shape
 from .notation import SCALAR_TYPES, scalar_types
@@ -39,6 +38,7 @@ from .type_terms import (
     typed_binders,
     ungroup,
 )
+from .typed_aliases import alias_signature
 from .value_scope import ValueScope
 
 DATA_TYPES = DATA.union(SCALAR_TYPES)
@@ -232,14 +232,14 @@ class PropNames(ValueScope):
             if data_result(rhs):
                 decl = replace(decl, data_result=True)
             if len(header) == cmd.parameters_start + 1 and header[-1].value == ":=":
-                decl = self._alias_signature(rhs, decl)
+                decl = alias_signature(self, rhs, decl)
         elif (
             cmd.kind == "abbrev"
             and len(header) == cmd.parameters_start
             and typ
             and typ[0].value in {"Type", "Sort"}
         ):
-            decl = self._alias_signature(cmd.tokens[body:], decl)
+            decl = alias_signature(self, cmd.tokens[body:], decl)
         return decl
 
     def register(self, cmd: Command, scope: Scope, sig: Registration) -> None:
@@ -250,8 +250,7 @@ class PropNames(ValueScope):
             decl = replace(decl, inputs=sig.inputs)
         if cmd.kind in VALUES:
             decl = self._receiver(decl, typ)
-            if not sig.inputs:
-                decl = callable_elements(self, ungroup(typ), {}, decl)
+            decl = callable_elements(self, ungroup(typ), {}, decl)
         if standard_bool(cmd, name, body):
             decl = replace(decl, builtin_bool=True)
         if record.shape:
@@ -263,22 +262,6 @@ class PropNames(ValueScope):
         if cmd.kind == "abbrev" and not sig.inputs:
             decl = self._family_alias(cmd.tokens[body:], decl)
         self.names.register(name, decl, record.projections, scope.exposed(cmd))
-
-    def _alias_signature(self, rhs: list[Token], decl: Declaration) -> Declaration:
-        """Keep predicate types separate from aliases for the functions themselves."""
-        term = ungroup(rhs)
-        if term and term[-1].value in {"Prop", "0"} and is_predicate_type(term):
-            return replace(decl, predicate_domain=arity([], term))
-        bare = term[1:] if len(term) == 2 and term[0].value == "@" else term
-        if (
-            len(bare) == 1
-            and bare[0].kind == "ident"
-            and (domain := self._resolve(canonical(bare[0].value)).predicate_domain)
-        ):
-            return replace(decl, predicate_domain=domain)
-        if inputs := function_domain(self, term):
-            return replace(decl, function_domain=inputs, data_family=True, arity=Arity(0, 0))
-        return function_alias(decl, partial_inputs(self, term))
 
     def binding_result(
         self, parts: Binding, binders: Exports | None, depth: int

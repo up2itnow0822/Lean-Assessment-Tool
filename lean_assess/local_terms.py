@@ -114,7 +114,7 @@ def uncertain_hypothesis(keyword: str, rhs: list[Token]) -> bool:
 
 # Both inputs of the standard HAdd, HSub, HMul, HDiv, HMod and HPow
 # classes have sort Type. User notation can take a proof instead.
-def _standard(tokens: list[Token], op: int, scope: ValueScope) -> bool:
+def standard_arithmetic(tokens: list[Token], op: int, scope: ValueScope) -> bool:
     if op <= 0 or op + 1 >= len(tokens):
         return False
     t = tokens[op]
@@ -126,13 +126,13 @@ def _standard(tokens: list[Token], op: int, scope: ValueScope) -> bool:
 
 
 def _arithmetic(tokens: list[Token], start: int, end: int, scope: ValueScope) -> bool:
-    if _standard(tokens, start - 1, scope):
+    if standard_arithmetic(tokens, start - 1, scope):
         return True
     # In `fee (by ...) + 1` the parenthesized tactic is an argument
     # of fee. Only use the following operator at an expression boundary.
     if not operand_start(tokens, start):
         return False
-    return _standard(tokens, end + 1, scope)
+    return standard_arithmetic(tokens, end + 1, scope)
 
 
 def grouped_value(tokens: list[Token], pairs: dict[int, int], i: int, scope: ValueScope) -> bool:

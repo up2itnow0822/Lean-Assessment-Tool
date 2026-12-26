@@ -46,7 +46,7 @@ def _alias(scope: PropNames, inner: Exports, value: list[Token]) -> Declaration:
         generic = original.type_arguments if key in inner else signature_of(key, original)
         return replace(original, type_arguments=generic)
     item = subject(scope, inner, value)
-    if item.witness or item.components or item.data_result:
+    if item.witness or item.components or item.data_result or (item.receiver_type and item.inputs):
         return item
     return scope.inferred(value, inner)
 

@@ -17,7 +17,7 @@ from .model import Token
 from .names import Declaration, Exports, Parameters
 from .type_arguments import matched_operands
 from .type_ascriptions import ascribed_domain, shown_domain
-from .type_terms import matching_pairs, ungroup
+from .type_terms import matching_pairs, result_forms, ungroup
 from .value_scope import ValueScope, complete_application, literal_receiver
 
 _CONTAINERS = {"List", "Array", "Option", "Vector", "Subarray"}
@@ -42,11 +42,19 @@ def callable_elements(
     scope: InputScope, typ: list[Token], local: Exports, decl: Declaration
 ) -> Declaration:
     """Use only a known core receiver and a complete function type."""
-    if not (item := _element_type(typ, decl.receiver_type)):
+    if len(typ) > 96 or decl.receiver_type.removeprefix("_root_.") not in _CONTAINERS:
         return decl
+    if not (item := _element_type(typ, decl.receiver_type)):
+        results = list(result_forms(typ))
+        if len(results) != 1 or not (item := _element_type(results[0][0], decl.receiver_type)):
+            return decl
+        inputs, _ = function_inputs(scope, item, local)
+        return replace(decl, result_element_inputs=inputs) if inputs else decl
     inputs, _ = function_inputs(scope, item, local)
     if not inputs:
         return decl
+    if decl.inputs:
+        return replace(decl, result_element_inputs=inputs)
     return replace(decl, element_type="", components=(Declaration(False, inputs=inputs),))
 
 
@@ -109,10 +117,11 @@ def _untyped(scope: ValueScope, term: list[Token], local: Exports) -> Declaratio
     return list_value(scope, term, local, keep_plain=False)
 
 
-_MAP = {
-    id(decl): "_root_." + owner
+_TRANSFORMS = {
+    id(decl): ("_root_." + owner, wrapper)
     for owner in _CONTAINERS
-    if (decl := LIBRARY.declarations.get(owner + ".map")) and decl.inputs
+    for name, wrapper in (("map", ""), ("filterMap", "Option"), ("flatMap", owner), ("bind", owner))
+    if (decl := LIBRARY.declarations.get(owner + "." + name)) and decl.inputs
 }
 
 
@@ -163,7 +172,7 @@ def transformed(
     owner: Declaration | None = None,
 ) -> Declaration | None:
     """Read the element type produced by a fully applied library method."""
-    result = method.element_result or _MAP.get(id(method))
+    result, wrapper = _TRANSFORMS.get(id(method), (method.element_result, ""))
     if not result:
         return None
     if method.receiver_type and not call.args and method.components:
@@ -179,7 +188,7 @@ def transformed(
         owner = scope._head(parent_name(call.name), local)
     inputs = _inputs(owner)
     if mapper:
-        inputs = mapped_inputs(scope, local, mapper, inputs)
+        inputs = mapped_inputs(scope, local, mapper, inputs, wrapper)
     # A map can produce a non-callable value. The collection type is
     # still known, so a following .getD can be read in its own scope.
     items = (Declaration(False, inputs=inputs),) if inputs else ()
