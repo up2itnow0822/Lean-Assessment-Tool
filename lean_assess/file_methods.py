@@ -237,10 +237,34 @@ class MethodLinks(Receivers):
             return bound.declaration
         return None
 
+    def _constant_method(self, i: int) -> None:
+        """A grouped constant needs no binder. Link the call at its method token."""
+        site = self.receiver_sites.get(i)
+        if not site:
+            return
+        name = canonical(site.value)
+        key = self._lookup(name)
+        if key in self.ambiguous:
+            return
+        if key:
+            owner = self.table[key]
+            if not owner.arity or not owner.arity.accepts(0):
+                return
+        elif (
+            name.removeprefix("_root_.") == "True.intro"
+            and self.n.scope_at(i)._find(name, None) is None
+        ):
+            # The receiver itself is evidence. Its method can still return data.
+            owner = Declaration(False, receiver_type="_root_.True")
+        else:
+            return
+        self._target(i, owner, canonical(self._word(i)))
+
     def _resolve(self, uses: dict[int, str], typ: list[Token]) -> None:
         for i, path, context in self.contexts(uses, typ):
             key = first_component(path)
             if not (owner := self._owner(key, context)):
+                self._constant_method(i)
                 continue
             if owner.arity and not owner.arity.accepts(0):
                 if key == path:

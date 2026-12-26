@@ -20,6 +20,23 @@ def paid4 := let base := 1; (Eq.refl Nat).mp (base + sorry)
 def paid5 (b : Bool) := if b then (rfl : Nat = Nat).mp sorry else (rfl : Nat = Nat).mpr 7
 def checkReceiver := Eq.refl (1,2).1
 def checkReceiver2 := (Eq.refl (1,2).1)
+structure Label where
+  fee : Nat
+def Label.ship (r : Label) (n : Nat) : Nat := n + r.fee
+def order : Label := ⟨4⟩
+def standard := (order).ship 2
+def override (order : True) := (order).ship 2
+def explicit := (_root_.True.intro).ship 2
+namespace Local
+def True.intro : Label := ⟨5⟩
+def boxed := (True.intro).ship 2
+def regular := (_root_.True.intro).ship 2
+end Local
+#guard standard == 6
+#guard override True.intro == 3
+#guard explicit == 3
+#guard Local.boxed == 7
+#guard Local.regular == 3
 """
 
 PREAMBLE = """set_option linter.unusedVariables false
@@ -139,6 +156,14 @@ class ResultPaths(unittest.TestCase):
             ],
         )
         self.assertEqual(report["summary"]["proofs_excluded"], 2)
+        for name in ("paid", "paid2", "paid3"):
+            self.assertEqual(references(report)[name], ["True.ship"])
+        links = references(report)
+        self.assertEqual(links["standard"], ["Label.ship", "order"])
+        self.assertEqual(links["override"], ["True.ship"])
+        self.assertEqual(links["Local.boxed"], ["Label.ship", "Local.True.intro"])
+        self.assertEqual(links["Local.regular"], ["True.ship"])
+        self.assertEqual(report["summary"]["checks"], 5)
 
     def test_source(self):
         self.check_reader(
