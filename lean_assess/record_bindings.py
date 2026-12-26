@@ -2,14 +2,28 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, replace
+from typing import NamedTuple
+
 from .application_terms import Call, application, placeholder
+from .case_terms import arms, destructured
+from .case_values import declared, introductions, subject
 from .constructor_types import input_shape
-from .identifiers import canonical
+from .identifiers import canonical, first_component
+from .input_roles import function_inputs, lambda_binders
+from .lambda_applications import invoke
+from .mapped_wrappers import unwrapped
 from .model import Token
 from .names import Declaration, Exports, Parameter, Shape
 from .operand_types import layouts, match_layout
 from .prop_types import PropNames
-from .type_terms import local_binding, ungroup
+from .record_calls import Input, callee_position
+from .record_sequences import SequenceSelection, selector_head, through_alias
+from .signature_terms import annotated, tactic_result
+from .specialization import callback_parts
+from .type_terms import Binding, local_binding, ungroup
+from .value_scope import literal_receiver
 
 
 def named(term: list[Token], key: str) -> bool:
@@ -47,72 +61,221 @@ def _identity(
     return (value, layout) if layout else None
 
 
-def _operand(
-    scope: PropNames, env: Exports, term: list[Token]
-) -> tuple[list[Token], Shape | None] | None:
-    if not (call := application(term)) or not call.args:
+def identity_input(scope: PropNames, env: Exports, term: list[Token]) -> Shape | None:
+    """A specialized id fixes its input even before it is given a value."""
+    call = application(term)
+    if not call or scope.operation(call.name, env) != "id":
         return None
-    if scope.operation(call.name, env) == "id":
-        return _identity(scope, env, call)
-    if not call.explicit and len(call.args) == 1 and (shape := unary_input(scope, env, call.name)):
-        return call.args[0], shape
+    signature = layouts()["id"]
+    args = match_layout(signature, call, None)
+    if args and not args.rest and args.missing == [1]:
+        return input_shape(scope, args.result_type(signature), env)
     return None
 
 
-def _function(scope: PropNames, env: Exports, rhs: list[Token]) -> Declaration:
-    """A local name can denote a conversion or an identity specialized to one type."""
-    term = ungroup(rhs)
-    if len(term) == 1 and term[0].kind == "ident":
-        key = canonical(term[0].value)
-        if scope.operation(key, env) == "id":
+InputReader = Callable[[PropNames, Exports, list[Token], Shape | None], Iterator[Input]]
+
+
+def _lambda(
+    scope: PropNames, env: Exports, term: list[Token], inputs: InputReader
+) -> Declaration | None:
+    if not (parts := callback_parts(term)) or len(params := lambda_binders(parts[0])) != 1:
+        return None
+    name, typ = params[0]
+    if typ and not placeholder(typ):
+        shape = input_shape(scope, typ, env)
+    else:
+        result, shape = binding_source(scope, env, name, parts[1], inputs)
+        if not named(result, name):
+            return None
+        if not shape:
             return Declaration(False, operation="id")
-        return scope._head(key, env)
-    if (call := application(term)) and scope.operation(call.name, env) == "id":
-        signature = layouts()["id"]
-        args = match_layout(signature, call, None)
-        if args and not args.rest and args.missing == [1]:
-            shape = input_shape(scope, args.result_type(signature), env)
-            return Declaration(False, inputs=(Parameter("a", False, shape=shape),))
-    return Declaration(False)
+    return Declaration(False, inputs=(Parameter(name, False, shape=shape),)) if shape else None
 
 
-Initializer = tuple[str, list[Token], Exports]
+def function(
+    scope: PropNames, env: Exports, rhs: list[Token], typ: list[Token], inputs: InputReader
+) -> Declaration:
+    if typ and not placeholder(typ):
+        value = declared(scope, typ, env)
+        slots = function_inputs(scope, typ, env)[0]
+        return replace(value, inputs=slots) if slots else value
+    term = ungroup(rhs)
+    if len(term) == 1 and scope.operation(canonical(term[0].value), env) == "id":
+        return Declaration(False, operation="id")
+    if shape := identity_input(scope, env, term):
+        return Declaration(False, inputs=(Parameter("a", False, shape=shape),))
+    return _lambda(scope, env, term, inputs) or subject(scope, env, rhs)
 
 
-def _saved(term: list[Token], stack: list[Initializer]) -> tuple[list[Token], Exports] | None:
-    """Return to the initializer's own environment, before the name was introduced."""
-    while stack:
-        name, rhs, outer = stack.pop()
-        if named(term, name):
-            return rhs, outer
+class Initializer(NamedTuple):
+    name: str
+    rhs: list[Token]
+    env: Exports
+    typ: list[Token]
+
+
+Stack = tuple[Initializer, ...]
+Origin = tuple[list[Token], Shape | None]
+UNKNOWN = Shape((), constructor=None)
+
+
+def _local(scope: PropNames, term: list[Token]) -> Binding | None:
+    if binding := local_binding(term):
+        return binding
+    if (parts := invoke(scope, term)) and not parts[2]:
+        params, body, _ = parts
+        if len(params) == 1:
+            name, typ, arg = params[0]
+            return name, [], typ, arg, body
     return None
+
+
+def _uses(
+    scope: PropNames,
+    env: Exports,
+    term: list[Token],
+    inputs: InputReader,
+    layout: Shape | None = None,
+) -> Iterator[Origin]:
+    """Only a complete return branch or an actual data input can bind a layout."""
+    if term[0].value in {"if", "bif", "match"}:
+        for arm in arms(term):
+            if not introductions(arm, scope, env):
+                yield arm.result, None
+        return
+    if arm := destructured(term):
+        if arm.annotations and (shape := input_shape(scope, arm.annotations[0], env)):
+            yield arm.subjects[0], shape
+        return
+    if tactic := tactic_result(term):
+        if not tactic[0]:
+            yield tactic[1], None
+        return
+    if (
+        (call := application(term))
+        and scope.operation(call.name, env) == "id"
+        and (identity := _identity(scope, env, call))
+    ):
+        yield identity
+        return
+    yield from inputs(scope, env, term, layout)
+
+
+@dataclass(slots=True)
+class BindingSource:
+    """Read only a bounded chain of uses rooted in the same lexical binder."""
+
+    scope: PropNames
+    key: str
+    inputs: InputReader
+    budget: int = 24
+
+    def _element(
+        self, source: Initializer, term: list[Token], layout: Shape | None
+    ) -> Origin | None:
+        name, rhs, env, typ = source
+        if not (literal := literal_receiver(self.scope, rhs)):
+            return None
+        owner = literal.receiver_type.removeprefix("_root_.")
+        items = unwrapped(self.scope, env, ungroup(rhs), owner)
+        if len(items) != 1:
+            return None
+        path = canonical(term[0].value)[len(name) + 1 :]
+        field = SequenceSelection(self.scope, env, term).element(owner, 1, path, layout or UNKNOWN)
+        if not field:
+            return None
+        if typ and (written := input_shape(self.scope, typ, env)) and written.sequence:
+            field = written.sequence[1]
+        if isinstance(field, str):
+            return items[0], self.scope.shape(field)
+        return items[0], None if field is UNKNOWN else field
+
+    def _saved(self, stack: Stack, term: list[Token], layout: Shape | None) -> Origin | None:
+        term = selector_head(term)
+        pos = callee_position(self.scope, term)
+        if term[pos].kind != "ident":
+            return None
+        key = first_component(canonical(term[pos].value))
+        for i in range(len(stack) - 1, -1, -1):
+            name, rhs, outer, typ = stack[i]
+            if key != name:
+                continue
+            if not named(term, name):
+                if not typ and (source := through_alias(term, name, ungroup(rhs), pos)):
+                    return self._saved(stack[:i], source, layout)
+                if not (item := self._element(stack[i], term, layout)):
+                    return None
+                return self.read(outer, stack[:i], *item)
+            if typ and not placeholder(typ):
+                layout = input_shape(self.scope, typ, outer)
+                if not layout:
+                    return None
+            return self.read(outer, stack[:i], rhs, layout)
+        return (term, layout) if key == self.key else None
+
+    def _bound(
+        self, env: Exports, stack: Stack, binding: Binding, layout: Shape | None
+    ) -> Origin | None:
+        name, head, typ, rhs, body = binding
+        if not name or head:
+            return None
+        value = function(self.scope, env, rhs, typ, self.inputs)
+        saved = Initializer(name, rhs, env, typ)
+        return self.read(env | {name: value}, (*stack, saved), body, layout)
+
+    def read(
+        self, env: Exports, stack: Stack, body: list[Token], layout: Shape | None
+    ) -> Origin | None:
+        if self.budget <= 0:
+            return None
+        self.budget -= 1
+        term, typ = annotated(body)
+        if not term:
+            return None
+        if typ and not placeholder(typ):
+            layout = input_shape(self.scope, typ, env)
+            if not layout:
+                return None
+        if binding := _local(self.scope, term):
+            return self._bound(env, stack, binding, layout)
+        if len(term) > 1:
+            for arg, written in _uses(self.scope, env, term, self.inputs, layout):
+                if found := self.read(env, stack, arg, written or layout):
+                    return found
+        return self._saved(stack, term, layout)
 
 
 def binding_source(
-    scope: PropNames, env: Exports, key: str, body: list[Token]
+    scope: PropNames,
+    env: Exports,
+    key: str,
+    body: list[Token],
+    inputs: InputReader,
+    receiver: tuple[Declaration, Shape | None] | None = None,
 ) -> tuple[list[Token], Shape | None]:
     """Stop at the first unknown call. A nearer typed input replaces the outer layout."""
     key = canonical(key)
-    binder = Declaration(False)
-    local = env | {key: binder}
-    stack: list[Initializer] = []
-    term = ungroup(body)
-    layout = None
-    for _ in range(12):
-        if len(term) < 2:
-            if not (saved := _saved(term, stack)):
-                break
-            value, local = saved
-        elif binding := local_binding(term):
-            name, head, typ, rhs, value = binding
-            if not name or head or typ:
-                break
-            stack.append((name, rhs, local))
-            local = local | {name: _function(scope, local, rhs)}
-        elif item := _operand(scope, local, term):
-            value, written = item
-            layout = written or layout
-        else:
-            break
-        term = ungroup(value)
-    return (term, layout) if local[key] is binder else ([], None)
+    value, layout = receiver or (Declaration(False), None)
+    local = env | {key: value}
+    return BindingSource(scope, key, inputs).read(local, (), body, layout) or ([], None)
+
+
+def invocation_inputs(
+    scope: PropNames, env: Exports, term: list[Token], inputs: InputReader, depth: int = 0
+) -> Iterator[Input]:
+    """Inspect a callback body while its formal still denotes the supplied getter."""
+    term = annotated(term)[0]
+    if depth >= 12 or len(term) < 2:
+        return
+    if binding := _local(scope, term):
+        key, head, typ, rhs, body = binding
+        if key and not head and not typ:
+            value, shape = binding_source(scope, env, key, body, inputs)
+            if shape and named(value, key):
+                yield rhs, shape
+        return
+    for arg, written in _uses(scope, env, term, inputs):
+        if written:
+            yield arg, written
+        yield from invocation_inputs(scope, env, arg, inputs, depth + 1)

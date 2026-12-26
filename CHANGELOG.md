@@ -39,6 +39,11 @@
   gives a new name its own type. Trace an amount through a saved
   lookup even when the index and fallback arrive separately.
   [Compare the prices of loose pieces and boxes](docs/guide.md#why-do-three-loose-pieces-and-three-boxes-cost-different-amounts).
+- Follow a price through optional indexing, nested collections and a
+  converter saved inside a callback. Compare [two ways of reading a
+  quantity](docs/function-inputs.md#why-can-the-same-lookup-produce-a-different-bill)
+  that select different methods. Check which amount is missing even
+  when the proof and the price change places.
 - Find missing values in collection fallbacks and anonymous records
   without a written result type. Preserve field order inside pairs
   and multi-input callbacks. Check an index supplied to `List.get`

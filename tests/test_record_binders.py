@@ -1,0 +1,305 @@
+"""Check record fields against the use that determines their order."""
+
+import re
+import shutil
+import unittest
+
+from lean_assess.render import render
+from lean_assess.scoring import gate
+from tests.test_assertions import evaluate
+from tests.test_collection_calls import source
+from tests.test_record_fallbacks import HEADER
+from tests.test_record_inputs import OK, PROOF, SENSITIVE_PROOF, SENSITIVE_VALUE, VALUE
+from tests.test_signature_order import locations, references
+
+DEFINITIONS = (
+    HEADER
+    + """def noneLeft : Option (Array Charge) := none
+def receiptStack : Array Receipt := #[]
+def ticketAt := receiptStack.getD
+def drawers : Array (List Charge) := #[]
+def contents := drawers.getD
+def recordOne (x : Receipt) : Option Charge := some (convert x)
+def namedSlots (i : Nat) (left : Charge) (right : Receipt) :=
+  if i == 0 then left else convert right
+def Charge.addFee (x : Charge) (n : Nat) (_ : True) := x.amount + n
+def Receipt.addFee (x : Receipt) (_ : True) (n : Nat) := x.count + n
+"""
+)
+
+
+def calls():
+    for fn in (
+        "stack.getD 0",
+        "Array.getD stack 0",
+        "fromArray 0",
+        "defer charges",
+        "(stack[0]?).getD",
+        "(charges.head?).getD",
+        "(charges.map id).headD",
+        "charges.reverse.headD",
+        "(fun (xs : List Charge) => xs.headD) charges",
+    ):
+        yield f"(fun f => f T) ({fn})"
+        yield f"(fun x => {fn} x) T"
+        yield f"let x := T; {fn} x"
+        yield f"let x := T; let f := {fn}; f x"
+        yield f"let x := T; (x |> {fn} : Charge)"
+    for fn in ("stack.getD", "(stack.getD)", "fromArray", "selectAt stack"):
+        yield f"let f := {fn} (v₀ := T); f 0"
+        yield f"let g := {fn}; let f := g (v₀ := T); f 0"
+    yield from (
+        "(fun (xs : List Charge) => xs.headD) charges T",
+        "(fun (xs : List Charge) => xs.headD) charges <| T",
+        "(fun (xs : Array Charge) => xs.getD) stack (v₀ := T) (i := 0)",
+        "(fun f => let y := T; f y) charges.headD",
+        "(fun f => convert (f U)) receipts.headD",
+        "(fun (f : Receipt → Receipt) => convert (f U)) receipts.headD",
+        "U |> (fun x => convert (show Receipt from x))",
+        "(fun x => charges.headD x) <| (id T)",
+        "charges.headD |> (fun f => f T)",
+        "(fun f => T |> f) (stack.getD 0)",
+        "(fun f => f T) <| (charges.map id).headD",
+        "let x := U; let id := convert; x |> (fun y => id y)",
+        "let x := T; (fun f => f x) <| defer charges",
+        "(contents 0 [T]).head!",
+        "let x := T; Array.getD (v₀ := x) stack 0",
+        "let x := T; @Array.getD Charge stack 0 x",
+        "let x := T; List.headD (fallback := x) charges",
+        "let x := T; namedSlots (left := x) 0 emptyReceipt",
+        "let x := U; namedSlots (right := x) 1 emptyBill",
+        "let x := U; let namedSlots := convert; namedSlots x",
+        "let x := U; let y := x; let x := emptyBill; convert y",
+        "let x := U; let f := receipts.headD; let receipts := charges; convert (f x)",
+        "let x := T; let ⟨a,p⟩ : Charge := x; ⟨a, p⟩",
+        "let x := T; match true with | true => x | false => emptyBill",
+    )
+
+
+def same_field():
+    yield from (
+        "(x : Charge)",
+        "show Charge from x",
+        "let y : Charge := x; y",
+        "(fun x => x) x",
+        "(fun (x : Charge) => x) x",
+        "if false then emptyBill else x",
+        "let t := [x]; t.head!",
+        "let t := #[x]; t[0]!",
+        "let y := x; charges.headD y",
+        "charges.headD (id x)",
+        "let f := (fun a => id a); f x",
+        "let f : Charge → Charge := id; f x",
+    )
+
+
+def opposite_fields():
+    yield from (
+        "convert (x : Receipt)",
+        "convert (show Receipt from x)",
+        "let y : Receipt := x; convert y",
+        "(fun y => convert y) x",
+        "(fun (y : Receipt) => convert y) x",
+        "let t := [x]; convert t.head!",
+        "let f := (fun a => convert a); f x",
+        "let f : Receipt → Charge := convert; f x",
+        "let f := fun (r : Receipt) => convert r; f x",
+        "let x := x; convert x",
+    )
+
+
+def selections():
+    yield from (
+        "[T].head?.getD emptyBill",
+        "[T].toArray[0]?.getD emptyBill",
+        "(noneLeft.getD #[T])[0]!",
+        "let xs := [T]; xs.headD emptyBill",
+        "let xs := [T]; xs.getD 0 emptyBill",
+        "let xs := [T]; xs.getLastD emptyBill",
+        "let xs := [T]; xs[0]?.getD emptyBill",
+        "let xs := #[T]; xs.reverse[0]?.getD emptyBill",
+        "let xs := [T]; List.headD xs emptyBill",
+        "let xs := [T]; (xs.head?).getD emptyBill",
+        "let xs := [T]; let ys := xs.reverse; ys.headD emptyBill",
+        "let xs := [T]; let y := xs.headD; y emptyBill",
+        "let xs := [U]; convert (xs.headD emptyReceipt)",
+        "let xs := #[T, T]; xs.getD 1 emptyBill",
+        "#[T, T].reverse[0]?.getD emptyBill",
+        "[T].toArray[0]?.getD T",
+        "let x := M; charges.headD x",
+        "let x := N; convert (receipts.headD x)",
+    )
+
+
+def mapped():
+    yield from (
+        "[T].map (id (α := Charge))",
+        "[T].map (@id Charge)",
+        "[T].reverse.map id",
+        "[T].filterMap verifyOne",
+        "[T].filterMap some",
+        "[T].flatMap List.singleton",
+        "[T].flatMap (fun v => [v])",
+        "[T].flatMap (fun v => [v,v])",
+        "[U].filterMap recordOne",
+        "[U].flatMap (fun v => [convert v])",
+        "[M].filterMap (fun x => some x)",
+        "[N].map (fun x => let id := convert; id x)",
+        "[U].map (fun x => (fun y => convert y) <| x)",
+        "contents 0 [T]",
+        "let load := contents 0; load [T]",
+        "let load := drawers.getD; load 0 [T]",
+    )
+
+
+def forms():
+    for expr in (*calls(), *selections()):
+        yield expr, "Charge", ".amount"
+    for token, bodies in (("T", same_field()), ("U", opposite_fields())):
+        for body in bodies:
+            yield f"let x := {token}; {body}", "Charge", ".amount"
+            yield f"(fun x => {body}) {token}", "Charge", ".amount"
+            yield f"[{token}].map (fun x => {body})", "List Charge", ".head!.amount"
+    for expr in mapped():
+        yield expr, "List Charge", ".head!.amount"
+
+
+def delayed_getters(token, empty):
+    """The last argument can supply the record type for a literal inside a getter."""
+    for literal, method in (
+        (f"[{token}]", "headD"),
+        (f"#[{token}]", "getD 0"),
+        (f"(some {token})", "getD"),
+    ):
+        yield f"(let xs := {literal}; id (xs.map id)).{method} {empty}"
+        yield f"let xs := {literal}; (id xs).{method} {empty}"
+        yield f"{empty} |> {literal}.{method}"
+        yield f"let read := {literal}.{method}; read {empty}"
+        yield f"let read := {literal}.{method}; let get := read; {empty} |> get"
+        yield f"let xs := {literal}; xs.{method} <| {empty}"
+        yield f"let xs := {literal}; let ys := xs.map (fun a => a); ys.{method} {empty}"
+    yield f"([{token}].headD) <| {empty}"
+    yield f"#[{token}].getD 0 <| {empty}"
+    yield f"(#v[{token}].getD 0) <| {empty}"
+    yield f"(let xs := #v[{token}]; (xs.map (fun a => id a))).getD 0 {empty}"
+    yield f"let xs := (some {token}); xs.getD {empty}"
+    yield f"let xs := (some {token}); let ys := xs; ys.getD {empty}"
+    yield f"[{token}, {token}].reverse[0]?.getD {empty}"
+    yield f"#[{token}].reverse[0]?.getD {empty}"
+    yield f"{empty} |> (#[{token}].getD 0)"
+    yield f"let read := #[{token}].getD; let first := read 0; first {empty}"
+    yield f"let read := #[{token}].getD; {empty} |> read 0"
+    yield f"let xs := #v[{token}]; let first := xs.getD 0; first {empty}"
+    yield f"let xs := [some {token}]; xs.head!.getD {empty}"
+    yield f"let xs := #[some {token}]; xs[0]!.getD {empty}"
+    yield f"let f := #[{token}].getD (v₀ := {empty}); f 0"
+    yield f"let f := Array.getD (v₀ := {empty}) #[{token}]; f 0"
+    yield f"let f := #v[{token}].getD (default := {empty}); f 0"
+    yield f"let f := [{token}].getD; let g := f (fallback := {empty}); g 0"
+    yield f"let f := #[{token}].getD (i := 0); {empty} |> f"
+    yield f"let xs := [{token}]; let ys := xs; let xs := [0]; ys.headD {empty}"
+    yield f"let v := {token}; let xs := [v]; xs.headD {empty}"
+    yield f"let v := {token}; let xs := #[v]; xs.getD 0 {empty}"
+    yield f"let v := {token}; let xs := some v; xs.getD {empty}"
+
+
+def method_inputs():
+    """The selected value must keep its namespace after an unannotated declaration."""
+    for token, typ, empty in (("T", "Charge", "emptyBill"), ("U", "Receipt", "emptyReceipt")):
+        for method in ("xs.headD", "xs.getD 0", "xs[0]?.getD"):
+            yield f"let xs := [{token}]; {method} {empty}", typ
+        yield f"[{token}].head?.getD {empty}", typ
+        for expr in delayed_getters(token, empty):
+            yield expr, typ
+    yield "T |> (fun x => fromArray 0 x)", "Charge"
+    yield "T |> (fun x => defer charges x)", "Charge"
+    yield "U |> (fun x => ticketAt 0 x)", "Receipt"
+    yield "(fun f => f T) (stack.getD 0)", "Charge"
+    yield "let x := U; let f := receipts.headD; f x", "Receipt"
+    yield "let x := U; let id := convert; id x", "Charge"
+    yield (
+        "let some := fun (r : Receipt) => Option.some (convert r); let xs := some U; "
+        "xs.getD emptyBill",
+        "Charge",
+    )
+    yield "(fun x => charges.headD x) T", "Charge"
+    yield "let xs := [U]; convert xs.head!", "Charge"
+
+
+def expected_sites(lines, value):
+    if value not in (VALUE, SENSITIVE_VALUE):
+        return []
+    marker = "sorry" if value == VALUE else "IO.Process.output"
+    return [
+        (i, pos.start() + value.index(marker) + 1)
+        for i, line in enumerate(lines, 1)
+        for pos in re.finditer(re.escape(value), line)
+    ]
+
+
+def build(value, proof, checks=True):
+    slots = {
+        "T": f"⟨{value}, {proof}⟩",
+        "U": f"⟨{proof}, {value}⟩",
+        "M": f"⟨emptyBill.addFee {value} {proof}, {proof}⟩",
+        "N": f"⟨{proof}, emptyReceipt.addFee {proof} {value}⟩",
+    }
+    lines: list[str] = [*DEFINITIONS.splitlines()]
+    methods = {}
+    for i, (expr, typ, field) in enumerate(forms()):
+        name = f"charge{i}"
+        body = re.sub(r"\b[TUMN]\b", lambda match: slots[match[0]], expr)
+        lines.append(f"def {name} : {typ} := {body}")
+        if ".addFee" in body:
+            methods[name] = "Charge.addFee" if "emptyBill.addFee" in body else "Receipt.addFee"
+        if checks:
+            lines.append(f"#guard ({name}{field}) == 6")
+    for i, (expr, typ) in enumerate(method_inputs()):
+        body = re.sub(r"\b[TU]\b", lambda match: slots[match[0]], expr)
+        args = f"{value} {proof}" if typ == "Charge" else f"{proof} {value}"
+        lines.append(f"def selected{i} := {body}")
+        lines.append(f"def fee{i} := selected{i}.addFee {args}")
+        methods[f"fee{i}"] = typ + ".addFee"
+        if checks:
+            lines.append(f"#guard fee{i} == 12")
+    return "\n".join(lines) + "\n", expected_sites(lines, value), methods
+
+
+class RecordBinders(unittest.TestCase):
+    def inspect(self, read, value, proof, baseline=None):
+        text, expected, methods = build(value, proof, value != VALUE)
+        report = read(text, baseline)
+        links = references(report)
+        self.assertFalse(any("accountID" in row for row in links.values()))
+        for name, method in methods.items():
+            self.assertEqual([ref for ref in links[name] if ref.endswith(".addFee")], [method])
+        self.assertEqual(report["summary"]["uncertain_regions"], 0)
+        self.assertEqual(locations(report), expected if value == VALUE else [])
+        security = [(f["line"], f["column"]) for f in report["findings"] if f["rule"] == "SEC004"]
+        self.assertEqual(security, expected if value == SENSITIVE_VALUE else [])
+        self.assertEqual(gate(report, thresholds={"security": 100})["passed"], not security)
+        for form in ("json", "text", "html", "markdown", "sarif"):
+            self.assertNotIn("_privateEntry", render(report, form))
+        return report
+
+    def verify(self, read):
+        draft = self.inspect(read, VALUE, PROOF)
+        self.assertFalse(gate(draft, fail_on="error")["passed"])
+        fixed = self.inspect(read, "6", OK, draft)
+        self.assertTrue(gate(fixed, fail_on="error")["passed"])
+        self.assertEqual(
+            fixed["summary"]["checks"], len(list(forms())) + len(list(method_inputs()))
+        )
+        resolved = fixed["comparison"]["resolved_findings"]
+        self.assertEqual(sum(f["rule"] == "COR001" for f in resolved), len(locations(draft)))
+        hidden = self.inspect(read, "6", SENSITIVE_PROOF, fixed)
+        self.assertEqual(hidden["score"], fixed["score"])
+        self.assertEqual(references(hidden), references(fixed))
+        self.inspect(read, SENSITIVE_VALUE, OK, fixed)
+
+    def test_source(self):
+        self.verify(source)
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_lean(self):
+        self.verify(evaluate)

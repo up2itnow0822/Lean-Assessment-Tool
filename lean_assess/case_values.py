@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from .application_terms import atomic_arguments, atoms, data_result, lambda_call, placeholder
+from .application_terms import (
+    atomic_arguments,
+    atoms,
+    data_result,
+    operands,
+    placeholder,
+)
 from .case_fields import (
     _DATA,
     _FIELDS,
@@ -14,27 +20,34 @@ from .case_fields import (
     FAMILIES,
     _container,
     _introduce,
-    _sequence,
 )
 from .case_terms import Arm, alternatives, separate
 from .choice_values import common, cons_value, empty_owner, factory
 from .collection_types import transformed
 from .identifiers import canonical, components, first_component
 from .input_links import as_value
+from .lambda_applications import defaults_first, inferred_input, invoke, lambda_result
 from .local_terms import proof_value
 from .mapped_calls import returned_call
 from .mapped_wrappers import piped_method
 from .model import Token
 from .names import Declaration, Exports, TypeArguments
 from .operator_results import numeral, operator_result
-from .selected_values import accessor, after_select, apply_value, core_value, select
-from .sequence_literals import index_at, opener, receiver_end
+from .selected_values import (
+    accessor,
+    apply_value,
+    core_value,
+    indexed,
+    piped_getter,
+    select,
+)
+from .sequence_literals import receiver_end
 from .signature_terms import Call, annotated, application, tactic_result
 from .type_arguments import matched_operands, signature_of
 from .type_terms import local_binding, matching_pairs, ungroup
 from .typed_aliases import called_alias, dot_result
 from .value_constraints import ascribed, branch_type, branch_value, given_type, identity_type
-from .value_scope import ValueScope, literal_receiver
+from .value_scope import ValueScope
 
 
 def declared(
@@ -137,6 +150,10 @@ def subject(scope: ValueScope, env: Exports, tokens: list[Token], depth: int = 0
         return constrained(scope, env, tokens, declared(scope, typ, env), depth)
     if not term:
         return _UNKNOWN
+    # An anonymous constructor may reach a lookup through a local name.
+    # Leave its record type open until a surrounding collection constrains it.
+    if term[0].value == "⟨" and matching_pairs(term).get(0) == len(term) - 1:
+        return replace(_UNKNOWN, deferred_projection="constructor")
     return _value(scope, env, term, depth)
 
 
@@ -177,11 +194,13 @@ def _bound_result(
         name, head, typ, rhs, body = binding
         if not name or head:
             return _UNKNOWN
-        bound = (
-            declared(scope, typ, env)
-            if typ and not placeholder(typ)
-            else subject(scope, env, rhs, depth)
-        )
+        if typ and not placeholder(typ):
+            bound = declared(scope, typ, env)
+        else:
+            fn = lambda_result(
+                scope, env, rhs, _UNKNOWN, lambda local, t: subject(scope, local, t, depth)
+            )
+            bound = fn or subject(scope, env, rhs, depth)
         if bound.deferred_projection == "fallback":
             bound = replace(bound, deferred_projection=None)
         return subject(scope, env | {name: bound}, body, depth)
@@ -189,10 +208,9 @@ def _bound_result(
 
 
 def _apply(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> Declaration | None:
-    if term[0].value != "(":
-        return None
-    if fn := lambda_call(term, scope.notation.argument):
+    if fn := invoke(scope, term):
         params, body, rest = fn
+        earlier = defaults_first(scope, env, params, body)
         inner = dict(env)
         for name, typ, value in params:
             inner[name] = (
@@ -200,10 +218,16 @@ def _apply(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> De
                 if typ and not placeholder(typ)
                 else subject(scope, env, value, depth)
             )
+            if earlier:
+                inner[name] = inferred_input(inner[name])
         result = subject(scope, inner, body, depth)
+        if earlier and result.deferred_projection == "fallback":
+            result = replace(result, deferred_projection=None)
         if rest:
             return _called_value(scope, env, Call("", rest, False), result, depth)
         return result
+    if term[0].value != "(":
+        return None
     return _annotated_call(scope, env, term) or _grouped_call(scope, env, term, depth)
 
 
@@ -214,14 +238,14 @@ def _grouped_call(
     end = matching_pairs(term).get(0, len(term))
     if end + 1 >= len(term) or term[end + 1].value == ".":
         return None
-    args = atoms(term[end + 1 :])
+    args = operands(term[end + 1 :])
     if not args or not atomic_arguments(args):
         return None
     value = subject(scope, env, term[1:end], depth)
     call = Call("", args, False)
     if value.result_element_inputs or value.element_result:
         return transformed(scope, env, call, value)
-    if value.inputs and value.receiver_type:
+    if value.inputs and (value.receiver_type or value.deferred_projection == "constructor"):
         return _called_value(scope, env, call, value, depth)
     return None
 
@@ -232,7 +256,7 @@ def _annotated_call(scope: ValueScope, env: Exports, term: list[Token]) -> Decla
     end = matching_pairs(term).get(0, len(term))
     if end + 1 >= len(term) or not (typ := annotated(term[: end + 1])[1]):
         return None
-    args = atoms(term[end + 1 :])
+    args = operands(term[end + 1 :])
     fn = declared(scope, typ, env)
     return (
         called_alias(scope, fn, Call("", args, False))
@@ -305,7 +329,7 @@ def _prefix(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> D
     name = canonical(term[offset].value)
     if "." not in name:
         return None
-    call = Call(name, atoms(term[offset + 1 :]), bool(offset))
+    call = Call(name, operands(term[offset + 1 :]), bool(offset))
     return accessor(scope, env, call, lambda t: subject(scope, env, t, depth + 1))
 
 
@@ -315,7 +339,7 @@ def _arguments(section: list[Token]) -> list[list[Token]]:
         fn := application(section)
     ):
         return fn.args
-    return atoms(section[1:])
+    return operands(section[1:])
 
 
 def _suffix(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> Declaration | None:
@@ -344,39 +368,6 @@ def _suffix(scope: ValueScope, env: Exports, term: list[Token], depth: int) -> D
     return None if item is _UNKNOWN else item
 
 
-def _indexed(
-    scope: ValueScope, env: Exports, term: list[Token], pairs: dict[int, int], depth: int
-) -> Declaration | None:
-    first = opener(term)
-    end = pairs.get(first, first) + 1
-    if end < len(term) and not index_at(term, pairs, end):
-        return None
-    if term[first].value == "[" and first in pairs:
-        literal = literal_receiver(scope, term[:end])
-        if not literal:
-            return None
-        item = separate(term[first + 1 : end - 1])[0]
-        member = subject(scope, env, item, depth + 1)
-        value = _container(literal.receiver_type.removeprefix("_root_."), [member])
-        if end == len(term):
-            return value
-    elif end < len(term):
-        value = subject(scope, env, term[:end], depth + 1)
-    else:
-        return None
-    value = core_value(scope, value)
-    if value.receiver_type.removeprefix("_root_.") not in {"List", "Array", "Vector", "Subarray"}:
-        return None
-    return _after_index(scope, value, term[pairs[end] + 1 :])
-
-
-def _after_index(scope: ValueScope, owner: Declaration, rest: list[Token]) -> Declaration | None:
-    """In xs[i]! n the marker selects the element and n applies to that result."""
-    marker = rest[0].value if rest and rest[0].value in {"!", "?"} else ""
-    args = atoms(rest[1:] if marker else rest)
-    return after_select(scope, _sequence(owner, marker), args)
-
-
 def projected(
     scope: ValueScope, env: Exports, term: list[Token], depth: int = 0
 ) -> Declaration | None:
@@ -386,7 +377,13 @@ def projected(
     if len(term) == 1:
         return _suffix(scope, env, term, depth) if "." in term[0].value else None
     pairs = matching_pairs(term)
-    if any(t.value == "[" for t in term) and (result := _indexed(scope, env, term, pairs, depth)):
+
+    def resolve(part: list[Token]) -> Declaration:
+        return subject(scope, env, part, depth + 1)
+
+    if value := piped_getter(scope, env, term, pairs, resolve):
+        return value
+    if result := indexed(scope, term, pairs, resolve):
         return result
     if pipe := piped_method(scope, term, pairs):
         return _chain(scope, env, term[:pipe] + term[pipe + 1 :], pipe, depth)

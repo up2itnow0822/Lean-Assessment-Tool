@@ -430,6 +430,7 @@ class Nested:
         self._callbacks(bindings, typ)
         if args:
             args.supplied(self.field_targets)
+            args.list_arguments(self.data)
         self.initial = merge_spans(self.spans)
         if delayed and args:
             Delayed(

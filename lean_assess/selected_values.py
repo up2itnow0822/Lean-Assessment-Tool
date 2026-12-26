@@ -5,8 +5,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import replace
 
-from .application_terms import Call, atomic_arguments
-from .case_fields import _FIELDS, _UNKNOWN, _element, _field
+from .application_terms import Call, atomic_arguments, operands, outer_pipes
+from .case_fields import _FIELDS, _UNKNOWN, _container, _element, _field, _sequence
+from .case_terms import separate
 from .collection_types import transformed
 from .library import LIBRARY
 from .mapped_calls import apply_inputs
@@ -14,11 +15,12 @@ from .mapped_wrappers import available
 from .model import Token
 from .names import Arity, Declaration, Exports, Shape, member_owners
 from .operand_types import Application, layouts, match_layout
+from .sequence_literals import index_at, index_base, indices, opener
 from .type_arguments import matched_operands, signature_of
 from .type_terms import CONTAINERS, ungroup
 from .typed_aliases import called_alias, method_value
 from .value_constraints import explicit_alias, related
-from .value_scope import ValueScope, complete_application
+from .value_scope import ValueScope, complete_application, literal_receiver
 
 Reader = Callable[[list[Token]], Declaration]
 
@@ -62,7 +64,7 @@ def _pending(
     """A grouped or saved getter may receive its nonempty proof or index later."""
     fn = LIBRARY.declarations.get(name)
     field, layout = _element_layout(scope, field)
-    if not field.inputs and not field.receiver_type:
+    if not field.inputs and not field.receiver_type and field.deferred_projection != "constructor":
         return None
     if not fn or not fn.inputs or max(missing) >= len(fn.inputs):
         return None
@@ -82,6 +84,14 @@ def _pending(
     return replace(field, inputs=before + field.inputs, arity=Arity(len(before), len(before)))
 
 
+def _record_default(scope: ValueScope, field: Declaration, given: Declaration) -> Declaration:
+    if given.predicate or given.arity and given.arity.total:
+        return field
+    if scope._head(given.receiver_type, None).shape:
+        return replace(given, data_result=True, deferred_projection="fallback")
+    return field
+
+
 def _default(
     scope: ValueScope, field: Declaration, value: list[Token], resolve: Reader
 ) -> Declaration:
@@ -92,7 +102,15 @@ def _default(
     given = resolve(value)
     if not given.receiver_type or given.witness or given.inputs != field.inputs:
         return field
-    if not field.inputs and not related(scope, field.receiver_type, given.receiver_type):
+    if field.deferred_projection == "constructor":
+        # The anonymous record has no independent namespace. A known
+        # record default can supply it, just as an annotation would.
+        return _record_default(scope, field, given)
+    if (
+        not field.inputs
+        and field.receiver_type != given.receiver_type
+        and not related(scope, field.receiver_type, given.receiver_type)
+    ):
         return field
     return replace(given, deferred_projection=given.deferred_projection or "fallback")
 
@@ -128,7 +146,9 @@ def finish_selection(
     return None
 
 
-def _partial(decl: Declaration, call: Call) -> Declaration | None:
+def _partial(
+    scope: ValueScope, decl: Declaration, call: Call, resolve: Reader
+) -> Declaration | None:
     """Bind a saved getter's earlier inputs without losing its fallback layout."""
     if not decl.data_result or not decl.arity or not 0 < len(call.args) < decl.arity.required:
         return None
@@ -139,9 +159,12 @@ def _partial(decl: Declaration, call: Call) -> Declaration | None:
     before = apply_inputs(slots, call)
     if len(before) + len(call.args) != count:
         return None
-    return replace(
-        decl, inputs=before + decl.inputs[count:], arity=decl.arity.applied(len(call.args))
-    )
+    # Named arguments can supply the fallback before the index.
+    field = replace(decl, inputs=decl.inputs[count:], arity=None)
+    for slot, term in matched_operands(slots, call.args, call.explicit):
+        if slot.element_default:
+            field = _default(scope, field, term, resolve)
+    return replace(field, inputs=before + field.inputs, arity=decl.arity.applied(len(call.args)))
 
 
 def _complete(decl: Declaration, call: Call) -> bool:
@@ -163,7 +186,7 @@ def apply_value(
 ) -> Declaration:
     if decl.deferred_projection and (value := finish_selection(scope, decl, call, resolve)):
         return value
-    if reduced := _partial(decl, call):
+    if reduced := _partial(scope, decl, call, resolve):
         return reduced
     if result := called_alias(scope, decl, call):
         return result
@@ -187,9 +210,10 @@ def _element_result(
     if written := explicit_alias(scope, env, args.result_type(layouts()[name])):
         value = replace(value, components=(written,))
     field = _field(value, name.rpartition(".")[2])
+    selected = _fallback(scope, name, args, field, resolve)
     if args.missing:
-        return None if args.rest else _pending(scope, name, field, args.missing)
-    return after_select(scope, _fallback(scope, name, args, field, resolve), args.rest)
+        return None if args.rest else _pending(scope, name, selected, args.missing)
+    return after_select(scope, selected, args.rest)
 
 
 def _plain_field(scope: ValueScope, call: Call, resolve: Reader) -> Declaration | None:
@@ -291,3 +315,67 @@ def _last(
         args = match_layout(layouts()[key], Call(key, arguments, False), [])
         return _element_result(scope, env, receiver, key, args, resolve) if args else None
     return after_select(scope, _field(value, path), arguments)
+
+
+def indexed(
+    scope: ValueScope, term: list[Token], pairs: dict[int, int], resolve: Reader
+) -> Declaration | None:
+    first = opener(term)
+    start = pairs.get(first, first) + 1
+    end = index_base(term, pairs, start)
+    if end < len(term) and not index_at(term, pairs, end):
+        return None
+    if end == start and term[first].value == "[" and first in pairs:
+        literal = literal_receiver(scope, term[:end])
+        if not literal:
+            return None
+        item = separate(term[first + 1 : end - 1])[0]
+        member = resolve(item)
+        value = _container(literal.receiver_type.removeprefix("_root_."), [member])
+        if end == len(term):
+            return value
+    elif end < len(term):
+        value = resolve(term[:end])
+    else:
+        return None
+    return _after_indices(scope, value, term, pairs, end)
+
+
+def _after_indices(
+    scope: ValueScope, value: Declaration, term: list[Token], pairs: dict[int, int], end: int
+) -> Declaration | None:
+    """In xs[i]![j] n only n is an argument to the selected element."""
+    for stop, marker in indices(term, pairs, end):
+        end = stop
+        value = core_value(scope, value)
+        if value.receiver_type.removeprefix("_root_.") not in {
+            "List",
+            "Array",
+            "Vector",
+            "Subarray",
+        }:
+            return None
+        value = _sequence(value, marker)
+    return after_select(scope, value, operands(term[end:]))
+
+
+def piped_getter(
+    scope: ValueScope, env: Exports, term: list[Token], pairs: dict[int, int], resolve: Reader
+) -> Declaration | None:
+    """Read the lookup before the pipe supplies the final operand in either order."""
+    if not any(t.value in {"|>", "<|", "$"} for t in term):
+        return None
+    index, reverse = outer_pipes(term, pairs)
+    if 0 < reverse < len(term) - 1:
+        target, arg = term[:reverse], term[reverse + 1 :]
+        index = reverse
+    elif 0 < index < len(term) - 1 and reverse == len(term) and term[index + 1].value != ".":
+        target, arg = term[index + 1 :], term[:index]
+    else:
+        return None
+    if scope.notation.defines(term[index].value) or scope.notation.defines("|"):
+        return None
+    getter = resolve(target)
+    if not getter.data_result or not getter.inputs or not getter.arity:
+        return None
+    return apply_value(scope, env, Call("", [arg], False), getter, resolve)

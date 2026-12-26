@@ -1,5 +1,7 @@
 """Single-token prefixes of the three standard bracketed sequence literals."""
 
+from collections.abc import Iterator
+
 from .model import Token
 
 PREFIXES = {"#": "Array", "#v": "Vector"}
@@ -34,12 +36,41 @@ def index_at(tokens: list[Token], pairs: dict[int, int], i: int) -> bool:
     )
 
 
-def receiver_end(term: list[Token], pairs: dict[int, int]) -> int:
-    """An index or its optional marker belongs to the receiver of the next dot."""
-    first = opener(term)
-    end = pairs.get(first, first) + 1
-    if index_at(term, pairs, end):
+def indices(term: list[Token], pairs: dict[int, int], end: int) -> Iterator[tuple[int, str]]:
+    """Each adjacent index has its own optional marker, as in bins[i]![j]?."""
+    while index_at(term, pairs, end):
         end = pairs[end] + 1
-        if end < len(term) and term[end].value in {"!", "?"}:
+        marker = ""
+        if (
+            end < len(term)
+            and term[end - 1].end == term[end].start
+            and term[end].value in {"!", "?"}
+        ):
+            marker = term[end].value
             end += 1
+        yield end, marker
+
+
+def index_base(term: list[Token], pairs: dict[int, int], start: int) -> int:
+    """Find the receiver of the last index group, as in rows[i].reverse[j]?."""
+    selected = end = start
+    while end < len(term):
+        if index_at(term, pairs, end):
+            selected = end
+            for stop, _ in indices(term, pairs, end):
+                end = stop
+        if end + 1 >= len(term) or term[end].value != ".":
+            break
+        if term[end + 1].kind not in {"ident", "number"}:
+            break
+        end += 2
+    return selected
+
+
+def receiver_end(term: list[Token], pairs: dict[int, int]) -> int:
+    """All indices belong to the receiver of the next dot."""
+    first = opener(term)
+    end = index_base(term, pairs, pairs.get(first, first) + 1)
+    for stop, _ in indices(term, pairs, end):
+        end = stop
     return end

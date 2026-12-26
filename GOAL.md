@@ -1341,3 +1341,31 @@ intermediate candidates, the review findings and the regression studies.
   Lean confirmed an additional proof in `BitVec.extractAndExtendAux`.
   Recheck the full corpus, package, independent reviews and protected
   checks on the new revision before considering a merge.
+- Held `85795d2` after the code and security reviews. A program
+  with eight missing inputs passed while changing only the proofs
+  failed the same gate. A separate comparison found 140 security
+  warnings in proofs across 130 declarations. Neither result was
+  acceptable. The trusted reader located the real program inputs.
+- Preserved adjacent indices and tracked the order in which a type,
+  an argument and a fallback constrain the method. Checked 8,798
+  expressions and calls against Lean-derived labels, including 1,599
+  combinations of indices, grouped calls and pipes. Also verified 241
+  fare calculations and 282 record examples with both readers.
+- Replayed the reviewers' 43 original files with a development wheel.
+  Each reader found 1,086 missing program inputs, 551 process API
+  references in data and 2,310 labeled method links. Checked the gate,
+  locations, proof controls and 215 exports per reader. They agreed
+  on all 3,178 checks. The [unit exercise](docs/function-inputs.md#why-can-the-same-lookup-produce-a-different-bill)
+  shows why two identical counts lead to different bills. All 40
+  exports distinguish source review from trusted execution.
+- Tested 678 more calculations using lists, arrays, options and
+  vectors. Lean accepted all 678 repaired totals. The source reader
+  identified all 1,446 missing amounts and all 1,446 corresponding
+  process API references in data. It reported none of the matching
+  proof references. The cases include a converter named `some`
+  and defaults supplied by name before an index.
+- Checked 24 calls with two proofs between an indexed value and a
+  fee. Both readers found every missing fee, including those in
+  list literals. Editing the proofs preserved scores and direct
+  references. Lean confirmed both excluded proofs on the `p.copy`
+  line in the module example `EqnOptWalk.drop`.

@@ -127,7 +127,8 @@ class Declaration:
     # A callback's dot projection can wait for an expected type. A fallback
     # fixes it at a local binding. A declaration closes both kinds of delay.
     # A mapper parameter can be inferred after a concrete branch of its body.
-    deferred_projection: Literal["method", "fallback", "parameter"] | None = None
+    # An anonymous constructor needs a concrete element type before field selection.
+    deferred_projection: Literal["method", "fallback", "parameter", "constructor"] | None = None
     # Inputs of a returned item, such as Rate in a function returning Option Rate.
     result_element_inputs: Parameters = ()
     # A pattern may select a field containing evidence or data. A collection

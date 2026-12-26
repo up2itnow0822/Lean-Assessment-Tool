@@ -8,10 +8,9 @@ from .application_terms import application, atomic_arguments, data_result
 from .case_fields import _FIELDS
 from .case_values import subject
 from .identifiers import canonical, first_component
-from .input_roles import explicit_inputs
+from .lambda_applications import lambda_result, pending_result, resolved_value
 from .model import Token
 from .names import Arity, Declaration, Exports, Parameters
-from .specialization import arity, callback_parts
 from .type_ascriptions import ascribed_domain
 from .type_terms import matching_pairs, ungroup
 from .typed_aliases import alias_signature
@@ -36,7 +35,7 @@ def _selection(rhs: list[Token]) -> bool:
 def _projection(rhs: list[Token]) -> bool:
     # A single identifier may cover the entire chain, including a later method.
     return any(
-        t.value == "["
+        t.value in {"[", "|>"}
         or t.kind == "ident"
         and not _GETTERS.isdisjoint(t.value.split("."))
         or t.value in {"1", "2"}
@@ -90,7 +89,7 @@ def _getter(
         return replace(
             decl, inputs=entry.inputs, arity=entry.arity, receiver_type=entry.receiver_type
         )
-    if not _pending_result(scope, entry):
+    if not pending_result(scope, entry):
         return decl
     return replace(
         decl,
@@ -101,20 +100,6 @@ def _getter(
         deferred_projection=entry.deferred_projection,
         value_shape=entry.value_shape or decl.value_shape,
         components=entry.components or decl.components,
-    )
-
-
-def _pending_result(scope: ValueScope, entry: Declaration) -> bool:
-    if not entry.arity or not entry.arity.total or not entry.data_result or not entry.receiver_type:
-        return False
-    if entry.witness or entry.predicate or entry.data_family:
-        return False
-    owner = scope._head(entry.receiver_type, None)
-    if not owner.function_domain and not owner.data_family:
-        return False
-    return (
-        len(entry.inputs) >= entry.arity.total
-        and entry.inputs[entry.arity.total :] == owner.function_domain
     )
 
 
@@ -142,38 +127,6 @@ def with_parameters(scope: ValueScope, decl: Declaration, slots: Parameters) -> 
     return replace(decl, inputs=slots)
 
 
-def _lambda(
-    scope: ValueScope, env: Exports, term: list[Token], decl: Declaration
-) -> Declaration | None:
-    """A typed lambda can return a function with a different method namespace."""
-    if not 1 <= len(term) <= 96 or term[0].value not in {"fun", "λ", "("}:
-        return None
-    if not (parts := callback_parts(ungroup(term))):
-        return None
-    head, body = parts
-    if not (context := explicit_inputs(scope, head, env)):
-        return None
-    slots, local = context
-    result = subject(scope, local, body)
-    if not slots:
-        return None
-    bound = arity(head, [])
-    if result.arity and _pending_result(scope, result):
-        bound = bound.followed_by(result.arity)
-        slots += result.inputs[: result.arity.total]
-    elif not _resolved(scope, result):
-        return None
-    return replace(
-        decl,
-        receiver_type=result.receiver_type,
-        arity=bound,
-        inputs=slots,
-        data_result=True,
-        components=result.components,
-        value_shape=result.value_shape,
-    )
-
-
 def _record_alias(entry: Declaration, rhs: list[Token]) -> bool:
     """A simple function alias keeps the record layout of each written parameter."""
     if entry.witness or entry.predicate or entry.data_family or entry.data_result:
@@ -188,14 +141,16 @@ def saved_element(
     """A file-level selection needs the same method namespace as a local let."""
     if decl.witness or decl.predicate or decl.data_family:
         return decl
-    if result := _lambda(scope, env, rhs, decl):
+    if result := lambda_result(
+        scope, env, rhs, decl, lambda local, body: subject(scope, local, body)
+    ):
         return result
     if not _selection(rhs) and not _named_call(scope, env, rhs):
         return _result_layout(scope, env, rhs, decl)
     entry = subject(scope, env, rhs)
     if entry.arity and entry.arity.total:
         return _getter(scope, entry, decl, rhs)
-    if not _resolved(scope, entry):
+    if not resolved_value(scope, entry):
         return decl
     return replace(
         decl,
@@ -206,18 +161,6 @@ def saved_element(
         components=entry.components or decl.components,
         value_shape=entry.value_shape or decl.value_shape,
     )
-
-
-def _resolved(scope: ValueScope, entry: Declaration) -> bool:
-    """Only retain an actual value with no parameters left ahead of its result."""
-    if not entry.receiver_type:
-        return False
-    if entry.witness or entry.predicate or entry.data_family:
-        return False
-    nominal = scope._head(entry.receiver_type, None)
-    if entry.inputs:
-        return nominal.function_domain == entry.inputs
-    return entry.data_result or nominal.data_family
 
 
 def _result_layout(

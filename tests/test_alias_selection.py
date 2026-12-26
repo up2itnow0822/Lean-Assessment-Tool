@@ -71,6 +71,8 @@ def distance : Kilometres := lengthInMiles
 def trips : List Miles := [lengthInMiles]
 def adjust (n : Miles) := n.adjust
 def measured (n : Nat) : Miles := n
+def bins : Array (List Miles) := #[trips]
+def records : List (List City) := [rates]
 """
 METHODS = {"City.quote", "Coast.quote", "Voucher.quote", "Miles.quote", "Kilometres.quote"}
 DATA_FIRST = {"Coast", "Kilometres"}
@@ -251,9 +253,69 @@ def distances():
         yield expr, "Kilometres"
 
 
+def selections():
+    # The optional index waits for a fallback. A call on the known list,
+    # or a completed application with its own type, has already selected it.
+    for expr in (
+        "trips.head?.getD distance",
+        "((id lengthInMiles : Miles) : Kilometres)",
+        "((List.headD [lengthInMiles]) lengthInMiles : Kilometres)",
+        "((let x := lengthInMiles; x) : Kilometres)",
+        "measured trips[0]",
+        "measured [distance][0]!",
+        "bins[0][0]",
+        "bins[0]![0]!",
+        "id bins[0][0]",
+        "(distance |> (List.getD trips 0) : Kilometres)",
+        "(distance |> (trips |> List.headD) : Kilometres)",
+        "((fun xs => List.headD xs lengthInMiles) [distance] : Kilometres)",
+        "(trips |> (fun (xs : List Miles) => xs.headD lengthInMiles) : Kilometres)",
+    ):
+        yield expr, "Miles"
+    for expr in (
+        "trips[0]?.getD distance",
+        "(trips[0]?).getD distance",
+        "bins[0][0]?.getD distance",
+        "(List.headD [lengthInMiles] lengthInMiles : Kilometres)",
+        "((let x := lengthInMiles; id x) : Kilometres)",
+        "(trips |> List.headD (fallback := lengthInMiles) : Kilometres)",
+        "(trips |> (fun xs => xs.headD lengthInMiles) : Kilometres)",
+        "((fun xs => xs.headD lengthInMiles) <| trips : Kilometres)",
+    ):
+        yield expr, "Kilometres"
+
+
+def converter_calls():
+    for expr in (
+        "base |> rates.headD",
+        "base |> (offers.getD 0)",
+        "base |> (rates.map (·.change)).headD",
+        "id records[0][0]",
+        "records[0]![0]",
+        "let fn := rates.getD 0; outlying |> fn",
+        "(rates.map (fun (x : City) => x |> (fun y => y.change))).headD base",
+        "(rates.map (fun x => (fun y => y.change) <| x)).headD base",
+    ):
+        yield expr, "City"
+    for converter in (
+        "let f := City.change; f x",
+        "let f := City.change; let g := f; g x",
+        "let f := City.change; x |> f",
+        "let f : City → Coast := City.change; f x",
+        "let f := fun (y : City) => y.change; f x",
+        "let f := @id Coast; f x",
+        "x |> (fun (y : City) => y.change)",
+    ):
+        table = f"(rates.map (fun x => {converter}))"
+        yield f"{table}.headD base", "Coast"
+        yield f"{table}[0]!", "Coast"
+    yield "outlying |> (rates.map (·.change)).headD", "Coast"
+    yield "records[0][0]?.getD outlying", "Coast"
+
+
 def cases():
     yield from vouchers()
-    for expr, owner in (*aliases(), *distances()):
+    for expr, owner in (*aliases(), *distances(), *selections(), *converter_calls()):
         yield expr, "rate.quote ARG", owner
     yield from helper_calls()
     for expr, owner in (*ascriptions(), *mapped_rates()):

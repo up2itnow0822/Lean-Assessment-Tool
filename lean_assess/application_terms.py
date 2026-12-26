@@ -47,6 +47,12 @@ def _boundaries(term: list[Token], outer: list[int]) -> tuple[int, int, int]:
     return trailing, left, right
 
 
+def outer_pipes(term: list[Token], pairs: dict[int, int]) -> tuple[int, int]:
+    """Find the forward and reverse pipes of this call, outside all grouped operands."""
+    _, left, right = _boundaries(term, group_indices(term, pairs, 0, len(term)))
+    return right, left
+
+
 def _explicit_operands(args: list[list[Token]]) -> list[list[Token]]:
     result = []
     start = 2 if args[0][0].value == "@" else 1
@@ -61,12 +67,41 @@ def _explicit_operands(args: list[list[Token]]) -> list[list[Token]]:
     return result
 
 
+def _joins(previous: list[Token], part: list[Token]) -> bool:
+    """An adjacent index, marker or field selector belongs to the same operand."""
+    end = previous[-1]
+    current = part[0]
+    if end.end != current.start:
+        return False
+    if current.value == "[":
+        return end.kind != "symbol" or end.value in {")", "]", "!", "?", "⟩", "}"}
+    if current.value in {"!", "?"}:
+        return end.value == "]"
+    if current.value == ".":
+        return end.value in {")", "]", "!", "?", "⟩", "}"}
+    return end.value == "." and len(previous) > 1 and current.kind in {"ident", "number"}
+
+
+def operands(term: list[Token], *, head: bool = False) -> list[list[Token]]:
+    """Read a[0]? as one argument while keeping a [0] as two separate ones."""
+    parts = atoms(term)
+    if len(parts) < 2 or not any(p[0].value in {"[", "."} for p in parts[1:]):
+        return parts
+    result: list[list[Token]] = []
+    for part in parts:
+        if len(result) > int(head) and _joins(result[-1], part):
+            result[-1].extend(part)
+        else:
+            result.append(part)
+    return result
+
+
 def application_groups(term: list[Token], outer: list[int]) -> list[list[Token]]:
     """Split off the two low-precedence pipes, respecting Lean's associativity."""
     trailing, left, right = _boundaries(term, outer)
     if right == 0 or right + 1 >= left or left == len(term) - 1:
         return []
-    args = atoms(term[right + 1 : min(left, trailing)])
+    args = operands(term[right + 1 : min(left, trailing)], head=True)
     # A non-leading @ applies to its own operand (some @f). It does
     # not supply an extra positional argument to the outer call.
     if any(len(a) == 1 and a[0].value == "@" for a in args[1:]):
@@ -189,7 +224,7 @@ def placeholder(typ: list[Token]) -> bool:
 def _arguments(
     values: list[Token], count: int, notation: Callable[[list[Token]], bool]
 ) -> list[list[Token]]:
-    args = atoms(values)
+    args = operands(values)
     if count == 1 and len(args) > 1 and notation(values):
         return [values]
     if len(args) < count:

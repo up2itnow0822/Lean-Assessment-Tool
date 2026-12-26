@@ -207,6 +207,56 @@ receiver types can leave inputs unresolved. An unknown argument may
 still contribute to a finding. An ambiguous nested `by` block may be
 excluded. Check the ranges before acting on a grade.
 
+### Why can the same lookup produce a different bill?
+
+A shipping program stores three boxes, with twelve pieces per box.
+Someone changes how it looks up a quantity. The number stays the same
+but the bill falls from 252 to 21. Use **Programs** to see which
+`price` method each calculation calls.
+
+Save this as `Units.lean`.
+
+```lean
+abbrev Pieces := Nat
+abbrev Boxes := Nat
+def Pieces.price (n : Pieces) (_ok : True) (unit : Nat) := n * unit
+def Boxes.price (n : Boxes) (unit : Nat) (_ok : True) := 12 * n * unit
+def spare : Pieces := 3
+def stock : List Boxes := [3]
+
+def indexed := stock[0]?.getD spare
+def firstBox := stock.head?.getD spare
+def byIndex := indexed.price True.intro 7
+def byHead := firstBox.price 7 True.intro
+#guard byIndex == 21
+#guard byHead == 252
+```
+
+Run `lean-assess scan Units.lean --fail-on error --bundle units`.
+In `units/report.html`, open **Programs** and find `byIndex`.
+Follow **Uses** to `Pieces.price`. Compare `byHead`, which uses
+`Boxes.price`. In the first lookup, Lean can still infer the element
+type from `spare`. In the second, `stock.head?` already has type
+`Option Boxes`. Both lookups find an entry. Even so, the fallback
+type can affect the bill.
+
+Try replacing **both** `True.intro` and `7` in each call with
+`(by exact sorry)`. Scan with `--bundle draft`. The two missing
+prices should appear on lines 10 and 11, in opposite argument
+positions. Restore the two sevens. Scan with
+`--baseline draft/report.json --bundle repaired` to check that
+both errors clear even with unfinished proofs. If you also try the
+draft in trusted mode, expect two additional **COR011** findings
+because Lean cannot evaluate either check with a missing price.
+Those clear when the prices return.
+
+After restoring the proofs, run `lean Units.lean` on this trusted
+example. Change the first expected price to 252. The command
+`lean-assess scan Units.lean --trusted-lean --fail-on error` now
+reports **COR011** at line 12. Source review counts the checks and
+leaves their execution to Lean. In a shipping system, use distinct
+structures for different units so the type checker can reject a mix-up.
+
 ### How often does source review identify the proof inputs?
 
 For one bounded experiment, the

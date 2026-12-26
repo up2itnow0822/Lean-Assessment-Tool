@@ -427,6 +427,9 @@ checks both totals. Three pieces at seven each cost 21. Three boxes
 hold 36 pieces and cost 252. If mixing up these units is a risk in
 your own code, give them distinct structure types.
 
+[Compare two ways to look up the quantity](function-inputs.md#why-can-the-same-lookup-produce-a-different-bill)
+to see how the choice of method can change even when the number stays the same.
+
 #### When does a declaration count as a proof?
 
 An unparenthesized lambda used as a predicate argument, for example in a

@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .application_terms import applied_lambda, piped_lambda, placeholder
-from .collection_types import callable_elements, collection_alias, collection_value
+from .collection_elements import callable_elements, collection_alias
+from .collection_types import collection_value
 from .constructor_types import type_abbreviation
 from .cslib_syntax import judgment
 from .domain_names import DOMAIN_LIMIT, shadows_type

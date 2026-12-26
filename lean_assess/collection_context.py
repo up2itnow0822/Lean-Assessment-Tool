@@ -4,122 +4,90 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from .application_terms import applied_lambda, placeholder
+from .application_terms import placeholder
+from .case_values import subject
+from .collection_operands import LayoutReader, local_inputs
 from .constructor_types import input_shape
-from .identifiers import canonical, components, first_component
-from .mapped_wrappers import available
+from .identifiers import canonical
+from .lambda_applications import invoke
+from .mapped_wrappers import unwrapped
 from .model import Token
-from .names import Exports, FieldType, Shape
-from .operand_types import Pattern, Signature, layouts
+from .names import Declaration, Exports, FieldType, Shape
 from .prop_types import PropNames
-from .record_bindings import binding_source, named
+from .record_bindings import binding_source, function, invocation_inputs, named
+from .record_calls import supplied_to
+from .record_sequences import SequenceSelection
 from .sequence_literals import index_at, opener
-from .type_terms import Binding, group_indices, local_binding, matching_pairs
+from .type_terms import Binding, group_indices, local_binding, matching_pairs, ungroup
 from .value_scope import literal_receiver
 
 Target = tuple[list[Token], FieldType]
 
 
-def _index(scope: PropNames, term: list[Token], pos: int, shape: Shape) -> FieldType:
-    """Only a complete index applies the result layout to the literal's elements."""
-    if scope.competing("instance GetElem") or scope.operator_override("["):
-        return ""
-    pairs = matching_pairs(term)
-    if not index_at(term, pairs, pos):
-        return ""
-    end = pairs[pos] + 1
-    if end == len(term):
-        return shape
-    if end + 1 != len(term) or term[end - 1].end != term[end].start:
-        return ""
-    return _marker(scope, term[end].value, shape)
-
-
-def _marker(scope: PropNames, marker: str, shape: Shape) -> FieldType:
-    if marker == "!":
-        return shape
-    if marker != "?" or scope.competing("instance GetElem?"):
-        return ""
-    return shape.sequence[1] if shape.sequence and shape.sequence[0] == "Option" else ""
-
-
-def _unary_element(sig: Signature, owner: str) -> int | None:
-    """Read the element variable of an operation that takes just its receiver."""
-    inputs = [slot.typ for slot in sig.slots if not slot.implicit and not slot.default]
-    if len(inputs) != 1 or not isinstance(receiver := inputs[0], Pattern):
-        return None
-    if receiver.owner != owner or len(receiver.args) != 1:
-        return None
-    return receiver.args[0] if isinstance(receiver.args[0], int) else None
-
-
-def _converted(scope: PropNames, env: Exports, owner: str, path: str) -> str | None:
-    """A unary projection can preserve the element type or select the element itself."""
-    for label in components(path):
-        key = owner + "." + label
-        sig = layouts().get(key)
-        if not owner or not sig or not available(scope, env, "_root_." + key):
-            return None
-        if (element := _unary_element(sig, owner)) is None:
-            return None
-        if sig.result == element:
-            owner = ""
-        elif isinstance(sig.result, Pattern) and sig.result.args == (element,):
-            owner = sig.result.owner
-        else:
-            return None
-    return owner
-
-
-def _selected(
-    scope: PropNames, term: list[Token], pos: int, owner: str | None, shape: Shape
-) -> FieldType:
-    """An empty owner means a getter has already selected the element."""
-    if owner is None:
-        return ""
-    if pos < len(term):
-        return _index(scope, term, pos, shape) if owner in {"List", "Array", "Vector"} else ""
-    if not owner:
-        return shape
-    return shape.sequence[1] if shape.sequence and shape.sequence[0] == owner else ""
-
-
-def _literal(scope: PropNames, env: Exports, term: list[Token], shape: Shape) -> Target | None:
+def _receiver(
+    scope: PropNames, env: Exports, term: list[Token], pairs: dict[int, int]
+) -> tuple[int, str] | None:
     start = opener(term)
-    if term[start].value != "[":
+    pos = pairs.get(start, len(term)) + 1
+    if pos >= len(term):
         return None
-    pos = matching_pairs(term).get(start, len(term)) + 1
-    if pos >= len(term) or not (value := literal_receiver(scope, term[:pos])):
-        return None
-    name = value.receiver_type.removeprefix("_root_.")
-    if pos + 1 < len(term) and term[pos].value == "." and term[pos + 1].kind == "ident":
-        dest = _converted(scope, env, name, canonical(term[pos + 1].value))
-        item = _selected(scope, term, pos + 2, dest, shape)
+    if term[start].value == "[":
+        value = literal_receiver(scope, term[:pos])
+    elif term[start].value == "(" and index_at(term, pairs, pos):
+        value = subject(scope, env, term[:pos])
     else:
-        item = _index(scope, term, pos, shape)
-    return (term[:pos], Shape((), constructor=None, sequence=(name, item))) if item else None
+        return None
+    if not value:
+        return None
+    return pos, value.receiver_type.removeprefix("_root_.")
 
 
-def _bound(scope: PropNames, env: Exports, binding: Binding, shape: Shape) -> Iterator[Target]:
+def _literal(scope: PropNames, env: Exports, term: list[Token], shape: Shape) -> list[Target]:
+    pairs = matching_pairs(term)
+    if not (result := _receiver(scope, env, term, pairs)):
+        return []
+    pos, name = result
+    path = ""
+    end = pos
+    if pos + 1 < len(term) and term[pos].value == "." and term[pos + 1].kind == "ident":
+        path = canonical(term[pos + 1].value)
+        end += 2
+        if end < len(term) and not index_at(term, pairs, end):
+            return []
+    selected = SequenceSelection(scope, env, term)
+    if not (item := selected.element(name, end, path, shape)):
+        return []
+    layout = Shape((), constructor=None, sequence=(name, item))
+    return [(term[:pos], layout), *((v, item) for v in selected.defaults)]
+
+
+def _container(scope: PropNames, env: Exports, rhs: list[Token]) -> Declaration | None:
+    if literal_receiver(scope, rhs) or unwrapped(scope, env, ungroup(rhs), "Option"):
+        value = subject(scope, env, rhs)
+        if value.receiver_type.removeprefix("_root_.") in {"List", "Array", "Vector", "Option"}:
+            return value
+    return None
+
+
+def _bound(
+    scope: PropNames, env: Exports, binding: Binding, shape: Shape | None
+) -> Iterator[Target]:
     """Only a direct use of this binder can constrain its untyped initializer."""
     key, head, typ, rhs, body = binding
     if key in {"", "_"} or head or typ:
         return
-    result, written = binding_source(scope, env, key, body)
-    layout = written or shape
+    value = _container(scope, env, rhs)
+    receiver = (value, shape) if value else None
+    result, written = binding_source(scope, env, key, body, local_inputs, receiver)
+    if not value and (args := supplied_to(key, result)):
+        yield from LayoutReader(scope, env).resumed(rhs, args, written or shape)
+        return
+    if not (layout := written or shape):
+        return
     if named(result, key):
         yield rhs, layout
-        return
-    if not result or result[0].kind != "ident" or not (value := literal_receiver(scope, rhs)):
-        return
-    name = canonical(result[0].value)
-    if first_component(name) != key:
-        return
-    owner = value.receiver_type.removeprefix("_root_.")
-    path = name[len(key) + 1 :]
-    dest = _converted(scope, env, owner, path) if path else owner
-    if item := _selected(scope, result, 1, dest, layout):
-        yield rhs, Shape((), constructor=None, sequence=(owner, item))
+    elif source := SequenceSelection(scope, env, result).bound(value, key, layout):
+        yield rhs, source
 
 
 def _parameter(
@@ -127,16 +95,20 @@ def _parameter(
     env: Exports,
     param: tuple[str, list[Token], list[Token]],
     body: list[Token],
-    shape: Shape,
+    shape: Shape | None,
 ) -> Iterator[Target]:
     key, typ, arg = param
+    if key and any(t.value in {"⟨", "{"} for t in body):
+        fn = function(scope, env, arg, typ, local_inputs)
+        if fn.inputs:
+            yield from invocation_inputs(scope, env | {canonical(key): fn}, body, local_inputs)
     if typ and not placeholder(typ):
         if domain := input_shape(scope, typ, env):
             yield arg, domain
         return
-    value, written = binding_source(scope, env, key, body)
-    if named(value, key):
-        yield arg, written or shape
+    value, written = binding_source(scope, env, key, body, local_inputs)
+    if named(value, key) and (layout := written or shape):
+        yield arg, layout
 
 
 _OPERATORS = {
@@ -192,7 +164,7 @@ def _operands(scope: PropNames, term: list[Token], shape: Shape) -> Iterator[Tar
 
 
 def surrounding(
-    scope: PropNames, env: Exports, term: list[Token], shape: Shape
+    scope: PropNames, env: Exports, term: list[Token], shape: Shape | None
 ) -> Iterator[Target]:
     """Every target is a proper, contiguous part of the expression."""
     if not term:
@@ -200,13 +172,16 @@ def surrounding(
     if term[0].value == "let" and (binding := local_binding(term)):
         yield from _bound(scope, env, binding, shape)
         return
-    if term[0].value == "(" and (parts := applied_lambda(term, scope.notation.argument)):
-        params, body = parts
+    if (parts := invoke(scope, term)) and not parts[2]:
+        params, body, _ = parts
         if len(params) == 1:
             yield from _parameter(scope, env, params[0], body, shape)
-        yield body, shape
+        if shape:
+            yield body, shape
+        return
+    if not shape:
         return
     if literal := _literal(scope, env, term, shape):
-        yield literal
+        yield from literal
         return
     yield from _operands(scope, term, shape)

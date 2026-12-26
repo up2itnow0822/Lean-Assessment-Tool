@@ -10,8 +10,6 @@ from typing import NamedTuple
 from .application_terms import (
     Call,
     application,
-    application_groups,
-    atomic_arguments,
     placeholder,
     spine,
 )
@@ -19,17 +17,26 @@ from .case_values import subject
 from .constructor_types import input_shape
 from .identifiers import canonical, first_component
 from .input_roles import lambda_binders
-from .mapped_wrappers import available
+from .mapped_wrappers import available, standard, unwrapped
 from .model import Token
 from .names import Declaration, Exports, FieldType, Shape
-from .operand_types import Operand, Pattern, Signature, bind, layouts, operands, substitute
+from .operand_types import (
+    Operand,
+    Pattern,
+    Signature,
+    bind,
+    layouts,
+    match_layout,
+    operands,
+    substitute,
+)
 from .prop_types import PropNames
-from .record_bindings import binding_source, named, unary_input
+from .record_bindings import binding_source, identity_input, named, unary_input
+from .record_calls import Input, staged_call, staged_inputs
 from .signature_terms import annotated
 from .specialization import callback_parts
-from .type_arguments import matched_operands
 from .type_terms import group_indices, matching_pairs, ungroup
-from .value_scope import complete_application, literal_receiver
+from .value_scope import literal_receiver
 
 
 class Applied(NamedTuple):
@@ -175,22 +182,39 @@ def _resolve(scope: PropNames, env: Exports, term: list[Token], shape: Shape) ->
     return _prefix(scope, env, term)
 
 
-def _mapper(scope: PropNames, env: Exports, term: list[Token]) -> tuple[bool, Shape | None]:
+def _callback_body(
+    scope: PropNames, env: Exports, name: str, term: list[Token], wrapper: str
+) -> tuple[bool, Shape | None]:
+    local = env | {name: Declaration(False)}
+    values = unwrapped(scope, local, ungroup(term), wrapper) if wrapper else []
+    if len(values) > 1 and all(named(ungroup(v), name) for v in values):
+        return True, None
+    body = values[0] if len(values) == 1 else term
+    value, written = binding_source(scope, env, name, body, local_inputs)
+    if not named(value, name):
+        return False, None
+    return not wrapper or len(values) == 1, written
+
+
+def _mapper(
+    scope: PropNames, env: Exports, term: list[Token], wrapper: str
+) -> tuple[bool, Shape | None]:
     """A written input type fixes the source. A plain identity also links it to the result."""
     term = ungroup(term)
     if len(term) == 1 and term[0].kind == "ident":
         key = canonical(term[0].value)
-        return scope.operation(key, env) == "id", unary_input(scope, env, key)
+        if wrapper and standard(scope, env, key, wrapper):
+            return True, None
+        return not wrapper and scope.operation(key, env) == "id", unary_input(scope, env, key)
     if not (parts := callback_parts(term)) or len(params := lambda_binders(parts[0])) != 1:
-        return False, None
+        return False, identity_input(scope, env, term)
     name, typ = params[0]
     if typ and not placeholder(typ):
         return False, input_shape(scope, typ, env)
-    value, written = binding_source(scope, env, name, parts[1])
-    return (not written, written) if named(value, name) else (False, None)
+    return _callback_body(scope, env, name, parts[1], wrapper)
 
 
-def _map_inputs(owner: str, items: list[Operand]) -> Iterator[tuple[int, int, list[Token]]]:
+def _map_inputs(owner: str, items: list[Operand]) -> Iterator[tuple[int, int, str, list[Token]]]:
     """Each callback corresponds to one receiver parameter. Prod.map has two."""
     fields = ()
     callbacks = []
@@ -198,24 +222,29 @@ def _map_inputs(owner: str, items: list[Operand]) -> Iterator[tuple[int, int, li
         t = item.typ
         if not isinstance(t, Pattern) or item.implicit:
             continue
-        if t.owner == "fun" and isinstance(t.args[0], int):
-            callbacks.append((t.args[0], item.term))
+        if t.owner == "fun":
+            result = t.args[0]
+            wrapper = ""
+            if isinstance(result, Pattern) and len(result.args) == 1:
+                wrapper, result = result.owner, result.args[0]
+            if isinstance(result, int):
+                callbacks.append((result, wrapper, item.term))
         elif t.owner == owner:
             fields = t.args
     if len(callbacks) == len(fields):
-        for field, (target, body) in zip(fields, callbacks, strict=True):
+        for field, (target, wrapper, body) in zip(fields, callbacks, strict=True):
             if isinstance(field, int):
-                yield field, target, body
+                yield field, target, wrapper, body
 
 
 def _mapped(
     scope: PropNames, env: Exports, name: str, items: list[Operand], known: dict[int, FieldType]
 ) -> None:
     """The output of a standard map with an identity mapper has the input type."""
-    if not name.endswith(".map"):
+    if not name.endswith((".map", ".filterMap", ".flatMap", ".bind")):
         return
-    for direct, target, body in _map_inputs(name.rpartition(".")[0], items):
-        identity, written = _mapper(scope, env, body)
+    for direct, target, wrapper, body in _map_inputs(name.rpartition(".")[0], items):
+        identity, written = _mapper(scope, env, body, wrapper)
         if written:
             known.setdefault(direct, written)
         elif identity and direct in known:
@@ -224,47 +253,11 @@ def _mapped(
             known[direct] = known[target]
 
 
-def _staged_call(
-    scope: PropNames, term: list[Token]
-) -> tuple[list[Token], list[list[Token]]] | None:
-    """Keep a grouped callee intact, including its projections and any supplied index."""
-    term = ungroup(term)
-    outer = group_indices(term, matching_pairs(term), 0, len(term))
-    if len(outer) < 2 or term[0].value in {"let", "fun", "λ", "by", "if", "match", "do"}:
-        return None
-    if any(
-        scope.operator_override(term[i].value) for i in outer if term[i].value in {"|>", "<|", "$"}
-    ):
-        return None
-    parts = application_groups(term, outer)
-    if len(parts) < 2:
-        return None
-    head = parts[0]
-    if head[0] is term[0]:
-        return (head, parts[1:]) if atomic_arguments(parts[1:]) else None
-    # A forward pipe supplies its left operand to the entire right-hand
-    # side. In particular a dot after an index belongs to the callee.
-    pipe = term.index(head[0]) - 1
-    if head[0].value == "." or any(term[i].value in {"<|", "$"} for i in outer):
-        return None
-    return term[pipe + 1 :], [term[:pipe]]
-
-
-def _staged_inputs(
-    scope: PropNames, env: Exports, term: list[Token]
-) -> Iterator[tuple[list[Token], FieldType]]:
-    """Read the remaining signature in the callee's lexical scope."""
-    if not (stage := _staged_call(scope, term)):
-        return
-    head, args = stage
-    if head[0].kind != "ident" and head[0].value != "(":
-        return
-    fn = subject(scope, env, head)
-    if fn.witness or fn.predicate or not complete_application(fn.inputs, args, False):
-        return
-    for param, arg in matched_operands(fn.inputs, args, False):
-        if param.shape and param.proof is False and not param.implicit:
-            yield arg, param.shape
+def _has_fallback(sig: Signature) -> bool:
+    """The fallback and result must share a type parameter in the Init signature."""
+    return isinstance(sig.result, int) and any(
+        not slot.implicit and slot.typ == sig.result for slot in sig.slots
+    )
 
 
 @dataclass(slots=True)
@@ -274,6 +267,14 @@ class LayoutReader:
     scope: PropNames
     env: Exports
     budget: int = 96
+
+    def result(self, term: list[Token]) -> Shape | None:
+        """A complete unannotated expression can still return a declared record."""
+        value = subject(self.scope, self.env, term)
+        if value.inputs or value.witness or value.predicate:
+            return None
+        ref = self._declared(value)
+        return ref if isinstance(ref, Shape) else self.scope.shape(ref) if ref else None
 
     def _declared(self, value: Declaration, depth: int = 0) -> FieldType:
         if value.value_shape:
@@ -345,19 +346,69 @@ class LayoutReader:
         _mapped(self.scope, self.env, entry.call.name, parts, known)
         return known
 
-    def expected(
-        self, term: list[Token], shape: Shape = UNKNOWN
+    def _layouts(
+        self, term: list[Token], entry: Applied, args: list[Operand], shape: Shape, depth: int
     ) -> Iterator[tuple[list[Token], FieldType]]:
-        """Unify only type parameters linked by the pinned Init signature."""
-        entry = _resolve(self.scope, self.env, term, shape)
-        if (
-            not entry
-            or not (sig := layouts().get(entry.call.name))
-            or not (args := operands(sig, *entry))
-        ):
-            yield from _staged_inputs(self.scope, self.env, term)
-            return
+        sig = layouts()[entry.call.name]
         known = self._solve(entry, sig, args, shape, 0)
         for part in args:
             if not part.implicit and (layout := substitute(part.typ, known)):
-                yield part.term, layout
+                if (
+                    part.term is entry.receiver
+                    and len(part.term) > 1
+                    and isinstance(layout, Shape)
+                    and all(token is not part.term[-1] for token in term)
+                ):
+                    # A chained method can occupy one identifier token. Its
+                    # shortened prefix is never a span in the original source.
+                    yield from self.expected(part.term, layout, depth + 1)
+                else:
+                    yield part.term, layout
+
+    def resumed(
+        self, getter: list[Token], supplied: list[list[Token]], shape: Shape | None
+    ) -> Iterator[tuple[list[Token], FieldType]]:
+        """A saved getter may receive its fallback before or after the index."""
+        if len(getter) < 2 or not (
+            entry := _resolve(self.scope, self.env, ungroup(getter), UNKNOWN)
+        ):
+            return
+        if not (sig := layouts().get(entry.call.name)) or not _has_fallback(sig):
+            return
+        pending = match_layout(sig, *entry)
+        if not pending or not pending.missing or pending.rest:
+            return
+        call = entry.call._replace(args=entry.call.args + supplied)
+        full = entry._replace(call=call)
+        if args := operands(sig, *full):
+            yield from self._layouts(getter, full, args, shape or UNKNOWN, 0)
+
+    def expected(
+        self, term: list[Token], shape: Shape = UNKNOWN, depth: int = 0
+    ) -> Iterator[tuple[list[Token], FieldType]]:
+        """Unify only type parameters linked by the pinned Init signature."""
+        if depth >= 12:
+            return
+        entry = _resolve(self.scope, self.env, term, shape)
+        if entry and (sig := layouts().get(entry.call.name)) and (args := operands(sig, *entry)):
+            yield from self._layouts(term, entry, args, shape, depth)
+        elif stage := staged_call(self.scope, term):
+            yield from self.resumed(*stage, shape)
+            yield from staged_inputs(self.scope, self.env, stage)
+
+
+def local_inputs(
+    scope: PropNames, env: Exports, term: list[Token], expected: Shape | None = None
+) -> Iterator[Input]:
+    """Resolve a local argument before following its binder to an outer initializer."""
+    if expected and expected.sequence and literal_receiver(scope, term):
+        owner, field = expected.sequence
+        element = field if isinstance(field, Shape) else scope.shape(field)
+        if element:
+            for value in unwrapped(scope, env, term, owner):
+                yield value, element
+        return
+    for arg, ref in LayoutReader(scope, env).expected(term, expected or UNKNOWN):
+        shape = ref if isinstance(ref, Shape) else scope.shape(ref)
+        if shape:
+            yield arg, shape

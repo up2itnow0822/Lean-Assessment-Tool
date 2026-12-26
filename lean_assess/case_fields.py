@@ -101,7 +101,15 @@ def _sequence(value: Declaration, name: str) -> Declaration:
     item = value.components[0] if value.components else _nested_item(value)
     if not item.data_result:
         item = replace(item, data_result=True)
-    return _container("Option", [item]) if name in _OPTION | {"?"} else item
+    if name == "?":
+        # The element parameter of getElem? can still be inferred from
+        # a later getD fallback, even when the array is fully typed.
+        if item.deferred_projection != "constructor":
+            item = replace(item, deferred_projection="method")
+        return _container("Option", [item])
+    if name in {"", "!"} and item.deferred_projection:
+        return replace(item, deferred_projection=None)
+    return _container("Option", [item]) if name in _OPTION else item
 
 
 def _element(owner: str, name: str) -> bool:

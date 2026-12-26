@@ -117,6 +117,9 @@ def inferred_operands(n: Projection, first: int, end: int) -> None:
             continue
         term = n.tokens[a:b]
         reader = LayoutReader(n.scope_at(a), n.visible_types(term, a))
+        if a == first and (term[0].value == "let" or any(t.value in {"fun", "λ"} for t in term)):
+            context = surrounding(reader.scope, reader.env, term, reader.result(term))
+            _targets(n, a, b, context)
         _targets(n, a, b, reader.expected(term))
 
 

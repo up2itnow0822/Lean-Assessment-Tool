@@ -5,13 +5,15 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import replace
 
-from .application_terms import Call, application, applied_lambda, placeholder
+from .application_terms import Call, application, outer_pipes, placeholder
+from .lambda_applications import defaults_first, invoke
 from .model import Token
 from .names import Declaration, Exports, TypeArguments, member_owners
 from .operand_types import layouts, match_layout
+from .sequence_literals import receiver_end
 from .type_arguments import matched_operands
 from .type_ascriptions import ascribed_domain
-from .type_terms import ungroup
+from .type_terms import local_binding, matching_pairs, ungroup
 from .value_scope import ValueScope
 
 
@@ -67,14 +69,63 @@ def _fixed(scope: ValueScope, env: Exports, term: list[Token]) -> bool:
     """A receiver is elaborated first. A polymorphic prefix call can inherit its result."""
     if term[0].value in {"if", "match", "by", "fun", "λ", "do"}:
         return False
-    if term[0].value == "let" or len(term) == 1 or any(t.value == "[" for t in term):
+    if len(term) == 1:
         return True
-    if term[0].value == "(" and term[1].value in {"fun", "λ"}:
-        args = applied_lambda(term, scope.notation.argument)
-        return bool(args and all(typ and not placeholder(typ) for _, typ, _ in args[0]))
+    if term[0].value == "let":
+        return _let_result(scope, env, term)
+    if fn := invoke(scope, term):
+        params, body, rest = fn
+        return not rest and (
+            defaults_first(scope, env, params, body)
+            or all(typ and not placeholder(typ) for _, typ, _ in params)
+        )
+    if _previous_argument(term):
+        return True
     if not (call := application(term)):
         return True
     return _fixed_call(scope, env, call)
+
+
+def _previous_argument(term: list[Token]) -> bool:
+    """Only a supplied receiver or a completed inner application constrains a later call."""
+    pairs = matching_pairs(term)
+    if any(t.value == "|>" for t in term):
+        before, after = outer_pipes(term, pairs)
+        if before > 0:
+            if after < len(term):
+                return True
+            term = term[before + 1 :]
+            head = ungroup(term)
+            if not head or head[0].value in {"fun", "λ"}:
+                return False
+            pairs = matching_pairs(term)
+    return _has_receiver(term, pairs)
+
+
+def _has_receiver(term: list[Token], pairs: dict[int, int]) -> bool:
+    """Grouped calls and receiver syntax can fix an argument before an outer application."""
+    end = receiver_end(term, pairs)
+    if end > 1 and (end == len(term) or term[end].value == "."):
+        return True
+    if term[0].value != "(" or 0 not in pairs or term[1].value in {"fun", "λ"}:
+        return False
+    inner = application(term[1 : pairs[0]])
+    return bool(inner and inner.args)
+
+
+def _let_result(scope: ValueScope, env: Exports, term: list[Token]) -> bool:
+    """The final expression in a local block inherits its expected type."""
+    for _ in range(16):
+        binding = local_binding(term)
+        if not binding:
+            return True
+        body = binding[-1]
+        if ascribed_domain(body):
+            return True
+        term = ungroup(body)
+        if not term or term[0].value != "let":
+            return bool(term and _fixed(scope, env, term))
+    return False
 
 
 def _fixed_call(scope: ValueScope, env: Exports, call: Call) -> bool:
@@ -137,7 +188,7 @@ def ascribed(
         return written
     term = ungroup(tokens)[: -len(typ) - 1]
     inner = ungroup(term)
-    if not inner or not _fixed(scope, env, inner):
+    if not inner or not (ascribed_domain(term) or _fixed(scope, env, inner)):
         return written
     actual = resolve(term)
     return actual if _compatible(scope, actual, written) else written

@@ -233,6 +233,13 @@ class Arguments:
                 if self._word(i) in {"⟨", "{", "."}:
                     self._literal(i, shape, direct=True)
 
+    def list_arguments(self, data: set[int]) -> None:
+        # A preceding operand can look like an indexing receiver. Once a call
+        # has been bound, a separate list argument is unambiguous.
+        for i in tuple(data):
+            if self._word(i) == "[" and not operand_start(self.t, i):
+                self._items(i, supplied=True)
+
     def _tuple(self, i: int, shape: Shape) -> None:
         if i not in self.pairs:
             return
@@ -293,14 +300,14 @@ class Arguments:
         else:
             self._slot(start, end, slot)
 
-    def _items(self, i: int) -> None:
+    def _items(self, i: int, *, supplied: bool = False) -> None:
         """An entire element of a standard List, Array or Vector has sort Type."""
         end = self.pairs.get(i)
         if end is None or end <= i + 1:
             return
         marker = prefix(self.t, i)
         # An index or the lemma list of a tactic can have a different role.
-        if not marker and not operand_start(self.t, i):
+        if not marker and not supplied and not operand_start(self.t, i):
             return
         if not literal_type(self.n.scope_at(i), marker):
             return

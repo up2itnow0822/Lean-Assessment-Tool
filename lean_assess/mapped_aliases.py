@@ -6,11 +6,13 @@ from collections.abc import Iterator
 from dataclasses import replace
 from typing import NamedTuple
 
-from .application_terms import Call, Inputs, application, applied_lambda, placeholder
+from .application_terms import Call, Inputs, application, placeholder
 from .case_terms import Arm, alternatives, bound_labels, separate
 from .domain_names import DOMAIN_LIMIT
 from .identifiers import canonical, first_component
 from .input_roles import lambda_binders
+from .lambda_applications import invoke
+from .local_converters import converter
 from .mapped_calls import forwarded
 from .mapped_wrappers import empty, standard, unwrapped
 from .model import Token
@@ -136,7 +138,13 @@ def _bound(
     name, head, domain, rhs, body = binding
     if not name or head:
         return None
-    value = explicit_alias(scope, env, domain) if domain else _read(scope, env, rhs, "", depth + 1)
+    value = converter(
+        scope,
+        env,
+        domain,
+        rhs,
+        lambda local, term: _read(scope, local, term, "", depth + 1),
+    )
     return _read(scope, env | {name: value or Declaration(False)}, body, wrapper, depth + 1)
 
 
@@ -214,12 +222,8 @@ def _call(
 ) -> Declaration | None:
     if wrapper and (parts := unwrapped(scope, env, term, wrapper)):
         return _agreement(scope, (_read(scope, env, part, "", depth + 1) for part in parts))
-    if (
-        term
-        and term[0].value == "("
-        and (fn_parts := applied_lambda(term, scope.notation.argument))
-    ):
-        return _invoke(scope, env, fn_parts, wrapper, depth)
+    if (fn := invoke(scope, term)) and not fn[2]:
+        return _invoke(scope, env, (fn[0], fn[1]), wrapper, depth)
     if not wrapper and (result := _grouped_method(scope, env, term, depth)):
         return result
     if not (call := application(term)):
@@ -236,6 +240,8 @@ def _invoke(
         bound = (
             explicit_alias(scope, inner, typ) if typ else _read(scope, env, value, "", depth + 1)
         )
+        if bound and not typ and not bound.deferred_projection:
+            bound = replace(bound, deferred_projection="parameter")
         inner[name] = bound or Declaration(False)
     return _read(scope, inner, fn_parts[1], wrapper, depth + 1)
 
@@ -301,7 +307,7 @@ def _returned(scope: ValueScope, inner: Exports, call: Call) -> Declaration | No
         return _applied(scope, fn, call)
     if (
         call.name in inner
-        and fn.receiver_type
+        and (fn.receiver_type or fn.deferred_projection == "constructor")
         and (fn.data_result or fn.deferred_projection)
         and not fn.arity
     ):
