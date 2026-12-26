@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from .application_terms import split_at
-from .case_terms import arms, separate
+from .case_terms import arms, let_pattern, separate
 from .model import Token
 from .number_types import NumberTypes
 from .type_arguments import Context
@@ -52,7 +52,7 @@ def if_terms(
         return
     first, last = arms
     start = 3 if first > 3 and term[2].value == ":" else 1
-    if term[1].value == "let":
+    if let_pattern(term[1:first]):
         parts = separate(term[2:first], ":=")
         if len(parts) == 2:
             yield parts[1], Context.INFER

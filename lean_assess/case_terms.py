@@ -7,7 +7,7 @@ from typing import NamedTuple
 
 from .identifiers import canonical, first_component
 from .model import CLOSE, Token
-from .type_terms import conditional_arms, group_indices, matching_pairs, ungroup
+from .type_terms import conditional_arms, group_indices, let_parts, matching_pairs, ungroup
 
 
 class Arm(NamedTuple):
@@ -40,13 +40,20 @@ def _named(tokens: list[Token], equalities: list[Token]) -> list[Token]:
     return tokens
 
 
+def let_pattern(test: list[Token]) -> bool:
+    """An ordinary let with a continuation computes only the condition."""
+    if not test or test[0].value != "let":
+        return False
+    return let_parts(test) is None
+
+
 def _conditional(term: list[Token], outer: list[int]) -> Iterator[Arm]:
     if not (bounds := conditional_arms(term, outer)):
         return
     first, last = bounds
     names: list[Token] = []
     test = term[1:first]
-    if test and test[0].value == "let":
+    if let_pattern(test):
         pair = separate(_named(test[1:], names), ":=")
         if len(pair) == 2:
             yield Arm([pair[1]], [[pair[0]]], names, term[first + 1 : last])

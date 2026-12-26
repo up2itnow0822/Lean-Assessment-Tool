@@ -1,0 +1,134 @@
+"""A named agreement can fix an earlier default before the call is saved."""
+
+import shutil
+import unittest
+
+from lean_assess.engine import assess
+from lean_assess.render import render
+from lean_assess.scoring import gate
+
+from .test_assertions import evaluate
+from .test_signature_order import locations, references
+
+# Each expression computes seven. When a type is still open, the rate
+# in the other branch fixes it, retaining the dependency on base.
+OPEN = [
+    "Id.run do let x := 7; return x",
+    "Id.run do let x := 6; return x + 1",
+    "Id.run do let x : _ := 5; let y := 2; return x.add y",
+    "let base := 6; base.add 1",
+    "let base := 6; base.succ",
+    "(some 7).getD 0",
+    "Option.getD (some 7) 0",
+    "[7].headD 0",
+    "List.headD [7] 0",
+    "let xs := [7]; xs.headD 0",
+    "List.getLastD [0, 7] 0",
+    "#[7].getD 0 0",
+    "Array.getD #[7] 0 0",
+    "(7, (9 : Nat)).1",
+    "Prod.fst (7, (9 : Nat))",
+    "let pair := ((4 : Nat), 7); pair.2",
+    "([7].head?).getD 0",
+    "(some (7, (9 : Nat))).getD (0, 0) |>.fst",
+    "Id.run do let (u, _) := ((match true with | _ => 7), 8); return u",
+]
+FIXED = [
+    "Id.run do let x : Nat := 7; return x",
+    "Id.run do let x : Nat := 6; return x + 1",
+    "(some (7 : Nat)).getD 0",
+    "Option.getD (some (7 : Nat)) 0",
+    "[7].headD (0 : Nat)",
+    "List.headD [(7 : Nat)] 0",
+    "Array.getD #[(7 : Nat)] 0 0",
+    "((7 : Nat), 9).1",
+    "Prod.snd (9, (7 : Nat))",
+    "let pair := ((7 : Nat), 9); pair.1",
+    "Id.run do let (u, _) := (7, 8); return u",
+]
+AGREEMENTS = [
+    "(let currency : _ := rate; currency = 7)",
+    "(have currency : _ := rate; currency = 7)",
+    "(let same := fun x => (x : _) = 7; same (x := rate))",
+    "(match some rate with | some cost => cost | none => 0) = 7",
+    "(match rate with | x => x) = 7",
+    "(if let some price := some rate then price else 0) = 7",
+    "(if let p := rate; p == 7 then 1 else 0) = 1",
+    "(if let p := rate; p == 7 then (7:Nat) else rate) = 7",
+]
+
+EVIDENCE = "(by let _reviewCode := approvalCode; exact sorry)"
+VALUE = "(by exact sorry)"
+
+
+def orders(fixed=False):
+    cases = [(s, True) for s in AGREEMENTS]
+    cases.extend((f"(if True then ({expr}) else rate) = 7", True) for expr in OPEN)
+    cases.extend((f"(if True then ({expr}) else rate) = 7", False) for expr in FIXED)
+    lines = [
+        "set_option linter.unusedVariables false",
+        "def approvalCode := 87",
+        "def service := 5",
+    ]
+    sites = []
+    for i, (domain, inferred) in enumerate(cases):
+        test = domain.replace("rate", "7")
+        lines.extend(
+            [
+                f"def price{i} (base : Nat) (rate : Nat := base)",
+                f"    (agreed : {domain}) (approved : True) (fee : Nat) := base + rate + fee",
+                f"def order{i} : Nat :=",
+                f"  let finish := price{i} (agreed := (by rfl : {test}))",
+            ]
+        )
+        amount = "service" if fixed else VALUE
+        base = "" if inferred else "4 "
+        lines.append(f"  finish {base}{EVIDENCE} {amount}")
+        if fixed:
+            lines.append(f"#guard order{i} == {19 if inferred else 13}")
+        else:
+            sites.append((len(lines), lines[-1].rindex("sorry") + 1))
+    return "\n".join(lines) + "\n", sites
+
+
+def source(text, baseline=None):
+    return assess({"Prices.lean": text}, baseline=baseline)
+
+
+class LocalPrices(unittest.TestCase):
+    def check_reader(self, reader):
+        original, sites = orders()
+        pending = reader(original)
+        text, _ = orders(True)
+        repaired = reader(text, pending)
+        self.assertEqual(locations(pending), sites)
+        self.assertEqual(locations(repaired), [])
+        self.assertEqual(repaired["summary"]["checks"], len(sites))
+        self.assertFalse(repaired["summary"].get("unconfirmed_checks"))
+        self.assertFalse(gate(pending, fail_on="error")["passed"])
+        self.assertTrue(gate(repaired, fail_on="error")["passed"])
+        for report in [pending, repaired]:
+            self.assertEqual(report["summary"]["uncertain_regions"], 0)
+            refs = references(report)
+            for i in range(len(sites)):
+                targets = [f"price{i}"]
+                if report is repaired:
+                    targets.append("service")
+                self.assertCountEqual(refs[f"order{i}"], targets, i)
+            for kind in ("text", "json", "markdown", "html", "sarif"):
+                self.assertNotIn("_reviewCode", render(report, kind))
+
+    def test_source(self):
+        self.check_reader(source)
+
+    @unittest.skipUnless(shutil.which("lean"), "requires Lean")
+    def test_lean(self):
+        self.check_reader(evaluate)
+
+    def test_only_approval_changed(self):
+        text, _ = orders(True)
+        original = source(text.replace(EVIDENCE, "True.intro"))
+        changed = source(text, original)
+        self.assertEqual(original["score"], changed["score"])
+        self.assertEqual(changed["comparison"]["new"], 0)
+        self.assertEqual(changed["comparison"]["resolved"], 0)
