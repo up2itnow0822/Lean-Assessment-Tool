@@ -60,6 +60,13 @@ proof such as `have _ok : True := by trivial` on its own line. The reader
 skips the proof when finding the first program term. It keeps the written
 types of program parameters and structure fields available for review.
 
+A same-file link needs a declaration in scope at that point. A definition
+can refer to a later member of its own `mutual` block. Elsewhere, a later
+`def id` cannot change which function an earlier use of `id` meant.
+A proof name in a different namespace has no bearing on that choice.
+If two definitions share a name, follow the duplicate diagnostic first.
+Saving the name in a local variable gives no new evidence about its type.
+
 Source review checks local binders, named arguments and explicit receiver
 types. It follows simple method chains, typed alternatives and short groups
 of positional arguments. For example, if `start : Counter` and

@@ -314,7 +314,13 @@ class DirectedLinks(unittest.TestCase):
         prefix = VALUES.split("def start :", 1)[0]
         for other in ("start", "«start»"):
             definitions = ["def start : Counter := ⟨1⟩", f"def {other} : Clock := ⟨2⟩"]
-            bodies = ("start.read", "(start).read", "let x := start; x.read")
+            bodies = (
+                "start.read",
+                "(start).read",
+                "let x := start; x.read",
+                "let x := (start); let y := x; y.read",
+                "let x := id start; x.read",
+            )
             for order, body in product((definitions, definitions[::-1]), bodies):
                 text = prefix + "\n".join([*order, f"def useBoth := {body}", ""])
                 with self.subTest(order=order, body=body):

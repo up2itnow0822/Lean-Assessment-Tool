@@ -376,7 +376,8 @@ class Scope:
     public: bool = True
     module: bool = False
     expose: bool = False
-    stack: list[tuple[str, bool, bool]] = field(default_factory=list)
+    mutual: int | None = None
+    stack: list[tuple[str, bool, bool, int | None]] = field(default_factory=list)
 
     def update(self, cmd: Command) -> None:
         if cmd.kind == "module":
@@ -384,10 +385,10 @@ class Scope:
             self.public = False
         elif cmd.kind in {"namespace", "section", "mutual"}:
             self._open(cmd)
-            if "public" in cmd.modifiers:
-                self.public = True
-            if "expose" in cmd.modifiers:
-                self.expose = True
+            if cmd.kind == "mutual":
+                self.mutual = cmd.keyword.start
+            self.public |= "public" in cmd.modifiers
+            self.expose |= "expose" in cmd.modifiers
         elif cmd.kind == "end" and self.stack:
             self._close(cmd)
 
@@ -398,7 +399,7 @@ class Scope:
         for part in components(name) if name else ("",):
             if len(self.stack) >= 256:
                 raise ValueError("Scope nesting exceeds 256 levels")
-            self.stack.append((self.namespace, self.public, self.expose))
+            self.stack.append((self.namespace, self.public, self.expose, self.mutual))
             if part:
                 self.namespace += part + "."
 
@@ -412,7 +413,7 @@ class Scope:
             if prefix.endswith("." + canonical(target) + "."):
                 count = sum(1 for _ in components(target))
         for _ in range(min(count, len(self.stack))):
-            self.namespace, self.public, self.expose = self.stack.pop()
+            self.namespace, self.public, self.expose, self.mutual = self.stack.pop()
 
     def name(self, cmd: Command) -> str:
         name = cmd.local_name()

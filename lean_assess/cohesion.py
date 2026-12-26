@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from itertools import groupby
 
 from .catalog import module_key
 from .evidence import Emitter, digest, observation, visible
@@ -95,6 +96,23 @@ def _references(unit: Unit, names: dict[str, str | None], program: Program) -> s
     return refs
 
 
+def _group_start(unit: Unit) -> int:
+    return unit.keyword.start if unit.mutual is None else unit.mutual
+
+
+def _links(program: Program, lookup: dict[str, str | None]) -> Iterator[set[str]]:
+    """Only earlier declarations and members of this mutual block are in scope."""
+    visible: dict[str, str | None] = {}
+    for _, items in groupby(program.units, _group_start):
+        group = list(items)
+        for unit in group:
+            if not unit.name.startswith("<"):
+                key = canonical(unit.name)
+                visible[key] = lookup[key]
+        for unit in group:
+            yield _references(unit, visible, program)
+
+
 def check_cohesion(out: Emitter, rows: list[dict]) -> dict:
     compiler_links(out.program)
     named = [u for u in out.program.units if not u.name.startswith("<")]
@@ -111,8 +129,7 @@ def check_cohesion(out: Emitter, rows: list[dict]) -> dict:
             lookup[key] = None
     graph: Graph = {u.name: set() for u in named}
     links = 0
-    for unit, row in zip(out.program.units, rows, strict=True):
-        refs = _references(unit, lookup, out.program)
+    for unit, row, refs in zip(out.program.units, rows, _links(out.program, lookup), strict=True):
         row["references"] = sorted(refs)
         if unit.name not in graph:
             continue

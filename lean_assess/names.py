@@ -235,6 +235,9 @@ class ModuleNames:
     def register(self, key: str, decl: Declaration, fields: Exports, public: bool) -> None:
         if key in self.internal:
             self.ambiguous.add(key)
+            # Preserve the name as a shadow. Its most recent declaration
+            # cannot determine a method, even through a chain of aliases.
+            decl = Declaration(False)
         self.internal[key] = decl
         self.leaves.add(key.rpartition(".")[2])
         if decl.has_inputs:

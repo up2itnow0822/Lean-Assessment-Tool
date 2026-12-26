@@ -52,7 +52,7 @@ def _selection(n: Projection, i: int, name: str, program: Program) -> None:
     scope = n.scope_at(i)
     # Even a root-level default can refer to a name subsequently
     # shadowed by its own parameter or a later one. Resolve it here.
-    if n.parameters_start and not _in_scope(scope) and first_component(name) not in n.binders:
+    if "." not in name and n.parameters_start and not _in_scope(scope) and name not in n.binders:
         return
     choices = _link_targets(scope, name)
     if choices:
@@ -75,7 +75,13 @@ def _local_positions(
         if name in n.binders or n.props.section_variable(name) or i in n.open_labels:
             continue
         local.discard(i)
-        if name in selected or candidates[i].rpartition(".")[2] in n.props.names.leaves:
+        # A qualified library constant can have a first component that
+        # matches a local value. Resolve the full name before assuming a method.
+        if (
+            name in selected
+            or name in n.props.names.leaves
+            or candidates[i].rpartition(".")[2] in n.props.names.leaves
+        ):
             _selection(n, i, candidates[i], program)
     return local
 
@@ -132,7 +138,11 @@ def _signature(body: ResultTerms, program: Program) -> None:
             program.local_tokens.add(n.tokens[i].start)
             if "." in name:
                 signature[i] = name
-        elif name in selected or name.rpartition(".")[2] in n.props.names.leaves:
+        elif (
+            name in selected
+            or key in n.props.names.leaves
+            or name.rpartition(".")[2] in n.props.names.leaves
+        ):
             _selection(n, i, name, program)
     if signature:
         MethodLinks(body, program).signature(signature)

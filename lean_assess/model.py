@@ -165,6 +165,7 @@ class Unit:
     lines: int = 0
     literal_overrides: frozenset[str] = frozenset()
     name_token: Token | None = None
+    mutual: int | None = None
 
     @cached_property
     def words(self) -> list[Token]:
