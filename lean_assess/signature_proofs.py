@@ -17,8 +17,9 @@ from .identifiers import canonical
 from .input_roles import binder_fields, input_domain
 from .local_terms import proof_value
 from .model import Span, Token
-from .names import Declaration, Exports, TypeArguments
+from .names import Declaration, Exports, Parameter, Parameters, TypeArguments
 from .nested import Nested
+from .resolution import LIBRARY, PRIMITIVES
 from .signature_roles import bound_value, shared_roles
 from .signature_terms import (
     COMPARISONS,
@@ -33,6 +34,19 @@ from .signature_terms import (
 )
 from .type_arguments import matched_operands, partition_arguments, result_operands, signature_of
 from .type_terms import Binding, local_binding, typed_binders
+
+
+def _inputs(call: Call, decl: Declaration) -> Parameters:
+    """The length of a finite type is a value even inside a proof parameter."""
+    name = call.name.removeprefix("_root_.")
+    if decl is PRIMITIVES.get(name):
+        if name == "Fin":
+            return (Parameter("n", False),)
+        if name == "Vector":
+            return Parameter("α", False), Parameter("n", False)
+    if name == "Nat.succ" and decl is LIBRARY.declarations.get(name):
+        return (Parameter("n", False),)
+    return decl.inputs
 
 
 def _hole(arg: list[Token], n: Nested) -> None:
@@ -71,6 +85,29 @@ class _Operands:
     n: Nested
     local: Exports
     roles: dict[Span, bool] = field(default_factory=dict)
+    origins: dict[int, tuple[Declaration, _Operands, list[Token]]] = field(default_factory=dict)
+    visited: set[tuple[Span, bool]] = field(default_factory=set)
+
+    def _remember(self, decl: Declaration, value: list[Token]) -> Declaration:
+        """Give this binding its own identity even when its type is shared."""
+        if not value:
+            return decl
+        local = replace(decl)
+        self.origins[id(local)] = local, self, value
+        return local
+
+    def _revisit(self, term: list[Token], required: bool, depth: int) -> None:
+        """The call may be the first place that fixes its argument's type."""
+        if len(term) != 1 or term[0].kind != "ident":
+            return
+        decl = self.local.get(canonical(term[0].value))
+        if not decl or not (item := self.origins.get(id(decl))):
+            return
+        _, origin, value = item
+        key = _key(value), required
+        if key not in self.visited:
+            self.visited.add(key)
+            origin.read(value, required, depth + 1)
 
     def hide(self, tokens: list[Token]) -> None:
         if tokens and not self.n.semantic.version:
@@ -85,6 +122,8 @@ class _Operands:
         decl = bound_value(binding, scope, inner)
         if rhs and not typ:
             decl = replace(decl, witness=True)
+        if name and not header and role is None:
+            decl = self._remember(decl, value)
         env = self.local | {name: decl} if name else self.local
         return replace(self, local=env)
 
@@ -129,7 +168,7 @@ class _Operands:
         """
         roles = {
             _key(arg): slot.proof
-            for slot, arg in matched_operands(decl.inputs, call.args, call.explicit)
+            for slot, arg in matched_operands(_inputs(call, decl), call.args, call.explicit)
         }
         if sig:
             roles.update(self._typed_slots(call, sig))
@@ -163,6 +202,8 @@ class _Operands:
             if not name:
                 continue
             decl = declared(scope, typ, env) if typ else scope.inferred(value, self.local)
+            if role is None:
+                decl = self._remember(decl, value)
             env[name] = replace(decl, witness=True) if proof else decl
         return replace(self, local=env)
 
@@ -207,6 +248,8 @@ class _Operands:
             required = self.roles.get(_key(tokens))
         if typ and (role := self.n.props.role(typ, self.local)) is not None:
             required = role
+        if required is not None and self.origins:
+            self._revisit(term, required, depth)
         proof = required is True or self._inspect(term, required, depth + 1)
         if proof and required is not False:
             self.hide(tokens)
@@ -229,7 +272,16 @@ class _Operands:
         return visible
 
     def domain(self, domain: list[Token]) -> None:
-        for eq in equations(domain):
+        comparisons = list(equations(domain))
+        # Start at a type application. Let each input set its own role
+        # so the comma in ∀ n : Nat, T cannot introduce a data pair.
+        if (
+            not comparisons
+            and any(t.value in {"sorry", "admit"} for t in domain)
+            and (call := application(domain))
+        ):
+            self._call(domain, call, None, 0)
+        for eq in comparisons:
             visible = self._bound(eq.binders)
             shared = (
                 self.n.props.role(eq.domain, visible.local)
@@ -250,9 +302,10 @@ def signature_proofs(n: Nested, result: list[Token]) -> None:
     head = n.tokens[n.parameters_start : n.parameters_end]
     if not supported_signature(head, result):
         return
-    if not any(t.value in COMPARISONS | RELATIONS for t in head + result):
-        return
-    if n.semantic.version and not any(t.value in {"sorry", "admit"} for t in head + result):
+    holes = any(t.value in {"sorry", "admit"} for t in head + result)
+    if not holes and (
+        n.semantic.version or not any(t.value in COMPARISONS | RELATIONS for t in head + result)
+    ):
         return
     local: Exports = {}
     for fields, _ in binder_fields(head):

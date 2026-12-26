@@ -80,17 +80,10 @@ def _occurrence(out: Emitter, u: Unit, t: Token, prev: str, where: str) -> None:
 
 def _body(out: Emitter, u: Unit) -> None:
     prev = ""
-    depth = 0
-    default = 0
     for t in u.header:
-        depth += int(t.value in OPEN) - int(t.value in CLOSE)
-        if t.value == ":=" and depth > 0:
-            default = depth
-        elif depth < default:
-            default = 0
         if t.start in out.program.signature_holes:
             _occurrence(out, u, t, prev, "a program argument in the signature")
-        elif default:
+        elif t.start in out.program.argument_defaults:
             _occurrence(out, u, t, prev, "a default argument")
         prev = t.value
     for t in u.body:

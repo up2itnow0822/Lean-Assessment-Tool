@@ -126,7 +126,7 @@ class Nested:
         scope = BinderScope(self.props)
         self.default_ends: dict[int, int] = {}
         for binder, first, end, typ, earlier in default_values(
-            self.tokens[: self.body], self.parameters_start
+            self.tokens[: self.body], self.parameters_start, self.parameters_end
         ):
             scope.extend(earlier)
             self.default_ends[first] = end
@@ -140,6 +140,7 @@ class Nested:
                 self.program.uncertain += 1
                 self.hide(first, end)
                 continue
+            self.program.argument_defaults.update(t.start for t in self.tokens[first:end])
             # Only the assignment precedes this expression. Its header has
             # no binders, so projecting it cannot recursively add defaults.
             sub = Nested(

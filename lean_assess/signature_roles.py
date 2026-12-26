@@ -237,7 +237,7 @@ def _needs_roles(eq: Equation) -> bool:
 
 def shared_roles(eq: Equation, scope: PropNames, local: Exports) -> dict[Span, bool]:
     """Use one unambiguous constraint per path. HEq does not share any positions."""
-    if not eq.homogeneous or not _needs_roles(eq):
+    if not eq.homogeneous or (not eq.binders and not _needs_roles(eq)):
         return {}
     shared = _Shared(scope, local)
     if eq.domain:

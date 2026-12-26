@@ -330,19 +330,27 @@ def _domain(head: list[Token], i: int, stop: int) -> Earlier:
     return Earlier(names, fields[0][1] if fields else [])
 
 
-def _default(group: list[Token], start: int, earlier: list[Earlier]) -> DefaultValue | None:
+def _default(
+    group: list[Token], start: int, earlier: list[Earlier], parameters_end: int
+) -> DefaultValue | None:
     """Locate a parameter initializer outside nested domains and named arguments."""
     colon = None
     for j, word in signature_tokens(group, 0):
         if word == ":" and colon is None:
             colon = j
         elif word == ":=" and j + 1 < len(group):
+            # A result type can have a typed default inside a ∀.
+            # An untyped (n := x) there supplies a named input instead.
+            if parameters_end and start >= parameters_end and colon is None:
+                return None
             typ = [] if colon is None else group[colon + 1 : j]
             return DefaultValue(group[0].start, start + j + 1, start + len(group), typ, earlier)
     return None
 
 
-def default_values(head: list[Token], start: int = 0) -> Iterator[DefaultValue]:
+def default_values(
+    head: list[Token], start: int = 0, parameters_end: int = 0
+) -> Iterator[DefaultValue]:
     """Report defaults and the new binders since the previous initializer.
 
     The current parameter only enters scope after its own default. Passing
@@ -360,7 +368,7 @@ def default_values(head: list[Token], start: int = 0) -> Iterator[DefaultValue]:
                 earlier.append(Earlier([canonical(head[i].value)], []))
             continue
         group = head[i + 1 : pairs[i]]
-        if head[i].value == "(" and (value := _default(group, i + 1, earlier)):
+        if head[i].value == "(" and (value := _default(group, i + 1, earlier, parameters_end)):
             yield value
             earlier = []
         earlier.append(_domain(head, i, pairs[i]))
